@@ -1,26 +1,38 @@
 # Validation results
 
-Validated in the build environment on 2026-08-24:
+Validated locally on 2026-08-25:
 
 - `go test ./...` — PASS
+- `go test -tags postgres ./...` — PASS (local Postgres 14)
 - `go vet ./...` — PASS
-- React Native/Expo JavaScript JSX parse via TypeScript `--allowJs --jsx react --noResolve` — PASS
-- `npm test` for frontend reliability utilities — PASS (4/4)
-- Kubernetes YAML parse with PyYAML — PASS
-- Go service compile — PASS
-- Runtime `/healthz` — PASS
+- React Native frontend `npm test` — PASS (4/4)
+- Kubernetes YAML parse — PASS
+- Postgres-tagged binary build — PASS
+- `/healthz` liveness (no store dependency) — PASS
+- `/readyz` readiness (store ping) — PASS
 - `demo / demo` login — PASS
-- Authenticated dashboard API — PASS
-- End-to-end `scripts/smoke.sh` — PASS
-  - create critical event
-  - provider notification workflow
-  - approve action
-  - execute action
-  - verification reaches `verified`
-  - duplicate event suppressed
+- `scripts/smoke.sh` — PASS (memory + postgres backends)
+- `scripts/reliability-matrix.sh` — PASS
+  - 100x idempotency key suppression
+  - verification-failure never reaches verified
+  - notification-failure retry path
+  - full control loop smoke
+- `scripts/deploy-gke.sh validate` — PASS (k8s YAML + go build; docker unavailable in environment)
+- Memory store lease reclaim fix — PASS (aligned with Postgres semantics)
+- OIDC/RBAC unit tests — PASS
 
-Not executed in this isolated environment:
+Not executed in this environment:
 
-- `npm install` / actual Expo bundle, because the container does not have outbound npm network access.
-- PostgreSQL tagged build, because pgx is intentionally an external dependency and the container cannot reach the Go module proxy. The default dependency-free demo build is fully tested; run `go mod tidy && go test -tags postgres ./...` in a networked build environment before production deployment.
-- Live GCP Pub/Sub/FCM calls, because no customer GCP credentials/project are available. The adapters use the documented HTTP endpoints and GKE metadata-token model.
+- `origin repo create` / git push — account has no Origin namespace yet (requires team admin at cursor.com/codebase)
+- Live GKE deploy / Artifact Registry push — requires GCP project credentials and Docker
+- Live GCP Pub/Sub/FCM calls — requires customer GCP project
+- `npm run web` Expo bundle — optional; utility tests pass
+
+Run before production deployment:
+
+```bash
+make test
+make test-postgres   # requires Postgres (docker compose or local)
+make reliability-matrix
+make deploy-validate
+```

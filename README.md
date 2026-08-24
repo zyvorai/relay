@@ -108,9 +108,33 @@ EXPO_PUBLIC_RELAY_API_URL=http://YOUR-LAN-IP:8080 npm start
 
 ```bash
 make test
+make test-postgres      # requires Postgres (docker compose or local)
+make reliability-matrix # automated must-pass scenarios
+make deploy-validate    # k8s YAML + production binary build
 ```
 
-Backend tests cover signed session validation, event idempotency, action duplicate suppression, and a full critical event → notification → approval → action → verification control loop. Frontend tests cover reliability-state rendering utilities.
+Backend tests cover signed session validation, event idempotency, action duplicate suppression, leased job reclaim, reliability matrix scenarios, and a full critical event → notification → approval → action → verification control loop. Frontend tests cover reliability-state rendering utilities.
+
+## Enterprise OIDC
+
+Configure OpenID Connect for production login:
+
+```text
+RELAY_OIDC_ISSUER=https://accounts.google.com
+RELAY_OIDC_CLIENT_ID=your-client-id
+RELAY_OIDC_ADMIN_GROUPS=relay-admins
+RELAY_OIDC_OPERATOR_GROUPS=relay-operators
+```
+
+Exchange an ID token for a Relay session:
+
+```bash
+curl -X POST http://localhost:8080/v1/auth/oidc/exchange \
+  -H 'content-type: application/json' \
+  -d '{"id_token":"..."}'
+```
+
+Demo login (`demo / demo`) remains available when `RELAY_DEMO=true`.
 
 ## Production Postgres build
 
