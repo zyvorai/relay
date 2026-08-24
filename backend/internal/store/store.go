@@ -1,0 +1,51 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"time"
+)
+
+var ErrDuplicate = errors.New("duplicate idempotency key")
+var ErrNotFound = errors.New("not found")
+var ErrConflict = errors.New("conflict")
+
+type Store interface {
+	Health(ctx context.Context) error
+	CreateEvent(ctx context.Context, e domain.Event, initial domain.Job, audit domain.AuditEntry) (bool, domain.Event, error)
+	GetEvent(ctx context.Context, tenant, id string) (domain.Event, error)
+	ListEvents(ctx context.Context, tenant string, limit int) ([]domain.Event, error)
+	UpdateEventState(ctx context.Context, tenant, id, state string, at time.Time) error
+
+	AppendAudit(ctx context.Context, a domain.AuditEntry) error
+	Timeline(ctx context.Context, tenant, eventID string) ([]domain.AuditEntry, error)
+
+	CreateAck(ctx context.Context, a domain.Ack) (bool, error)
+	HasAck(ctx context.Context, tenant, eventID string) (bool, domain.Ack, error)
+
+	CreateNotification(ctx context.Context, n domain.NotificationAttempt) (bool, error)
+	UpdateNotification(ctx context.Context, tenant, id, state, providerID, errMsg string, at time.Time) error
+	ListNotifications(ctx context.Context, tenant, eventID string) ([]domain.NotificationAttempt, error)
+
+	CreateAction(ctx context.Context, a domain.ActionIntent) (bool, domain.ActionIntent, error)
+	UpdateAction(ctx context.Context, a domain.ActionIntent) error
+	GetAction(ctx context.Context, tenant, id string) (domain.ActionIntent, error)
+	ListActions(ctx context.Context, tenant string, limit int) ([]domain.ActionIntent, error)
+
+	CreateVerification(ctx context.Context, v domain.Verification) error
+	ListVerifications(ctx context.Context, tenant, eventID string) ([]domain.Verification, error)
+
+	PutPolicy(ctx context.Context, p domain.Policy) error
+	ListPolicies(ctx context.Context, tenant string) ([]domain.Policy, error)
+	MatchPolicy(ctx context.Context, tenant, eventType, severity string) (domain.Policy, error)
+
+	ScheduleJob(ctx context.Context, j domain.Job) error
+	ClaimDueJobs(ctx context.Context, now time.Time, limit int, lease time.Duration) ([]domain.Job, error)
+	CompleteJob(ctx context.Context, tenant, id string) error
+	RetryJob(ctx context.Context, tenant, id string, runAt time.Time, errMsg string) error
+	DeadLetterJob(ctx context.Context, tenant, id, errMsg string) error
+
+	Dashboard(ctx context.Context, tenant string) (domain.Dashboard, error)
+	IncrementDuplicate(ctx context.Context, tenant string) error
+}

@@ -1,0 +1,92 @@
+package config
+
+import (
+	"os"
+	"strconv"
+	"strings"
+	"time"
+)
+
+type Config struct {
+	Addr               string
+	Tenant             string
+	Storage            string
+	DatabaseURL        string
+	Demo               bool
+	DemoUser           string
+	DemoPassword       string
+	JWTSecret          string
+	PublicBaseURL      string
+	WorkerInterval     time.Duration
+	GCPProjectID       string
+	PubSubTopic        string
+	FirebaseProjectID  string
+	SMTPAddr           string
+	SMTPFrom           string
+	SMTPUser           string
+	SMTPPassword       string
+	SMSWebhookURL      string
+	WhatsAppWebhookURL string
+	ActionTargets      map[string]string
+	OIDCIssuer         string
+	OIDCClientID       string
+	OIDCRoleClaim      string
+	OIDCAdminGroups    string
+	OIDCOperatorGroups string
+}
+
+func env(k, d string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return d
+}
+func envBool(k string, d bool) bool {
+	v := os.Getenv(k)
+	if v == "" {
+		return d
+	}
+	b, err := strconv.ParseBool(v)
+	if err != nil {
+		return d
+	}
+	return b
+}
+func envDuration(k string, d time.Duration) time.Duration {
+	v := os.Getenv(k)
+	if v == "" {
+		return d
+	}
+	x, err := time.ParseDuration(v)
+	if err != nil {
+		return d
+	}
+	return x
+}
+func parseMap(v string) map[string]string {
+	out := map[string]string{}
+	for _, p := range strings.Split(v, ",") {
+		kv := strings.SplitN(strings.TrimSpace(p), "=", 2)
+		if len(kv) == 2 && kv[0] != "" && kv[1] != "" {
+			out[kv[0]] = kv[1]
+		}
+	}
+	return out
+}
+
+func Load() Config {
+	return Config{
+		Addr: env("RELAY_ADDR", ":8080"), Tenant: env("RELAY_TENANT", "fasal-demo"),
+		Storage: env("RELAY_STORAGE", "memory"), DatabaseURL: env("DATABASE_URL", "postgres://relay:relay@localhost:5432/relay?sslmode=disable"),
+		Demo: envBool("RELAY_DEMO", true), DemoUser: env("RELAY_DEMO_USER", "demo"), DemoPassword: env("RELAY_DEMO_PASSWORD", "demo"),
+		JWTSecret: env("RELAY_JWT_SECRET", "change-me-in-production"), PublicBaseURL: env("RELAY_PUBLIC_BASE_URL", "http://localhost:8080"),
+		WorkerInterval: envDuration("RELAY_WORKER_INTERVAL", 750*time.Millisecond),
+		GCPProjectID:   os.Getenv("GCP_PROJECT_ID"), PubSubTopic: env("GCP_PUBSUB_TOPIC", "zyvor-relay-events"), FirebaseProjectID: os.Getenv("FIREBASE_PROJECT_ID"),
+		SMTPAddr: os.Getenv("SMTP_ADDR"), SMTPFrom: os.Getenv("SMTP_FROM"), SMTPUser: os.Getenv("SMTP_USER"), SMTPPassword: os.Getenv("SMTP_PASSWORD"),
+		SMSWebhookURL: os.Getenv("SMS_WEBHOOK_URL"), WhatsAppWebhookURL: os.Getenv("WHATSAPP_WEBHOOK_URL"),
+		ActionTargets: parseMap(env("RELAY_ACTION_TARGETS", "farm-controller=mock://farm-controller")),
+		OIDCIssuer: env("RELAY_OIDC_ISSUER", ""), OIDCClientID: env("RELAY_OIDC_CLIENT_ID", ""),
+		OIDCRoleClaim: env("RELAY_OIDC_ROLE_CLAIM", "groups"), OIDCAdminGroups: env("RELAY_OIDC_ADMIN_GROUPS", ""),
+		OIDCOperatorGroups: env("RELAY_OIDC_OPERATOR_GROUPS", ""),
+	}
+}

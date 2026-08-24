@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+BASE=${BASE:-http://127.0.0.1:8080}
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+echo "== reliability matrix =="
+
+echo "[healthz] liveness without store dependency"
+curl -fsS "$BASE/healthz" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"]=="ok", d'
+
+echo "[readyz] readiness includes store"
+curl -fsS "$BASE/readyz" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"] in ("ready","ok"), d'
+
+echo "[idempotency x100]"
+USER=${RELAY_DEMO_USER:-demo}
+PASS=${RELAY_DEMO_PASSWORD:-demo}
+LOGIN=$(curl -fsS -X POST "$BASE/v1/auth/login" -H 'content-type: application/json' -d "{\"username\":\"$USER\",\"password\":\"$PASS\"}")
+TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' <<<"$LOGIN")
+AUTH=(-H "Authorization: Bearer $TOKEN")
+KEY="matrix-idem-$(date +%s)"
+BODY="{\"type\":\"crop.advisory\",\"source\":\"matrix\",\"severity\":\"info\",\"idempotency_key\":\"$KEY\",\"data\":{\"recipient\":\"demo-device-token\"}}"
+FIRST=$(curl -fsS -X POST "$BASE/v1/events" "${AUTH[@]}" -H 'content-type: application/json' -d "$BODY")
+EVENT_ID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$FIRST")
+for i in $(seq 1 100); do
+  RESP=$(curl -fsS -X POST "$BASE/v1/events" "${AUTH[@]}" -H 'content-type: application/json' -d "$BODY")
+  DUP=$(python3 -c 'import json,sys; print(str(json.load(sys.stdin)["duplicate"]).lower())' <<<"$RESP")
+  ID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$RESP")
+  [[ "$DUP" == "true" ]] || { echo "expected duplicate on retry $i" >&2; exit 1; }
+  [[ "$ID" == "$EVENT_ID" ]] || { echo "event id drift on retry $i" >&2; exit 1; }
+done
+
+echo "[verification failure scenario]"
+SIM=$(curl -fsS -X POST "$BASE/v1/simulate/verification-failure" "${AUTH[@]}")
+VF_EVENT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
+sleep 2
+curl -fsS -X POST "$BASE/v1/events/$VF_EVENT/ack" "${AUTH[@]}" -H 'content-type: application/json' -d '{"decision":"approve","note":"matrix"}' >/dev/null
+sleep 6
+STATE=$(curl -fsS "$BASE/v1/events/$VF_EVENT" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+[[ "$STATE" != "verified" ]] || { echo "verification-failure reached verified" >&2; exit 1; }
+
+echo "[notification failure scenario creates retry path]"
+SIM=$(curl -fsS -X POST "$BASE/v1/simulate/notification-failure" "${AUTH[@]}")
+FCM_EVENT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
+sleep 3
+STATE=$(curl -fsS "$BASE/v1/events/$FCM_EVENT" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+case "$STATE" in
+  notifying|awaiting_ack|escalated|failed) echo "notification failure state: $STATE" ;;
+  *) echo "unexpected notification failure state: $STATE" >&2; exit 1 ;;
+esac
+
+echo "[control loop smoke]"
+"$ROOT/scripts/smoke.sh"
+
+echo "PASS: reliability matrix"

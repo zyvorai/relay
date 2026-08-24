@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: relay-config
+  namespace: zyvor-relay
+data:
+  RELAY_DEMO: "false"
+  RELAY_STORAGE: "postgres"
+  RELAY_ADDR: ":8080"
+  RELAY_TENANT: "fasal-production"
+  RELAY_WORKER_INTERVAL: "750ms"
+  GCP_PROJECT_ID: "PROJECT_ID"
+  FIREBASE_PROJECT_ID: "FIREBASE_PROJECT_ID"
+  GCP_PUBSUB_TOPIC: "zyvor-relay-events"
+  RELAY_ACTION_TARGETS: "farm-controller=https://action-gateway.internal.example/v1/actions"

@@ -1,0 +1,15 @@
+import React from 'react';
+import {Pressable, Text, View} from 'react-native';
+import {C,R} from '../theme';
+import {humanState, stateTone} from '../utils/reliability.mjs';
+
+const tones = {
+  green:{fg:C.green,bg:C.greenSoft}, amber:{fg:C.amber,bg:C.amberSoft}, red:{fg:C.red,bg:C.redSoft}, blue:{fg:C.blue,bg:C.blueSoft}, muted:{fg:C.muted,bg:C.panel3}
+};
+export function Badge({state,label}){const t=tones[stateTone(state)]||tones.muted;return <View style={{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:5,borderRadius:99,backgroundColor:t.bg,borderWidth:1,borderColor:t.fg+'33'}}><Text style={{color:t.fg,fontSize:11,fontWeight:'800',letterSpacing:.3}}>{label||humanState(state)}</Text></View>}
+export function Dot({tone='green',size=8}){const t=tones[tone]||tones.green;return <View style={{width:size,height:size,borderRadius:size,backgroundColor:t.fg,shadowColor:t.fg,shadowOpacity:.7,shadowRadius:6}}/>}
+export function Card({children,style,onPress}){const body=<View style={[{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:R.lg,padding:18},style]}>{children}</View>;return onPress?<Pressable onPress={onPress} style={({pressed})=>({opacity:pressed?.78:1})}>{body}</Pressable>:body}
+export function SectionTitle({eyebrow,title,right}){return <View style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-between',gap:12,marginBottom:14}}><View style={{flex:1}}>{eyebrow?<Text style={{color:C.green,fontSize:10,fontWeight:'900',letterSpacing:1.5,marginBottom:5}}>{eyebrow.toUpperCase()}</Text>:null}<Text style={{color:C.text,fontSize:20,fontWeight:'800',letterSpacing:-.4}}>{title}</Text></View>{right}</View>}
+export function Button({title,onPress,kind='primary',disabled=false,compact=false}){const cfg=kind==='danger'?{bg:C.redSoft,fg:C.red,border:C.red+'55'}:kind==='secondary'?{bg:C.panel3,fg:C.text,border:C.line}:{bg:C.green,fg:C.black,border:C.green};return <Pressable disabled={disabled} onPress={onPress} style={({pressed})=>({backgroundColor:cfg.bg,borderColor:cfg.border,borderWidth:1,borderRadius:12,paddingHorizontal:compact?12:16,paddingVertical:compact?9:12,opacity:disabled?.45:pressed?.78:1,alignItems:'center',justifyContent:'center'})}><Text style={{color:cfg.fg,fontSize:compact?12:13,fontWeight:'900',letterSpacing:.2}}>{title}</Text></Pressable>}
+export function Metric({label,value,sub,tone='green'}){const t=tones[tone]||tones.green;return <Card style={{flex:1,minWidth:150}}><Text style={{color:C.muted,fontSize:11,fontWeight:'700',textTransform:'uppercase',letterSpacing:.8}}>{label}</Text><Text style={{color:C.text,fontSize:29,fontWeight:'900',letterSpacing:-1.2,marginTop:8}}>{value}</Text><View style={{flexDirection:'row',alignItems:'center',gap:7,marginTop:6}}><Dot tone={tone} size={6}/><Text style={{color:t.fg,fontSize:11,fontWeight:'700'}}>{sub}</Text></View></Card>}
+export function Empty({title,body}){return <Card style={{alignItems:'center',paddingVertical:36}}><Text style={{color:C.text,fontSize:17,fontWeight:'800'}}>{title}</Text><Text style={{color:C.muted,fontSize:13,textAlign:'center',maxWidth:420,marginTop:7,lineHeight:19}}>{body}</Text></Card>}

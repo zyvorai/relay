@@ -1,0 +1,59 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: relay
+      POSTGRES_PASSWORD: relay
+      POSTGRES_DB: relay
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relay -d relay"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+  relay:
+    build:
+      context: ./backend
+      args:
+        BUILD_TAGS: ""
+    environment:
+      RELAY_DEMO: "true"
+      RELAY_DEMO_USER: demo
+      RELAY_DEMO_PASSWORD: demo
+      RELAY_JWT_SECRET: local-demo-only
+      RELAY_STORAGE: memory
+      RELAY_ADDR: :8080
+      RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+  relay-postgres:
+    profiles: ["postgres"]
+    build:
+      context: ./backend
+      args:
+        BUILD_TAGS: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      RELAY_DEMO: "true"
+      RELAY_DEMO_USER: demo
+      RELAY_DEMO_PASSWORD: demo
+      RELAY_JWT_SECRET: local-demo-only
+      RELAY_STORAGE: postgres
+      DATABASE_URL: postgres://relay:relay@postgres:5432/relay?sslmode=disable
+      RELAY_ADDR: :8080
+      RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
+    ports:
+      - "8081:8080"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

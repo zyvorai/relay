@@ -1,0 +1,106 @@
+//go:build postgres
+
+package postgres
+
+import (
+	"context"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+)
+
+func testURL(t *testing.T) string {
+	t.Helper()
+	url := os.Getenv("TEST_DATABASE_URL")
+	if url == "" {
+		url = "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable"
+	}
+	return url
+}
+
+func openTestStore(t *testing.T) (*Store, func()) {
+	t.Helper()
+	ctx := context.Background()
+	st, closeFn, err := Open(ctx, testURL(t))
+	if err != nil {
+		t.Skipf("postgres unavailable: %v", err)
+	}
+	if err := st.Health(ctx); err != nil {
+		closeFn()
+		t.Skipf("postgres not ready: %v", err)
+	}
+	s := st.(*Store)
+	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters RESTART IDENTITY`)
+	return s, closeFn
+}
+
+func TestCreateEventIdempotency(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+
+	now := time.Date(2026, 8, 24, 12, 0, 0, 0, time.UTC)
+	e := domain.Event{
+		ID: "evt_test1", TenantID: "t1", Type: "crop.advisory", Source: "test", Severity: "info",
+		State: domain.StateAccepted, IdempotencyKey: "idem-1", Data: map[string]any{"k": "v"},
+		OccurredAt: now, AcceptedAt: now, UpdatedAt: now,
+	}
+	j := domain.Job{TenantID: "t1", ID: "job_test1", EventID: e.ID, Kind: "notify", RunAt: now, Max: 5, Status: "pending", CreatedAt: now, UpdatedAt: now}
+	a := domain.AuditEntry{TenantID: "t1", EventID: e.ID, At: now, Kind: "event.accepted", State: domain.StateAccepted, Actor: "test", Message: "accepted"}
+
+	created, out, err := s.CreateEvent(ctx, e, j, a)
+	if err != nil || !created {
+		t.Fatalf("first create: created=%v err=%v", created, err)
+	}
+	dup, dupOut, err := s.CreateEvent(ctx, e, j, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dup {
+		t.Fatal("duplicate create should return created=false")
+	}
+	if dupOut.ID != out.ID {
+		t.Fatalf("duplicate should return same event id: %s vs %s", dupOut.ID, out.ID)
+	}
+}
+
+func TestClaimDueJobsLeaseReclaim(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+
+	now := time.Date(2026, 8, 24, 12, 0, 0, 0, time.UTC)
+	e := domain.Event{
+		ID: "evt_test2", TenantID: "t1", Type: "crop.advisory", Source: "test", Severity: "info",
+		State: domain.StateAccepted, IdempotencyKey: "idem-2", Data: map[string]any{},
+		OccurredAt: now, AcceptedAt: now, UpdatedAt: now,
+	}
+	j := domain.Job{TenantID: "t1", ID: "job_test2", EventID: e.ID, Kind: "notify", RunAt: now, Max: 5, Status: "pending", CreatedAt: now, UpdatedAt: now}
+	a := domain.AuditEntry{TenantID: "t1", EventID: e.ID, At: now, Kind: "event.accepted", State: domain.StateAccepted, Actor: "test", Message: "accepted"}
+	if _, _, err := s.CreateEvent(ctx, e, j, a); err != nil {
+		t.Fatal(err)
+	}
+
+	claimed, err := s.ClaimDueJobs(ctx, now, 10, time.Minute)
+	if err != nil || len(claimed) != 1 {
+		t.Fatalf("claim: got %d jobs err=%v", len(claimed), err)
+	}
+	// Job is leased; another claim before lease expiry should not return it.
+	again, err := s.ClaimDueJobs(ctx, now.Add(30*time.Second), 10, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(again) != 0 {
+		t.Fatalf("expected no reclaim before lease expiry, got %d", len(again))
+	}
+	// After lease expires the job should be reclaimable.
+	reclaimed, err := s.ClaimDueJobs(ctx, now.Add(2*time.Minute), 10, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reclaimed) != 1 || reclaimed[0].ID != j.ID {
+		t.Fatalf("expected lease reclaim, got %+v", reclaimed)
+	}
+}

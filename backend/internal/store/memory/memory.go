@@ -1,0 +1,394 @@
+package memory
+
+import (
+	"context"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store"
+)
+
+type Store struct {
+	mu               sync.Mutex
+	events           map[string]domain.Event
+	eventIdem        map[string]string
+	audits           map[string][]domain.AuditEntry
+	acks             map[string]domain.Ack
+	notifications    map[string]domain.NotificationAttempt
+	notificationIdem map[string]string
+	actions          map[string]domain.ActionIntent
+	actionIdem       map[string]string
+	verifications    map[string][]domain.Verification
+	policies         map[string]domain.Policy
+	jobs             map[string]domain.Job
+	duplicate        map[string]int
+	seq              int64
+}
+
+func (s *Store) Health(_ context.Context) error { return nil }
+
+func New() *Store {
+	return &Store{
+		events: map[string]domain.Event{}, eventIdem: map[string]string{}, audits: map[string][]domain.AuditEntry{}, acks: map[string]domain.Ack{},
+		notifications: map[string]domain.NotificationAttempt{}, notificationIdem: map[string]string{}, actions: map[string]domain.ActionIntent{}, actionIdem: map[string]string{},
+		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
+	}
+}
+func k(t, id string) string { return t + "/" + id }
+func contains(xs []string, v string) bool {
+	if len(xs) == 0 {
+		return true
+	}
+	for _, x := range xs {
+		if x == v || x == "*" {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Store) CreateEvent(_ context.Context, e domain.Event, initial domain.Job, a domain.AuditEntry) (bool, domain.Event, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ik := k(e.TenantID, e.IdempotencyKey)
+	if id, ok := s.eventIdem[ik]; ok {
+		s.duplicate[e.TenantID]++
+		return false, s.events[k(e.TenantID, id)], nil
+	}
+	s.events[k(e.TenantID, e.ID)] = e
+	s.eventIdem[ik] = e.ID
+	s.jobs[k(initial.TenantID, initial.ID)] = initial
+	s.seq++
+	a.Seq = s.seq
+	s.audits[k(a.TenantID, a.EventID)] = append(s.audits[k(a.TenantID, a.EventID)], a)
+	return true, e, nil
+}
+func (s *Store) GetEvent(_ context.Context, t, id string) (domain.Event, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.events[k(t, id)]
+	if !ok {
+		return e, store.ErrNotFound
+	}
+	return e, nil
+}
+func (s *Store) ListEvents(_ context.Context, t string, limit int) ([]domain.Event, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Event{}
+	for key, e := range s.events {
+		if strings.HasPrefix(key, t+"/") {
+			out = append(out, e)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].AcceptedAt.After(out[j].AcceptedAt) })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+func (s *Store) UpdateEventState(_ context.Context, t, id, state string, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(t, id)
+	e, ok := s.events[key]
+	if !ok {
+		return store.ErrNotFound
+	}
+	e.State = state
+	e.UpdatedAt = at
+	s.events[key] = e
+	return nil
+}
+func (s *Store) AppendAudit(_ context.Context, a domain.AuditEntry) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.seq++
+	a.Seq = s.seq
+	s.audits[k(a.TenantID, a.EventID)] = append(s.audits[k(a.TenantID, a.EventID)], a)
+	return nil
+}
+func (s *Store) Timeline(_ context.Context, t, e string) ([]domain.AuditEntry, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := append([]domain.AuditEntry(nil), s.audits[k(t, e)]...)
+	return out, nil
+}
+func (s *Store) CreateAck(_ context.Context, a domain.Ack) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(a.TenantID, a.EventID)
+	if _, ok := s.acks[key]; ok {
+		return false, nil
+	}
+	s.acks[key] = a
+	return true, nil
+}
+func (s *Store) HasAck(_ context.Context, t, e string) (bool, domain.Ack, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a, ok := s.acks[k(t, e)]
+	return ok, a, nil
+}
+func (s *Store) CreateNotification(_ context.Context, n domain.NotificationAttempt) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ik := k(n.TenantID, n.IdempotencyKey)
+	if _, ok := s.notificationIdem[ik]; ok {
+		return false, nil
+	}
+	s.notificationIdem[ik] = n.ID
+	s.notifications[k(n.TenantID, n.ID)] = n
+	return true, nil
+}
+func (s *Store) UpdateNotification(_ context.Context, t, id, state, providerID, errMsg string, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(t, id)
+	n, ok := s.notifications[key]
+	if !ok {
+		return store.ErrNotFound
+	}
+	n.State = state
+	n.ProviderID = providerID
+	n.Error = errMsg
+	n.UpdatedAt = at
+	s.notifications[key] = n
+	return nil
+}
+func (s *Store) ListNotifications(_ context.Context, t, eventID string) ([]domain.NotificationAttempt, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.NotificationAttempt{}
+	for key, n := range s.notifications {
+		if strings.HasPrefix(key, t+"/") && n.EventID == eventID {
+			out = append(out, n)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
+	return out, nil
+}
+func (s *Store) CreateAction(_ context.Context, a domain.ActionIntent) (bool, domain.ActionIntent, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ik := k(a.TenantID, a.IdempotencyKey)
+	if id, ok := s.actionIdem[ik]; ok {
+		return false, s.actions[k(a.TenantID, id)], nil
+	}
+	s.actionIdem[ik] = a.ID
+	s.actions[k(a.TenantID, a.ID)] = a
+	return true, a, nil
+}
+func (s *Store) UpdateAction(_ context.Context, a domain.ActionIntent) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(a.TenantID, a.ID)
+	if _, ok := s.actions[key]; !ok {
+		return store.ErrNotFound
+	}
+	s.actions[key] = a
+	return nil
+}
+func (s *Store) GetAction(_ context.Context, t, id string) (domain.ActionIntent, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a, ok := s.actions[k(t, id)]
+	if !ok {
+		return a, store.ErrNotFound
+	}
+	return a, nil
+}
+func (s *Store) ListActions(_ context.Context, t string, limit int) ([]domain.ActionIntent, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.ActionIntent{}
+	for key, a := range s.actions {
+		if strings.HasPrefix(key, t+"/") {
+			out = append(out, a)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+func (s *Store) CreateVerification(_ context.Context, v domain.Verification) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.verifications[k(v.TenantID, v.EventID)] = append(s.verifications[k(v.TenantID, v.EventID)], v)
+	return nil
+}
+func (s *Store) ListVerifications(_ context.Context, t, e string) ([]domain.Verification, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]domain.Verification(nil), s.verifications[k(t, e)]...), nil
+}
+func (s *Store) PutPolicy(_ context.Context, p domain.Policy) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.policies[k(p.TenantID, p.ID)] = p
+	return nil
+}
+func (s *Store) ListPolicies(_ context.Context, t string) ([]domain.Policy, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Policy{}
+	for key, p := range s.policies {
+		if strings.HasPrefix(key, t+"/") {
+			out = append(out, p)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+func (s *Store) MatchPolicy(_ context.Context, t, eventType, severity string) (domain.Policy, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for key, p := range s.policies {
+		if strings.HasPrefix(key, t+"/") && p.Enabled && contains(p.EventTypes, eventType) && contains(p.Severities, severity) {
+			return p, nil
+		}
+	}
+	return domain.Policy{}, store.ErrNotFound
+}
+func (s *Store) ScheduleJob(_ context.Context, j domain.Job) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(j.TenantID, j.ID)
+	if _, ok := s.jobs[key]; ok {
+		return store.ErrConflict
+	}
+	s.jobs[key] = j
+	return nil
+}
+func (s *Store) ClaimDueJobs(_ context.Context, now time.Time, limit int, lease time.Duration) ([]domain.Job, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Job{}
+	for key, j := range s.jobs {
+		if len(out) >= limit {
+			break
+		}
+		if (j.Status == "pending" || j.Status == "retry" || j.Status == "leased") && !j.RunAt.After(now) && (j.LeaseUntil.IsZero() || j.LeaseUntil.Before(now)) {
+			j.Status = "leased"
+			j.LeaseUntil = now.Add(lease)
+			j.Attempts++
+			j.UpdatedAt = now
+			s.jobs[key] = j
+			out = append(out, j)
+		}
+	}
+	return out, nil
+}
+func (s *Store) CompleteJob(_ context.Context, t, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(t, id)
+	j, ok := s.jobs[key]
+	if !ok {
+		return store.ErrNotFound
+	}
+	j.Status = "done"
+	j.UpdatedAt = time.Now().UTC()
+	j.LeaseUntil = time.Time{}
+	s.jobs[key] = j
+	return nil
+}
+func (s *Store) RetryJob(_ context.Context, t, id string, runAt time.Time, errMsg string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(t, id)
+	j, ok := s.jobs[key]
+	if !ok {
+		return store.ErrNotFound
+	}
+	j.Status = "retry"
+	j.RunAt = runAt
+	j.LastError = errMsg
+	j.LeaseUntil = time.Time{}
+	j.UpdatedAt = time.Now().UTC()
+	s.jobs[key] = j
+	return nil
+}
+func (s *Store) DeadLetterJob(_ context.Context, t, id, errMsg string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(t, id)
+	j, ok := s.jobs[key]
+	if !ok {
+		return store.ErrNotFound
+	}
+	j.Status = "dlq"
+	j.LastError = errMsg
+	j.LeaseUntil = time.Time{}
+	j.UpdatedAt = time.Now().UTC()
+	s.jobs[key] = j
+	return nil
+}
+func (s *Store) IncrementDuplicate(_ context.Context, t string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.duplicate[t]++
+	return nil
+}
+func (s *Store) Dashboard(_ context.Context, t string) (domain.Dashboard, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d := domain.Dashboard{DuplicateSuppressed: s.duplicate[t]}
+	recent := []domain.Event{}
+	sent, good, acked, totalAck := 0, 0, 0, 0
+	for key, e := range s.events {
+		if !strings.HasPrefix(key, t+"/") {
+			continue
+		}
+		d.AcceptedEvents++
+		if e.State != domain.StateVerified && e.State != domain.StateFailed {
+			d.ActiveEvents++
+		}
+		if e.State == domain.StateAwaitingAck {
+			d.AwaitingAck++
+		}
+		if e.State == domain.StateEscalated {
+			d.Escalated++
+		}
+		if e.State == domain.StateVerified {
+			d.VerifiedActions++
+		}
+		recent = append(recent, e)
+		totalAck++
+		if _, ok := s.acks[k(t, e.ID)]; ok {
+			acked++
+		}
+	}
+	for key, n := range s.notifications {
+		if strings.HasPrefix(key, t+"/") {
+			sent++
+			if n.State == "accepted_by_provider" || n.State == "delivered" {
+				good++
+			}
+		}
+	}
+	for key, j := range s.jobs {
+		if strings.HasPrefix(key, t+"/") && j.Status == "dlq" {
+			d.DLQ++
+		}
+	}
+	if sent > 0 {
+		d.NotificationSuccess = float64(good) * 100 / float64(sent)
+	} else {
+		d.NotificationSuccess = 100
+	}
+	if totalAck > 0 {
+		d.AckRate = float64(acked) * 100 / float64(totalAck)
+	}
+	sort.Slice(recent, func(i, j int) bool { return recent[i].AcceptedAt.After(recent[j].AcceptedAt) })
+	if len(recent) > 8 {
+		recent = recent[:8]
+	}
+	d.RecentEvents = recent
+	return d, nil
+}

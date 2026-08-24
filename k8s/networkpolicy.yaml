@@ -1,0 +1,34 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay-default-deny
+  namespace: zyvor-relay
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay-allow
+  namespace: zyvor-relay
+spec:
+  podSelector:
+    matchLabels: {app: relay}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - {protocol: TCP, port: 53}
+        - {protocol: UDP, port: 53}
+    # Production: replace broad HTTPS egress with Cilium FQDN or egress-gateway policy.
+    - ports:
+        - {protocol: TCP, port: 443}
+    - ports:
+        - {protocol: TCP, port: 5432}

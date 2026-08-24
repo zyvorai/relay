@@ -1,0 +1,106 @@
+openapi: 3.1.0
+info:
+  title: Zyvor Relay API
+  version: 1.0.0
+  description: Reliability control plane API for durable events, notifications, acknowledgements, actions and verification.
+servers:
+  - url: http://localhost:8080
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  schemas:
+    Event:
+      type: object
+      required: [type, idempotency_key]
+      properties:
+        id: {type: string}
+        type: {type: string, examples: [irrigation.required]}
+        source: {type: string}
+        severity: {type: string, enum: [info, medium, high, critical]}
+        state: {type: string}
+        idempotency_key: {type: string}
+        correlation_id: {type: string}
+        data: {type: object, additionalProperties: true}
+    Ack:
+      type: object
+      properties:
+        decision: {type: string, enum: [acknowledge, approve, reject]}
+        note: {type: string}
+    Action:
+      type: object
+      properties:
+        target: {type: string}
+        command: {type: string}
+        idempotency_key: {type: string}
+        payload: {type: object, additionalProperties: true}
+security: [{bearerAuth: []}]
+paths:
+  /healthz:
+    get:
+      security: []
+      responses: {'200': {description: Healthy}}
+  /v1/auth/login:
+    post:
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username,password]
+              properties: {username: {type: string}, password: {type: string}}
+      responses: {'200': {description: Session token}}
+  /v1/dashboard:
+    get:
+      responses: {'200': {description: Reliability KPIs}}
+  /v1/events:
+    get:
+      responses: {'200': {description: Event list}}
+    post:
+      summary: Durably accept an event; duplicate idempotency keys return the original event.
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Event'}}}
+      responses: {'202': {description: Accepted}, '200': {description: Duplicate suppressed}}
+  /v1/events/{id}:
+    get:
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Event plus notifications, actions, verifications and audit timeline}}
+  /v1/events/{id}/ack:
+    post:
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Ack'}}}}
+      responses: {'200': {description: Acknowledged}}
+  /v1/events/{id}/actions:
+    post:
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Action'}}}}
+      responses: {'202': {description: Action intent scheduled}}
+  /v1/actions:
+    get:
+      responses: {'200': {description: Actions}}
+  /v1/actions/{id}/verify:
+    post:
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {state: {type: string}, evidence: {type: object, additionalProperties: true}}
+      responses: {'200': {description: Verification recorded}}
+  /v1/policies:
+    get:
+      responses: {'200': {description: Reliability policies}}
+  /v1/policies/{id}:
+    put:
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Policy saved}}
+  /v1/providers:
+    get:
+      responses: {'200': {description: Provider health}}
+  /v1/simulate/{scenario}:
+    post:
+      parameters: [{in: path, name: scenario, required: true, schema: {type: string, enum: [irrigation-critical, notification-failure, verification-failure, disease-critical]}}]
+      responses: {'202': {description: Scenario created}}

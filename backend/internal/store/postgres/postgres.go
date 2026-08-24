@@ -1,0 +1,389 @@
+//go:build postgres
+
+package postgres
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"sort"
+	"time"
+
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type Store struct{ pool *pgxpool.Pool }
+
+func (s *Store) Health(ctx context.Context) error { return s.pool.Ping(ctx) }
+
+func Open(ctx context.Context, url string) (store.Store, func(), error) {
+	p, err := pgxpool.New(ctx, url)
+	if err != nil {
+		return nil, func() {}, err
+	}
+	if err = p.Ping(ctx); err != nil {
+		p.Close()
+		return nil, func() {}, err
+	}
+	return &Store{pool: p}, p.Close, nil
+}
+func js(v any) []byte              { b, _ := json.Marshal(v); return b }
+func unmarshal[T any](b []byte) *T { var v T; _ = json.Unmarshal(b, &v); return &v }
+func isUnique(err error) bool {
+	return err != nil && (errors.Is(err, pgx.ErrNoRows) == false) && (contains(err.Error(), "duplicate key") || contains(err.Error(), "unique constraint"))
+}
+func contains(s, sub string) bool {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Store) CreateEvent(ctx context.Context, e domain.Event, j domain.Job, a domain.AuditEntry) (bool, domain.Event, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return false, e, err
+	}
+	defer tx.Rollback(ctx)
+	ct, err := tx.Exec(ctx, `INSERT INTO relay_events(tenant_id,id,type,source,severity,state,correlation_id,idempotency_key,data,occurred_at,accepted_at,updated_at,policy_id,tags) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT(tenant_id,idempotency_key) DO NOTHING`, e.TenantID, e.ID, e.Type, e.Source, e.Severity, e.State, e.CorrelationID, e.IdempotencyKey, js(e.Data), e.OccurredAt, e.AcceptedAt, e.UpdatedAt, e.PolicyID, js(e.Tags))
+	if err != nil {
+		return false, e, err
+	}
+	if ct.RowsAffected() == 0 {
+		_ = tx.Rollback(ctx)
+		var id string
+		if er := s.pool.QueryRow(ctx, `SELECT id FROM relay_events WHERE tenant_id=$1 AND idempotency_key=$2`, e.TenantID, e.IdempotencyKey).Scan(&id); er != nil {
+			return false, e, er
+		}
+		out, er := s.GetEvent(ctx, e.TenantID, id)
+		return false, out, er
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO relay_jobs(tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,payload,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`, j.TenantID, j.ID, j.EventID, j.Kind, j.RunAt, j.Attempts, j.Max, j.Status, js(j.Payload), j.CreatedAt, j.UpdatedAt)
+	if err != nil {
+		return false, e, err
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO relay_audit(tenant_id,event_id,at,kind,state,actor,message,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, a.TenantID, a.EventID, a.At, a.Kind, a.State, a.Actor, a.Message, js(a.Details))
+	if err != nil {
+		return false, e, err
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return false, e, err
+	}
+	return true, e, nil
+}
+func scanEvent(row pgx.Row) (domain.Event, error) {
+	var e domain.Event
+	var data, tags []byte
+	err := row.Scan(&e.TenantID, &e.ID, &e.Type, &e.Source, &e.Severity, &e.State, &e.CorrelationID, &e.IdempotencyKey, &data, &e.OccurredAt, &e.AcceptedAt, &e.UpdatedAt, &e.PolicyID, &tags)
+	if err != nil {
+		return e, err
+	}
+	_ = json.Unmarshal(data, &e.Data)
+	_ = json.Unmarshal(tags, &e.Tags)
+	return e, nil
+}
+
+const eventCols = `tenant_id,id,type,source,severity,state,correlation_id,idempotency_key,data,occurred_at,accepted_at,updated_at,policy_id,tags`
+
+func (s *Store) GetEvent(ctx context.Context, t, id string) (domain.Event, error) {
+	e, err := scanEvent(s.pool.QueryRow(ctx, `SELECT `+eventCols+` FROM relay_events WHERE tenant_id=$1 AND id=$2`, t, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return e, store.ErrNotFound
+	}
+	return e, err
+}
+func (s *Store) ListEvents(ctx context.Context, t string, limit int) ([]domain.Event, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+eventCols+` FROM relay_events WHERE tenant_id=$1 ORDER BY accepted_at DESC LIMIT $2`, t, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Event{}
+	for rows.Next() {
+		e, er := scanEvent(rows)
+		if er != nil {
+			return nil, er
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+func (s *Store) UpdateEventState(ctx context.Context, t, id, state string, at time.Time) error {
+	ct, err := s.pool.Exec(ctx, `UPDATE relay_events SET state=$3,updated_at=$4 WHERE tenant_id=$1 AND id=$2`, t, id, state, at)
+	if err == nil && ct.RowsAffected() == 0 {
+		return store.ErrNotFound
+	}
+	return err
+}
+func (s *Store) AppendAudit(ctx context.Context, a domain.AuditEntry) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_audit(tenant_id,event_id,at,kind,state,actor,message,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, a.TenantID, a.EventID, a.At, a.Kind, a.State, a.Actor, a.Message, js(a.Details))
+	return err
+}
+func (s *Store) Timeline(ctx context.Context, t, e string) ([]domain.AuditEntry, error) {
+	rows, err := s.pool.Query(ctx, `SELECT seq,tenant_id,event_id,at,kind,state,actor,message,details FROM relay_audit WHERE tenant_id=$1 AND event_id=$2 ORDER BY seq`, t, e)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.AuditEntry{}
+	for rows.Next() {
+		var a domain.AuditEntry
+		var d []byte
+		if err = rows.Scan(&a.Seq, &a.TenantID, &a.EventID, &a.At, &a.Kind, &a.State, &a.Actor, &a.Message, &d); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(d, &a.Details)
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+func (s *Store) CreateAck(ctx context.Context, a domain.Ack) (bool, error) {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_acks(tenant_id,event_id,id,actor,decision,note,created_at) VALUES($1,$2,$3,$4,$5,$6,$7)`, a.TenantID, a.EventID, a.ID, a.Actor, a.Decision, a.Note, a.CreatedAt)
+	if isUnique(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+func (s *Store) HasAck(ctx context.Context, t, e string) (bool, domain.Ack, error) {
+	var a domain.Ack
+	err := s.pool.QueryRow(ctx, `SELECT id,tenant_id,event_id,actor,decision,note,created_at FROM relay_acks WHERE tenant_id=$1 AND event_id=$2`, t, e).Scan(&a.ID, &a.TenantID, &a.EventID, &a.Actor, &a.Decision, &a.Note, &a.CreatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, a, nil
+	}
+	return err == nil, a, err
+}
+func (s *Store) CreateNotification(ctx context.Context, n domain.NotificationAttempt) (bool, error) {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_notifications(tenant_id,id,event_id,channel,recipient,template,variables,idempotency_key,attempt,state,provider,provider_id,error,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, n.TenantID, n.ID, n.EventID, n.Channel, n.Recipient, n.Template, js(n.Variables), n.IdempotencyKey, n.Attempt, n.State, n.Provider, n.ProviderID, n.Error, n.CreatedAt, n.UpdatedAt)
+	if isUnique(err) {
+		return false, nil
+	}
+	return err == nil, err
+}
+func (s *Store) UpdateNotification(ctx context.Context, t, id, state, providerID, errMsg string, at time.Time) error {
+	_, err := s.pool.Exec(ctx, `UPDATE relay_notifications SET state=$3,provider_id=$4,error=$5,updated_at=$6 WHERE tenant_id=$1 AND id=$2`, t, id, state, providerID, errMsg, at)
+	return err
+}
+func (s *Store) ListNotifications(ctx context.Context, t, e string) ([]domain.NotificationAttempt, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,event_id,channel,recipient,template,variables,idempotency_key,attempt,state,provider,provider_id,error,created_at,updated_at FROM relay_notifications WHERE tenant_id=$1 AND event_id=$2 ORDER BY created_at`, t, e)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.NotificationAttempt{}
+	for rows.Next() {
+		var n domain.NotificationAttempt
+		var vars []byte
+		if err = rows.Scan(&n.ID, &n.TenantID, &n.EventID, &n.Channel, &n.Recipient, &n.Template, &vars, &n.IdempotencyKey, &n.Attempt, &n.State, &n.Provider, &n.ProviderID, &n.Error, &n.CreatedAt, &n.UpdatedAt); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(vars, &n.Variables)
+		out = append(out, n)
+	}
+	return out, rows.Err()
+}
+func scanAction(row pgx.Row) (domain.ActionIntent, error) {
+	var a domain.ActionIntent
+	var payload []byte
+	err := row.Scan(&a.ID, &a.TenantID, &a.EventID, &a.Target, &a.Command, &a.IdempotencyKey, &payload, &a.State, &a.ProviderID, &a.Error, &a.CreatedAt, &a.UpdatedAt)
+	_ = json.Unmarshal(payload, &a.Payload)
+	return a, err
+}
+func (s *Store) CreateAction(ctx context.Context, a domain.ActionIntent) (bool, domain.ActionIntent, error) {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_actions(tenant_id,id,event_id,target,command,idempotency_key,payload,state,provider_id,error,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`, a.TenantID, a.ID, a.EventID, a.Target, a.Command, a.IdempotencyKey, js(a.Payload), a.State, a.ProviderID, a.Error, a.CreatedAt, a.UpdatedAt)
+	if isUnique(err) {
+		x, er := scanAction(s.pool.QueryRow(ctx, `SELECT id,tenant_id,event_id,target,command,idempotency_key,payload,state,provider_id,error,created_at,updated_at FROM relay_actions WHERE tenant_id=$1 AND idempotency_key=$2`, a.TenantID, a.IdempotencyKey))
+		return false, x, er
+	}
+	return err == nil, a, err
+}
+func (s *Store) UpdateAction(ctx context.Context, a domain.ActionIntent) error {
+	_, err := s.pool.Exec(ctx, `UPDATE relay_actions SET state=$3,provider_id=$4,error=$5,payload=$6,updated_at=$7 WHERE tenant_id=$1 AND id=$2`, a.TenantID, a.ID, a.State, a.ProviderID, a.Error, js(a.Payload), a.UpdatedAt)
+	return err
+}
+func (s *Store) GetAction(ctx context.Context, t, id string) (domain.ActionIntent, error) {
+	a, err := scanAction(s.pool.QueryRow(ctx, `SELECT id,tenant_id,event_id,target,command,idempotency_key,payload,state,provider_id,error,created_at,updated_at FROM relay_actions WHERE tenant_id=$1 AND id=$2`, t, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return a, store.ErrNotFound
+	}
+	return a, err
+}
+func (s *Store) ListActions(ctx context.Context, t string, limit int) ([]domain.ActionIntent, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,event_id,target,command,idempotency_key,payload,state,provider_id,error,created_at,updated_at FROM relay_actions WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT $2`, t, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.ActionIntent{}
+	for rows.Next() {
+		a, er := scanAction(rows)
+		if er != nil {
+			return nil, er
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+func (s *Store) CreateVerification(ctx context.Context, v domain.Verification) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_verifications(tenant_id,id,event_id,action_id,verifier,state,evidence,observed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, v.TenantID, v.ID, v.EventID, v.ActionID, v.Verifier, v.State, js(v.Evidence), v.ObservedAt)
+	return err
+}
+func (s *Store) ListVerifications(ctx context.Context, t, e string) ([]domain.Verification, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,event_id,action_id,verifier,state,evidence,observed_at FROM relay_verifications WHERE tenant_id=$1 AND event_id=$2 ORDER BY observed_at`, t, e)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Verification{}
+	for rows.Next() {
+		var v domain.Verification
+		var ev []byte
+		if err = rows.Scan(&v.ID, &v.TenantID, &v.EventID, &v.ActionID, &v.Verifier, &v.State, &ev, &v.ObservedAt); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(ev, &v.Evidence)
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+func (s *Store) PutPolicy(ctx context.Context, p domain.Policy) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_policies(tenant_id,id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,event_types=excluded.event_types,severities=excluded.severities,initial_channels=excluded.initial_channels,ack_required=excluded.ack_required,ack_timeout_seconds=excluded.ack_timeout_seconds,escalations=excluded.escalations,require_approval=excluded.require_approval,verify_action=excluded.verify_action,verification_ttl_seconds=excluded.verification_ttl_seconds,max_attempts=excluded.max_attempts,enabled=excluded.enabled,labels=excluded.labels,updated_at=excluded.updated_at`, p.TenantID, p.ID, p.Name, p.Description, js(p.EventTypes), js(p.Severities), js(p.InitialChannels), p.AckRequired, p.AckTimeoutSeconds, js(p.Escalations), p.RequireApproval, p.VerifyAction, p.VerificationTTLSeconds, p.MaxAttempts, p.Enabled, js(p.Labels), p.CreatedAt, p.UpdatedAt)
+	return err
+}
+func scanPolicy(row pgx.Row) (domain.Policy, error) {
+	var p domain.Policy
+	var ets, sevs, chs, esc, labels []byte
+	err := row.Scan(&p.ID, &p.TenantID, &p.Name, &p.Description, &ets, &sevs, &chs, &p.AckRequired, &p.AckTimeoutSeconds, &esc, &p.RequireApproval, &p.VerifyAction, &p.VerificationTTLSeconds, &p.MaxAttempts, &p.Enabled, &labels, &p.CreatedAt, &p.UpdatedAt)
+	_ = json.Unmarshal(ets, &p.EventTypes)
+	_ = json.Unmarshal(sevs, &p.Severities)
+	_ = json.Unmarshal(chs, &p.InitialChannels)
+	_ = json.Unmarshal(esc, &p.Escalations)
+	_ = json.Unmarshal(labels, &p.Labels)
+	return p, err
+}
+func (s *Store) ListPolicies(ctx context.Context, t string) ([]domain.Policy, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at FROM relay_policies WHERE tenant_id=$1 ORDER BY name`, t)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Policy{}
+	for rows.Next() {
+		p, er := scanPolicy(rows)
+		if er != nil {
+			return nil, er
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+func strMatch(xs []string, v string) bool {
+	if len(xs) == 0 {
+		return true
+	}
+	for _, x := range xs {
+		if x == v || x == "*" {
+			return true
+		}
+	}
+	return false
+}
+func (s *Store) MatchPolicy(ctx context.Context, t, eventType, severity string) (domain.Policy, error) {
+	ps, err := s.ListPolicies(ctx, t)
+	if err != nil {
+		return domain.Policy{}, err
+	}
+	for _, p := range ps {
+		if p.Enabled && strMatch(p.EventTypes, eventType) && strMatch(p.Severities, severity) {
+			return p, nil
+		}
+	}
+	return domain.Policy{}, store.ErrNotFound
+}
+func (s *Store) ScheduleJob(ctx context.Context, j domain.Job) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_jobs(tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,lease_until,payload,last_error,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`, j.TenantID, j.ID, j.EventID, j.Kind, j.RunAt, j.Attempts, j.Max, j.Status, nil, js(j.Payload), j.LastError, j.CreatedAt, j.UpdatedAt)
+	return err
+}
+func (s *Store) ClaimDueJobs(ctx context.Context, now time.Time, limit int, lease time.Duration) ([]domain.Job, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	rows, err := tx.Query(ctx, `SELECT tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,COALESCE(lease_until,'epoch'),payload,last_error,created_at,updated_at FROM relay_jobs WHERE status IN ('pending','retry','leased') AND run_at <= $1 AND (lease_until IS NULL OR lease_until < $1) ORDER BY run_at FOR UPDATE SKIP LOCKED LIMIT $2`, now, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := []domain.Job{}
+	for rows.Next() {
+		var j domain.Job
+		var payload []byte
+		if err = rows.Scan(&j.TenantID, &j.ID, &j.EventID, &j.Kind, &j.RunAt, &j.Attempts, &j.Max, &j.Status, &j.LeaseUntil, &payload, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(payload, &j.Payload)
+		j.Attempts++
+		j.Status = "leased"
+		j.LeaseUntil = now.Add(lease)
+		j.UpdatedAt = now
+		out = append(out, j)
+	}
+	rows.Close()
+	for _, j := range out {
+		if _, err = tx.Exec(ctx, `UPDATE relay_jobs SET status='leased',attempts=$3,lease_until=$4,updated_at=$5 WHERE tenant_id=$1 AND id=$2`, j.TenantID, j.ID, j.Attempts, j.LeaseUntil, now); err != nil {
+			return nil, err
+		}
+	}
+	if err = tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+func (s *Store) CompleteJob(ctx context.Context, t, id string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE relay_jobs SET status='done',lease_until=NULL,updated_at=now() WHERE tenant_id=$1 AND id=$2`, t, id)
+	return err
+}
+func (s *Store) RetryJob(ctx context.Context, t, id string, runAt time.Time, errMsg string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE relay_jobs SET status='retry',run_at=$3,lease_until=NULL,last_error=$4,updated_at=now() WHERE tenant_id=$1 AND id=$2`, t, id, runAt, errMsg)
+	return err
+}
+func (s *Store) DeadLetterJob(ctx context.Context, t, id, errMsg string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE relay_jobs SET status='dlq',lease_until=NULL,last_error=$3,updated_at=now() WHERE tenant_id=$1 AND id=$2`, t, id, errMsg)
+	return err
+}
+func (s *Store) IncrementDuplicate(ctx context.Context, t string) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_counters(tenant_id,name,value) VALUES($1,'duplicate_suppressed',1) ON CONFLICT(tenant_id,name) DO UPDATE SET value=relay_counters.value+1`, t)
+	return err
+}
+func (s *Store) Dashboard(ctx context.Context, t string) (domain.Dashboard, error) {
+	var d domain.Dashboard
+	_ = s.pool.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE state NOT IN ('verified','failed')),count(*) FILTER(WHERE state='awaiting_ack'),count(*) FILTER(WHERE state='escalated'),count(*) FILTER(WHERE state='verified') FROM relay_events WHERE tenant_id=$1`, t).Scan(&d.AcceptedEvents, &d.ActiveEvents, &d.AwaitingAck, &d.Escalated, &d.VerifiedActions)
+	_ = s.pool.QueryRow(ctx, `SELECT COALESCE(value,0) FROM relay_counters WHERE tenant_id=$1 AND name='duplicate_suppressed'`, t).Scan(&d.DuplicateSuppressed)
+	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM relay_jobs WHERE tenant_id=$1 AND status='dlq'`, t).Scan(&d.DLQ)
+	var total, good int
+	_ = s.pool.QueryRow(ctx, `SELECT count(*),count(*) FILTER(WHERE state IN ('accepted_by_provider','delivered')) FROM relay_notifications WHERE tenant_id=$1`, t).Scan(&total, &good)
+	if total > 0 {
+		d.NotificationSuccess = float64(good) * 100 / float64(total)
+	} else {
+		d.NotificationSuccess = 100
+	}
+	var evs, acks int
+	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM relay_events WHERE tenant_id=$1`, t).Scan(&evs)
+	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM relay_acks WHERE tenant_id=$1`, t).Scan(&acks)
+	if evs > 0 {
+		d.AckRate = float64(acks) * 100 / float64(evs)
+	}
+	recent, err := s.ListEvents(ctx, t, 8)
+	if err == nil {
+		d.RecentEvents = recent
+	}
+	sort.Slice(d.RecentEvents, func(i, j int) bool { return d.RecentEvents[i].AcceptedAt.After(d.RecentEvents[j].AcceptedAt) })
+	return d, nil
+}
+
+var _ = fmt.Sprintf

@@ -1,0 +1,460 @@
+package httpapi
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/auth"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/config"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/demo"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/service"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store"
+)
+
+type Server struct {
+	Cfg     config.Config
+	Service *service.Service
+	Auth    auth.Manager
+	OIDC    *auth.OIDC
+	Logger  *log.Logger
+}
+
+func New(cfg config.Config, svc *service.Service, logger *log.Logger) *Server {
+	oidc := auth.NewOIDC(auth.OIDCConfig{
+		Issuer:         cfg.OIDCIssuer,
+		ClientID:       cfg.OIDCClientID,
+		RoleClaim:      cfg.OIDCRoleClaim,
+		AdminGroups:    auth.ParseCSVGroups(cfg.OIDCAdminGroups),
+		OperatorGroups: auth.ParseCSVGroups(cfg.OIDCOperatorGroups),
+		Tenant:         cfg.Tenant,
+	})
+	return &Server{Cfg: cfg, Service: svc, Auth: auth.Manager{Secret: []byte(cfg.JWTSecret)}, OIDC: oidc, Logger: logger}
+}
+
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", s.liveness)
+	mux.HandleFunc("GET /readyz", s.readiness)
+	mux.HandleFunc("GET /metrics", s.metrics)
+	mux.HandleFunc("POST /v1/auth/login", s.login)
+	mux.HandleFunc("GET /v1/auth/oidc/config", s.oidcConfig)
+	mux.HandleFunc("POST /v1/auth/oidc/exchange", s.oidcExchange)
+	mux.Handle("GET /v1/stream", s.authn(auth.Require(http.HandlerFunc(s.stream), auth.PermReadEvents)))
+	mux.Handle("GET /v1/dashboard", s.authn(auth.Require(http.HandlerFunc(s.dashboard), auth.PermReadEvents)))
+	mux.Handle("GET /v1/events", s.authn(auth.Require(http.HandlerFunc(s.events), auth.PermReadEvents)))
+	mux.Handle("POST /v1/events", s.authn(auth.Require(http.HandlerFunc(s.createEvent), auth.PermWriteEvents)))
+	mux.Handle("GET /v1/events/{id}", s.authn(auth.Require(http.HandlerFunc(s.eventDetail), auth.PermReadEvents)))
+	mux.Handle("GET /v1/events/{id}/timeline", s.authn(auth.Require(http.HandlerFunc(s.timeline), auth.PermReadEvents)))
+	mux.Handle("POST /v1/events/{id}/ack", s.authn(auth.Require(http.HandlerFunc(s.ack), auth.PermAckEvents)))
+	mux.Handle("GET /v1/actions", s.authn(auth.Require(http.HandlerFunc(s.actions), auth.PermReadEvents)))
+	mux.Handle("POST /v1/events/{id}/actions", s.authn(auth.Require(http.HandlerFunc(s.createAction), auth.PermWriteEvents)))
+	mux.Handle("POST /v1/actions/{id}/verify", s.authn(auth.Require(http.HandlerFunc(s.verifyAction), auth.PermVerifyAction)))
+	mux.Handle("GET /v1/policies", s.authn(auth.Require(http.HandlerFunc(s.policies), auth.PermReadPolicies)))
+	mux.Handle("PUT /v1/policies/{id}", s.authn(auth.Require(http.HandlerFunc(s.putPolicy), auth.PermWritePolicies)))
+	mux.Handle("GET /v1/providers", s.authn(auth.Require(http.HandlerFunc(s.providers), auth.PermReadEvents)))
+	mux.Handle("POST /v1/simulate/{scenario}", s.authn(auth.Require(http.HandlerFunc(s.simulate), auth.PermSimulate)))
+	mux.Handle("POST /v1/gcp/pubsub/push", s.authn(auth.Require(http.HandlerFunc(s.pubsubPush), auth.PermPubSubPush)))
+	return s.cors(s.recoverer(mux))
+}
+func (s *Server) cors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization,Content-Type,X-Zyvor-Tenant")
+		w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(204)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+func (s *Server) recoverer(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if x := recover(); x != nil {
+				s.Logger.Printf("panic: %v", x)
+				jsonOut(w, 500, map[string]any{"error": "internal server error"})
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}
+func (s *Server) authn(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := r.Header.Get("Authorization")
+		if strings.HasPrefix(h, "Bearer ") {
+			c, err := s.Auth.Verify(strings.TrimSpace(strings.TrimPrefix(h, "Bearer ")))
+			if err == nil {
+				next.ServeHTTP(w, r.WithContext(auth.WithClaims(r.Context(), c)))
+				return
+			}
+		}
+		if s.Cfg.Demo && r.URL.Query().Get("token") == "demo-token" {
+			c := auth.Claims{Sub: s.Cfg.DemoUser, Tenant: s.Cfg.Tenant, Role: auth.RoleAdmin, Exp: time.Now().Add(time.Hour).Unix()}
+			next.ServeHTTP(w, r.WithContext(auth.WithClaims(r.Context(), c)))
+			return
+		}
+		jsonOut(w, 401, map[string]any{"error": "unauthorized"})
+	})
+}
+func claims(r *http.Request) auth.Claims {
+	if c, ok := auth.ClaimsFromContext(r.Context()); ok {
+		return c
+	}
+	return auth.Claims{}
+}
+func tenant(r *http.Request) string {
+	c := claims(r)
+	if c.Tenant != "" {
+		return c.Tenant
+	}
+	return r.Header.Get("X-Zyvor-Tenant")
+}
+func actor(r *http.Request) string {
+	c := claims(r)
+	if c.Sub != "" {
+		return c.Sub
+	}
+	return "operator"
+}
+func jsonOut(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
+func decode(r *http.Request, v any) error {
+	defer r.Body.Close()
+	d := json.NewDecoder(io.LimitReader(r.Body, 2<<20))
+	d.UseNumber()
+	return d.Decode(v)
+}
+func intQ(r *http.Request, k string, d int) int {
+	v, _ := strconv.Atoi(r.URL.Query().Get(k))
+	if v <= 0 {
+		return d
+	}
+	return v
+}
+
+func (s *Server) liveness(w http.ResponseWriter, r *http.Request) {
+	jsonOut(w, 200, map[string]any{"status": "ok", "product": "zyvor-relay", "time": time.Now().UTC()})
+}
+
+func (s *Server) readiness(w http.ResponseWriter, r *http.Request) {
+	if err := s.Service.Store.Health(r.Context()); err != nil {
+		jsonOut(w, 503, map[string]any{"status": "unready", "error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"status": "ready", "product": "zyvor-relay", "time": time.Now().UTC(), "demo": s.Cfg.Demo})
+}
+
+func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
+	d, err := s.Service.Store.Dashboard(r.Context(), s.Cfg.Tenant)
+	if err != nil {
+		http.Error(w, err.Error(), 503)
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
+	fmt.Fprintf(w, "relay_events_accepted %d\nrelay_events_active %d\nrelay_events_awaiting_ack %d\nrelay_events_escalated %d\nrelay_actions_verified %d\nrelay_duplicates_suppressed %d\nrelay_dlq_jobs %d\nrelay_notification_provider_success_percent %.4f\nrelay_ack_rate_percent %.4f\n", d.AcceptedEvents, d.ActiveEvents, d.AwaitingAck, d.Escalated, d.VerifiedActions, d.DuplicateSuppressed, d.DLQ, d.NotificationSuccess, d.AckRate)
+}
+func (s *Server) login(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if err := decode(r, &in); err != nil {
+		jsonOut(w, 400, map[string]any{"error": "invalid json"})
+		return
+	}
+	if !s.Cfg.Demo || in.Username != s.Cfg.DemoUser || in.Password != s.Cfg.DemoPassword {
+		jsonOut(w, 401, map[string]any{"error": "invalid credentials"})
+		return
+	}
+	tok, _ := s.Auth.Issue(in.Username, s.Cfg.Tenant, auth.DemoRole(in.Username), 12*time.Hour)
+	jsonOut(w, 200, map[string]any{"token": tok, "user": map[string]any{"name": "Demo Operator", "username": in.Username, "role": auth.RoleAdmin, "tenant": s.Cfg.Tenant}})
+}
+
+func (s *Server) oidcConfig(w http.ResponseWriter, r *http.Request) {
+	jsonOut(w, 200, s.OIDC.Config())
+}
+
+func (s *Server) oidcExchange(w http.ResponseWriter, r *http.Request) {
+	if !s.OIDC.Enabled() {
+		jsonOut(w, 501, map[string]any{"error": "oidc not configured"})
+		return
+	}
+	var in struct {
+		IDToken string `json:"id_token"`
+	}
+	if err := decode(r, &in); err != nil || in.IDToken == "" {
+		jsonOut(w, 400, map[string]any{"error": "id_token required"})
+		return
+	}
+	sub, email, groups, err := s.OIDC.VerifyIDToken(r.Context(), in.IDToken)
+	if err != nil {
+		jsonOut(w, 401, map[string]any{"error": err.Error()})
+		return
+	}
+	role := auth.RoleFromGroups(groups, auth.ParseCSVGroups(s.Cfg.OIDCAdminGroups), auth.ParseCSVGroups(s.Cfg.OIDCOperatorGroups))
+	name := email
+	if name == "" {
+		name = sub
+	}
+	tok, err := s.Auth.Issue(name, s.Cfg.Tenant, role, 12*time.Hour)
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"token": tok, "user": map[string]any{"name": name, "username": sub, "role": role, "tenant": s.Cfg.Tenant}})
+}
+func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
+	d, err := s.Service.Store.Dashboard(r.Context(), tenant(r))
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	d.Providers = append(d.Providers, s.Service.Notify.Health(r.Context())...)
+	d.Providers = append(d.Providers, s.Service.Bus.Health(r.Context()))
+	jsonOut(w, 200, d)
+}
+func (s *Server) events(w http.ResponseWriter, r *http.Request) {
+	xs, err := s.Service.Store.ListEvents(r.Context(), tenant(r), intQ(r, "limit", 100))
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"items": xs})
+}
+func (s *Server) createEvent(w http.ResponseWriter, r *http.Request) {
+	var e domain.Event
+	if err := decode(r, &e); err != nil {
+		jsonOut(w, 400, map[string]any{"error": err.Error()})
+		return
+	}
+	e.TenantID = tenant(r)
+	out, created, err := s.Service.AcceptEvent(r.Context(), e)
+	if err != nil {
+		jsonOut(w, 422, map[string]any{"error": err.Error()})
+		return
+	}
+	status := 202
+	if !created {
+		status = 200
+	}
+	jsonOut(w, status, map[string]any{"event": out, "created": created, "duplicate": !created})
+}
+func (s *Server) eventDetail(w http.ResponseWriter, r *http.Request) {
+	e, err := s.Service.Store.GetEvent(r.Context(), tenant(r), r.PathValue("id"))
+	if err != nil {
+		status := 500
+		if errors.Is(err, store.ErrNotFound) {
+			status = 404
+		}
+		jsonOut(w, status, map[string]any{"error": err.Error()})
+		return
+	}
+	tl, _ := s.Service.Store.Timeline(r.Context(), tenant(r), e.ID)
+	nt, _ := s.Service.Store.ListNotifications(r.Context(), tenant(r), e.ID)
+	vs, _ := s.Service.Store.ListVerifications(r.Context(), tenant(r), e.ID)
+	as, _ := s.Service.Store.ListActions(r.Context(), tenant(r), 100)
+	ea := []domain.ActionIntent{}
+	for _, a := range as {
+		if a.EventID == e.ID {
+			ea = append(ea, a)
+		}
+	}
+	jsonOut(w, 200, map[string]any{"event": e, "timeline": tl, "notifications": nt, "actions": ea, "verifications": vs})
+}
+func (s *Server) timeline(w http.ResponseWriter, r *http.Request) {
+	x, err := s.Service.Store.Timeline(r.Context(), tenant(r), r.PathValue("id"))
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"items": x})
+}
+func (s *Server) ack(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Decision string `json:"decision"`
+		Note     string `json:"note"`
+	}
+	_ = decode(r, &in)
+	a, created, err := s.Service.Ack(r.Context(), tenant(r), r.PathValue("id"), actor(r), in.Decision, in.Note)
+	if err != nil {
+		jsonOut(w, 422, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"ack": a, "created": created})
+}
+func (s *Server) actions(w http.ResponseWriter, r *http.Request) {
+	x, err := s.Service.Store.ListActions(r.Context(), tenant(r), intQ(r, "limit", 100))
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"items": x})
+}
+func (s *Server) createAction(w http.ResponseWriter, r *http.Request) {
+	e, err := s.Service.Store.GetEvent(r.Context(), tenant(r), r.PathValue("id"))
+	if err != nil {
+		jsonOut(w, 404, map[string]any{"error": err.Error()})
+		return
+	}
+	var a domain.ActionIntent
+	if r.ContentLength > 0 {
+		_ = decode(r, &a)
+	}
+	if a.Target == "" || a.Command == "" {
+		out, created, err := s.Service.CreateActionFromEvent(r.Context(), e)
+		if err != nil {
+			jsonOut(w, 422, map[string]any{"error": err.Error()})
+			return
+		}
+		jsonOut(w, 202, map[string]any{"action": out, "created": created})
+		return
+	}
+	a.TenantID = tenant(r)
+	a.EventID = e.ID
+	out, created, err := s.Service.CreateAction(r.Context(), a)
+	if err != nil {
+		jsonOut(w, 422, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 202, map[string]any{"action": out, "created": created})
+}
+func (s *Server) verifyAction(w http.ResponseWriter, r *http.Request) {
+	a, err := s.Service.Store.GetAction(r.Context(), tenant(r), r.PathValue("id"))
+	if err != nil {
+		jsonOut(w, 404, map[string]any{"error": err.Error()})
+		return
+	}
+	var in struct {
+		State    string         `json:"state"`
+		Evidence map[string]any `json:"evidence"`
+	}
+	_ = decode(r, &in)
+	v := domain.Verification{TenantID: tenant(r), EventID: a.EventID, ActionID: a.ID, Verifier: actor(r), State: in.State, Evidence: in.Evidence}
+	out, err := s.Service.Verify(r.Context(), v)
+	if err != nil {
+		jsonOut(w, 422, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, out)
+}
+func (s *Server) policies(w http.ResponseWriter, r *http.Request) {
+	x, err := s.Service.Store.ListPolicies(r.Context(), tenant(r))
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"items": x})
+}
+func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request) {
+	var p domain.Policy
+	if err := decode(r, &p); err != nil {
+		jsonOut(w, 400, map[string]any{"error": err.Error()})
+		return
+	}
+	p.ID = r.PathValue("id")
+	p.TenantID = tenant(r)
+	p.UpdatedAt = time.Now().UTC()
+	if p.CreatedAt.IsZero() {
+		p.CreatedAt = p.UpdatedAt
+	}
+	if err := s.Service.Store.PutPolicy(r.Context(), p); err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, p)
+}
+func (s *Server) providers(w http.ResponseWriter, r *http.Request) {
+	x := s.Service.Notify.Health(r.Context())
+	x = append(x, s.Service.Bus.Health(r.Context()))
+	jsonOut(w, 200, map[string]any{"items": x})
+}
+func (s *Server) simulate(w http.ResponseWriter, r *http.Request) {
+	e := demo.Scenario(r.PathValue("scenario"), tenant(r))
+	out, created, err := s.Service.AcceptEvent(r.Context(), e)
+	if err != nil {
+		jsonOut(w, 422, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 202, map[string]any{"event": out, "created": created, "scenario": r.PathValue("scenario")})
+}
+
+// Google Pub/Sub push envelope. Protect this endpoint with OIDC/IAM in production; bearer auth is retained for local parity.
+func (s *Server) pubsubPush(w http.ResponseWriter, r *http.Request) {
+	var env struct {
+		Message struct {
+			Data       string            `json:"data"`
+			Attributes map[string]string `json:"attributes"`
+			MessageID  string            `json:"messageId"`
+		} `json:"message"`
+		Subscription string `json:"subscription"`
+	}
+	if err := decode(r, &env); err != nil {
+		jsonOut(w, 400, map[string]any{"error": err.Error()})
+		return
+	}
+	raw, err := base64.StdEncoding.DecodeString(env.Message.Data)
+	if err != nil {
+		jsonOut(w, 400, map[string]any{"error": "invalid base64"})
+		return
+	}
+	var e domain.Event
+	if err := json.Unmarshal(raw, &e); err != nil {
+		jsonOut(w, 400, map[string]any{"error": "invalid event"})
+		return
+	}
+	if e.TenantID == "" {
+		e.TenantID = tenant(r)
+	}
+	_, _, err = s.Service.AcceptEvent(r.Context(), e)
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	w.WriteHeader(204)
+}
+
+func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
+	fl, ok := w.(http.Flusher)
+	if !ok {
+		jsonOut(w, 500, map[string]any{"error": "stream unsupported"})
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	_, ch, cancel := s.Service.Broadcaster.Subscribe()
+	defer cancel()
+	fmt.Fprintf(w, "event: ready\ndata: {\"ok\":true}\n\n")
+	fl.Flush()
+	keep := time.NewTicker(20 * time.Second)
+	defer keep.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case v, ok := <-ch:
+			if !ok {
+				return
+			}
+			b, _ := json.Marshal(v)
+			fmt.Fprintf(w, "event: relay\ndata: %s\n\n", b)
+			fl.Flush()
+		case <-keep.C:
+			fmt.Fprint(w, ": keepalive\n\n")
+			fl.Flush()
+		}
+	}
+}

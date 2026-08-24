@@ -1,0 +1,464 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/action"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/bus"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/notify"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store"
+)
+
+type Broadcaster struct {
+	mu      sync.RWMutex
+	next    int
+	clients map[int]chan any
+}
+
+func NewBroadcaster() *Broadcaster { return &Broadcaster{clients: map[int]chan any{}} }
+func (b *Broadcaster) Subscribe() (int, <-chan any, func()) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.next++
+	id := b.next
+	ch := make(chan any, 32)
+	b.clients[id] = ch
+	return id, ch, func() {
+		b.mu.Lock()
+		if c, ok := b.clients[id]; ok {
+			delete(b.clients, id)
+			close(c)
+		}
+		b.mu.Unlock()
+	}
+}
+func (b *Broadcaster) Publish(v any) {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	for _, ch := range b.clients {
+		select {
+		case ch <- v:
+		default:
+		}
+	}
+}
+
+type Service struct {
+	Store       store.Store
+	Notify      *notify.Router
+	Bus         bus.Publisher
+	Action      action.Executor
+	Topic       string
+	Broadcaster *Broadcaster
+	Now         func() time.Time
+}
+
+func New(st store.Store, n *notify.Router, b bus.Publisher, a action.Executor, topic string) *Service {
+	return &Service{Store: st, Notify: n, Bus: b, Action: a, Topic: topic, Broadcaster: NewBroadcaster(), Now: func() time.Time { return time.Now().UTC() }}
+}
+
+func (s *Service) audit(ctx context.Context, tenant, eventID, kind, state, actor, msg string, details map[string]any) {
+	a := domain.AuditEntry{TenantID: tenant, EventID: eventID, At: s.Now(), Kind: kind, State: state, Actor: actor, Message: msg, Details: details}
+	_ = s.Store.AppendAudit(ctx, a)
+	s.Broadcaster.Publish(map[string]any{"type": "audit", "event_id": eventID, "kind": kind, "state": state, "at": a.At})
+}
+func (s *Service) policy(ctx context.Context, e domain.Event) (domain.Policy, error) {
+	if e.PolicyID != "" {
+		ps, err := s.Store.ListPolicies(ctx, e.TenantID)
+		if err != nil {
+			return domain.Policy{}, err
+		}
+		for _, p := range ps {
+			if p.ID == e.PolicyID {
+				return p, nil
+			}
+		}
+	}
+	return s.Store.MatchPolicy(ctx, e.TenantID, e.Type, e.Severity)
+}
+
+func (s *Service) AcceptEvent(ctx context.Context, e domain.Event) (domain.Event, bool, error) {
+	now := s.Now()
+	if e.ID == "" {
+		e.ID = domain.NewID("evt")
+	}
+	if e.TenantID == "" {
+		return e, false, errors.New("tenant required")
+	}
+	if e.Type == "" || e.IdempotencyKey == "" {
+		return e, false, errors.New("type and idempotency_key required")
+	}
+	if e.Source == "" {
+		e.Source = "unknown"
+	}
+	if e.Severity == "" {
+		e.Severity = "info"
+	}
+	if e.State == "" {
+		e.State = domain.StateAccepted
+	}
+	if e.Data == nil {
+		e.Data = map[string]any{}
+	}
+	if e.OccurredAt.IsZero() {
+		e.OccurredAt = now
+	}
+	e.AcceptedAt = now
+	e.UpdatedAt = now
+	if p, err := s.Store.MatchPolicy(ctx, e.TenantID, e.Type, e.Severity); err == nil {
+		e.PolicyID = p.ID
+	}
+	j := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "publish_event", RunAt: now, Max: 8, Status: "pending", CreatedAt: now, UpdatedAt: now}
+	a := domain.AuditEntry{TenantID: e.TenantID, EventID: e.ID, At: now, Kind: "event", State: "accepted", Message: "Event durably accepted"}
+	created, out, err := s.Store.CreateEvent(ctx, e, j, a)
+	if err != nil {
+		return e, false, err
+	}
+	if !created {
+		s.Broadcaster.Publish(map[string]any{"type": "duplicate", "event_id": out.ID, "at": now})
+		return out, false, nil
+	}
+	s.Broadcaster.Publish(map[string]any{"type": "event", "event_id": e.ID, "state": e.State, "at": now})
+	return out, true, nil
+}
+
+func (s *Service) Ack(ctx context.Context, tenant, eventID, actor, decision, note string) (domain.Ack, bool, error) {
+	e, err := s.Store.GetEvent(ctx, tenant, eventID)
+	if err != nil {
+		return domain.Ack{}, false, err
+	}
+	if actor == "" {
+		actor = "operator"
+	}
+	if decision == "" {
+		decision = "acknowledge"
+	}
+	a := domain.Ack{ID: domain.NewID("ack"), TenantID: tenant, EventID: eventID, Actor: actor, Decision: decision, Note: note, CreatedAt: s.Now()}
+	created, err := s.Store.CreateAck(ctx, a)
+	if err != nil {
+		return a, false, err
+	}
+	if !created {
+		return a, false, nil
+	}
+	_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateAcknowledged, s.Now())
+	s.audit(ctx, tenant, eventID, "ack", decision, actor, "Operator acknowledgement recorded", map[string]any{"note": note})
+	p, _ := s.policy(ctx, e)
+	if strings.EqualFold(decision, "approve") && p.RequireApproval {
+		_, _, err = s.CreateActionFromEvent(ctx, e)
+		if err != nil {
+			s.audit(ctx, tenant, eventID, "action", "not_created", "system", err.Error(), nil)
+		}
+	}
+	return a, true, nil
+}
+
+func mapString(m map[string]any, k, d string) string {
+	if v, ok := m[k].(string); ok && v != "" {
+		return v
+	}
+	return d
+}
+func mapMap(m map[string]any, k string) map[string]any {
+	if v, ok := m[k].(map[string]any); ok {
+		return v
+	}
+	return map[string]any{}
+}
+func (s *Service) CreateActionFromEvent(ctx context.Context, e domain.Event) (domain.ActionIntent, bool, error) {
+	raw := mapMap(e.Data, "recommended_action")
+	if len(raw) == 0 {
+		return domain.ActionIntent{}, false, errors.New("event has no recommended_action")
+	}
+	a := domain.ActionIntent{ID: domain.NewID("act"), TenantID: e.TenantID, EventID: e.ID, Target: mapString(raw, "target", "farm-controller"), Command: mapString(raw, "command", "action.execute"), IdempotencyKey: "action/" + e.ID + "/" + mapString(raw, "command", "execute"), Payload: mapMap(raw, "payload"), State: "pending", CreatedAt: s.Now(), UpdatedAt: s.Now()}
+	return s.CreateAction(ctx, a)
+}
+func (s *Service) CreateAction(ctx context.Context, a domain.ActionIntent) (domain.ActionIntent, bool, error) {
+	if a.ID == "" {
+		a.ID = domain.NewID("act")
+	}
+	if a.IdempotencyKey == "" {
+		a.IdempotencyKey = "action/" + a.EventID + "/" + a.Command
+	}
+	if a.State == "" {
+		a.State = "pending"
+	}
+	if a.CreatedAt.IsZero() {
+		a.CreatedAt = s.Now()
+	}
+	a.UpdatedAt = s.Now()
+	created, out, err := s.Store.CreateAction(ctx, a)
+	if err != nil {
+		return a, false, err
+	}
+	if !created {
+		return out, false, nil
+	}
+	_ = s.Store.UpdateEventState(ctx, a.TenantID, a.EventID, domain.StateActionPending, s.Now())
+	s.audit(ctx, a.TenantID, a.EventID, "action", "pending", "system", "Action intent created", map[string]any{"action_id": a.ID, "target": a.Target, "command": a.Command})
+	j := domain.Job{ID: domain.NewID("job"), TenantID: a.TenantID, EventID: a.EventID, Kind: "execute_action", RunAt: s.Now(), Max: 8, Status: "pending", Payload: map[string]any{"action_id": a.ID}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
+	if err := s.Store.ScheduleJob(ctx, j); err != nil {
+		return a, true, err
+	}
+	return a, true, nil
+}
+
+func (s *Service) Verify(ctx context.Context, v domain.Verification) (domain.Verification, error) {
+	if v.ID == "" {
+		v.ID = domain.NewID("ver")
+	}
+	if v.State == "" {
+		v.State = "verified"
+	}
+	if v.ObservedAt.IsZero() {
+		v.ObservedAt = s.Now()
+	}
+	if err := s.Store.CreateVerification(ctx, v); err != nil {
+		return v, err
+	}
+	if v.State == "verified" {
+		_ = s.Store.UpdateEventState(ctx, v.TenantID, v.EventID, domain.StateVerified, s.Now())
+	}
+	s.audit(ctx, v.TenantID, v.EventID, "verification", v.State, v.Verifier, "Action verification recorded", v.Evidence)
+	return v, nil
+}
+
+func (s *Service) ProcessJob(ctx context.Context, j domain.Job) error {
+	switch j.Kind {
+	case "publish_event":
+		return s.processPublish(ctx, j)
+	case "notify_initial":
+		return s.processNotify(ctx, j, "initial")
+	case "ack_timeout":
+		return s.processAckTimeout(ctx, j)
+	case "execute_action":
+		return s.processAction(ctx, j)
+	case "auto_verify":
+		return s.processAutoVerify(ctx, j)
+	default:
+		return fmt.Errorf("unknown job kind %q", j.Kind)
+	}
+}
+func (s *Service) processPublish(ctx context.Context, j domain.Job) error {
+	e, err := s.Store.GetEvent(ctx, j.TenantID, j.EventID)
+	if err != nil {
+		return err
+	}
+	b, _ := json.Marshal(e)
+	id, err := s.Bus.Publish(ctx, s.Topic, bus.Message{ID: domain.NewID("bus"), Key: e.IdempotencyKey, Body: b, Attributes: map[string]string{"tenant": e.TenantID, "event_type": e.Type}})
+	if err != nil {
+		return err
+	}
+	s.audit(ctx, e.TenantID, e.ID, "event_bus", "published", "system", "Event published to event backbone", map[string]any{"provider_id": id})
+	nj := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "notify_initial", RunAt: s.Now(), Max: 6, Status: "pending", Payload: map[string]any{"step": 0}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
+	return s.Store.ScheduleJob(ctx, nj)
+}
+func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string) error {
+	e, err := s.Store.GetEvent(ctx, j.TenantID, j.EventID)
+	if err != nil {
+		return err
+	}
+	p, err := s.policy(ctx, e)
+	if err != nil {
+		return err
+	}
+	chs := p.InitialChannels
+	if len(chs) == 0 {
+		chs = []string{"fcm"}
+	}
+	for idx, ch := range chs {
+		if err := s.sendNotification(ctx, e, p, ch, phase, idx, j.Attempts); err != nil {
+			return err
+		}
+	}
+	_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateAwaitingAck, s.Now())
+	if p.AckRequired {
+		t := p.AckTimeoutSeconds
+		if t <= 0 {
+			t = 300
+		}
+		nj := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "ack_timeout", RunAt: s.Now().Add(time.Duration(t) * time.Second), Max: max(3, p.MaxAttempts), Status: "pending", Payload: map[string]any{"escalation_index": 0}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
+		return s.Store.ScheduleJob(ctx, nj)
+	}
+	return nil
+}
+func (s *Service) sendNotification(ctx context.Context, e domain.Event, p domain.Policy, ch, phase string, step int, deliveryAttempt int) error {
+	recipient := mapString(e.Data, ch+"_recipient", mapString(e.Data, "recipient", "demo-device-token"))
+	vars := map[string]string{"title": fmt.Sprintf("%s · %s", strings.ToUpper(e.Severity), e.Type), "body": fmt.Sprintf("%s from %s requires attention", e.Type, e.Source)}
+	if v, ok := e.Data["force_"+ch+"_failure"].(bool); ok && v {
+		vars["force_fail"] = "true"
+	}
+	n := domain.NotificationAttempt{ID: domain.NewID("ntf"), TenantID: e.TenantID, EventID: e.ID, Channel: ch, Recipient: recipient, Template: phase, Variables: vars, IdempotencyKey: fmt.Sprintf("notify/%s/%s/%d/%d", e.ID, ch, step, max(1, deliveryAttempt)), Attempt: max(1, deliveryAttempt), State: "queued", Provider: ch, CreatedAt: s.Now(), UpdatedAt: s.Now()}
+	created, err := s.Store.CreateNotification(ctx, n)
+	if err != nil {
+		return err
+	}
+	if !created {
+		return nil
+	}
+	_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateNotifying, s.Now())
+	r, err := s.Notify.Send(ctx, n)
+	if err != nil {
+		_ = s.Store.UpdateNotification(ctx, e.TenantID, n.ID, "failed", r.ProviderID, err.Error(), s.Now())
+		s.audit(ctx, e.TenantID, e.ID, "notification", "failed", "system", fmt.Sprintf("%s notification failed", ch), map[string]any{"channel": ch, "error": err.Error()})
+		return err
+	}
+	_ = s.Store.UpdateNotification(ctx, e.TenantID, n.ID, r.State, r.ProviderID, "", s.Now())
+	s.audit(ctx, e.TenantID, e.ID, "notification", r.State, "system", fmt.Sprintf("%s notification accepted", ch), map[string]any{"channel": ch, "provider": r.Provider, "provider_id": r.ProviderID})
+	return nil
+}
+func (s *Service) processAckTimeout(ctx context.Context, j domain.Job) error {
+	ok, _, err := s.Store.HasAck(ctx, j.TenantID, j.EventID)
+	if err != nil {
+		return err
+	}
+	if ok {
+		return nil
+	}
+	e, err := s.Store.GetEvent(ctx, j.TenantID, j.EventID)
+	if err != nil {
+		return err
+	}
+	p, err := s.policy(ctx, e)
+	if err != nil {
+		return err
+	}
+	idx := intValue(j.Payload["escalation_index"])
+	if idx >= len(p.Escalations) {
+		_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateEscalated, s.Now())
+		s.audit(ctx, e.TenantID, e.ID, "workflow", "escalated", "system", "Acknowledgement window exhausted; event escalated", nil)
+		return nil
+	}
+	step := p.Escalations[idx]
+	if err := s.sendNotification(ctx, e, p, step.Channel, "escalation", idx+1, j.Attempts); err != nil {
+		return err
+	}
+	next := idx + 1
+	if next < len(p.Escalations) {
+		delay := p.Escalations[next].AfterSeconds
+		if delay <= 0 {
+			delay = 300
+		}
+		nj := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "ack_timeout", RunAt: s.Now().Add(time.Duration(delay) * time.Second), Max: max(3, p.MaxAttempts), Status: "pending", Payload: map[string]any{"escalation_index": next}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
+		return s.Store.ScheduleJob(ctx, nj)
+	}
+	return nil
+}
+func (s *Service) processAction(ctx context.Context, j domain.Job) error {
+	id := mapString(j.Payload, "action_id", "")
+	a, err := s.Store.GetAction(ctx, j.TenantID, id)
+	if err != nil {
+		return err
+	}
+	r, err := s.Action.Execute(ctx, a)
+	if err != nil {
+		a.State = "failed"
+		a.Error = err.Error()
+		a.UpdatedAt = s.Now()
+		_ = s.Store.UpdateAction(ctx, a)
+		s.audit(ctx, a.TenantID, a.EventID, "action", "failed", "system", err.Error(), map[string]any{"action_id": a.ID})
+		return err
+	}
+	a.State = "executed"
+	a.ProviderID = r.ProviderID
+	a.Error = ""
+	a.UpdatedAt = s.Now()
+	_ = s.Store.UpdateAction(ctx, a)
+	_ = s.Store.UpdateEventState(ctx, a.TenantID, a.EventID, domain.StateActionExecuted, s.Now())
+	s.audit(ctx, a.TenantID, a.EventID, "action", "executed", "system", "Action executed by gateway", map[string]any{"action_id": a.ID, "provider_id": r.ProviderID})
+	e, _ := s.Store.GetEvent(ctx, a.TenantID, a.EventID)
+	p, _ := s.policy(ctx, e)
+	if p.VerifyAction {
+		_ = s.Store.UpdateEventState(ctx, a.TenantID, a.EventID, domain.StateVerifying, s.Now())
+		delay := 3 * time.Second
+		if v, ok := e.Data["verification_delay_seconds"]; ok {
+			delay = time.Duration(intValue(v)) * time.Second
+		}
+		nj := domain.Job{ID: domain.NewID("job"), TenantID: a.TenantID, EventID: a.EventID, Kind: "auto_verify", RunAt: s.Now().Add(delay), Max: 3, Status: "pending", Payload: map[string]any{"action_id": a.ID}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
+		return s.Store.ScheduleJob(ctx, nj)
+	}
+	return nil
+}
+func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
+	e, err := s.Store.GetEvent(ctx, j.TenantID, j.EventID)
+	if err != nil {
+		return err
+	}
+	if b, ok := e.Data["verification_fail"].(bool); ok && b {
+		return errors.New("simulated verification timeout")
+	}
+	v := domain.Verification{TenantID: j.TenantID, EventID: j.EventID, ActionID: mapString(j.Payload, "action_id", ""), Verifier: "relay-demo-telemetry", State: "verified", Evidence: map[string]any{"signal": "controller.state", "observed": "expected_state"}, ObservedAt: s.Now()}
+	_, err = s.Verify(ctx, v)
+	return err
+}
+
+func (s *Service) RunWorker(ctx context.Context, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			s.tick(ctx)
+		}
+	}
+}
+func (s *Service) tick(ctx context.Context) {
+	jobs, err := s.Store.ClaimDueJobs(ctx, s.Now(), 20, 30*time.Second)
+	if err != nil {
+		return
+	}
+	for _, j := range jobs {
+		err := s.ProcessJob(ctx, j)
+		if err == nil {
+			_ = s.Store.CompleteJob(ctx, j.TenantID, j.ID)
+			continue
+		}
+		if j.Attempts >= j.Max {
+			_ = s.Store.DeadLetterJob(ctx, j.TenantID, j.ID, err.Error())
+			s.audit(ctx, j.TenantID, j.EventID, "job", "dlq", "system", "Job moved to DLQ", map[string]any{"job": j.Kind, "error": err.Error()})
+			continue
+		}
+		backoff := time.Duration(1<<min(j.Attempts, 6)) * time.Second
+		_ = s.Store.RetryJob(ctx, j.TenantID, j.ID, s.Now().Add(backoff), err.Error())
+	}
+}
+
+func intValue(v any) int {
+	switch x := v.(type) {
+	case int:
+		return x
+	case int64:
+		return int(x)
+	case float64:
+		return int(x)
+	case json.Number:
+		i, _ := x.Int64()
+		return int(i)
+	case string:
+		i, _ := strconv.Atoi(x)
+		return i
+	}
+	return 0
+}
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+func max(a, b int) int {
+	if a > b {
+		return a
+	}
+	return b
+}
