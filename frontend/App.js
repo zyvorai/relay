@@ -1,6 +1,7 @@
 import '@expo/metro-runtime';
 import React from 'react';
 import {StatusBar} from 'react-native';
+import {useFonts} from 'expo-font';
 import {AppProvider,useApp} from './src/state/AppContext';
 import {LoginScreen} from './src/screens/LoginScreen';
 import {Shell} from './src/components/Shell';
@@ -12,5 +13,12 @@ import {ProvidersScreen} from './src/screens/ProvidersScreen';
 import {SimulatorScreen} from './src/screens/SimulatorScreen';
 import {DLQScreen} from './src/screens/DLQScreen';
 import {OnboardingScreen} from './src/screens/OnboardingScreen';
-function AppBody(){const {session,screen,needsOnboarding}=useApp();if(!session)return <><StatusBar barStyle="light-content"/><LoginScreen/></>;const screens={dashboard:needsOnboarding?<OnboardingScreen/>:<DashboardScreen/>,events:<EventsScreen/>,['event-detail']:<EventDetailScreen/>,dlq:<DLQScreen/>,policies:<PoliciesScreen/>,providers:<ProvidersScreen/>,simulator:<SimulatorScreen/>,onboarding:<OnboardingScreen/>};return <><StatusBar barStyle="light-content"/><Shell>{screens[screen]||screens.dashboard}</Shell></>}
-export default function App(){return <AppProvider><AppBody/></AppProvider>}
+function AppBody(){const {session,screen,needsOnboarding,mode}=useApp();const barStyle=mode==='dark'?'light-content':'dark-content';if(!session)return <><StatusBar barStyle={barStyle}/><LoginScreen/></>;const screens={dashboard:needsOnboarding?<OnboardingScreen/>:<DashboardScreen/>,events:<EventsScreen/>,['event-detail']:<EventDetailScreen/>,dlq:<DLQScreen/>,policies:<PoliciesScreen/>,providers:<ProvidersScreen/>,simulator:<SimulatorScreen/>,onboarding:<OnboardingScreen/>};return <><StatusBar barStyle={barStyle}/><Shell>{screens[screen]||screens.dashboard}</Shell></>}
+export default function App(){
+  const [fontsLoaded]=useFonts({
+    Archivo: require('./assets/fonts/archivo-latin-600.woff2'),
+    Inter: require('./assets/fonts/inter-latin.woff2'),
+  });
+  if(!fontsLoaded) return null;
+  return <AppProvider><AppBody/></AppProvider>;
+}

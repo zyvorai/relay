@@ -7,10 +7,17 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { Appearance } from 'react-native';
 import { api } from '../api/client';
 import { clearStoredSession, jwtExpiryMs, loadStoredSession, saveStoredSession } from '../utils/sessionStorage';
+import { loadStoredTheme, saveStoredTheme } from '../utils/themeStorage';
+import { DARK, LIGHT, SHADOW } from '../theme';
 
 const AppContext = createContext(null);
+
+function initialThemeMode() {
+  return loadStoredTheme() || Appearance.getColorScheme() || 'light';
+}
 
 function restoreSession() {
   const stored = loadStoredSession();
@@ -27,6 +34,7 @@ function restoreSession() {
 
 export function AppProvider({ children }) {
   const [session, setSession] = useState(restoreSession);
+  const [mode, setMode] = useState(initialThemeMode);
   const [screen, setScreen] = useState('dashboard');
   const [eventFilter, setEventFilter] = useState('all');
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -43,6 +51,15 @@ export function AppProvider({ children }) {
   const [apiURL, setApiURL] = useState(api.baseURL);
   const pollRef = useRef(null);
   const streamRef = useRef(null);
+
+  const toggleTheme = useCallback(() => {
+    setMode((m) => {
+      const next = m === 'dark' ? 'light' : 'dark';
+      saveStoredTheme(next);
+      return next;
+    });
+  }, []);
+  const C = mode === 'dark' ? DARK : LIGHT;
 
   const applyBase = useCallback((url) => {
     const next = (url || '').trim() || api.baseURL;
@@ -406,6 +423,10 @@ export function AppProvider({ children }) {
     () => ({
       api,
       session,
+      mode,
+      toggleTheme,
+      C,
+      SHADOW,
       screen,
       setScreen,
       eventFilter,
@@ -446,6 +467,9 @@ export function AppProvider({ children }) {
     }),
     [
       session,
+      mode,
+      toggleTheme,
+      C,
       screen,
       eventFilter,
       selectedEvent,

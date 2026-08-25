@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { C, MOTION, S } from '../theme';
+import { MOTION, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
 import { Empty, SectionTitle } from '../components/UI';
@@ -18,7 +18,7 @@ const FILTERS = [
 
 export function EventsScreen() {
   const { width } = useWindowDimensions();
-  const { events, openEvent, eventFilter, setEventFilter, live } = useApp();
+  const { C, events, openEvent, eventFilter, setEventFilter, live } = useApp();
   const [q, setQ] = useState('');
   const [focused, setFocused] = useState(false);
   const shown = useMemo(() => filterEvents(events, eventFilter, q), [events, eventFilter, q]);
@@ -46,7 +46,7 @@ export function EventsScreen() {
           height: 44,
           borderRadius: 12,
           borderWidth: 1,
-          borderColor: focused ? C.green : C.line,
+          borderColor: focused ? C.accent : C.line,
           backgroundColor: C.panel,
           color: C.text,
           paddingHorizontal: S[3] + 2,
@@ -83,6 +83,7 @@ export function EventsScreen() {
 }
 
 function FilterChip({ active, label, onPress }) {
+  const { C } = useApp();
   const [hover, setHover] = useState(false);
   return (
     <Pressable
@@ -93,13 +94,13 @@ function FilterChip({ active, label, onPress }) {
         paddingHorizontal: S[3],
         paddingVertical: S[2],
         borderRadius: 99,
-        backgroundColor: active ? C.green : hover ? C.panel3 : C.panel,
+        backgroundColor: active ? C.accent : hover ? C.panel3 : C.panel,
         borderWidth: 1,
-        borderColor: active ? C.green : C.line,
+        borderColor: active ? C.accent : C.line,
         ...MOTION.fast,
       }}
     >
-      <Text style={{ color: active ? C.black : C.muted, fontWeight: '800', fontSize: 11 }}>{label.toUpperCase()}</Text>
+      <Text style={{ color: active ? '#FFFFFF' : C.muted, fontWeight: '800', fontSize: 11 }}>{label.toUpperCase()}</Text>
     </Pressable>
   );
 }

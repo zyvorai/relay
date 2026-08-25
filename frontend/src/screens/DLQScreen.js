@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C, S } from '../theme';
+import { S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, SectionTitle } from '../components/UI';
 
 export function DLQScreen() {
   const { width } = useWindowDimensions();
-  const { api, setError } = useApp();
+  const { C, api, setError } = useApp();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const wide = width > 900;

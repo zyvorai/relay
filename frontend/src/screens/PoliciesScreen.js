@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C, S } from '../theme';
+import { S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, Field, SectionTitle, Toggle } from '../components/UI';
 
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
-  const { policies, putPolicy, isAdmin, loading } = useApp();
+  const { C, policies, putPolicy, isAdmin, loading } = useApp();
   const cols = width > 1000 ? 2 : 1;
   const [editing, setEditing] = useState(null); // null = closed, {} = new, policy = edit
 
@@ -49,15 +49,15 @@ export function PoliciesScreen() {
                   </View>
                   <Badge state={p.enabled ? 'verified' : 'failed'} label={p.enabled ? 'ENABLED' : 'DISABLED'} />
                 </View>
-                <Text style={cap}>MATCH</Text>
+                <Text style={cap(C)}>MATCH</Text>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                   {[...(p.event_types || []), ...(p.severities || [])].map((x) => (
-                    <View key={x} style={chip}>
-                      <Text style={chipText}>{x}</Text>
+                    <View key={x} style={chip(C)}>
+                      <Text style={chipText(C)}>{x}</Text>
                     </View>
                   ))}
                 </View>
-                <Text style={cap}>DELIVERY CONTRACT</Text>
+                <Text style={cap(C)}>DELIVERY CONTRACT</Text>
                 <Step n="01" title={(p.initial_channels || []).join(' + ') || 'none'} body="Initial notification" />
                 <Step
                   n="02"
@@ -111,6 +111,7 @@ function parseCsv(s) {
 }
 
 export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
+  const { C } = useApp();
   const isNew = !policy?.id;
   const [id, setId] = useState(policy?.id || '');
   const [name, setName] = useState(policy?.name || '');
@@ -177,25 +178,26 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   );
 }
 
-const cap = {
+const cap = (C) => ({
   color: C.muted2,
   fontSize: 9,
   fontWeight: '900',
   letterSpacing: 1.2,
   marginTop: 18,
   marginBottom: 9,
-};
-const chip = {
+});
+const chip = (C) => ({
   paddingHorizontal: 9,
   paddingVertical: 6,
   borderRadius: 8,
   backgroundColor: C.panel3,
   borderWidth: 1,
   borderColor: C.line,
-};
-const chipText = { color: C.muted, fontSize: 10, fontWeight: '700' };
+});
+const chipText = (C) => ({ color: C.muted, fontSize: 10, fontWeight: '700' });
 
 function Step({ n, title, body }) {
+  const { C } = useApp();
   return (
     <View style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}>
       <View

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C, MOTION, S } from '../theme';
+import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Dot, Empty, Metric, SectionTitle } from '../components/UI';
 import { EventCard } from '../components/EventCard';
@@ -8,7 +8,7 @@ import { integrityScore, pct } from '../utils/reliability.mjs';
 
 export function DashboardScreen() {
   const { width } = useWindowDimensions();
-  const { dashboard: d, openEvent, simulate, loading, goEvents, attention, scenarios, isAdmin, setScreen } = useApp();
+  const { C, dashboard: d, openEvent, simulate, loading, goEvents, attention, scenarios, isAdmin, setScreen } = useApp();
   const wide = width > 1050;
   const events = d?.recent_events || [];
   const score = d ? integrityScore(d) : null;
@@ -21,11 +21,11 @@ export function DashboardScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2 }}>
-        <Card elevated style={{ flex: 1.6, minHeight: 245, padding: S[6] - 4, backgroundColor: '#0A1510' }}>
+        <Card elevated style={{ flex: 1.6, minHeight: 245, padding: S[6] - 4, backgroundColor: C.darkDeep, borderColor: C.dark }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Dot />
-              <Text style={{ color: C.green, fontWeight: '900', fontSize: 10, letterSpacing: 1.3 }}>
+              <Dot tone={attention.total ? 'amber' : 'green'} />
+              <Text style={{ color: C.accent, fontWeight: '900', fontSize: 10, letterSpacing: 1.3 }}>
                 CONTROL LOOP {attention.total ? 'NEEDS ATTENTION' : 'HEALTHY'}
               </Text>
             </View>
@@ -33,17 +33,18 @@ export function DashboardScreen() {
           </View>
           <Text
             style={{
-              color: C.text,
+              color: '#F8FAFC',
               fontSize: wide ? 37 : 30,
-              fontWeight: '900',
+              fontWeight: '700',
               letterSpacing: -1.3,
               maxWidth: 650,
               marginTop: 28,
+              fontFamily: FONT.display,
             }}
           >
             Reliability you can prove, not just hope for.
           </Text>
-          <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, maxWidth: 620, marginTop: 12 }}>
+          <Text style={{ color: '#9FB3C8', fontSize: 13, lineHeight: 20, maxWidth: 620, marginTop: 12 }}>
             Relay follows every event from durable acceptance through notification, acknowledgement, action and
             verification.
           </Text>
@@ -57,7 +58,7 @@ export function DashboardScreen() {
             ) : isAdmin ? (
               <Button title="SET UP YOUR FIRST EVENT TYPE" onPress={() => setScreen('onboarding')} />
             ) : (
-              <Text style={{ color: C.muted, fontSize: 12 }}>No scenarios configured yet — ask an admin.</Text>
+              <Text style={{ color: '#9FB3C8', fontSize: 12 }}>No scenarios configured yet — ask an admin.</Text>
             )}
             {secondaryScenario ? (
               <Button
@@ -73,7 +74,7 @@ export function DashboardScreen() {
           <Text style={{ color: C.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>
             CONTROL LOOP INTEGRITY
           </Text>
-          <Text style={{ color: C.text, fontSize: 58, fontWeight: '900', letterSpacing: -3, marginTop: 14 }}>
+          <Text style={{ color: C.text, fontSize: 58, fontWeight: '800', letterSpacing: -3, marginTop: 14, fontFamily: FONT.display }}>
             {score == null ? '—' : score.toFixed(1)}
             <Text style={{ fontSize: 22, color: C.green }}>%</Text>
           </Text>
@@ -220,6 +221,7 @@ export function DashboardScreen() {
 }
 
 function Signal({ label, value, tone, last }) {
+  const { C } = useApp();
   const color = tone === 'green' ? C.green : tone === 'amber' ? C.amber : C.blue;
   return (
     <View

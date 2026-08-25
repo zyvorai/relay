@@ -1,22 +1,22 @@
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C, S } from '../theme';
+import { S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Card, Dot, Empty, SectionTitle } from '../components/UI';
 
 export function ProvidersScreen() {
   const { width } = useWindowDimensions();
-  const { providers } = useApp();
+  const { C, providers } = useApp();
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <SectionTitle eyebrow="Dependency boundary" title="Provider health" />
       {providers.length ? (
         <Card elevated style={{ padding: 0, overflow: 'hidden' }}>
-          <View style={{ padding: 20, borderBottomWidth: 1, borderColor: C.line, backgroundColor: '#0A1510' }}>
-            <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>
+          <View style={{ padding: 20, borderBottomWidth: 1, borderColor: C.dark, backgroundColor: C.darkDeep }}>
+            <Text style={{ color: '#F8FAFC', fontSize: 18, fontWeight: '900' }}>
               Cloud services stay replaceable. Reliability stays in Relay.
             </Text>
-            <Text style={{ color: C.muted, fontSize: 12, lineHeight: 19, marginTop: 7, maxWidth: 700 }}>
+            <Text style={{ color: '#9FB3C8', fontSize: 12, lineHeight: 19, marginTop: 7, maxWidth: 700 }}>
               GCP Pub/Sub and FCM are first-class providers, not hidden assumptions. Relay keeps provider state separate
               from business acknowledgement and verified action state.
             </Text>

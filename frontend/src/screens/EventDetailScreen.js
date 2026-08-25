@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C, S } from '../theme';
+import { S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, SectionTitle } from '../components/UI';
 import { FlowProgress } from '../components/FlowProgress';
@@ -8,7 +8,7 @@ import { Timeline } from '../components/Timeline';
 
 export function EventDetailScreen() {
   const { width } = useWindowDimensions();
-  const { selectedEvent: x, setScreen, ack, execute, loading } = useApp();
+  const { C, selectedEvent: x, setScreen, ack, execute, loading } = useApp();
   if (!x) {
     return (
       <ScrollView contentContainerStyle={{ padding: 28 }}>
@@ -175,6 +175,7 @@ export function EventDetailScreen() {
 }
 
 function KV({ k, v, last }) {
+  const { C } = useApp();
   return (
     <View style={{ paddingVertical: 11, borderBottomWidth: last ? 0 : 1, borderColor: C.line }}>
       <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>{k.toUpperCase()}</Text>

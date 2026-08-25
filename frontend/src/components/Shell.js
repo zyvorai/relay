@@ -1,24 +1,25 @@
 import React, { useState } from 'react';
 import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
-import { C, MOTION, R, S, SHADOW } from '../theme';
+import { FONT, MOTION, R, S, SHADOW } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Dot } from './UI';
 
 const baseNav = [
-  ['dashboard', 'Overview', '01'],
-  ['events', 'Events', '02'],
-  ['dlq', 'DLQ', '03'],
-  ['policies', 'Policies', '04'],
-  ['providers', 'Providers', '05'],
-  ['simulator', 'Simulator', '06'],
+  ['dashboard', 'Overview'],
+  ['events', 'Events'],
+  ['dlq', 'DLQ'],
+  ['policies', 'Policies'],
+  ['providers', 'Providers'],
+  ['simulator', 'Simulator'],
 ];
 
 export function Shell({ children }) {
   const { width } = useWindowDimensions();
-  const { screen, setScreen, session, logout, error, setError, ready, live, attention, isAdmin } = useApp();
+  const { C, mode, toggleTheme, screen, setScreen, session, logout, error, setError, ready, live, attention, isAdmin } = useApp();
   const wide = width >= 900;
+  const [menuOpen, setMenuOpen] = useState(false);
   const active = screen === 'event-detail' ? 'events' : screen;
-  const nav = isAdmin ? [...baseNav, ['onboarding', 'Onboarding', '07']] : baseNav;
+  const nav = isAdmin ? [...baseNav, ['onboarding', 'Onboarding']] : baseNav;
   const health =
     ready?.status === 'ready'
       ? { label: 'SYSTEM READY', tone: 'green' }
@@ -27,61 +28,46 @@ export function Shell({ children }) {
         : { label: 'REACHING…', tone: 'blue' };
   const liveLabel = live === 'live' ? 'LIVE' : live === 'poll' ? 'POLL' : live === 'connecting' ? '…' : 'IDLE';
 
+  const go = (id) => {
+    setScreen(id);
+    setMenuOpen(false);
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <View style={{ flex: 1, flexDirection: 'row' }}>
+      <View
+        style={{
+          height: 60,
+          borderBottomWidth: 1,
+          borderColor: C.line,
+          backgroundColor: C.bg + 'EE',
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: wide ? S[6] : S[4],
+          gap: S[5],
+          ...SHADOW.e1,
+        }}
+      >
+        <Brand C={C} onPress={() => go('dashboard')} />
         {wide ? (
-          <View
-            style={{
-              width: 224,
-              borderRightWidth: 1,
-              borderColor: C.line,
-              backgroundColor: '#080C10',
-              padding: S[4] + 2,
-            }}
-          >
-            <Brand />
-            <View style={{ marginTop: S[6] + 4, gap: S[2] - 1, flex: 1 }}>
-              {nav.map(([id, label, n]) => (
-                <NavItem
-                  key={id}
-                  active={active === id}
-                  label={label}
-                  n={n}
-                  badge={
-                    id === 'events' && attention.total > 0
-                      ? attention.total
-                      : id === 'dlq' && attention.dlq > 0
-                        ? attention.dlq
-                        : 0
-                  }
-                  onPress={() => setScreen(id)}
-                />
-              ))}
-            </View>
-            <User session={session} logout={logout} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[1], flex: 1 }}>
+            {nav.map(([id, label]) => (
+              <NavLink
+                key={id}
+                C={C}
+                active={active === id}
+                label={label}
+                badge={id === 'events' ? attention.total : id === 'dlq' ? attention.dlq : 0}
+                onPress={() => go(id)}
+              />
+            ))}
           </View>
-        ) : null}
-        <View style={{ flex: 1 }}>
-          <View
-            style={{
-              height: 60,
-              borderBottomWidth: 1,
-              borderColor: C.line,
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingHorizontal: wide ? S[6] : S[4] + 2,
-            }}
-          >
-            {wide ? (
-              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 }}>
-                RELIABILITY COMMAND CENTER{session?.tenant ? ` · ${session.tenant.toUpperCase()}` : ''}
-              </Text>
-            ) : (
-              <Brand compact />
-            )}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[4] - 2 }}>
+        ) : (
+          <View style={{ flex: 1 }} />
+        )}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[4] - 2 }}>
+          {wide ? (
+            <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[1] + 2 }}>
                 <Dot tone={live === 'live' ? 'green' : live === 'poll' ? 'blue' : 'muted'} size={6} />
                 <Text style={{ color: C.muted2, fontSize: 10, fontWeight: '800' }}>{liveLabel}</Text>
@@ -90,163 +76,103 @@ export function Shell({ children }) {
                 <Dot tone={health.tone} />
                 <Text style={{ color: C.muted, fontSize: 10, fontWeight: '800' }}>{health.label}</Text>
               </View>
-            </View>
-          </View>
-          {error ? (
-            <Pressable
-              onPress={() => setError('')}
-              style={{
-                backgroundColor: C.redSoft,
-                paddingHorizontal: S[4] + 2,
-                paddingVertical: S[2] + 1,
-                borderBottomWidth: 1,
-                borderColor: C.red + '44',
-                ...MOTION.fast,
-              }}
-            >
-              <Text style={{ color: C.red, fontSize: 11, fontWeight: '700' }}>{error} · tap to dismiss</Text>
-            </Pressable>
+            </>
           ) : null}
-          <View style={{ flex: 1 }}>{children}</View>
-          {!wide ? (
-            <View
-              style={{
-                position: 'absolute',
-                left: 12,
-                right: 12,
-                bottom: 12,
-                height: 62,
-                backgroundColor: '#0B1015EE',
-                borderWidth: 1,
-                borderColor: C.line,
-                borderRadius: R.lg - 4,
-                flexDirection: 'row',
-                padding: 5,
-                ...SHADOW.e3,
-              }}
-            >
-              {nav.map(([id, label, n]) => (
-                <Pressable
-                  key={id}
-                  onPress={() => setScreen(id)}
-                  style={{
-                    flex: 1,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    borderRadius: 13,
-                    backgroundColor: active === id ? C.panel3 : 'transparent',
-                    ...MOTION.fast,
-                  }}
-                >
-                  <Text
-                    style={{
-                      color: active === id ? C.green : C.muted2,
-                      fontSize: 9,
-                      fontWeight: '900',
-                    }}
-                  >
-                    {n}
-                    {id === 'events' && attention.total > 0 ? ` · ${attention.total}` : ''}
-                  </Text>
-                  <Text
-                    style={{
-                      color: active === id ? C.text : C.muted,
-                      fontSize: 9,
-                      fontWeight: '700',
-                      marginTop: 3,
-                    }}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
+          <ThemeToggle C={C} mode={mode} onPress={toggleTheme} />
+          {wide ? (
+            <AccountMenu C={C} session={session} logout={logout} />
+          ) : (
+            <HamburgerButton C={C} open={menuOpen} onPress={() => setMenuOpen((v) => !v)} />
+          )}
         </View>
       </View>
+
+      {!wide && menuOpen ? (
+        <View style={{ borderBottomWidth: 1, borderColor: C.line, backgroundColor: C.panel, paddingVertical: S[2] }}>
+          {nav.map(([id, label]) => (
+            <MobileNavRow
+              key={id}
+              C={C}
+              active={active === id}
+              label={label}
+              badge={id === 'events' ? attention.total : id === 'dlq' ? attention.dlq : 0}
+              onPress={() => go(id)}
+            />
+          ))}
+          <View style={{ borderTopWidth: 1, borderColor: C.line, marginTop: S[2], paddingTop: S[3], paddingHorizontal: S[4] }}>
+            <Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>{session?.name || 'Operator'}</Text>
+            <Text style={{ color: C.muted2, fontSize: 10, marginTop: 2 }}>{session?.role || ''}</Text>
+            <Pressable onPress={logout}>
+              <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700', marginTop: S[2] }}>Sign out →</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      {error ? (
+        <Pressable
+          onPress={() => setError('')}
+          style={{
+            backgroundColor: C.redSoft,
+            paddingHorizontal: S[4] + 2,
+            paddingVertical: S[2] + 1,
+            borderBottomWidth: 1,
+            borderColor: C.red + '44',
+            ...MOTION.fast,
+          }}
+        >
+          <Text style={{ color: C.red, fontSize: 11, fontWeight: '700' }}>{error} · tap to dismiss</Text>
+        </Pressable>
+      ) : null}
+
+      <View style={{ flex: 1 }}>{children}</View>
     </SafeAreaView>
   );
 }
 
-function Brand({ compact = false }) {
+function Brand({ C, onPress }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[2] + 1 }}>
+    <Pressable onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: S[2] + 1 }}>
       <View
         style={{
-          width: compact ? 29 : 34,
-          height: compact ? 29 : 34,
-          borderRadius: 10,
-          backgroundColor: C.green,
+          width: 32,
+          height: 32,
+          borderRadius: R.sm + 2,
+          backgroundColor: C.accent,
           alignItems: 'center',
           justifyContent: 'center',
-          shadowColor: C.green,
-          shadowOpacity: 0.45,
-          shadowRadius: 10,
-          shadowOffset: { width: 0, height: 2 },
         }}
       >
-        <Text style={{ color: C.black, fontWeight: '900', fontSize: compact ? 13 : 15 }}>R</Text>
+        <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 14, fontFamily: FONT.display }}>R</Text>
       </View>
-      <View>
-        <Text style={{ color: C.text, fontSize: compact ? 13 : 15, fontWeight: '900', letterSpacing: 0.2 }}>
-          ZYVOR RELAY
-        </Text>
-        {compact ? null : (
-          <Text style={{ color: C.muted2, fontSize: 8, letterSpacing: 1 }}>CONTROL PLANE</Text>
-        )}
-      </View>
-    </View>
+      <Text style={{ color: C.text, fontSize: 14, fontWeight: '800', letterSpacing: 0.1, fontFamily: FONT.display }}>
+        ZYVOR RELAY
+      </Text>
+    </Pressable>
   );
 }
 
-function NavItem({ active, label, n, badge, onPress }) {
+function NavLink({ C, active, label, badge, onPress }) {
   const [hover, setHover] = useState(false);
   return (
     <Pressable
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
-      style={({ pressed }) => ({
-        height: 46,
-        borderRadius: 12,
-        paddingHorizontal: S[3],
+      style={{
+        paddingHorizontal: S[3] + 2,
+        paddingVertical: S[2],
+        borderRadius: R.pill,
+        backgroundColor: active ? C.accentTint : hover ? C.panel2 : 'transparent',
         flexDirection: 'row',
         alignItems: 'center',
-        gap: S[3] - 1,
-        backgroundColor: active ? C.panel3 : hover ? C.panel2 : 'transparent',
-        opacity: pressed ? 0.7 : 1,
-        borderWidth: 1,
-        borderColor: active ? C.line : 'transparent',
-        borderLeftWidth: 2,
-        borderLeftColor: active ? C.green : 'transparent',
+        gap: S[1] + 2,
         ...MOTION.fast,
-      })}
+      }}
     >
-      <Text style={{ color: active ? C.green : C.muted2, fontSize: 9, fontWeight: '900' }}>{n}</Text>
-      <Text
-        style={{
-          color: active ? C.text : C.muted,
-          fontSize: 12,
-          fontWeight: active ? '900' : '700',
-          flex: 1,
-        }}
-      >
-        {label}
-      </Text>
+      <Text style={{ color: active ? C.accent : C.muted, fontSize: 13, fontWeight: active ? '700' : '500' }}>{label}</Text>
       {badge > 0 ? (
-        <View
-          style={{
-            minWidth: 20,
-            paddingHorizontal: S[2] - 2,
-            height: 18,
-            borderRadius: 9,
-            backgroundColor: C.amberSoft,
-            borderWidth: 1,
-            borderColor: C.amber + '55',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
+        <View style={{ minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: C.amberSoft, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: C.amber, fontSize: 9, fontWeight: '900' }}>{badge}</Text>
         </View>
       ) : null}
@@ -254,17 +180,111 @@ function NavItem({ active, label, n, badge, onPress }) {
   );
 }
 
-function User({ session, logout }) {
+function MobileNavRow({ C, active, label, badge, onPress }) {
+  return (
+    <Pressable onPress={onPress} style={{ paddingHorizontal: S[4], paddingVertical: S[3], flexDirection: 'row', alignItems: 'center', gap: S[2] }}>
+      <Text style={{ color: active ? C.accent : C.text, fontSize: 14, fontWeight: active ? '700' : '500', flex: 1 }}>{label}</Text>
+      {badge > 0 ? (
+        <View style={{ minWidth: 20, height: 20, paddingHorizontal: 6, borderRadius: 10, backgroundColor: C.amberSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: C.amber, fontSize: 10, fontWeight: '900' }}>{badge}</Text>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function ThemeToggle({ C, mode, onPress }) {
   const [hover, setHover] = useState(false);
   return (
-    <View style={{ borderTopWidth: 1, borderColor: C.line, paddingTop: S[4] }}>
-      <Text style={{ color: C.text, fontSize: 11, fontWeight: '800' }}>{session?.name || 'Operator'}</Text>
-      <Text style={{ color: C.muted2, fontSize: 9, marginTop: 3 }}>{session?.role || ''}</Text>
-      <Pressable onPress={logout} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}>
-        <Text style={{ color: hover ? C.text : C.muted, fontSize: 10, fontWeight: '700', marginTop: S[3], ...MOTION.fast }}>
-          Sign out →
-        </Text>
+    <Pressable
+      onPress={onPress}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      style={{
+        width: 34,
+        height: 34,
+        borderRadius: R.pill,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: hover ? C.panel2 : 'transparent',
+        borderWidth: 1,
+        borderColor: C.line,
+        ...MOTION.fast,
+      }}
+    >
+      <Text style={{ fontSize: 15 }}>{mode === 'dark' ? '☾' : '☀'}</Text>
+    </Pressable>
+  );
+}
+
+function AccountMenu({ C, session, logout }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        onPress={() => setOpen((v) => !v)}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: S[2],
+          paddingHorizontal: S[2] + 2,
+          paddingVertical: S[1] + 2,
+          borderRadius: R.pill,
+          borderWidth: 1,
+          borderColor: C.line,
+        }}
+      >
+        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.panel3, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: C.muted, fontSize: 10, fontWeight: '800' }}>{(session?.name || 'O')[0]}</Text>
+        </View>
+        <Text style={{ color: C.text, fontSize: 12, fontWeight: '700' }}>{session?.name || 'Operator'}</Text>
       </Pressable>
+      {open ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 42,
+            right: 0,
+            minWidth: 160,
+            backgroundColor: C.panel,
+            borderWidth: 1,
+            borderColor: C.line,
+            borderRadius: R.md,
+            padding: S[2] + 2,
+            ...SHADOW.e2,
+          }}
+        >
+          <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 0.5 }}>{(session?.role || '').toUpperCase()}</Text>
+          <Pressable onPress={logout} style={{ marginTop: S[2] }}>
+            <Text style={{ color: C.text, fontSize: 12, fontWeight: '700' }}>Sign out →</Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+function HamburgerButton({ C, open, onPress }) {
+  return (
+    <Pressable onPress={onPress} style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+      {[0, 1, 2].map((i) => (
+        <View
+          key={i}
+          style={{
+            width: 18,
+            height: 2,
+            borderRadius: 1,
+            backgroundColor: C.text,
+            transform:
+              open && i === 0
+                ? [{ translateY: 6 }, { rotate: '45deg' }]
+                : open && i === 2
+                  ? [{ translateY: -6 }, { rotate: '-45deg' }]
+                  : [],
+            opacity: open && i === 1 ? 0 : 1,
+          }}
+        />
+      ))}
+    </Pressable>
   );
 }

@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
-import { C, MOTION, R, S, SHADOW } from '../theme';
+import { FONT, MOTION, R, S, SHADOW } from '../theme';
+import { useApp } from '../state/AppContext';
 import { humanState, stateTone } from '../utils/reliability.mjs';
 
-const tones = {
-  green: { fg: C.green, bg: C.greenSoft },
-  amber: { fg: C.amber, bg: C.amberSoft },
-  red: { fg: C.red, bg: C.redSoft },
-  blue: { fg: C.blue, bg: C.blueSoft },
-  muted: { fg: C.muted, bg: C.panel3 },
-};
+function tones(C) {
+  return {
+    green: { fg: C.green, bg: C.greenSoft },
+    amber: { fg: C.amber, bg: C.amberSoft },
+    red: { fg: C.red, bg: C.redSoft },
+    blue: { fg: C.blue, bg: C.blueSoft },
+    muted: { fg: C.muted, bg: C.panel3 },
+  };
+}
 
 export function Badge({ state, label }) {
-  const t = tones[stateTone(state)] || tones.muted;
+  const { C } = useApp();
+  const t = tones(C)[stateTone(state)] || tones(C).muted;
   return (
     <View
       style={{
@@ -34,7 +38,8 @@ export function Badge({ state, label }) {
 }
 
 export function Dot({ tone = 'green', size = 8 }) {
-  const t = tones[tone] || tones.green;
+  const { C } = useApp();
+  const t = tones(C)[tone] || tones(C).green;
   return (
     <View
       style={{
@@ -51,6 +56,7 @@ export function Dot({ tone = 'green', size = 8 }) {
 }
 
 export function Card({ children, style, onPress, elevated = false }) {
+  const { C } = useApp();
   const [hover, setHover] = useState(false);
   const interactive = !!onPress;
   const body = (
@@ -59,7 +65,7 @@ export function Card({ children, style, onPress, elevated = false }) {
         {
           backgroundColor: C.panel,
           borderWidth: 1,
-          borderColor: interactive && hover ? C.green + '55' : C.line,
+          borderColor: interactive && hover ? C.accent + '55' : C.line,
           borderRadius: R.lg,
           padding: S[5] - 2,
           ...(elevated ? SHADOW.e2 : SHADOW.e1),
@@ -85,6 +91,7 @@ export function Card({ children, style, onPress, elevated = false }) {
 }
 
 export function SectionTitle({ eyebrow, title, right }) {
+  const { C } = useApp();
   return (
     <View
       style={{
@@ -97,11 +104,11 @@ export function SectionTitle({ eyebrow, title, right }) {
     >
       <View style={{ flex: 1 }}>
         {eyebrow ? (
-          <Text style={{ color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: S[1] + 1 }}>
+          <Text style={{ color: C.accent, fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: S[1] + 1, fontFamily: FONT.body }}>
             {eyebrow.toUpperCase()}
           </Text>
         ) : null}
-        <Text style={{ color: C.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 }}>{title}</Text>
+        <Text style={{ color: C.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, fontFamily: FONT.display }}>{title}</Text>
       </View>
       {right}
     </View>
@@ -109,13 +116,14 @@ export function SectionTitle({ eyebrow, title, right }) {
 }
 
 export function Button({ title, onPress, kind = 'primary', disabled = false, compact = false }) {
+  const { C } = useApp();
   const [hover, setHover] = useState(false);
   const cfg =
     kind === 'danger'
       ? { bg: C.redSoft, fg: C.red, border: C.red + '55', hoverBorder: C.red }
       : kind === 'secondary'
-        ? { bg: C.panel3, fg: C.text, border: C.line, hoverBorder: C.muted }
-        : { bg: C.green, fg: C.black, border: C.green, hoverBorder: C.green };
+        ? { bg: C.panel2, fg: C.text, border: C.line, hoverBorder: C.muted }
+        : { bg: C.ctaBlue, fg: '#FFFFFF', border: C.ctaBlue, hoverBorder: C.ctaBlue };
   return (
     <Pressable
       disabled={disabled}
@@ -126,29 +134,30 @@ export function Button({ title, onPress, kind = 'primary', disabled = false, com
         backgroundColor: cfg.bg,
         borderColor: hover && !disabled ? cfg.hoverBorder : cfg.border,
         borderWidth: 1,
-        borderRadius: R.md - 4,
-        paddingHorizontal: compact ? S[3] : S[4],
+        borderRadius: R.pill,
+        paddingHorizontal: compact ? S[4] : S[5],
         paddingVertical: compact ? S[2] + 1 : S[3],
-        opacity: disabled ? 0.45 : pressed ? 0.78 : 1,
+        opacity: disabled ? 0.45 : pressed ? 0.82 : hover ? 0.92 : 1,
         transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
         alignItems: 'center',
         justifyContent: 'center',
         ...MOTION.fast,
       })}
     >
-      <Text style={{ color: cfg.fg, fontSize: compact ? 12 : 13, fontWeight: '900', letterSpacing: 0.2 }}>{title}</Text>
+      <Text style={{ color: cfg.fg, fontSize: compact ? 12 : 13, fontWeight: '700', letterSpacing: 0.2, fontFamily: FONT.body }}>{title}</Text>
     </Pressable>
   );
 }
 
 export function Metric({ label, value, sub, tone = 'green' }) {
-  const t = tones[tone] || tones.green;
+  const { C } = useApp();
+  const t = tones(C)[tone] || tones(C).green;
   return (
     <Card style={{ flex: 1, minWidth: 150 }}>
       <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 }}>
         {label}
       </Text>
-      <Text style={{ color: C.text, fontSize: 29, fontWeight: '900', letterSpacing: -1.2, marginTop: S[2] }}>
+      <Text style={{ color: C.text, fontSize: 29, fontWeight: '800', letterSpacing: -1.2, marginTop: S[2], fontFamily: FONT.display }}>
         {value}
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[1] + 3, marginTop: S[1] + 2 }}>
@@ -160,9 +169,10 @@ export function Metric({ label, value, sub, tone = 'green' }) {
 }
 
 export function Empty({ title, body }) {
+  const { C } = useApp();
   return (
     <Card style={{ alignItems: 'center', paddingVertical: S[6] + 4, borderStyle: 'dashed' }}>
-      <Text style={{ color: C.text, fontSize: 17, fontWeight: '800' }}>{title}</Text>
+      <Text style={{ color: C.text, fontSize: 17, fontWeight: '800', fontFamily: FONT.display }}>{title}</Text>
       <Text style={{ color: C.muted, fontSize: 13, textAlign: 'center', maxWidth: 420, marginTop: S[1] + 3, lineHeight: 19 }}>
         {body}
       </Text>
@@ -171,6 +181,7 @@ export function Empty({ title, body }) {
 }
 
 export function Field({ label, value, onChangeText, placeholder, multiline = false, secure = false, onBlur }) {
+  const { C } = useApp();
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ marginTop: S[3] }}>
@@ -194,7 +205,7 @@ export function Field({ label, value, onChangeText, placeholder, multiline = fal
           minHeight: multiline ? 72 : 44,
           borderRadius: R.md - 4,
           borderWidth: 1,
-          borderColor: focused ? C.green : C.line,
+          borderColor: focused ? C.accent : C.line,
           backgroundColor: C.panel2,
           color: C.text,
           paddingHorizontal: S[3],
@@ -209,6 +220,7 @@ export function Field({ label, value, onChangeText, placeholder, multiline = fal
 }
 
 export function Toggle({ label, value, onValueChange }) {
+  const { C } = useApp();
   return (
     <View style={{ marginTop: S[3] + 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <Text style={{ color: C.muted, fontSize: 12, fontWeight: '700', flex: 1 }}>{label}</Text>

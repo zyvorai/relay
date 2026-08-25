@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { C, MOTION, R, S, SHADOW } from '../theme';
+import { FONT, MOTION, R, S, SHADOW } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Dot, Field } from '../components/UI';
 
 export function LoginScreen() {
   const { width } = useWindowDimensions();
-  const { login, loginOidc, startOidcBrowser, loading, error, apiURL, applyBase, oidc } = useApp();
+  const { C, login, loginOidc, startOidcBrowser, loading, error, apiURL, applyBase, oidc } = useApp();
   const [u, setU] = useState('demo');
   const [p, setP] = useState('demo');
   const [url, setUrl] = useState(apiURL);
@@ -27,7 +27,7 @@ export function LoginScreen() {
             padding: wide ? S[8] + 8 : S[6],
             justifyContent: 'space-between',
             minHeight: wide ? undefined : 260,
-            backgroundColor: '#08110D',
+            backgroundColor: C.darkDeep,
             borderRightWidth: wide ? 1 : 0,
             borderBottomWidth: wide ? 0 : 1,
             borderColor: C.line,
@@ -38,40 +38,41 @@ export function LoginScreen() {
               style={{
                 width: 34,
                 height: 34,
-                borderRadius: 10,
-                backgroundColor: C.green,
+                borderRadius: R.sm + 2,
+                backgroundColor: C.accent,
                 alignItems: 'center',
                 justifyContent: 'center',
-                shadowColor: C.green,
+                shadowColor: C.accent,
                 shadowOpacity: 0.45,
                 shadowRadius: 10,
                 shadowOffset: { width: 0, height: 2 },
               }}
             >
-              <Text style={{ fontWeight: '900', fontSize: 16, color: C.black }}>R</Text>
+              <Text style={{ fontWeight: '800', fontSize: 16, color: '#FFFFFF', fontFamily: FONT.display }}>R</Text>
             </View>
             <View>
-              <Text style={{ color: C.text, fontWeight: '900', fontSize: 16, letterSpacing: 0.3 }}>ZYVOR RELAY</Text>
-              <Text style={{ color: C.muted, fontSize: 10, letterSpacing: 1 }}>RELIABILITY CONTROL PLANE</Text>
+              <Text style={{ color: '#F8FAFC', fontWeight: '700', fontSize: 16, letterSpacing: 0.3, fontFamily: FONT.display }}>ZYVOR RELAY</Text>
+              <Text style={{ color: '#9FB3C8', fontSize: 10, letterSpacing: 1 }}>RELIABILITY CONTROL PLANE</Text>
             </View>
           </View>
           <View style={{ maxWidth: 650, marginVertical: S[6] }}>
-            <Text style={{ color: C.green, fontSize: 11, fontWeight: '900', letterSpacing: 1.8 }}>
+            <Text style={{ color: C.accent, fontSize: 11, fontWeight: '900', letterSpacing: 1.8 }}>
               NEVER LOSE THE CONTROL LOOP
             </Text>
             <Text
               style={{
-                color: C.text,
+                color: '#F8FAFC',
                 fontSize: wide ? 52 : 34,
-                fontWeight: '900',
+                fontWeight: '700',
                 letterSpacing: -2,
                 lineHeight: wide ? 56 : 39,
                 marginTop: S[3] + 1,
+                fontFamily: FONT.display,
               }}
             >
               Know the event survived. Know the action happened.
             </Text>
-            <Text style={{ color: C.muted, fontSize: 15, lineHeight: 23, maxWidth: 560, marginTop: S[4] + 2 }}>
+            <Text style={{ color: '#9FB3C8', fontSize: 15, lineHeight: 23, maxWidth: 560, marginTop: S[4] + 2 }}>
               Durable events, acknowledged notifications, idempotent actions and verifiable outcomes.
             </Text>
           </View>
@@ -82,10 +83,10 @@ export function LoginScreen() {
               ['100%', 'audit trace'],
             ].map(([v, l]) => (
               <View key={l}>
-                <Text style={{ color: C.text, fontSize: 20, fontWeight: '900' }}>{v}</Text>
+                <Text style={{ color: '#F8FAFC', fontSize: 20, fontWeight: '800', fontFamily: FONT.display }}>{v}</Text>
                 <Text
                   style={{
-                    color: C.muted,
+                    color: '#9FB3C8',
                     fontSize: 10,
                     marginTop: 3,
                     textTransform: 'uppercase',
@@ -117,7 +118,7 @@ export function LoginScreen() {
                 {oidcOn ? 'OIDC + DEMO READY' : 'LOCAL DEMO READY'}
               </Text>
             </View>
-            <Text style={{ color: C.text, fontSize: 27, fontWeight: '900', letterSpacing: -0.8, marginTop: S[4] + 2 }}>
+            <Text style={{ color: C.text, fontSize: 27, fontWeight: '700', letterSpacing: -0.8, marginTop: S[4] + 2, fontFamily: FONT.display }}>
               Sign in to Relay
             </Text>
             <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19, marginTop: S[1] + 2 }}>
@@ -192,6 +193,7 @@ export function LoginScreen() {
 }
 
 function PressableHint({ onPress }) {
+  const { C } = useApp();
   const [hover, setHover] = useState(false);
   return (
     <Pressable onPress={onPress} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}>

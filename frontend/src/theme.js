@@ -1,29 +1,59 @@
-export const C = {
-  bg: '#070A0D', panel: '#0D1117', panel2: '#111820', panel3: '#151D26',
-  line: '#212A34', text: '#F4F7F8', muted: '#8B98A5', muted2: '#5D6975',
-  green: '#72F5A7', greenSoft: '#123424', amber: '#F6C85F', amberSoft: '#342A12',
-  red: '#FF6B78', redSoft: '#3A171D', blue: '#69A7FF', blueSoft: '#142743', cyan: '#67E8F9',
-  white: '#FFFFFF', black: '#000000'
+// Ported 1:1 from https://zyvor.dev's live `--hs-*` design tokens (both
+// data-theme="light" and data-theme="dark"), so the operator console shares
+// the exact Zyvor brand system. See ../hypersdk-web/CLAUDE.md's "Design
+// System" section and design-reference/v3-latest/zyvor.css for provenance.
+
+// Same key shape in both palettes — components read C.<key> without caring
+// which mode is active; only the values differ.
+export const LIGHT = {
+  bg: '#FFFFFF', panel: '#FFFFFF', panel2: '#F5F6F8', panel3: '#ECEEF1',
+  line: '#E3E6EA', text: '#14161A', muted: '#5B6472', muted2: '#6E7684',
+  accent: '#CC420A', accentFill: '#FF5A15', accentDeep: '#B23705', accentTint: '#FFF1E9',
+  ctaBlue: '#0071E3',
+  green: '#0F7B4F', greenSoft: '#EAF6EF',
+  amber: '#8A5A00', amberSoft: '#FFF6E6',
+  red: '#B3261E', redSoft: '#FDECEA',
+  blue: '#0071E3', blueSoft: '#EAF2FE', cyan: '#0891B2',
+  dark: '#21414F', darkDeep: '#101D2B',
+  white: '#FFFFFF', black: '#000000',
 };
-export const R = { sm: 10, md: 16, lg: 22, xl: 28, pill: 999 };
 
-// 4pt spacing scale — use S[n] instead of ad hoc pixel values so gaps/padding
-// stay consistent across screens (mirrors the Zyvor brand design system's
-// --zy-s1..s10, adapted to this console's denser layout).
-export const S = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 28, 7: 36, 8: 48, 9: 64, 10: 88 };
+export const DARK = {
+  bg: '#050505', panel: '#0B0F14', panel2: '#0A0A0A', panel3: '#12161C',
+  line: 'rgba(255,255,255,.08)', text: '#F1F5F9', muted: '#CBD5E1', muted2: '#9FB3C8',
+  accent: '#F0583A', accentFill: '#F97316', accentDeep: '#D94B32', accentTint: 'rgba(240,88,58,.14)',
+  ctaBlue: '#0071E3',
+  green: '#6EE7B7', greenSoft: 'rgba(34,197,94,.14)',
+  amber: '#FBBF24', amberSoft: 'rgba(245,158,11,.14)',
+  red: '#FCA5A5', redSoft: 'rgba(239,68,68,.14)',
+  blue: '#0071E3', blueSoft: 'rgba(0,113,227,.14)', cyan: '#67E8F9',
+  dark: '#21414F', darkDeep: '#101D2B',
+  white: '#FFFFFF', black: '#000000',
+};
 
-// Elevation — layered shadow depth for cards/panels/overlays. RN's
-// shadow* props render on iOS/web; `elevation` covers Android.
+export const R = { sm: 6, md: 12, lg: 20, xl: 24, xxl: 28, pill: 100, card: 10 };
+
+// 4pt spacing scale — matches zyvor.dev's --hs-s1..s10 exactly.
+export const S = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 22, 6: 32, 7: 44, 8: 64, 9: 88, 10: 120 };
+
+// Elevation — zyvor.dev's e1/e2/e3 recipe. Same numbers in both modes: on the
+// near-black dark surfaces the shadow itself all but disappears (depth there
+// comes from bg/panel/panel2 layering instead), matching the live site.
 export const SHADOW = {
-  e1: { shadowColor: '#000', shadowOpacity: 0.28, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  e2: { shadowColor: '#000', shadowOpacity: 0.36, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  e3: { shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 36, shadowOffset: { width: 0, height: 18 }, elevation: 14 },
+  e1: { shadowColor: '#14161A', shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  e2: { shadowColor: '#14161A', shadowOpacity: 0.08, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  e3: { shadowColor: '#14161A', shadowOpacity: 0.14, shadowRadius: 48, shadowOffset: { width: 0, height: 18 }, elevation: 10 },
+  card: { shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 50, shadowOffset: { width: 0, height: 16 }, elevation: 14 },
 };
 
-// Motion — react-native-web passes these through as real CSS transitions on
-// web; unknown style keys are silently ignored on native, so this is a
-// no-op there rather than a crash.
+// Motion — timing only, mode-independent. react-native-web passes these
+// through as real CSS transitions on web; unknown keys are silently ignored
+// on native.
 export const MOTION = {
   fast: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow', transitionDuration: '120ms', transitionTimingFunction: 'cubic-bezier(.4,0,.2,1)' },
   base: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow', transitionDuration: '200ms', transitionTimingFunction: 'cubic-bezier(.4,0,.2,1)' },
 };
+
+// Self-hosted webfonts (frontend/assets/fonts/, loaded via expo-font in
+// App.js) — Archivo for display/headings, Inter for body.
+export const FONT = { display: 'Archivo', body: 'Inter' };

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C, S } from '../theme';
+import { S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Field, SectionTitle } from '../components/UI';
 
 export function SimulatorScreen() {
   const { width } = useWindowDimensions();
-  const { scenarios, simulate, createEvent, putScenario, deleteScenario, isAdmin, loading } = useApp();
+  const { C, scenarios, simulate, createEvent, putScenario, deleteScenario, isAdmin, loading } = useApp();
   const cols = width > 1000 ? 2 : 1;
   const [type, setType] = useState('crop.advisory');
   const [severity, setSeverity] = useState('info');
@@ -50,7 +50,7 @@ export function SimulatorScreen() {
           {scenarios.map((s) => (
             <View key={s.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
               <Card style={{ minHeight: 210, opacity: s.enabled ? 1 : 0.5 }}>
-                <Text style={{ color: C.green, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 }}>
+                <Text style={{ color: C.accent, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 }}>
                   {s.tag || s.type}
                 </Text>
                 <Text style={{ color: C.text, fontSize: 21, fontWeight: '900', letterSpacing: -0.5, marginTop: 9 }}>
@@ -122,6 +122,7 @@ export function SimulatorScreen() {
 }
 
 export function NewScenarioForm({ onSaved, putScenario, loading }) {
+  const { C } = useApp();
   const [label, setLabel] = useState('');
   const [type, setType] = useState('');
   const [severity, setSeverity] = useState('info');
