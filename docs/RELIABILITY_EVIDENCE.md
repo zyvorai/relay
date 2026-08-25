@@ -12,7 +12,7 @@ Fill this after chaos / failure-matrix runs for **Zyvor Relay**. It is **operati
 |-------|-------|
 | Date (UTC) | 2026-08-25T10:53:45Z |
 | Environment | edge VM (SSH deploy) |
-| Build / commit | pre-push tip (chaos script + verify probe); lab binary after `deploy-remote --quick --build-local` |
+| Build / commit | `3370ea2` (customer-release readiness) |
 | Relay base URL | http://212.8.248.187:18080 |
 | Storage | memory |
 | Tester | Auto (customer-release readiness pass) |
