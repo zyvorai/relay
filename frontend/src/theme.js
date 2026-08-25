@@ -1,33 +1,34 @@
-// Ported 1:1 from https://zyvor.dev's live `--hs-*` design tokens (both
-// data-theme="light" and data-theme="dark"), so the operator console shares
-// the exact Zyvor brand system. See ../hypersdk-web/CLAUDE.md's "Design
-// System" section and design-reference/v3-latest/zyvor.css for provenance.
+// Neutral-first palette, one accent color (Apple's own signature blue,
+// #0071E3 light / #2997FF dark) — no orange, no colored text anywhere.
+// `accent` == `blue` == `ctaBlue`: a single highlight color for links,
+// eyebrows, active states, and primary buttons, matching apple.com's
+// mono-accent system rather than zyvor.dev's orange brand accent.
 
 // Same key shape in both palettes — components read C.<key> without caring
 // which mode is active; only the values differ.
 export const LIGHT = {
-  bg: '#FFFFFF', panel: '#FFFFFF', panel2: '#F5F6F8', panel3: '#ECEEF1',
-  line: '#E3E6EA', text: '#14161A', muted: '#5B6472', muted2: '#6E7684',
-  accent: '#CC420A', accentFill: '#FF5A15', accentDeep: '#B23705', accentTint: '#FFF1E9',
+  bg: '#FFFFFF', panel: '#FFFFFF', panel2: '#F5F5F7', panel3: '#E8E8ED',
+  line: '#D2D2D7', text: '#1D1D1F', muted: '#6E6E73', muted2: '#86868B',
+  accent: '#0071E3', accentFill: '#0071E3', accentDeep: '#0058B0', accentTint: '#E8F1FD',
   ctaBlue: '#0071E3',
   green: '#0F7B4F', greenSoft: '#EAF6EF',
   amber: '#8A5A00', amberSoft: '#FFF6E6',
   red: '#B3261E', redSoft: '#FDECEA',
   blue: '#0071E3', blueSoft: '#EAF2FE', cyan: '#0891B2',
-  dark: '#21414F', darkDeep: '#101D2B',
+  dark: '#2D2D2F', darkDeep: '#1D1D1F',
   white: '#FFFFFF', black: '#000000',
 };
 
 export const DARK = {
-  bg: '#050505', panel: '#0B0F14', panel2: '#0A0A0A', panel3: '#12161C',
-  line: 'rgba(255,255,255,.08)', text: '#F1F5F9', muted: '#CBD5E1', muted2: '#9FB3C8',
-  accent: '#F0583A', accentFill: '#F97316', accentDeep: '#D94B32', accentTint: 'rgba(240,88,58,.14)',
-  ctaBlue: '#0071E3',
+  bg: '#000000', panel: '#1D1D1F', panel2: '#000000', panel3: '#2D2D2F',
+  line: 'rgba(255,255,255,.14)', text: '#F5F5F7', muted: '#A1A1A6', muted2: '#86868B',
+  accent: '#2997FF', accentFill: '#2997FF', accentDeep: '#0071E3', accentTint: 'rgba(41,151,255,.16)',
+  ctaBlue: '#2997FF',
   green: '#6EE7B7', greenSoft: 'rgba(34,197,94,.14)',
   amber: '#FBBF24', amberSoft: 'rgba(245,158,11,.14)',
   red: '#FCA5A5', redSoft: 'rgba(239,68,68,.14)',
-  blue: '#0071E3', blueSoft: 'rgba(0,113,227,.14)', cyan: '#67E8F9',
-  dark: '#21414F', darkDeep: '#101D2B',
+  blue: '#2997FF', blueSoft: 'rgba(41,151,255,.16)', cyan: '#67E8F9',
+  dark: '#2D2D2F', darkDeep: '#000000',
   white: '#FFFFFF', black: '#000000',
 };
 
@@ -40,9 +41,9 @@ export const S = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 22, 6: 32, 7: 44, 8: 64, 9: 88, 
 // near-black dark surfaces the shadow itself all but disappears (depth there
 // comes from bg/panel/panel2 layering instead), matching the live site.
 export const SHADOW = {
-  e1: { shadowColor: '#14161A', shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  e2: { shadowColor: '#14161A', shadowOpacity: 0.08, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
-  e3: { shadowColor: '#14161A', shadowOpacity: 0.14, shadowRadius: 48, shadowOffset: { width: 0, height: 18 }, elevation: 10 },
+  e1: { shadowColor: '#1D1D1F', shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  e2: { shadowColor: '#1D1D1F', shadowOpacity: 0.08, shadowRadius: 20, shadowOffset: { width: 0, height: 6 }, elevation: 4 },
+  e3: { shadowColor: '#1D1D1F', shadowOpacity: 0.14, shadowRadius: 48, shadowOffset: { width: 0, height: 18 }, elevation: 10 },
   card: { shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 50, shadowOffset: { width: 0, height: 16 }, elevation: 14 },
 };
 
