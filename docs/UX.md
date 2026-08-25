@@ -16,7 +16,7 @@ The React Native / Expo console is a **reliability command center**, not an admi
 | 02 | **Events** | Filterable ledger + search; five-stage rail on every card |
 | — | **Event detail** | Operator decisions, deliveries, actions, verification evidence, forensic timeline |
 | 03 | **Policies** | Buyer-readable reliability contracts (match, ACK, escalation, approval, verify) |
-| 04 | **Providers** | Explicit, replaceable notification / bus dependencies (mocks + webhooks on-prem) |
+| 04 | **Providers** | Explicit, replaceable notification / bus dependencies (on-prem mocks + webhooks; cloud optional) |
 | 05 | **Simulator** | PoV failure scenarios + optional manual event intake |
 | — | **Login** | Demo credentials; API base URL; OIDC status when configured |
 

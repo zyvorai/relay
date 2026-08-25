@@ -10,18 +10,29 @@
 6. Verification evidence is required before `verified`.
 7. Every important transition is audited.
 8. Publishes use a transactional outbox; consumers use an inbox.
+9. Terminal states (`failed`, `verified`) are not overwritten by worker races (e.g. reject stays failed).
+
+## Control loop
+
+```text
+Accept → Notify → Ack → Act → Verify
+```
+
+Terminal variants: `escalated` (ACK window exhausted), `failed` (reject / critical DLQ).
 
 ## On-prem / edge topology (default)
+
+### k3s durable stack (recommended)
 
 ```text
 Field device / farm app / SCADA
           |
           v
-   Relay API (edge VM, Docker, or private K8s)
+   Relay  (Deployment, NodePort :30808)
           |
-   memory or on-prem Postgres
+          +----→ Postgres (PVC, migrations 001+002)
           |
-          +----> in-process bus (or optional cloud bus)
+          +----→ in-process bus (mock)
           |
           v
    worker leases (notify → escalate)
@@ -30,10 +41,10 @@ Field device / farm app / SCADA
    SMTP / SMS / WhatsApp / Slack / Teams / mocks
           |
           v
-    operator ACK (console or API)
+    operator ACK (console or API)  ·  reject → failed
           |
           v
-  on-prem Action Gateway
+  Action Gateway  (:8090, Idempotency-Key store)
           |
           v
   farm / irrigation / site controller
@@ -42,21 +53,23 @@ Field device / farm app / SCADA
    verification telemetry → audit
 ```
 
-## Control loop
+### Single-binary edge VM
 
-```text
-Accept → Notify → Ack → Act → Verify
-```
-
-Terminal: `escalated`, `failed`.
+Same loop with memory store (or LAN Postgres) and optional co-located Action Gateway process — see [DEPLOYMENT.md](DEPLOYMENT.md).
 
 ## Operator console
 
-See [UX.md](UX.md). Live `/readyz`; SSE `/v1/stream` with poll fallback.
+React Native / Expo command center — [UX.md](UX.md). Live `/readyz`; SSE `/v1/stream` with poll fallback.
 
 ## Verification
 
 [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md)
+
+| Layer | Proof |
+|-------|--------|
+| L5–L7 | smoke / matrix / UX API |
+| L8 | SSH memory deploy |
+| L9 | k3s Postgres + gateway + Relay E2E |
 
 ## Failure domains
 

@@ -1,0 +1,16 @@
+# Docs index
+
+| Document | Purpose |
+|----------|---------|
+| [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md) | Primary deployment strategy |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | How to run local, SSH edge, Compose, k3s |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Control loop and topologies |
+| [UX.md](UX.md) | Operator console design |
+| [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) | L0–L9 test plan |
+| [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) | Production hardening gates |
+| [PRODUCT_CHECKLIST.md](PRODUCT_CHECKLIST.md) | Feature completion status |
+| [../TEST_RESULTS.md](../TEST_RESULTS.md) | Latest pass/fail record |
+| [../infra/gcp/README.md](../infra/gcp/README.md) | Optional cloud (not default) |
+| [../README.md](../README.md) | Project overview |
+
+Product lines: never lose an accepted event; never double-execute critical actions; never mark verified without evidence.

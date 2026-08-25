@@ -1,30 +1,43 @@
 # Reliability test plan
 
-Automated layers: [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) (`make verify` / `make verify-remote`).  
+Automated layers: [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md)  
+(`make verify` · `make verify-remote` · `make deploy-edge-k8s`).
+
 Deployment model: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
+
+## Already covered by automation
+
+| Concern | Where |
+|---------|--------|
+| Idempotency key ×100 | reliability-matrix (L6/L9) |
+| Happy path → verified | smoke (L5/L8/L9) |
+| Provider notify failure / retry path | matrix notification-failure |
+| Never verified without evidence | matrix verification-failure |
+| Reject → failed (terminal) | UX API matrix + store terminal guard |
+| Postgres durability + gateway wire | deploy-edge-k8s (L9) |
 
 ## Must-pass before production edge claim
 
 ### Event durability
-- Idempotency key ×100 → one logical event *(reliability-matrix)*
-- Kill API after accept before worker; work remains pending
-- Lease reclaim after worker restart *(unit + live edge restart)*
+- Kill API after accept before worker; work remains pending  
+- Lease reclaim after worker/pod restart *(unit + live k3s restart)*  
 
 ### Notification
-- Provider 5xx → retry / DLQ *(matrix notification-failure)*
-- Provider accept ≠ human ACK
-- Escalation after ACK timeout *(unit)*
+- Exhaust attempts → DLQ audit  
+- Provider accept ≠ human ACK  
+- Escalation after ACK timeout *(unit)*  
 
 ### Action safety
-- Same intent retried → one side effect via Action Gateway store
-- Never `verified` on HTTP 2xx alone *(matrix verification-failure)*
+- Same intent retried → one side effect via Action Gateway store  
+- Ambiguous HTTP timeout → gateway returns first result  
 
 ### On-prem / edge infrastructure
-- Restart edge VM / container mid-workflow; jobs resume
-- Postgres restart (compose or local); `/readyz` fails closed until store healthy
-- Private Kubernetes rolling update with `maxUnavailable: 0`
-- Single-node edge schedule (topology ScheduleAnyway)
-- Disconnect notify webhooks; observe durable retry without data loss
+- Restart edge VM / pod mid-workflow; jobs resume  
+- Postgres pod restart; `/readyz` fails closed until store healthy  
+- Private Kubernetes rolling update (`maxUnavailable: 0`)  
+- Single-node schedule (topology `ScheduleAnyway`)  
+- Disconnect notify webhooks; durable retry without data loss  
+- PVC backup / restore drill for farm sites  
 
 ### Optional cloud only
-- Pub/Sub / FCM permission revoke — only if those adapters are enabled
+- Pub/Sub / FCM permission revoke — only if those adapters are enabled  

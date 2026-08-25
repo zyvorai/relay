@@ -1,9 +1,9 @@
 # Deployment guide — on-prem & edge
 
-Primary paths: **local**, **edge VM (SSH)**, **Docker Compose**, **private Kubernetes**.  
-GCP/GKE is optional only — see [../infra/gcp/README.md](../infra/gcp/README.md).
+Primary paths: **local**, **edge VM (SSH)**, **Docker Compose**, **k3s full stack (Postgres + gateway + Relay)**.  
+GCP/GKE is optional only — [../infra/gcp/README.md](../infra/gcp/README.md).
 
-Strategy overview: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
+Strategy: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 
 ---
 
@@ -13,70 +13,95 @@ Strategy overview: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 cd backend && go run ./cmd/relay
 # API http://localhost:8080  ·  demo / demo
 
-cd frontend && npm start
+cd frontend && npm start   # or: npm run web
 ./scripts/smoke.sh
 make verify
 ```
 
+Memory store by default. No cloud credentials required.
+
 ---
 
-## 2. Edge / on-prem VM (recommended production PoV)
+## 2. Edge / on-prem VM (single binary)
 
-Cross-compile and deploy over SSH (no cloud registry):
+Cross-compile and deploy over SSH (no container registry):
 
 ```bash
 make deploy-remote H=192.168.1.50 U=sus
-# or
+# equivalent:
 ./scripts/deploy-remote.sh 192.168.1.50 sus --quick --build-local
 ./scripts/deploy-remote.sh 192.168.1.50 sus --verify-only
 ```
 
-Installs under `~/.deployments/zyvor-relay-enterprise`, starts Relay on `:8080`, runs smoke + reliability + UX API matrices on the host.
+- Installs under `~/.deployments/zyvor-relay-enterprise`
+- Starts Relay on `:8080` (memory store by default)
+- Runs smoke + reliability + UX API on the host
 
-**Edge with local Postgres** (on the same host or LAN):
+**Optional LAN Postgres** on the same host:
 
 ```bash
-# On the edge host after sync, or via SSH:
 export RELAY_STORAGE=postgres
 export DATABASE_URL='postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable'
-# Apply migrations 001 + 002, then restart bin/relay
+# Apply backend/migrations/001_init.sql and 002_outbox_inbox.sql, then restart bin/relay
 ```
 
-Login: `demo` / `demo` when `RELAY_DEMO=true`. Set `RELAY_DEMO=false` and configure OIDC for production.
+Login: `demo` / `demo` when `RELAY_DEMO=true`. For production set `RELAY_DEMO=false` and configure OIDC.
 
 ---
 
 ## 3. Docker Compose (on-prem appliance)
 
 ```bash
-# Memory store (fast PoV)
+# Memory store (fast PoV) — :8080
 docker compose up -d --build relay
 
-# Postgres-backed (on-prem durable)
+# Postgres-backed — API :8081
 docker compose --profile postgres up -d --build postgres relay-postgres
-# API on http://localhost:8081
+
+# Action Gateway — :8090
+docker compose --profile gateway up -d --build action-gateway
 ```
 
-Compose applies migrations `001_init.sql` and `002_outbox_inbox.sql` automatically for Postgres.
+Compose mounts migrations `001_init.sql` and `002_outbox_inbox.sql` into Postgres init.  
+Point Relay at the gateway with:
 
-Optional Action Gateway beside Relay:
-
-```bash
-docker compose --profile gateway up -d
-```
+`RELAY_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions`
 
 ---
 
-## 4. Private Kubernetes / k3s (on-prem edge)
+## 4. k3s / private Kubernetes (recommended durable edge)
 
-Full stack (Postgres pod + Action Gateway + Relay) on a remote k3s node:
+Full stack: **Postgres pod + Action Gateway + Relay**, E2E verified automatically:
 
 ```bash
 make deploy-edge-k8s H=80.79.5.173 U=sus
-# API NodePort http://HOST:30808  ·  demo / demo
 ```
 
-This cross-compiles static binaries, syncs them, applies `k8s/` (postgres PVC + gateway + relay via hostPath), and runs smoke + reliability + UX API matrices end-to-end.
+| Step | Detail |
+|------|--------|
+| Build | Cross-compile `linux/amd64` with `-tags postgres` + action-gateway |
+| Sync | rsync to `~/.deployments/zyvor-relay-enterprise` |
+| Apply | `k8s/` manifests (namespace, secret, configmap, postgres PVC, gateway, relay) |
+| Wire | `DATABASE_URL` → `postgres.zyvor-relay.svc:5432`; actions → `action-gateway:8090` |
+| Expose | Service type NodePort **30808** |
+| Test | smoke + reliability-matrix + ux-api-matrix against `http://HOST:30808` |
+
+Manual / overlay apply (advanced):
+
+```bash
+kubectl apply -k k8s/overlays/edge
+# or scripts/deploy-k8s.sh validate|build|apply for image-based clusters
+```
+
+Manifests of note:
+
+- `k8s/postgres.yaml` — Deployment, Service, PVC  
+- `k8s/action-gateway.yaml` — gateway Deployment + Service  
+- `k8s/secret.yaml` — `DATABASE_URL`, JWT (demo values; replace for production)  
+- `k8s/configmap.yaml` — on-prem defaults, no cloud IDs  
+- `k8s/overlays/edge/` — 1 replica, NodePort 30808, migration ConfigMap  
+
+NetworkPolicy is optional on edge (`APPLY_NETPOL=1`); some clusters have admission webhooks that block NetPol apply.
 
 ---
 
@@ -84,22 +109,28 @@ This cross-compiles static binaries, syncs them, applies `k8s/` (postgres PVC + 
 
 | Need | Config |
 |------|--------|
-| Demo / air-gapped | Defaults (mock FCM/SMS/email) |
+| Demo / air-gapped | Defaults (mock providers) |
 | SMTP | `SMTP_ADDR`, `SMTP_FROM`, … |
 | SMS / WhatsApp | `SMS_WEBHOOK_URL`, `WHATSAPP_WEBHOOK_URL` |
 | Slack / Teams | `SLACK_WEBHOOK_URL`, `TEAMS_WEBHOOK_URL` |
-| Event bus | Unset `GCP_PROJECT_ID` → in-process mock bus |
-
-Action side effects: point `RELAY_ACTION_TARGETS` at an on-prem Action Gateway (`backend/cmd/action-gateway`).
+| Event bus | Unset `GCP_PROJECT_ID` → in-process mock |
 
 ---
 
 ## 6. Verify after deploy
 
 ```bash
+# Memory edge (:8080)
 BASE=http://EDGE_HOST:8080 ./scripts/smoke.sh
 BASE=http://EDGE_HOST:8080 ./scripts/reliability-matrix.sh
 BASE=http://EDGE_HOST:8080 ./scripts/ux-api-matrix.sh
+
+# k3s Postgres stack (:30808)
+BASE=http://EDGE_HOST:30808 ./scripts/smoke.sh
+BASE=http://EDGE_HOST:30808 ./scripts/reliability-matrix.sh
+BASE=http://EDGE_HOST:30808 ./scripts/ux-api-matrix.sh
+
+make verify
 make verify-remote H=EDGE_HOST U=user
 ```
 
@@ -107,4 +138,4 @@ make verify-remote H=EDGE_HOST U=user
 
 ## Optional cloud
 
-`infra/gcp/` and legacy GKE helpers are **not** part of the default plan. Use only if a customer explicitly requires GCP Pub/Sub or FCM.
+`infra/gcp/` and `scripts/deploy-gke.sh` are **not** the default path. Use only if a customer explicitly requires GCP Pub/Sub or FCM.

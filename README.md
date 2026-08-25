@@ -4,29 +4,45 @@
 
 > **Never lose an accepted event. Never knowingly execute a critical side effect twice. Never call an action successful until the expected outcome is verified.**
 
-Designed to run **without GCP**: laptop PoV, farm/edge VMs, Docker appliances, and private Kubernetes. Cloud Pub/Sub/FCM adapters exist only as optional integrations.
+Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kubernetes / k3s (Postgres pod + Action Gateway + Relay). Cloud Pub/Sub/FCM adapters are optional only.
+
+## Documentation map
+
+| Doc | Contents |
+|-----|----------|
+| [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, failure domains |
+| [docs/UX.md](docs/UX.md) | Operator console screens and contracts |
+| [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L9 test layers |
+| [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md) | Production hardening gates |
+| [docs/PRODUCT_CHECKLIST.md](docs/PRODUCT_CHECKLIST.md) | Feature status |
+| [TEST_RESULTS.md](TEST_RESULTS.md) | Latest validation results |
+| [infra/gcp/README.md](infra/gcp/README.md) | Optional cloud only |
 
 ## Deployment (primary)
 
-| Tier | How |
-|------|-----|
-| Laptop | `go run ./cmd/relay` + Expo console |
-| Edge VM | `make deploy-remote H=HOST U=user` |
+| Tier | Command |
+|------|---------|
+| Laptop | `cd backend && go run ./cmd/relay` |
+| Edge VM (memory) | `make deploy-remote H=HOST U=user` |
 | Docker | `docker compose up -d --build relay` |
-| On-prem K8s | `./scripts/deploy-k8s.sh build && ./scripts/deploy-k8s.sh apply` |
+| **k3s full stack** (Postgres + gateway + Relay) | `make deploy-edge-k8s H=HOST U=user` |
 
-Full plan: [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) · Guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+Verified reference: `http://80.79.5.173:30808` (NodePort) · login `demo` / `demo`.
 
 ## What is implemented
 
 - Durable events, transactional outbox / inbox, leased jobs + DLQ  
 - State machine: Accept → Notify → Ack → Act → Verify (`escalated` / `failed`)  
+- Terminal states protected from worker race (reject stays `failed`)  
 - Notify: mocks by default; SMTP, SMS/WhatsApp, Slack, Teams webhooks  
-- Bus: in-process mock by default (optional GCP Pub/Sub if configured)  
+- Bus: in-process mock by default  
 - **`cmd/action-gateway`** — persist Idempotency-Key before side effects  
 - Postgres or memory store; OIDC + demo login  
+- k8s: Postgres PVC, Action Gateway, Relay, ReliabilityPolicy CRD  
 - Operator UX — [docs/UX.md](docs/UX.md)  
-- Verification suite L0–L8 — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
+- Verification suite — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
 
 ## Quick start
 
@@ -38,45 +54,53 @@ cd frontend && npm install && npm start
 make verify
 ```
 
-### Edge deploy
+### Edge VM (single binary)
 
 ```bash
 make deploy-remote H=192.168.1.50 U=sus
 curl http://192.168.1.50:8080/healthz
 ```
 
+### k3s full stack (Postgres pod wired)
+
+```bash
+make deploy-edge-k8s H=80.79.5.173 U=sus
+curl http://80.79.5.173:30808/readyz
+# smoke + reliability + UX API run automatically
+```
+
 ### Docker (on-prem)
 
 ```bash
 docker compose up -d --build relay
-docker compose --profile postgres up -d --build postgres relay-postgres
-docker compose --profile gateway up -d --build action-gateway
+docker compose --profile postgres up -d --build postgres relay-postgres   # :8081
+docker compose --profile gateway up -d --build action-gateway            # :8090
 ```
 
 ## Verify
 
 ```bash
-make verify
-make verify-remote H=EDGE_HOST U=user
-./scripts/smoke.sh
-./scripts/reliability-matrix.sh
-./scripts/ux-api-matrix.sh
+make verify                              # L0–L7 local
+make verify-remote H=HOST U=user         # + L8 SSH memory deploy
+make deploy-edge-k8s H=HOST U=user       # L9 k3s Postgres stack + E2E
+BASE=http://HOST:30808 ./scripts/smoke.sh
+BASE=http://HOST:30808 ./scripts/reliability-matrix.sh
+BASE=http://HOST:30808 ./scripts/ux-api-matrix.sh
 ```
-
-Results: [TEST_RESULTS.md](TEST_RESULTS.md) · Checklist: [docs/PRODUCT_CHECKLIST.md](docs/PRODUCT_CHECKLIST.md)
 
 ## Layout
 
 ```text
 backend/cmd/relay, action-gateway
-frontend/          Expo console
-k8s/               Private Kubernetes (no cloud IAM required)
-scripts/           smoke, matrix, verify-all, deploy-remote, deploy-k8s
-docs/              Architecture, UX, on-prem plan, deployment
-infra/gcp/         Optional only — not the default path
-docker-compose.yml On-prem appliance profiles
+frontend/                 Expo console + preview.html
+k8s/                      namespace, postgres, gateway, relay, overlays/edge
+scripts/                  smoke, matrix, ux-api, verify-all,
+                          deploy-remote, deploy-k8s, deploy-edge-k8s
+docs/                     plan, deploy, architecture, UX, verification
+infra/gcp/                optional cloud only
+docker-compose.yml        memory / postgres / gateway profiles
 ```
 
 ## Reliability
 
-Relay does not claim universal exactly-once across humans and radios. It provides durable acceptance, duplicate suppression, leased jobs, provider recording, ACK, durable intents, downstream idempotency, verification, and audit. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Relay does not claim universal exactly-once across humans and radios. It provides durable acceptance, duplicate suppression, leased jobs, provider recording, ACK, durable intents, downstream idempotency, verification, and audit. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

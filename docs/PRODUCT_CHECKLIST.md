@@ -20,6 +20,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Transactional outbox | Done — `002_outbox_inbox.sql` |
 | Consumer inbox | Done |
 | Action Gateway | Done |
+| Terminal-state protection (no worker regress) | Done |
 | ReliabilityPolicy CRD + Fasal sample | Done |
 
 ## Platform (on-prem / edge first)
@@ -28,11 +29,12 @@ On-prem / edge reliability control plane. Cloud is optional.
 |------|--------|
 | Edge SSH deploy (`deploy-remote.sh`) | Done |
 | Docker Compose (memory / postgres / gateway) | Done |
-| Private Kubernetes (`deploy-k8s.sh`, no cloud IAM) | Done |
+| **k3s full stack** (`deploy-edge-k8s.sh`: Postgres + gateway + Relay) | Done — verified NodePort `:30808` |
+| Private Kubernetes helpers (`deploy-k8s.sh`) | Done |
 | Postgres + memory stores | Done |
 | OpenAPI | Done |
 | Operator console (complete UX) | Done — `docs/UX.md` |
-| Verification suite L0–L8 | Done — `docs/VERIFICATION_SUITE.md` |
+| Verification suite L0–L9 | Done — `docs/VERIFICATION_SUITE.md` |
 | Docs: on-prem/edge plan | Done — `docs/ON_PREM_EDGE_PLAN.md` |
 | GCP/GKE Terraform | Optional only — `infra/gcp/` |
 

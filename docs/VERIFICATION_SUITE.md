@@ -1,50 +1,58 @@
 # Verification suite plan
 
-How we prove Zyvor Relay works end-to-end — local unit → API/UX contracts → reliability matrix → remote deploy.
+How we prove Zyvor Relay works end-to-end — unit → API/UX → reliability matrix → edge deploy → **k3s Postgres stack**.
 
 ## Layers
 
 | Layer | Command | What it proves |
 |-------|---------|----------------|
 | **L0 Lint/build** | `go vet`, `go build` relay + action-gateway | Compiles cleanly |
-| **L1 Unit** | `go test ./...` | Control-loop, auth, gateway, action idempotency |
+| **L1 Unit** | `go test ./...` | Control-loop, auth, gateway, action idempotency, reject/terminal races |
 | **L2 Postgres** | `go test -tags postgres ./...` | Durable store, outbox, duplicate counter |
-| **L3 Frontend** | `cd frontend && npm test` | UX state helpers (tones, filters, integrity) |
-| **L4 Manifests** | k8s YAML parse | Deploy manifests are valid |
-| **L5 Smoke** | `scripts/smoke.sh` | Happy path Accept→…→Verified + duplicate suppress |
+| **L3 Frontend** | `cd frontend && npm test` | UX helpers (tones, filters, integrity) |
+| **L4 Manifests** | k8s YAML parse / `deploy-k8s.sh validate` | Manifests valid |
+| **L5 Smoke** | `scripts/smoke.sh` | Happy path → verified + duplicate suppress |
 | **L6 Reliability** | `scripts/reliability-matrix.sh` | Idempotency×100, notify fail, verify fail, disease-critical |
-| **L7 UX API** | `scripts/ux-api-matrix.sh` | Dashboard, events, policies, providers, reject, OIDC config shape |
-| **L8 Remote** | `scripts/deploy-remote.sh … --quick --build-local` | Same L5–L7 against deployed host |
+| **L7 UX API** | `scripts/ux-api-matrix.sh` | Dashboard, events, policies, providers, reject→failed, OIDC shape |
+| **L8 Remote VM** | `deploy-remote.sh --quick --build-local` | L5–L7 on SSH memory deploy |
+| **L9 k3s stack** | `make deploy-edge-k8s H=… U=…` | Postgres pod + gateway + Relay NodePort E2E |
 
-Orchestrator: `scripts/verify-all.sh`  
-Remote shortcut: `make verify-remote H=80.79.5.173 U=sus`
+Orchestrator: `scripts/verify-all.sh` (L0–L8).  
+k3s durable path: `make deploy-edge-k8s`.
 
 ## Product lines covered
 
-1. **Never lose an accepted event** — L1/L2 CreateEvent + outbox; L5/L6 accept path  
-2. **Never double-execute critical actions** — L1 gateway/action tests; L6 idempotency  
-3. **Never verified without evidence** — L1/L6 verification-failure scenario  
+1. **Never lose an accepted event** — L1/L2 CreateEvent + outbox; L5/L6/L9 accept path  
+2. **Never double-execute critical actions** — L1 gateway/action; L6/L9 idempotency + gateway wire  
+3. **Never verified without evidence** — L1/L6/L9 verification-failure scenario  
 
 ## UX surfaces → API checks (L7)
 
 | Console surface | API assertions |
 |-----------------|----------------|
 | Shell health | `/healthz` ok, `/readyz` ready |
-| Login | `/v1/auth/login` token; `/v1/auth/oidc/config` has `enabled` |
-| Overview | `/v1/dashboard` has accepted_events, awaiting_ack, dlq, providers |
-| Events | `/v1/events` items[]; search/filter client-side |
+| Login | `/v1/auth/login`; `/v1/auth/oidc/config` has `enabled` |
+| Overview | dashboard counters + providers |
+| Events | `/v1/events` items[] |
 | Event detail | event + timeline + notifications + actions + verifications |
-| Policies / Providers | `/v1/policies`, `/v1/providers` items |
-| Reject | ack `decision=reject` → state `failed` |
+| Policies / Providers | list endpoints |
+| Reject | `decision=reject` → `failed` (polled; terminal protected) |
 | Simulator intake | `POST /v1/events` + duplicate |
 
-## Remote profile
+## Reference environments
 
-Default demo host: `sus@80.79.5.173:8080`  
-Memory store, demo auth (`demo`/`demo`), locally cross-compiled `linux/amd64` binary.
+| Profile | URL | Store |
+|---------|-----|--------|
+| Local | `http://127.0.0.1:8080` | memory |
+| Edge VM | `http://HOST:8080` | memory (default) |
+| **k3s full stack** | `http://HOST:30808` | **Postgres** + Action Gateway |
+
+Demo auth: `demo` / `demo` when `RELAY_DEMO=true`.
+
+Example verified host: `sus@80.79.5.173:30808` — see [TEST_RESULTS.md](../TEST_RESULTS.md).
 
 ## Not in this suite
 
-Site HA Postgres failover, air-gap cert rotation, multi-site WAN partition, contractual 99.99% SLO — see [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md).
+Site HA Postgres failover, air-gap cert rotation, multi-site WAN partition, contractual 99.99% SLO — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md).
 
-GCP/GKE chaos is **out of primary scope** (optional cloud only).
+GCP/GKE chaos is out of primary scope (optional cloud only).
