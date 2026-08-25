@@ -47,6 +47,8 @@ type Config struct {
 	ActionWorkers      int
 	OutboxWorkers      int
 	JobBatchSize       int
+	TLSCert            string // path to PEM cert; set with TLSKey to serve HTTPS instead of HTTP
+	TLSKey             string // path to PEM private key
 }
 
 func env(k, d string) string {
@@ -123,5 +125,6 @@ func Load() Config {
 		NotifyWorkers: envInt("RELAY_NOTIFY_WORKERS", 4), EscalateWorkers: envInt("RELAY_ESCALATE_WORKERS", 2),
 		ActionWorkers: envInt("RELAY_ACTION_WORKERS", 2), OutboxWorkers: envInt("RELAY_OUTBOX_WORKERS", 1),
 		JobBatchSize: envInt("RELAY_JOB_BATCH_SIZE", 20),
+		TLSCert: os.Getenv("RELAY_TLS_CERT"), TLSKey: os.Getenv("RELAY_TLS_KEY"),
 	}
 }

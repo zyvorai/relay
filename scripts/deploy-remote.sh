@@ -220,8 +220,9 @@ REMOTE
 }
 
 start_and_verify_remote() {
-  info "Start relay + run smoke/matrix on :${RELAY_PORT}"
+  info "Start relay (TLS) + run smoke/matrix on :${RELAY_PORT}"
   run_ssh env REMOTE_DIR="${REMOTE_DIR}" RELAY_PORT="${RELAY_PORT}" SKIP_VERIFY="$SKIP_VERIFY" \
+    RELAY_TLS="${RELAY_TLS:-true}" TARGET_HOST="${TARGET_HOST}" \
     RELAY_FORGE_BASE_URL="${RELAY_FORGE_BASE_URL:-}" RELAY_FORGE_API_KEY="${RELAY_FORGE_API_KEY:-}" \
     RELAY_OIDC_ISSUER="${RELAY_OIDC_ISSUER:-}" RELAY_OIDC_CLIENT_ID="${RELAY_OIDC_CLIENT_ID:-}" \
     RELAY_OIDC_REDIRECT_URI="${RELAY_OIDC_REDIRECT_URI:-}" RELAY_OIDC_ROLE_CLAIM="${RELAY_OIDC_ROLE_CLAIM:-}" \
@@ -249,7 +250,29 @@ export RELAY_STORAGE=memory
 export RELAY_ADDR=":${RELAY_PORT}"
 export RELAY_TENANT=fasal-demo
 export RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller'
-export RELAY_PUBLIC_BASE_URL="http://127.0.0.1:${RELAY_PORT}"
+
+# TLS — native in the binary (RELAY_TLS_CERT/RELAY_TLS_KEY), no reverse proxy.
+# Self-signed and reused across redeploys, same pattern as zeus-os's deploy-remote.sh.
+SCHEME="http"
+CURL_TLS_OPT=()
+if [[ "${RELAY_TLS}" == "true" ]]; then
+  mkdir -p .run/tls
+  if [[ ! -f .run/tls/cert.pem || ! -f .run/tls/key.pem ]]; then
+    openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes \
+      -keyout .run/tls/key.pem -out .run/tls/cert.pem \
+      -subj "/CN=${TARGET_HOST}/O=Zyvor Relay" \
+      -addext "subjectAltName=DNS:${TARGET_HOST},IP:${TARGET_HOST}" \
+      2>&1 | grep -v '^writing\|^Generating' || true
+    echo "Generated self-signed TLS cert (.run/tls/cert.pem, 3650d)"
+  else
+    echo "Reusing existing TLS cert (.run/tls/cert.pem)"
+  fi
+  export RELAY_TLS_CERT="${REMOTE_DIR}/.run/tls/cert.pem"
+  export RELAY_TLS_KEY="${REMOTE_DIR}/.run/tls/key.pem"
+  SCHEME="https"
+  CURL_TLS_OPT=(-k)
+fi
+export RELAY_PUBLIC_BASE_URL="${SCHEME}://127.0.0.1:${RELAY_PORT}"
 # Optional Forge Decision Records (pass through from deploy host env)
 if [[ -n "${RELAY_FORGE_BASE_URL:-}" ]]; then
   export RELAY_FORGE_BASE_URL
@@ -269,7 +292,7 @@ nohup "${REMOTE_DIR}/bin/relay" > .run/relay.log 2>&1 &
 echo $! > .run/relay.pid
 ok=0
 for _ in $(seq 1 30); do
-  if curl -sf --max-time 2 "http://127.0.0.1:${RELAY_PORT}/healthz" >/dev/null 2>&1; then ok=1; break; fi
+  if curl "${CURL_TLS_OPT[@]}" -sf --max-time 2 "${SCHEME}://127.0.0.1:${RELAY_PORT}/healthz" >/dev/null 2>&1; then ok=1; break; fi
   sleep 0.5
 done
 if [[ "${ok}" -ne 1 ]]; then
@@ -277,8 +300,8 @@ if [[ "${ok}" -ne 1 ]]; then
   tail -80 .run/relay.log >&2 || true
   exit 1
 fi
-curl -sf --max-time 2 "http://127.0.0.1:${RELAY_PORT}/healthz"; echo
-curl -sf --max-time 2 "http://127.0.0.1:${RELAY_PORT}/readyz"; echo
+curl "${CURL_TLS_OPT[@]}" -sf --max-time 2 "${SCHEME}://127.0.0.1:${RELAY_PORT}/healthz"; echo
+curl "${CURL_TLS_OPT[@]}" -sf --max-time 2 "${SCHEME}://127.0.0.1:${RELAY_PORT}/readyz"; echo
 echo "pid=$(cat .run/relay.pid)"
 
 if [[ "${SKIP_VERIFY}" == "true" ]]; then
@@ -286,7 +309,8 @@ if [[ "${SKIP_VERIFY}" == "true" ]]; then
 fi
 
 chmod +x scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh 2>/dev/null || true
-export BASE="http://127.0.0.1:${RELAY_PORT}"
+export BASE="${SCHEME}://127.0.0.1:${RELAY_PORT}"
+[[ "${RELAY_TLS}" == "true" ]] && export RELAY_TLS_INSECURE=1
 ./scripts/smoke.sh
 ./scripts/reliability-matrix.sh
 ./scripts/ux-api-matrix.sh
@@ -318,11 +342,14 @@ print_summary() {
   echo "${C_OK}${C_BOLD}  ║${C_RST}  🎉  Deploy complete — ${REMOTE}              ${C_OK}${C_BOLD}║${C_RST}"
   echo "${C_OK}${C_BOLD}  ╚══════════════════════════════════════════════════════════╝${C_RST}"
   echo ""
+  local scheme="http" curl_k=""
+  if [[ "${RELAY_TLS:-true}" == "true" ]]; then scheme="https"; curl_k="-k "; fi
   echo "  📁  Remote     ${REMOTE_DIR}"
   echo "  🔗  ssh ${REMOTE}"
-  echo "  🌐  curl http://${TARGET_HOST}:${RELAY_PORT}/healthz"
-  echo "  🩺  ssh ${REMOTE} \"BASE=http://127.0.0.1:${RELAY_PORT} ${REMOTE_DIR}/scripts/smoke.sh\""
+  echo "  🌐  curl ${curl_k}${scheme}://${TARGET_HOST}:${RELAY_PORT}/healthz"
+  echo "  🩺  ssh ${REMOTE} \"BASE=${scheme}://127.0.0.1:${RELAY_PORT} RELAY_TLS_INSECURE=1 ${REMOTE_DIR}/scripts/smoke.sh\""
   echo "  🔐  Login: demo / demo"
+  [[ "${scheme}" == "https" ]] && echo "  🔏  Self-signed cert — browsers/curl need -k or an imported CA"
   echo ""
 }
 

@@ -44,6 +44,11 @@ make deploy-remote H=192.168.1.50 U=sus
 
 - Installs under `~/.deployments/zyvor-relay-enterprise` (legacy path name; see [NAMING.md](NAMING.md))
 - Starts Relay on `:8080` (memory store by default)
+- **HTTPS by default** — the binary terminates TLS natively (`RELAY_TLS_CERT`/`RELAY_TLS_KEY`,
+  see `backend/cmd/relay/main.go`), no reverse proxy. `deploy-remote.sh` generates a
+  self-signed cert under `.run/tls/` on first deploy and reuses it on redeploys; pass
+  `RELAY_TLS=false` for plain HTTP instead. Self-signed means `curl -k` / browser warning
+  unless you import the cert.
 - Runs smoke + reliability + UX API on the host
 
 **Optional LAN Postgres** on the same host:

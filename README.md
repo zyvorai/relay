@@ -89,9 +89,12 @@ make verify
 
 ### Edge VM (single binary)
 
+TLS is native in the binary (self-signed cert, generated and reused automatically —
+no reverse proxy). Pass `RELAY_TLS=false` to serve plain HTTP instead.
+
 ```bash
 make deploy-remote H=192.168.1.50 U=sus
-curl http://192.168.1.50:8080/healthz
+curl -k https://192.168.1.50:8080/healthz
 ```
 
 ### k3s full stack (Postgres pod wired)

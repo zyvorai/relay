@@ -83,9 +83,16 @@ func main() {
 
 	api := httpapi.New(cfg, svc, logger)
 	srv := &http.Server{Addr: cfg.Addr, Handler: api.Handler(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second}
+	tlsEnabled := cfg.TLSCert != "" && cfg.TLSKey != ""
 	go func() {
-		logger.Info("Zyvor Relay listening", "addr", cfg.Addr, "demo", cfg.Demo, "user", cfg.DemoUser)
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		logger.Info("Zyvor Relay listening", "addr", cfg.Addr, "demo", cfg.Demo, "user", cfg.DemoUser, "tls", tlsEnabled)
+		var err error
+		if tlsEnabled {
+			err = srv.ListenAndServeTLS(cfg.TLSCert, cfg.TLSKey)
+		} else {
+			err = srv.ListenAndServe()
+		}
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("http failed", "error", err)
 			os.Exit(1)
 		}
