@@ -60,14 +60,12 @@ export function SimulatorScreen() {
                   {s.description || s.type}
                 </Text>
                 <View style={{ marginTop: 18, flexDirection: 'row', gap: 8 }}>
-                  <View style={{ flex: 1 }}>
-                    <Button
-                      title="RUN SCENARIO"
-                      compact
-                      disabled={loading || !s.enabled}
-                      onPress={() => simulate(s.id)}
-                    />
-                  </View>
+                  <Button
+                    title="RUN SCENARIO"
+                    compact
+                    disabled={loading || !s.enabled}
+                    onPress={() => simulate(s.id)}
+                  />
                   {isAdmin ? (
                     <Button
                       title="DELETE"
