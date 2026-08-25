@@ -27,7 +27,7 @@ Idempotency-Key: <stable key for this action intent>
 | `command` | From policy / event `recommended_action.command` (e.g. `irrigation.start`, `fertigation.start`) |
 | `payload` | Opaque to Relay; adapter maps to FasalJet / controller API |
 
-Wire Relay:
+Act runs on the **action worker pool** (`execute_action` jobs), separate from notify workers — [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume).
 
 ```bash
 RELAY_ACTION_TARGETS=farm-controller=http://<adapter-host>:8091/v1/actions

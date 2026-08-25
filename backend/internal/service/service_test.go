@@ -19,7 +19,7 @@ import (
 
 func runDue(t *testing.T, ctx context.Context, s *Service, st *memory.Store, now time.Time) {
 	t.Helper()
-	jobs, err := st.ClaimDueJobs(ctx, now, 50, time.Minute)
+	jobs, err := st.ClaimDueJobs(ctx, now, nil, 50, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -508,6 +508,78 @@ func TestAutoVerifyProbeFailRetries(t *testing.T) {
 	cur, _ := st.GetEvent(ctx, "t", "e1")
 	if cur.State == domain.StateVerified {
 		t.Fatal("must not verify on probe failure")
+	}
+}
+
+func TestPerChannelNotifyIsolatesFailure(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	router := notify.NewRouter(notify.NewMock("fcm"), notify.NewMock("sms"))
+	s := New(st, router, bus.MockPublisher{}, action.NewMock(), "events")
+	now := time.Date(2026, 8, 25, 15, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	_ = st.PutPolicy(ctx, domain.Policy{
+		ID: "p", TenantID: "t", Name: "multi", EventTypes: []string{"*"}, Severities: []string{"*"},
+		InitialChannels: []string{"fcm", "sms"}, AckRequired: true, AckTimeoutSeconds: 30,
+		Enabled: true, CreatedAt: now, UpdatedAt: now,
+	})
+	out, _, err := s.AcceptEvent(ctx, domain.Event{
+		TenantID: "t", Type: "irrigation.required", Severity: "critical", IdempotencyKey: "ch-iso",
+		Data: map[string]any{"force_sms_failure": true, "recipient": "demo"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runDue(t, ctx, s, st, now) // publish_event → schedules per-channel notify + ack_timeout
+	// Process jobs individually so fcm can succeed even if sms fails in another claim.
+	jobs, err := st.ClaimDueJobs(ctx, now, []string{"notify_initial"}, 10, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fcmOK, smsFail bool
+	for _, j := range jobs {
+		err := s.ProcessJob(ctx, j)
+		ch := ""
+		if j.Payload != nil {
+			if v, ok := j.Payload["channel"].(string); ok {
+				ch = v
+			}
+		}
+		if ch == "fcm" {
+			if err != nil {
+				t.Fatalf("fcm should succeed: %v", err)
+			}
+			_ = st.CompleteJob(ctx, j.TenantID, j.ID)
+			fcmOK = true
+		}
+		if ch == "sms" {
+			if err == nil {
+				t.Fatal("sms expected to fail")
+			}
+			_ = st.RetryJob(ctx, j.TenantID, j.ID, now.Add(time.Second), err.Error())
+			smsFail = true
+		}
+	}
+	if !fcmOK || !smsFail {
+		t.Fatalf("fcmOK=%v smsFail=%v jobs=%d", fcmOK, smsFail, len(jobs))
+	}
+	notifs, _ := st.ListNotifications(ctx, "t", out.ID)
+	var fcmAccepted bool
+	for _, n := range notifs {
+		if n.Channel == "fcm" && n.State != "failed" {
+			fcmAccepted = true
+		}
+	}
+	if !fcmAccepted {
+		t.Fatalf("expected fcm notification accepted, got %#v", notifs)
+	}
+}
+
+func TestNotifyPriorityCriticalBeforeBulk(t *testing.T) {
+	crit := notifyRunAt(time.Unix(0, 0).UTC(), "critical")
+	bulk := notifyRunAt(time.Unix(0, 0).UTC(), "info")
+	if !crit.Before(bulk) {
+		t.Fatalf("critical run_at %s should be before bulk %s", crit, bulk)
 	}
 }
 

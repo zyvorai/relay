@@ -58,6 +58,13 @@ RELAY_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions
 # RELAY_FORGE_BASE_URL=http://<forge-gateway>:8000
 # RELAY_FORGE_API_KEY=…
 
+# Worker pools (multi-queue async notify)
+# RELAY_NOTIFY_WORKERS=4
+# RELAY_ESCALATE_WORKERS=2
+# RELAY_ACTION_WORKERS=2
+# RELAY_OUTBOX_WORKERS=1
+# RELAY_JOB_BATCH_SIZE=20
+
 # Production — TLS + probe verify + non-demo auth
 # RELAY_DEMO=false
 # RELAY_PUBLIC_BASE_URL=https://relay.example.farm
@@ -89,7 +96,9 @@ See [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) and [DEPLOYMENT.md](DEPLOYMEN
 
 ## Observability
 
-Apply [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml) for DLQ growth, outbox lag, job/notify failures, and action-path errors (breaker/gateway). Scrape Relay `/metrics`.
+Apply [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml) for DLQ growth, outbox lag, job/notify failures, **notify job backlog** (`relay_jobs_pending`), and action-path errors (breaker/gateway). Scrape Relay `/metrics`.
+
+Worker pools: `RELAY_NOTIFY_WORKERS` / `RELAY_ESCALATE_WORKERS` / `RELAY_ACTION_WORKERS` / `RELAY_OUTBOX_WORKERS` — [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume).
 
 ## Out of primary scope
 

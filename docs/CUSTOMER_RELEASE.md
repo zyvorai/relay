@@ -13,6 +13,7 @@ Honest posture for sales and engineering. This is **not** a contractual SLO.
 
 - [x] Accept → Notify → Ack → Act → Verify control loop  
 - [x] Postgres or memory store · outbox / inbox · DLQ  
+- [x] Multi-queue async notify workers (per-channel jobs; scale via `RELAY_NOTIFY_WORKERS`)  
 - [x] Action Gateway Idempotency-Key  
 - [x] Native + optional Forge decision backends  
 - [x] `deploy-remote` / `deploy-edge-k8s` · Fasal scenario matrix  
@@ -27,9 +28,12 @@ Honest posture for sales and engineering. This is **not** a contractual SLO.
 | OIDC IdP configured | Env vars in [DEPLOYMENT.md](DEPLOYMENT.md); fixture smoke in auth tests |
 | Verification from telemetry | Event `verification_probe` or `RELAY_VERIFY_PROBE_URL` — not delay-only demo |
 | Controller adapter | Point `RELAY_ACTION_TARGETS` at customer FasalJet/API or [examples/fasaljet-adapter](../examples/fasaljet-adapter) stub for staging |
-| Prometheus alerts | [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml) |
+| Prometheus alerts | [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml) (incl. notify backlog) |
 | Chaos evidence E1–E7 | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) · `scripts/chaos-evidence.sh` |
-| HA Postgres / PVC backup | Still a hardening gate — single PVC is PoV-class |
+| HA Postgres / PVC backup | Still a hardening gate — single PVC is PoV-class; drill helper `scripts/postgres-pvc-backup-example.sh` |
+
+Notify volume tuning: [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume) · `scripts/notify-flood.sh`.  
+Vs open-source glue: [COMPARISON.md](COMPARISON.md). Brand: [brand/](brand/).
 
 ## Explicitly out of release claim
 

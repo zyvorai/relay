@@ -75,6 +75,10 @@ var (
 		Name: "relay_outbox_pending",
 		Help: "Pending outbox messages (approximate lag signal)",
 	})
+	JobsPendingByKind = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "relay_jobs_pending",
+		Help: "Pending/retry/leased jobs by kind (backpressure signal)",
+	}, []string{"kind"})
 	NotifySuccessPercent = promauto.NewGauge(prometheus.GaugeOpts{
 		Name: "relay_notification_provider_success_percent",
 		Help: "Dashboard: notification success percent",

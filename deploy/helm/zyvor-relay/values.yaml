@@ -43,6 +43,13 @@ env:
   RELAY_STORAGE: postgres
   RELAY_DEMO: "true"
   RELAY_ADDR: ":8080"
+  # Multi-queue async workers (see docs/ARCHITECTURE.md)
+  RELAY_NOTIFY_WORKERS: "4"
+  RELAY_ESCALATE_WORKERS: "2"
+  RELAY_ACTION_WORKERS: "2"
+  RELAY_OUTBOX_WORKERS: "1"
+  RELAY_JOB_BATCH_SIZE: "20"
+  RELAY_WORKER_INTERVAL: "750ms"
 
 # Existing Secret with DATABASE_URL / JWT / demo credentials (see k8s/secret.yaml)
 existingSecret: relay-secrets

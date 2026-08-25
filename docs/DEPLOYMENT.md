@@ -86,6 +86,27 @@ API: `GET /v1/auth/oidc/config` · token exchange path covered by fixture JWKS u
 
 Unset → delay-based demo verify (PoV only).
 
+### Worker pools (async notify at volume)
+
+Accept is sync; notify/act/verify are durable jobs. Separate pools prevent slow SMS from blocking act/verify — [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume).
+
+| Env | Default | Pool |
+|-----|---------|------|
+| `RELAY_NOTIFY_WORKERS` | `4` | `publish_event`, `notify_initial` |
+| `RELAY_ESCALATE_WORKERS` | `2` | `ack_timeout` |
+| `RELAY_ACTION_WORKERS` | `2` | `execute_action`, `auto_verify`, `poll_forge_decision` |
+| `RELAY_OUTBOX_WORKERS` | `1` | transactional outbox drain |
+| `RELAY_JOB_BATCH_SIZE` | `20` | jobs claimed per tick per worker |
+| `RELAY_WORKER_INTERVAL` | `750ms` | claim interval |
+
+Per-channel: one `notify_initial` job per policy channel. Critical/high severity get earlier `run_at` than bulk advisories.
+
+```bash
+COUNT=200 BASE=http://EDGE_HOST:18080 ./scripts/notify-flood.sh
+```
+
+Metrics: `relay_jobs_pending{kind="notify_initial"}` (alert in `k8s/prometheus-rules.yaml`).
+
 ---
 
 ## 3. Docker Compose (on-prem appliance)
@@ -140,7 +161,7 @@ Manifests of note:
 - `k8s/configmap.yaml` — on-prem defaults, no cloud IDs  
 - `k8s/overlays/edge/` — 1 replica, NodePort 30808, migration ConfigMap  
 - `k8s/ingress-tls.example.yaml` — Ingress + cert-manager TLS (production)  
-- `k8s/prometheus-rules.yaml` — DLQ / outbox / job / action alerts  
+- `k8s/prometheus-rules.yaml` — DLQ / outbox / job / **notify backlog** / action alerts  
 
 NetworkPolicy is optional on edge (`APPLY_NETPOL=1`); some clusters have admission webhooks that block NetPol apply.
 
@@ -155,6 +176,9 @@ NetworkPolicy is optional on edge (`APPLY_NETPOL=1`); some clusters have admissi
 | SMS / WhatsApp | `SMS_WEBHOOK_URL`, `WHATSAPP_WEBHOOK_URL` |
 | Slack / Teams | `SLACK_WEBHOOK_URL`, `TEAMS_WEBHOOK_URL` |
 | Event bus | Unset `GCP_PROJECT_ID` → in-process mock |
+| High notify volume | Scale `RELAY_NOTIFY_WORKERS`; flood check `scripts/notify-flood.sh` |
+
+Notify is **async** (job queues), not inline in Accept. See [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume).
 
 ---
 
@@ -165,6 +189,7 @@ NetworkPolicy is optional on edge (`APPLY_NETPOL=1`); some clusters have admissi
 BASE=http://EDGE_HOST:8080 ./scripts/smoke.sh
 BASE=http://EDGE_HOST:8080 ./scripts/reliability-matrix.sh
 BASE=http://EDGE_HOST:8080 ./scripts/ux-api-matrix.sh
+COUNT=100 BASE=http://EDGE_HOST:8080 ./scripts/notify-flood.sh
 
 # k3s Postgres stack (:30808)
 BASE=http://EDGE_HOST:30808 ./scripts/smoke.sh

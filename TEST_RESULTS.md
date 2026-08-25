@@ -7,6 +7,32 @@ Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) 
 Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)  
 Customer release: [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) — **PoV Ready: yes · Production Ready: no**
 
+## Gap closure pass — 2026-08-25
+
+| Gap | Action |
+|-----|--------|
+| Multi-queue async unpushed | Committed with this pass |
+| Competitive positioning | [docs/COMPARISON.md](docs/COMPARISON.md) |
+| Brand download | [docs/brand/](docs/brand/) (3 logos) |
+| PVC backup drill helper | `scripts/postgres-pvc-backup-example.sh` |
+| Flood make target | `make notify-flood` |
+
+Still open (explicit): live FasalJet creds, Patroni HA, Expo OIDC browser redirect, E8–E10 multi-node chaos, contractual SLO.
+
+## Multi-queue async notify — 2026-08-25
+
+| Item | Result |
+|------|--------|
+| Kind-filtered worker pools (notify / escalate / act / outbox) | **PASS** (unit) |
+| Per-channel `notify_initial` + critical-before-bulk `run_at` | **PASS** (unit) |
+| `relay_jobs_pending` + Prometheus notify backlog alert | **PASS** |
+| `scripts/notify-flood.sh` (50 advisories local) | **PASS** — accept ~0.4s, backlog drained |
+| Docs | ARCHITECTURE / DEPLOYMENT / VERIFICATION_SUITE / PRODUCT_CHECKLIST updated |
+
+```bash
+COUNT=50 BASE=http://127.0.0.1:8080 ./scripts/notify-flood.sh
+```
+
 ## Customer release readiness — 2026-08-25
 
 | Deliverable | Result |

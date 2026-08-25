@@ -10,7 +10,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 |--------|--------|-------|
 | Relay Event | Done | Durable accept, idempotency, audit, DLQ |
 | Relay Flow | Done | Accept→Notify→Ack→Act→Verify; workflow façade |
-| Relay Notify | Done | Mocks default; SMTP, SMS/WhatsApp, Slack, Teams; optional FCM |
+| Relay Notify | Done | Mocks default; **async multi-queue** + per-channel jobs; SMTP/SMS/WhatsApp/Slack/Teams; optional FCM |
 | Relay Action | Done | Idempotent intents + on-prem `cmd/action-gateway` |
 | Relay Verify | Done | Never `verified` without evidence |
 | Relay Audit | Done | Immutable timeline |
@@ -22,6 +22,9 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Transactional outbox | Done — `002_outbox_inbox.sql` |
 | Consumer inbox | Done |
 | Action Gateway | Done |
+| Multi-queue async workers (notify / escalate / act / outbox) | Done — kind-filtered `ClaimDueJobs`; `RELAY_*_WORKERS` |
+| Per-channel notify jobs + severity `run_at` priority | Done |
+| Pending-by-kind metrics + notify backlog alert | Done — `relay_jobs_pending` · `prometheus-rules` |
 | Terminal-state protection (no worker regress) | Done |
 | ReliabilityPolicy CRD + Fasal sample | Done |
 | Optional Forge Decision Records (`decision_backend`) | Done — native default; forge opens DR for human freeze/attest |

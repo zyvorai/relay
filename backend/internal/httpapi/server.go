@@ -181,6 +181,14 @@ func (s *Server) metrics() http.Handler {
 		if n, err := s.Service.Store.CountPendingOutbox(r.Context(), s.Cfg.Tenant); err == nil {
 			metrics.OutboxPendingGauge.Set(float64(n))
 		}
+		if byKind, err := s.Service.Store.CountPendingJobs(r.Context(), s.Cfg.Tenant); err == nil {
+			for _, kind := range []string{"publish_event", "notify_initial", "ack_timeout", "execute_action", "auto_verify", "poll_forge_decision"} {
+				metrics.JobsPendingByKind.WithLabelValues(kind).Set(0)
+			}
+			for kind, n := range byKind {
+				metrics.JobsPendingByKind.WithLabelValues(kind).Set(float64(n))
+			}
+		}
 		metrics.Handler().ServeHTTP(w, r)
 	})
 }

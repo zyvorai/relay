@@ -362,9 +362,43 @@ func (s *Service) processPublish(ctx context.Context, j domain.Job) error {
 	// Bus publish is handled by the outbox drainer (ClaimOutbox → Bus.Publish).
 	// This job advances the reliability workflow to notification.
 	s.audit(ctx, e.TenantID, e.ID, "event_bus", "queued", "system", "Event queued on transactional outbox", map[string]any{"topic": s.Topic})
-	nj := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "notify_initial", RunAt: s.Now(), Max: 6, Status: "pending", Payload: map[string]any{"step": 0}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
-	return s.Store.ScheduleJob(ctx, nj)
+	p, err := s.policy(ctx, e)
+	if err != nil {
+		return err
+	}
+	chs := p.InitialChannels
+	if len(chs) == 0 {
+		chs = []string{"fcm"}
+	}
+	runAt := notifyRunAt(s.Now(), e.Severity)
+	for idx, ch := range chs {
+		nj := domain.Job{
+			ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "notify_initial",
+			RunAt: runAt, Max: 6, Status: "pending",
+			Payload:   map[string]any{"channel": ch, "step": idx},
+			CreatedAt: s.Now(), UpdatedAt: s.Now(),
+		}
+		if err := s.Store.ScheduleJob(ctx, nj); err != nil {
+			return err
+		}
+	}
+	if p.AckRequired {
+		_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateAwaitingAck, s.Now())
+		t := p.AckTimeoutSeconds
+		if t <= 0 {
+			t = 300
+		}
+		aj := domain.Job{
+			ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "ack_timeout",
+			RunAt: s.Now().Add(time.Duration(t) * time.Second), Max: max(3, p.MaxAttempts), Status: "pending",
+			Payload: map[string]any{"escalation_index": 0}, CreatedAt: s.Now(), UpdatedAt: s.Now(),
+		}
+		return s.Store.ScheduleJob(ctx, aj)
+	}
+	s.audit(ctx, e.TenantID, e.ID, "workflow", "notified", "system", "Notification jobs scheduled; acknowledgement not required", nil)
+	return nil
 }
+
 func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string) error {
 	e, err := s.Store.GetEvent(ctx, j.TenantID, j.EventID)
 	if err != nil {
@@ -374,6 +408,18 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 	if err != nil {
 		return err
 	}
+	// Per-channel job (preferred): isolate provider failures across channels.
+	if ch := mapString(j.Payload, "channel", ""); ch != "" {
+		step := intValue(j.Payload["step"])
+		if err := s.sendNotification(ctx, e, p, ch, phase, step, j.Attempts); err != nil {
+			return err
+		}
+		if p.AckRequired {
+			_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateAwaitingAck, s.Now())
+		}
+		return nil
+	}
+	// Legacy: one job fans all initial channels sequentially.
 	chs := p.InitialChannels
 	if len(chs) == 0 {
 		chs = []string{"fcm"}
@@ -392,9 +438,23 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 		nj := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "ack_timeout", RunAt: s.Now().Add(time.Duration(t) * time.Second), Max: max(3, p.MaxAttempts), Status: "pending", Payload: map[string]any{"escalation_index": 0}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
 		return s.Store.ScheduleJob(ctx, nj)
 	}
-	// Advisory / no-ack policies leave the notify stage complete without ACK backlog.
 	s.audit(ctx, e.TenantID, e.ID, "workflow", "notified", "system", "Notification complete; acknowledgement not required", nil)
 	return nil
+}
+
+// notifyRunAt prioritizes critical/high over bulk advisories via earlier run_at.
+func notifyRunAt(now time.Time, severity string) time.Time {
+	switch strings.ToLower(strings.TrimSpace(severity)) {
+	case "critical":
+		return now
+	case "high":
+		return now.Add(10 * time.Millisecond)
+	case "medium", "warning":
+		return now.Add(100 * time.Millisecond)
+	default:
+		// info / low / advisory bulk — slight defer so critical claims first
+		return now.Add(time.Second)
+	}
 }
 func (s *Service) sendNotification(ctx context.Context, e domain.Event, p domain.Policy, ch, phase string, step int, deliveryAttempt int) error {
 	recipient := mapString(e.Data, ch+"_recipient", mapString(e.Data, "recipient", "demo-device-token"))
@@ -578,22 +638,101 @@ func (s *Service) processPollForgeDecision(ctx context.Context, j domain.Job) er
 }
 
 func (s *Service) RunWorker(ctx context.Context, interval time.Duration) {
-	ticker := time.NewTicker(interval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			s.tick(ctx)
-		}
+	s.RunWorkerPools(ctx, DefaultWorkerPools(interval))
+}
+
+// WorkerPools configures concurrent multi-queue workers.
+type WorkerPools struct {
+	Interval       time.Duration
+	NotifyWorkers  int
+	EscalateWorkers int
+	ActionWorkers  int
+	OutboxWorkers  int
+	BatchSize      int
+	Lease          time.Duration
+}
+
+func DefaultWorkerPools(interval time.Duration) WorkerPools {
+	if interval <= 0 {
+		interval = 750 * time.Millisecond
+	}
+	return WorkerPools{
+		Interval: interval, NotifyWorkers: 4, EscalateWorkers: 2, ActionWorkers: 2, OutboxWorkers: 1,
+		BatchSize: 20, Lease: 30 * time.Second,
 	}
 }
+
+var (
+	jobKindsNotify   = []string{"publish_event", "notify_initial"}
+	jobKindsEscalate = []string{"ack_timeout"}
+	jobKindsAction   = []string{"execute_action", "auto_verify", "poll_forge_decision"}
+)
+
+// RunWorkerPools starts dedicated notify / escalate / act / outbox loops so slow
+// notification providers do not head-of-line block action or verify jobs.
+func (s *Service) RunWorkerPools(ctx context.Context, cfg WorkerPools) {
+	if cfg.Interval <= 0 {
+		cfg.Interval = 750 * time.Millisecond
+	}
+	if cfg.BatchSize <= 0 {
+		cfg.BatchSize = 20
+	}
+	if cfg.Lease <= 0 {
+		cfg.Lease = 30 * time.Second
+	}
+	start := func(name string, n int, kinds []string) {
+		if n < 1 {
+			n = 1
+		}
+		for i := 0; i < n; i++ {
+			id := i
+			go func() {
+				s.log().Info("worker pool started", "pool", name, "worker", id, "kinds", kinds)
+				ticker := time.NewTicker(cfg.Interval)
+				defer ticker.Stop()
+				for {
+					select {
+					case <-ctx.Done():
+						return
+					case <-ticker.C:
+						s.processJobBatch(ctx, kinds, cfg.BatchSize, cfg.Lease)
+					}
+				}
+			}()
+		}
+	}
+	start("notify", cfg.NotifyWorkers, jobKindsNotify)
+	start("escalate", cfg.EscalateWorkers, jobKindsEscalate)
+	start("action", cfg.ActionWorkers, jobKindsAction)
+	outN := cfg.OutboxWorkers
+	if outN < 1 {
+		outN = 1
+	}
+	for i := 0; i < outN; i++ {
+		go func() {
+			ticker := time.NewTicker(cfg.Interval)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case <-ticker.C:
+					s.drainOutbox(ctx)
+				}
+			}
+		}()
+	}
+}
+
 func (s *Service) tick(ctx context.Context) {
 	s.drainOutbox(ctx)
-	jobs, err := s.Store.ClaimDueJobs(ctx, s.Now(), 20, 30*time.Second)
+	s.processJobBatch(ctx, nil, 20, 30*time.Second)
+}
+
+func (s *Service) processJobBatch(ctx context.Context, kinds []string, limit int, lease time.Duration) {
+	jobs, err := s.Store.ClaimDueJobs(ctx, s.Now(), kinds, limit, lease)
 	if err != nil {
-		s.log().Warn("claim jobs failed", "error", err)
+		s.log().Warn("claim jobs failed", "error", err, "kinds", kinds)
 		return
 	}
 	for _, j := range jobs {

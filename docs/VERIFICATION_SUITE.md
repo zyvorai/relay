@@ -15,6 +15,7 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 | **L4 Manifests** | k8s YAML parse / `deploy-k8s.sh validate` | Manifests valid |
 | **L5 Smoke** | `scripts/smoke.sh` | Happy path → verified + duplicate suppress |
 | **L6 Reliability** | `scripts/reliability-matrix.sh` | Idempotency×100, notify fail, verify fail, disease-critical |
+| **L6b Notify flood** | `scripts/notify-flood.sh` | Accept stays fast under bulk advisories; notify backlog drains |
 | **L7 UX API** | `scripts/ux-api-matrix.sh` | Dashboard, events, policies, providers, reject→failed, OIDC shape |
 | **L8 Remote VM** | `deploy-remote.sh --quick --build-local` | L5–L7 on SSH memory deploy |
 | **L9 k3s stack** | `make deploy-edge-k8s H=… U=…` | Postgres pod + gateway + Relay NodePort E2E |
@@ -24,9 +25,13 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
 k3s durable path: `make deploy-edge-k8s`.  
 Fasal customer accommodation: [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).  
-Decision backends (native vs Forge): [ARCHITECTURE.md](ARCHITECTURE.md#approval-backends-native-vs-forge).
+Decision backends (native vs Forge): [ARCHITECTURE.md](ARCHITECTURE.md#approval-backends-native-vs-forge).  
+Async notify / multi-queue: [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume).
 
 ```bash
+# Notify volume (accept latency + drain)
+COUNT=200 BASE=http://127.0.0.1:8080 ./scripts/notify-flood.sh
+
 # L11 on lab 212 (Forge co-located)
 BASE=http://212.8.248.187:18080 \
 FORGE_BASE=http://212.8.248.187:30631 \

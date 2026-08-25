@@ -15,7 +15,7 @@ import (
 
 func runDue(t *testing.T, ctx context.Context, s *service.Service, st *memory.Store, now time.Time) {
 	t.Helper()
-	jobs, err := st.ClaimDueJobs(ctx, now, 50, time.Minute)
+	jobs, err := st.ClaimDueJobs(ctx, now, nil, 50, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,18 +63,18 @@ func TestLeaseReclaim(t *testing.T) {
 	if err := st.ScheduleJob(ctx, j); err != nil {
 		t.Fatal(err)
 	}
-	claimed, err := st.ClaimDueJobs(ctx, now, 10, time.Minute)
+	claimed, err := st.ClaimDueJobs(ctx, now, nil, 10, time.Minute)
 	if err != nil || len(claimed) != 1 {
 		t.Fatalf("claim: %d jobs err=%v", len(claimed), err)
 	}
-	again, err := st.ClaimDueJobs(ctx, now.Add(30*time.Second), 10, time.Minute)
+	again, err := st.ClaimDueJobs(ctx, now.Add(30*time.Second), nil, 10, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(again) != 0 {
 		t.Fatalf("expected leased job to be hidden, got %d", len(again))
 	}
-	reclaimed, err := st.ClaimDueJobs(ctx, now.Add(2*time.Minute), 10, time.Minute)
+	reclaimed, err := st.ClaimDueJobs(ctx, now.Add(2*time.Minute), nil, 10, time.Minute)
 	if err != nil || len(reclaimed) != 1 {
 		t.Fatalf("expected reclaim after lease expiry, got %d err=%v", len(reclaimed), err)
 	}
@@ -107,7 +107,7 @@ func TestVerificationFailureNeverVerified(t *testing.T) {
 	if cur.State != domain.StateVerifying {
 		t.Fatalf("want verifying got %s", cur.State)
 	}
-	jobs, err := st.ClaimDueJobs(ctx, now.Add(10*time.Second), 50, time.Minute)
+	jobs, err := st.ClaimDueJobs(ctx, now.Add(10*time.Second), nil, 50, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}

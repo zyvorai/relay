@@ -67,6 +67,15 @@ spec:
 
         # Circuit breaker: when open, action/notify fail closed. Surface via job errors + notify failures.
         # If you export a breaker gauge in a later release, add: relay_circuit_breaker_open == 1
+        - alert: RelayNotifyJobBacklog
+          expr: sum(relay_jobs_pending{kind="notify_initial"}) > 100
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Relay notify job backlog"
+            description: "Pending notify_initial jobs={{ $value }} — scale RELAY_NOTIFY_WORKERS or check providers."
+
         - alert: RelayActionPathUnhealthy
           expr: increase(relay_job_processed_total{kind="execute_action",result="error"}[10m]) > 3
           for: 5m

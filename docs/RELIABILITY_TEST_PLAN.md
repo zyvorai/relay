@@ -14,6 +14,7 @@ Deployment model: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 | Idempotency key ×100 | reliability-matrix (L6/L9) |
 | Happy path → verified | smoke (L5/L8/L9) |
 | Provider notify failure / retry path | matrix notification-failure |
+| Notify flood (accept stays fast; backlog drains) | `scripts/notify-flood.sh` |
 | Never verified without evidence | matrix verification-failure |
 | Reject → failed (terminal) | UX API matrix + store terminal guard |
 | Postgres durability + gateway wire | deploy-edge-k8s (L9) |
@@ -28,6 +29,9 @@ Deployment model: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 - Exhaust attempts → DLQ audit  
 - Provider accept ≠ human ACK  
 - Escalation after ACK timeout *(unit)*  
+- Multi-queue: slow channel must not block `execute_action` / `auto_verify` *(kind-filtered worker pools)*  
+- Per-channel notify jobs isolate provider failures  
+- Bulk advisory flood: Accept latency flat; `relay_jobs_pending` drains (`notify-flood.sh`)  
 
 ### Action safety
 - Same intent retried → one side effect via Action Gateway store  
@@ -39,7 +43,7 @@ Deployment model: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 - Private Kubernetes rolling update (`maxUnavailable: 0`)  
 - Single-node schedule (topology `ScheduleAnyway`)  
 - Disconnect notify webhooks; durable retry without data loss  
-- PVC backup / restore drill for farm sites  
+- PVC backup / restore drill for farm sites — example: `scripts/postgres-pvc-backup-example.sh`  
 
 ### Optional cloud only
 - Pub/Sub / FCM permission revoke — only if those adapters are enabled  

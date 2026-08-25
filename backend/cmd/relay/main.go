@@ -70,7 +70,12 @@ func main() {
 			os.Exit(1)
 		}
 	}
-	go svc.RunWorker(ctx, cfg.WorkerInterval)
+	go svc.RunWorkerPools(ctx, service.WorkerPools{
+		Interval: cfg.WorkerInterval,
+		NotifyWorkers: cfg.NotifyWorkers, EscalateWorkers: cfg.EscalateWorkers,
+		ActionWorkers: cfg.ActionWorkers, OutboxWorkers: cfg.OutboxWorkers,
+		BatchSize: cfg.JobBatchSize, Lease: 30 * time.Second,
+	})
 
 	api := httpapi.New(cfg, svc, logger)
 	srv := &http.Server{Addr: cfg.Addr, Handler: api.Handler(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second}

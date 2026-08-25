@@ -361,13 +361,18 @@ func (s *Store) ScheduleJob(ctx context.Context, j domain.Job) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_jobs(tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,lease_until,payload,last_error,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`, j.TenantID, j.ID, j.EventID, j.Kind, j.RunAt, j.Attempts, j.Max, j.Status, nil, js(j.Payload), j.LastError, j.CreatedAt, j.UpdatedAt)
 	return err
 }
-func (s *Store) ClaimDueJobs(ctx context.Context, now time.Time, limit int, lease time.Duration) ([]domain.Job, error) {
+func (s *Store) ClaimDueJobs(ctx context.Context, now time.Time, kinds []string, limit int, lease time.Duration) ([]domain.Job, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	rows, err := tx.Query(ctx, `SELECT tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,COALESCE(lease_until,'epoch'),payload,last_error,created_at,updated_at FROM relay_jobs WHERE status IN ('pending','retry','leased') AND run_at <= $1 AND (lease_until IS NULL OR lease_until < $1) ORDER BY run_at FOR UPDATE SKIP LOCKED LIMIT $2`, now, limit)
+	var rows pgx.Rows
+	if len(kinds) == 0 {
+		rows, err = tx.Query(ctx, `SELECT tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,COALESCE(lease_until,'epoch'),payload,last_error,created_at,updated_at FROM relay_jobs WHERE status IN ('pending','retry','leased') AND run_at <= $1 AND (lease_until IS NULL OR lease_until < $1) ORDER BY run_at, id FOR UPDATE SKIP LOCKED LIMIT $2`, now, limit)
+	} else {
+		rows, err = tx.Query(ctx, `SELECT tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,COALESCE(lease_until,'epoch'),payload,last_error,created_at,updated_at FROM relay_jobs WHERE status IN ('pending','retry','leased') AND run_at <= $1 AND (lease_until IS NULL OR lease_until < $1) AND kind = ANY($2) ORDER BY run_at, id FOR UPDATE SKIP LOCKED LIMIT $3`, now, kinds, limit)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -376,6 +381,7 @@ func (s *Store) ClaimDueJobs(ctx context.Context, now time.Time, limit int, leas
 		var j domain.Job
 		var payload []byte
 		if err = rows.Scan(&j.TenantID, &j.ID, &j.EventID, &j.Kind, &j.RunAt, &j.Attempts, &j.Max, &j.Status, &j.LeaseUntil, &payload, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
+			rows.Close()
 			return nil, err
 		}
 		_ = json.Unmarshal(payload, &j.Payload)
@@ -395,6 +401,30 @@ func (s *Store) ClaimDueJobs(ctx context.Context, now time.Time, limit int, leas
 		return nil, err
 	}
 	return out, nil
+}
+
+func (s *Store) CountPendingJobs(ctx context.Context, tenant string) (map[string]int, error) {
+	var rows pgx.Rows
+	var err error
+	if tenant == "" {
+		rows, err = s.pool.Query(ctx, `SELECT kind, COUNT(*) FROM relay_jobs WHERE status IN ('pending','retry','leased') GROUP BY kind`)
+	} else {
+		rows, err = s.pool.Query(ctx, `SELECT kind, COUNT(*) FROM relay_jobs WHERE tenant_id=$1 AND status IN ('pending','retry','leased') GROUP BY kind`, tenant)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var kind string
+		var n int
+		if err := rows.Scan(&kind, &n); err != nil {
+			return nil, err
+		}
+		out[kind] = n
+	}
+	return out, rows.Err()
 }
 func (s *Store) CompleteJob(ctx context.Context, t, id string) error {
 	_, err := s.pool.Exec(ctx, `UPDATE relay_jobs SET status='done',lease_until=NULL,updated_at=now() WHERE tenant_id=$1 AND id=$2`, t, id)

@@ -4,14 +4,16 @@
 
 | Document | Purpose |
 |----------|---------|
+| [COMPARISON.md](COMPARISON.md) | Relay vs OnCall / Temporal / IoT open-source neighbors |
 | [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) | PoV vs Production release posture |
+| [brand/](brand/) | Downloadable Zyvor logos (PNG / WebP / SVG favicon) |
 | [NAMING.md](NAMING.md) | Product vs GitHub vs k8s naming |
 | [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) | How Relay accommodates fasal.co (plan + scenarios) |
 | [presentations/fasal/](presentations/fasal/) | **Colorful Fasal decks** (edge stack + control loop PDFs) |
 | [FASAL_ACCOMMODATION.pdf](FASAL_ACCOMMODATION.pdf) | Alias of control-loop presentation PDF |
 | [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md) | Primary deployment strategy |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to run local, SSH edge, Compose, k3s |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Control loop and topologies |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Control loop, topologies, async multi-queue workers |
 | [UX.md](UX.md) | Operator console design |
 | [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) | L0–L10 test plan |
 | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) | Chaos evidence checklist |

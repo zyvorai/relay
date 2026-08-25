@@ -13,6 +13,8 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | Doc | Contents |
 |-----|----------|
 | [docs/NAMING.md](docs/NAMING.md) | Product vs repo vs k8s names |
+| [docs/COMPARISON.md](docs/COMPARISON.md) | Vs OnCall / Temporal / IoT — what Relay owns |
+| [docs/brand/](docs/brand/) | Zyvor logos (PNG / WebP / favicon SVG) |
 | [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) | PoV Ready vs Production Ready honesty |
 | [docs/ACTION_GATEWAY_CONTRACT.md](docs/ACTION_GATEWAY_CONTRACT.md) | Action Gateway / FasalJet adapter HTTP contract |
 | [examples/fasaljet-adapter](examples/fasaljet-adapter) | Staging stub (Idempotency-Key + telemetry for probes) |
@@ -20,7 +22,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, failure domains |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, **async multi-queue notify** |
 | [docs/UX.md](docs/UX.md) | Operator console screens and contracts |
 | [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L11 test layers |
 | [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |
@@ -51,7 +53,8 @@ Verified reference lab: `http://212.8.248.187:18080` (SSH memory) · Forge gatew
 ## What is implemented
 
 - Durable events, transactional outbox / inbox, leased jobs + DLQ (list / replay / resolve)  
-- Correlation IDs (auto-gen on accept) + structured slog + Prometheus `/metrics`  
+- **Multi-queue async workers** — notify / escalate / act / outbox pools (`RELAY_NOTIFY_WORKERS`, …); per-channel notify jobs; critical severity prioritized over bulk advisories — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#async--multi-queue-notification-volume)  
+- Correlation IDs (auto-gen on accept) + structured slog + Prometheus `/metrics` (`relay_jobs_pending`)  
 - Exponential backoff (`BackoffDuration` 2s→60s) on jobs and outbox publish retries  
 - Circuit breakers around notify channels and action execution  
 - State machine: Accept → Notify → Ack → Act → Verify (`escalated` / `failed` / `awaiting_decision`)  
@@ -65,6 +68,7 @@ Verified reference lab: `http://212.8.248.187:18080` (SSH memory) · Forge gatew
 - k8s: Postgres PVC, Action Gateway, Relay, ReliabilityPolicy CRD  
 - Fasal scenario catalog + `scripts/fasal-scenarios.sh` (L10)  
 - Decision backend scenarios + `scripts/decision-backend-scenarios.sh` (L11)  
+- Notify flood regression + `scripts/notify-flood.sh`  
 - Operator UX — [docs/UX.md](docs/UX.md)  
 - Verification suite — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
 

@@ -317,21 +317,58 @@ func (s *Store) ScheduleJob(_ context.Context, j domain.Job) error {
 	s.jobs[key] = j
 	return nil
 }
-func (s *Store) ClaimDueJobs(_ context.Context, now time.Time, limit int, lease time.Duration) ([]domain.Job, error) {
+func (s *Store) ClaimDueJobs(_ context.Context, now time.Time, kinds []string, limit int, lease time.Duration) ([]domain.Job, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := []domain.Job{}
-	for key, j := range s.jobs {
-		if len(out) >= limit {
-			break
+	kindSet := map[string]struct{}{}
+	for _, knd := range kinds {
+		if knd != "" {
+			kindSet[knd] = struct{}{}
 		}
+	}
+	candidates := []domain.Job{}
+	for _, j := range s.jobs {
 		if (j.Status == "pending" || j.Status == "retry" || j.Status == "leased") && !j.RunAt.After(now) && (j.LeaseUntil.IsZero() || j.LeaseUntil.Before(now)) {
-			j.Status = "leased"
-			j.LeaseUntil = now.Add(lease)
-			j.Attempts++
-			j.UpdatedAt = now
-			s.jobs[key] = j
-			out = append(out, j)
+			if len(kindSet) > 0 {
+				if _, ok := kindSet[j.Kind]; !ok {
+					continue
+				}
+			}
+			candidates = append(candidates, j)
+		}
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		if candidates[i].RunAt.Equal(candidates[j].RunAt) {
+			return candidates[i].ID < candidates[j].ID
+		}
+		return candidates[i].RunAt.Before(candidates[j].RunAt)
+	})
+	if limit > 0 && len(candidates) > limit {
+		candidates = candidates[:limit]
+	}
+	out := []domain.Job{}
+	for _, j := range candidates {
+		key := k(j.TenantID, j.ID)
+		j.Status = "leased"
+		j.LeaseUntil = now.Add(lease)
+		j.Attempts++
+		j.UpdatedAt = now
+		s.jobs[key] = j
+		out = append(out, j)
+	}
+	return out, nil
+}
+
+func (s *Store) CountPendingJobs(_ context.Context, tenant string) (map[string]int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := map[string]int{}
+	for key, j := range s.jobs {
+		if tenant != "" && !strings.HasPrefix(key, tenant+"/") {
+			continue
+		}
+		if j.Status == "pending" || j.Status == "retry" || j.Status == "leased" {
+			out[j.Kind]++
 		}
 	}
 	return out, nil

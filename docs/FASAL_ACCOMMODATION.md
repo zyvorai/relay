@@ -30,7 +30,7 @@ Zyvor Relay sits **beside** that stack as the reliability control plane for the 
 | Irrigation / fertigation automation | Durable `*.required` events → notify → farmer/operator **ack** → idempotent controller command → **verify** telemetry |
 | Disease / pest prediction | Critical risk events with escalation if unread |
 | Spray / crop / weather advisories | Durable notify-only policies (no physical action gate) |
-| Multi-channel alerts (app, SMS, email) | Initial FCM + timed SMS/email escalation |
+| Multi-channel alerts (app, SMS, email) | Initial FCM + timed SMS/email escalation; **one async job per channel** so a slow/failing SMS does not block FCM |
 | Edge / low-connectivity farms | On-prem / k3s / edge VM deploy — no public-cloud control plane required |
 | Audit / ops console | Event timeline, notifications, actions, verifications, DLQ |
 
@@ -196,6 +196,7 @@ After action, Relay’s verify stage should read Fasal telemetry (flow meter, so
 | Unit | `go test ./internal/demo/…` | Scenario catalog + Fasal policies |
 | L5 Smoke | `scripts/smoke.sh` | Irrigation happy path |
 | L6 Reliability | `scripts/reliability-matrix.sh` | Idempotency, notify/verify fail, disease |
+| Notify flood | `scripts/notify-flood.sh` | Bulk advisory accept + async drain |
 | L7 UX API | `scripts/ux-api-matrix.sh` | Console contracts |
 | **L10 Fasal** | `scripts/fasal-scenarios.sh` | Full Fasal scenario matrix + escalation |
 

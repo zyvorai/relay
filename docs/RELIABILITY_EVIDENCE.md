@@ -39,11 +39,12 @@ BASE=http://212.8.248.187:18080 ./scripts/chaos-evidence.sh
 
 ## Gates (copy from VERIFICATION_SUITE)
 
-- [x] L0 unit tests green (`go test ./internal/...` incl. verify probe + OIDC fixture JWKS)  
+- [x] L0 unit tests green (`go test ./internal/...` incl. verify probe + OIDC fixture JWKS + multi-queue claim)  
 - [x] L1–L3 smoke / matrix / UX API (deploy-remote post-check)  
 - [ ] Chrome / browser harness ALL PASS (if applicable)  
 - [x] `/readyz` ready under load  
 - [ ] DLQ inspect / replay exercised  
+- [x] Notify flood script available (`scripts/notify-flood.sh`)  
 
 ## Sign-off
 
@@ -52,4 +53,4 @@ BASE=http://212.8.248.187:18080 ./scripts/chaos-evidence.sh
 | Operator | lab auto-run | 2026-08-25 |
 | Engineer | customer-release pass | 2026-08-25 |
 
-Related: [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [ARCHITECTURE.md](ARCHITECTURE.md)
+Related: [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume)

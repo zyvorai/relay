@@ -33,6 +33,10 @@ services:
       RELAY_ADDR: :8080
       RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
       RELAY_TENANT: fasal-edge
+      RELAY_NOTIFY_WORKERS: "4"
+      RELAY_ESCALATE_WORKERS: "2"
+      RELAY_ACTION_WORKERS: "2"
+      RELAY_OUTBOX_WORKERS: "1"
     ports:
       - "8080:8080"
     restart: unless-stopped
@@ -56,6 +60,10 @@ services:
       RELAY_ADDR: :8080
       RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
       RELAY_TENANT: fasal-edge
+      RELAY_NOTIFY_WORKERS: "4"
+      RELAY_ESCALATE_WORKERS: "2"
+      RELAY_ACTION_WORKERS: "2"
+      RELAY_OUTBOX_WORKERS: "1"
     ports:
       - "8081:8080"
     restart: unless-stopped

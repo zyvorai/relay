@@ -58,7 +58,8 @@ Field device / farm app / SCADA
           +----→ in-process bus (mock)
           |
           v
-   worker leases (notify → escalate)
+   multi-queue worker pools (leased jobs)
+     notify | escalate | act/verify | outbox
           |
           v
    SMTP / SMS / WhatsApp / Slack / Teams / mocks
@@ -97,6 +98,39 @@ React Native / Expo command center — [UX.md](UX.md). Live `/readyz`; SSE `/v1/
 ## Failure domains
 
 API/worker, data-store, event-bus, notification-provider, action/verification. Persist across domain boundaries before relying on the next domain.
+
+## Async & multi-queue (notification volume)
+
+Accept is **synchronous and fast**. Notify / escalate / act / verify are **durable async jobs** in `relay_jobs` (not fire-and-forget goroutines, not inline in the HTTP accept path).
+
+```text
+Accept (HTTP) ──► relay_jobs + transactional outbox
+                      │
+         ┌────────────┼────────────────┐
+         ▼            ▼                ▼
+   notify pool   escalate pool    act pool
+   (notify_initial,  (ack_timeout)  (execute_action,
+    publish_event)                   auto_verify,
+                                     poll_forge_decision)
+         │
+         ▼
+   outbox pool ──► Bus.Publish (fan-out; not the control-loop notify path)
+```
+
+| Concern | Approach |
+|---------|----------|
+| Async | `ClaimDueJobs` + lease reclaim (`FOR UPDATE SKIP LOCKED` on Postgres) |
+| Multi-queue | Separate worker pools claim by job **kind** so slow SMS does not block act/verify |
+| Per-channel | One `notify_initial` job per policy channel (payload `channel`) so provider failures isolate |
+| Priority | Critical/high severity get earlier `run_at` than bulk advisories |
+| Scale-out | Multiple Relay replicas share the same job table via leases |
+| Backpressure | Accept still succeeds; pending-by-kind metrics + alerts signal lag |
+
+Config knobs: `RELAY_NOTIFY_WORKERS`, `RELAY_ESCALATE_WORKERS`, `RELAY_ACTION_WORKERS`, `RELAY_OUTBOX_WORKERS`, `RELAY_WORKER_INTERVAL`, `RELAY_JOB_BATCH_SIZE`.
+
+Flood regression: `COUNT=200 BASE=http://HOST:PORT ./scripts/notify-flood.sh`.
+
+Outbox stays bus fan-out only. Control-loop notifications stay on jobs (no required Kafka/Redis).
 
 ## Optional cloud adapters
 

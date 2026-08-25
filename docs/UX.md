@@ -50,6 +50,7 @@ Preserve this system; do not invent a second brand language.
 - **Needs attention** strip when `awaiting_ack`, `escalated`, or `dlq` > 0 — deep-links into Events with the matching filter.
 - Recent events (tap → detail).
 - Provider health + reliability signals (notify success, ACK rate, duplicates, escalated).
+- Under load, notify is async (job queues); Overview counters may show `notifying` / awaiting backlog while Accept stays fast — see [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume).
 - Empty: prompt to run a simulator scenario.
 
 ### Events

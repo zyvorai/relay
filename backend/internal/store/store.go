@@ -43,13 +43,16 @@ type Store interface {
 	MatchPolicy(ctx context.Context, tenant, eventType, severity string) (domain.Policy, error)
 
 	ScheduleJob(ctx context.Context, j domain.Job) error
-	ClaimDueJobs(ctx context.Context, now time.Time, limit int, lease time.Duration) ([]domain.Job, error)
+	// ClaimDueJobs leases due jobs. If kinds is non-empty, only those job kinds are claimed.
+	ClaimDueJobs(ctx context.Context, now time.Time, kinds []string, limit int, lease time.Duration) ([]domain.Job, error)
 	CompleteJob(ctx context.Context, tenant, id string) error
 	RetryJob(ctx context.Context, tenant, id string, runAt time.Time, errMsg string) error
 	DeadLetterJob(ctx context.Context, tenant, id, errMsg string) error
 	ListDeadLetterJobs(ctx context.Context, tenant string, limit int) ([]domain.Job, error)
 	ReplayDeadLetterJob(ctx context.Context, tenant, id string, runAt time.Time) error
 	ResolveDeadLetterJob(ctx context.Context, tenant, id string) error
+	// CountPendingJobs returns counts of pending/retry/leased jobs by kind (tenant-scoped when tenant != "").
+	CountPendingJobs(ctx context.Context, tenant string) (map[string]int, error)
 
 	Dashboard(ctx context.Context, tenant string) (domain.Dashboard, error)
 	IncrementDuplicate(ctx context.Context, tenant string) error

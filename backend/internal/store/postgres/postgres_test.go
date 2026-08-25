@@ -146,12 +146,12 @@ func TestClaimDueJobsLeaseReclaim(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	claimed, err := s.ClaimDueJobs(ctx, now, 10, time.Minute)
+	claimed, err := s.ClaimDueJobs(ctx, now, nil, 10, time.Minute)
 	if err != nil || len(claimed) != 1 {
 		t.Fatalf("claim: got %d jobs err=%v", len(claimed), err)
 	}
 	// Job is leased; another claim before lease expiry should not return it.
-	again, err := s.ClaimDueJobs(ctx, now.Add(30*time.Second), 10, time.Minute)
+	again, err := s.ClaimDueJobs(ctx, now.Add(30*time.Second), nil, 10, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestClaimDueJobsLeaseReclaim(t *testing.T) {
 		t.Fatalf("expected no reclaim before lease expiry, got %d", len(again))
 	}
 	// After lease expires the job should be reclaimable.
-	reclaimed, err := s.ClaimDueJobs(ctx, now.Add(2*time.Minute), 10, time.Minute)
+	reclaimed, err := s.ClaimDueJobs(ctx, now.Add(2*time.Minute), nil, 10, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
