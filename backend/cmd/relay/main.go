@@ -43,6 +43,7 @@ func main() {
 		router.Add(notify.NewMock("webhook"))
 		router.Add(notify.NewMock("slack"))
 		router.Add(notify.NewMock("teams"))
+		router.Add(notify.NewMock("ntfy"))
 	} else {
 		router.Add(&notify.FCMProvider{ProjectID: cfg.FirebaseProjectID})
 		router.Add(notify.NewWebhook("sms", "sms-webhook", cfg.SMSWebhookURL))
@@ -50,6 +51,9 @@ func main() {
 		router.Add(&notify.SMTPProvider{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom, User: cfg.SMTPUser, Password: cfg.SMTPPassword})
 		router.Add(&notify.SlackProvider{WebhookURL: cfg.SlackWebhookURL})
 		router.Add(&notify.TeamsProvider{WebhookURL: cfg.TeamsWebhookURL})
+		if cfg.NtfyURL != "" {
+			router.Add(&notify.NtfyProvider{BaseURL: cfg.NtfyURL})
+		}
 	}
 	var notifier notify.Sender = notify.NewGuarded(router, 5, 30*time.Second)
 	var publisher bus.Publisher = bus.MockPublisher{}

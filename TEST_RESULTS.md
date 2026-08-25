@@ -7,6 +7,17 @@ Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) 
 Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)  
 Customer release: [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) — **PoV Ready: yes · Production Ready: no**
 
+## Competitor gap-fill — 2026-08-25
+
+| Item | Result |
+|------|--------|
+| COMPARISON gap→fill matrix (OnCall/Temporal/IoT/OPA) | Done |
+| Prod gate requires `RELAY_VERIFY_PROBE_URL` | Done |
+| `examples/alertmanager-webhook` | Done + unit tests |
+| Optional `ntfy` provider (`NTFY_URL`) | Done + unit tests |
+| DLQ list in `chaos-evidence.sh` | Done |
+| ARCHITECTURE Act targets + Temporal/OPA/Forge positioning | Done |
+
 ## Gap closure pass — 2026-08-25
 
 | Gap | Action |

@@ -59,6 +59,7 @@ RELAY_PROFILE=prod \
   DATABASE_URL='postgres://…' \
   RELAY_PUBLIC_BASE_URL='https://relay.example.farm' \
   RELAY_ACTION_TARGETS='farm-controller=http://action-gateway:8090/v1/actions' \
+  RELAY_VERIFY_PROBE_URL='http://telemetry/…' \
   ./scripts/check-prod-config.sh
 ```
 
@@ -81,10 +82,10 @@ API: `GET /v1/auth/oidc/config` · token exchange path covered by fixture JWKS u
 
 | Env / field | Purpose |
 |-------------|---------|
-| `RELAY_VERIFY_PROBE_URL` | Default GET probe before `verified` |
+| `RELAY_VERIFY_PROBE_URL` | **Required** when `RELAY_PROFILE=prod` (`check-prod-config.sh` fail-closed) |
 | Event `data.verification_probe` | Per-event `{url, method?, json_path?, expect?}` |
 
-Unset → delay-based demo verify (PoV only).
+Unset in demo → delay-based verify (PoV only). Production must not claim verified without telemetry.
 
 ### Worker pools (async notify at volume)
 
@@ -175,8 +176,10 @@ NetworkPolicy is optional on edge (`APPLY_NETPOL=1`); some clusters have admissi
 | SMTP | `SMTP_ADDR`, `SMTP_FROM`, … |
 | SMS / WhatsApp | `SMS_WEBHOOK_URL`, `WHATSAPP_WEBHOOK_URL` |
 | Slack / Teams | `SLACK_WEBHOOK_URL`, `TEAMS_WEBHOOK_URL` |
+| ntfy | `NTFY_URL` (base URL; channel `ntfy`, recipient = topic) |
 | Event bus | Unset `GCP_PROJECT_ID` → in-process mock |
 | High notify volume | Scale `RELAY_NOTIFY_WORKERS`; flood check `scripts/notify-flood.sh` |
+| Alertmanager / OnCall feed | [examples/alertmanager-webhook](../examples/alertmanager-webhook) |
 
 Notify is **async** (job queues), not inline in Accept. See [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume).
 

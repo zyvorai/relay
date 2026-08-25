@@ -38,6 +38,7 @@ type Config struct {
 	ForgeBaseURL       string
 	ForgeAPIKey        string
 	VerifyProbeURL     string // optional default HTTP probe when event lacks verification_probe
+	NtfyURL            string // optional ntfy.sh-compatible base URL for channel "ntfy"
 	NotifyWorkers      int
 	EscalateWorkers    int
 	ActionWorkers      int
@@ -112,6 +113,7 @@ func Load() Config {
 		SlackWebhookURL: os.Getenv("SLACK_WEBHOOK_URL"), TeamsWebhookURL: os.Getenv("TEAMS_WEBHOOK_URL"),
 		ForgeBaseURL: env("RELAY_FORGE_BASE_URL", ""), ForgeAPIKey: env("RELAY_FORGE_API_KEY", ""),
 		VerifyProbeURL: env("RELAY_VERIFY_PROBE_URL", ""),
+		NtfyURL: env("NTFY_URL", ""),
 		NotifyWorkers: envInt("RELAY_NOTIFY_WORKERS", 4), EscalateWorkers: envInt("RELAY_ESCALATE_WORKERS", 2),
 		ActionWorkers: envInt("RELAY_ACTION_WORKERS", 2), OutboxWorkers: envInt("RELAY_OUTBOX_WORKERS", 1),
 		JobBatchSize: envInt("RELAY_JOB_BATCH_SIZE", 20),

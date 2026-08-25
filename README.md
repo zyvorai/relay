@@ -18,6 +18,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) | PoV Ready vs Production Ready honesty |
 | [docs/ACTION_GATEWAY_CONTRACT.md](docs/ACTION_GATEWAY_CONTRACT.md) | Action Gateway / FasalJet adapter HTTP contract |
 | [examples/fasaljet-adapter](examples/fasaljet-adapter) | Staging stub (Idempotency-Key + telemetry for probes) |
+| [examples/alertmanager-webhook](examples/alertmanager-webhook) | Alertmanager/OnCall → Relay Accept |
 | [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co |
 | [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |

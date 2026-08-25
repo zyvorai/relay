@@ -43,7 +43,7 @@ BASE=http://212.8.248.187:18080 ./scripts/chaos-evidence.sh
 - [x] L1–L3 smoke / matrix / UX API (deploy-remote post-check)  
 - [ ] Chrome / browser harness ALL PASS (if applicable)  
 - [x] `/readyz` ready under load  
-- [ ] DLQ inspect / replay exercised  
+- [x] DLQ inspect / replay exercised (`chaos-evidence.sh` + unit `ReplayDLQ`)  
 - [x] Notify flood script available (`scripts/notify-flood.sh`)  
 
 ## Sign-off

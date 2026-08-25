@@ -4,44 +4,90 @@
 
 Relay is an **edge reliability control plane**: Accept → Notify → Ack → Act → Verify, with three product laws — never lose an accepted event; never knowingly double-execute a critical action; never mark `verified` without evidence.
 
-There is no open-source drop-in twin. Teams usually glue several projects. This page maps neighbors and which Relay gaps we closed in-repo.
+Open-source neighbors cover **slices**. They do **not** fill Relay’s loop. This page maps each “Gap vs Relay” to how we fill it.
 
-## Landscape
+```text
+OnCall / Alertmanager / Keep / ntfy  →  notify + ack only
+Temporal / Conductor / Argo          →  durable steps / batch only
+NATS / Kafka / Debezium              →  transport / CDC only
+ThingsBoard / Ditto / Node-RED / HA  →  device act without three nevers
+OPA / Forge DR                       →  approve / freeze only
+                    ↓
+              Zyvor Relay loop
+```
 
-| Neighbor | Overlap | What Relay still owns |
-|----------|---------|------------------------|
-| Grafana OnCall / Alertmanager | Notify, escalate, ack | Act Gateway + Verify evidence |
-| Temporal / Cadence / Conductor | Durable retries, human tasks | Packaged farm/edge control loop + Action Gateway contract |
-| NATS / Kafka + outbox libs | Durable messaging | Job leases, DLQ ops, notify/act/verify semantics |
-| ThingsBoard / Eclipse Ditto / Node-RED | Telemetry, device commands | Idempotent Act + “never verified without evidence” |
-| ntfy / Apprise | Channel delivery | Policy, ack, escalate, act, verify |
+## Gap → fill matrix
 
-## Gaps closed in this repo (vs “glue it yourself”)
+### On-call / notify / ack
 
-| Gap | In Relay |
+| Neighbor | Gap they leave | Relay fills with | Status |
+|----------|----------------|------------------|--------|
+| [Grafana OnCall](https://github.com/grafana/oncall) | No Act→Verify / controller idempotency | Action Gateway + Idempotency-Key + verify probe | Shipped |
+| [Alertmanager](https://github.com/prometheus/alertmanager) | No approve→physical act→telemetry verify | Ack + Act + `verification_probe`; **Alertmanager → Accept webhook** | Shipped + [examples/alertmanager-webhook](../examples/alertmanager-webhook) |
+| [Keep](https://github.com/keephq/keep) | Not an edge Action Gateway loop | Edge deploy + [fasaljet-adapter](../examples/fasaljet-adapter); Keep = upstream only | Shipped |
+| [ntfy](https://github.com/binwiederhier/ntfy) / [Apprise](https://github.com/caronc/apprise) | Delivery only | Multi-channel notify + escalate + multi-queue; optional **ntfy provider** (`NTFY_URL`) | Shipped |
+
+### Durable workflow
+
+| Neighbor | Gap they leave | Relay fills with | Status |
+|----------|----------------|------------------|--------|
+| [Temporal](https://github.com/temporalio/temporal) | Build Notify/Act/Verify yourself | Packaged job kinds, leases, DLQ, backoff — **Relay jobs are the loop** | Shipped (Temporal adapter optional, not required) |
+| [Cadence](https://github.com/cadence-workflow/cadence) | Same | Same | Shipped |
+| [Conductor](https://github.com/conductor-oss/conductor) / Orkes | Generic BPM | Farm-shaped policies + Fasal scenarios | Shipped (no Conductor port) |
+| [Argo Workflows](https://github.com/argoproj/argo-workflows) | Batch DAGs | Operator ack→controller, not CI jobs | Explicit non-goal |
+
+### Events / outbox / messaging
+
+| Neighbor | Gap they leave | Relay fills with | Status |
+|----------|----------------|------------------|--------|
+| [NATS JetStream](https://github.com/nats-io/nats-server) | Transport only | Outbox + inbox + control-loop jobs (mock bus default) | Shipped |
+| [Kafka](https://github.com/apache/kafka) + outbox libs | Infra, not Ack→Act→Verify | Same + optional GCP Pub/Sub | Shipped |
+| [Debezium](https://github.com/debezium/debezium) | CDC ≠ ops plane | Accept is ops ingress | Do not adopt as core |
+
+### IoT / edge actuation
+
+| Neighbor | Gap they leave | Relay fills with | Status |
+|----------|----------------|------------------|--------|
+| [ThingsBoard](https://github.com/thingsboard/thingsboard) | Soft three-nevers | Product laws + verify gate; prod **requires** `RELAY_VERIFY_PROBE_URL` | Shipped |
+| [Eclipse Ditto](https://github.com/eclipse-ditto/ditto) | Twin API ≠ ops loop | Relay = ops; Ditto/ThingsBoard URL can be an Act target | Doc + contract |
+| [Node-RED](https://github.com/node-red/node-red) | Fragile leased jobs / DLQ | Leased jobs, DLQ, Action Gateway | Shipped |
+| [Home Assistant](https://github.com/home-assistant/core) | Consumer home | Multi-tenant farm reliability | Explicit non-goal |
+
+### Policy / human gate
+
+| Neighbor | Gap they leave | Relay fills with | Status |
+|----------|----------------|------------------|--------|
+| [OPA](https://github.com/open-policy-agent/opa) / Gatekeeper | Approve/deny only | Notify + ack + act + verify around the decision | Shipped (OPA optional pre-approve = P3) |
+| Forge Decision Records | Freeze/attest only | `decision_backend=forge` then Action Gateway still acts | Shipped complementary |
+
+## In-repo mechanics (glue you don’t assemble)
+
+| Gap | Artifact |
 |-----|----------|
 | Accept loses work on crash | Durable store + transactional outbox |
-| Notify blocks Act under flood | Multi-queue workers (`RELAY_NOTIFY_WORKERS`, …) · [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume) |
+| Notify blocks Act under flood | Multi-queue workers · [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume) |
 | SMS failure blocks FCM | Per-channel `notify_initial` jobs |
-| Double irrigation command | Action Gateway `Idempotency-Key` · [ACTION_GATEWAY_CONTRACT.md](ACTION_GATEWAY_CONTRACT.md) |
-| “Success” without telemetry | HTTP verification probe / `RELAY_VERIFY_PROBE_URL` (demo delay is PoV-only) |
+| Double irrigation command | [ACTION_GATEWAY_CONTRACT.md](ACTION_GATEWAY_CONTRACT.md) |
+| “Success” without telemetry | `RELAY_VERIFY_PROBE_URL` / `data.verification_probe` (demo delay = PoV only) |
+| Paging tools don’t feed Relay | [examples/alertmanager-webhook](../examples/alertmanager-webhook) |
 | Ops blind after PoV | Prometheus rules + `relay_jobs_pending` |
-| No staging controller | [examples/fasaljet-adapter](../examples/fasaljet-adapter) |
-| Honest release posture | [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) — PoV Ready yes · Production Ready no until gates |
+| Staging controller | [examples/fasaljet-adapter](../examples/fasaljet-adapter) |
+| Honest release posture | [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) |
 
-## Gaps still open (not claimed)
+## Still open (not claimed)
 
 | Gap | Why open |
 |-----|----------|
-| Live FasalJet credentials | Customer Week-2; adapter contract is shipped |
-| HA Postgres / Patroni | Hardening gate — single PVC is PoV-class |
-| Full OIDC browser redirect in Expo console | API token exchange + fixture JWKS only |
+| Live FasalJet credentials | Customer Week-2; adapter contract shipped |
+| HA Postgres / Patroni | Hardening — single PVC is PoV-class |
+| Full OIDC browser redirect in Expo | API token exchange + fixture JWKS only |
 | Contractual 99.99% SLO | Explicitly out of product claim |
-| Chaos E8–E10 on multi-node k3s | Documented follow-up in [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) |
+| Chaos E8–E10 multi-node k3s | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) follow-up |
 
 ## When to use Relay vs glue
 
 - **Use Relay** when operators must approve physical farm/site actions and prove outcome on-prem/edge without assembling OnCall + Temporal + IoT RPC.
-- **Use neighbors** when you only need paging (OnCall), generic workflows (Temporal), or device twins (Ditto) without the full three-never loop.
+- **Use neighbors** when you only need paging, generic workflows, or device twins without the full three-never loop.
+- **Compose**: Alertmanager/OnCall → webhook → Relay Accept → … → Action Gateway → telemetry probe.
 
-Related: [ARCHITECTURE.md](ARCHITECTURE.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md)
+Related: [ARCHITECTURE.md](ARCHITECTURE.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) · [brand/](brand/)

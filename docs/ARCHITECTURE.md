@@ -132,6 +132,31 @@ Flood regression: `COUNT=200 BASE=http://HOST:PORT ./scripts/notify-flood.sh`.
 
 Outbox stays bus fan-out only. Control-loop notifications stay on jobs (no required Kafka/Redis).
 
+## Act targets
+
+`RELAY_ACTION_TARGETS` maps logical targets → HTTP Action Gateway URLs (same [contract](ACTION_GATEWAY_CONTRACT.md)):
+
+| Target example | Points at |
+|----------------|-----------|
+| `farm-controller=mock://…` | PoV mock |
+| `farm-controller=http://action-gateway:8090/v1/actions` | Built-in gateway |
+| `farm-controller=http://fasaljet-stub:8091/v1/actions` | [examples/fasaljet-adapter](../examples/fasaljet-adapter) |
+| `farm-controller=http://thingsboard/api/…` | Customer ThingsBoard/Ditto-style command URL (adapter honors Idempotency-Key) |
+
+Relay never calls device SDKs directly — the gateway/adapter owns side effects.
+
+## Workflow & policy neighbors (positioning)
+
+| Layer | Role | In Relay |
+|-------|------|----------|
+| **Relay jobs** | Durable Notify→Ack→Act→Verify | Default — do **not** require Temporal |
+| **Temporal adapter** | Optional scale-out worker backend | `internal/workflow` façade; local engine default |
+| **OPA / Gatekeeper** | Approve/deny only | Optional *around* ack; does not replace notify/act/verify |
+| **Forge Decision Records** | Human freeze/attest | `decision_backend=forge` then Action Gateway still acts |
+| **Alertmanager / OnCall** | Paging upstream | [examples/alertmanager-webhook](../examples/alertmanager-webhook) → Accept |
+
+Full matrix: [COMPARISON.md](COMPARISON.md).
+
 ## Optional cloud adapters
 
-If `GCP_PROJECT_ID` / `FIREBASE_PROJECT_ID` are set, Relay can use Pub/Sub and FCM. They are **not** required for on-prem or edge.
+If `GCP_PROJECT_ID` / `FIREBASE_PROJECT_ID` are set, Relay can use Pub/Sub and FCM. They are **not** required for on-prem or edge. Optional air-gap push: `NTFY_URL` enables the `ntfy` notify channel.

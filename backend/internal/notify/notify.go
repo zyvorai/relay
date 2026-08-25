@@ -349,3 +349,59 @@ func (p *TeamsProvider) Health(_ context.Context) domain.ProviderHealth {
 	}
 	return domain.ProviderHealth{ID: p.Name(), Type: "teams", State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}
 }
+
+// NtfyProvider posts to an ntfy.sh-compatible server (https://github.com/binwiederhier/ntfy).
+// Channel name is "ntfy". Recipient is the topic (or full topic URL override via NTFY topic in recipient).
+type NtfyProvider struct {
+	BaseURL string // e.g. https://ntfy.sh or http://ntfy:80
+	Client  *http.Client
+}
+
+func (p *NtfyProvider) Channel() string { return "ntfy" }
+func (p *NtfyProvider) Name() string    { return "ntfy" }
+func (p *NtfyProvider) Send(ctx context.Context, n domain.NotificationAttempt) (Receipt, error) {
+	if p.BaseURL == "" {
+		return Receipt{Provider: p.Name(), State: "failed"}, errors.New("NTFY_URL not configured")
+	}
+	topic := n.Recipient
+	if topic == "" {
+		topic = "zyvor-relay"
+	}
+	title := n.Variables["title"]
+	if title == "" {
+		title = "Zyvor Relay"
+	}
+	body := n.Variables["body"]
+	if body == "" {
+		body = n.Template
+	}
+	u := strings.TrimRight(p.BaseURL, "/") + "/" + strings.TrimPrefix(topic, "/")
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(body))
+	if err != nil {
+		return Receipt{Provider: p.Name(), State: "failed"}, err
+	}
+	req.Header.Set("Title", title)
+	req.Header.Set("Tags", "warning")
+	req.Header.Set("Idempotency-Key", n.IdempotencyKey)
+	c := p.Client
+	if c == nil {
+		c = &http.Client{Timeout: 10 * time.Second}
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return Receipt{Provider: p.Name(), State: "failed"}, err
+	}
+	defer resp.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+	if resp.StatusCode/100 != 2 {
+		return Receipt{Provider: p.Name(), State: "failed"}, fmt.Errorf("ntfy %s: %s", resp.Status, string(raw))
+	}
+	return Receipt{Provider: p.Name(), ProviderID: domain.NewID("ntfy"), State: "accepted_by_provider"}, nil
+}
+func (p *NtfyProvider) Health(_ context.Context) domain.ProviderHealth {
+	state := "healthy"
+	if p.BaseURL == "" {
+		state = "unconfigured"
+	}
+	return domain.ProviderHealth{ID: p.Name(), Type: "ntfy", State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}
+}

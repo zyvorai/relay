@@ -72,7 +72,7 @@ if [[ -z "${RELAY_OIDC_ISSUER:-}" || -z "${RELAY_OIDC_CLIENT_ID:-}" ]]; then
 fi
 
 if [[ -z "${RELAY_VERIFY_PROBE_URL:-}" ]]; then
-  warn "RELAY_VERIFY_PROBE_URL unset — ensure events carry data.verification_probe (delay-only verify is PoV-only)"
+  die "RELAY_VERIFY_PROBE_URL is required for production (delay-only verify is PoV-only) — set a telemetry URL or ensure every critical event carries data.verification_probe and set a default probe URL anyway"
 fi
 
 targets="${RELAY_ACTION_TARGETS:-}"

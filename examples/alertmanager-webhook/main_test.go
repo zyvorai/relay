@@ -1,0 +1,69 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+)
+
+func TestMapAlertCriticalFiring(t *testing.T) {
+	ev := mapAlert(amAlert{
+		Status: "firing",
+		Labels: map[string]string{"alertname": "HighSoilDryness", "severity": "critical"},
+		Annotations: map[string]string{"summary": "Zone A4 dry"},
+		Fingerprint: "abc123",
+	}, "firing")
+	if ev.Type != "alert.HighSoilDryness" || ev.Severity != "critical" {
+		t.Fatalf("%+v", ev)
+	}
+	if ev.IdempotencyKey != "am/abc123/firing" {
+		t.Fatalf("key %s", ev.IdempotencyKey)
+	}
+}
+
+func TestMapAlertResolvedInfo(t *testing.T) {
+	ev := mapAlert(amAlert{
+		Status: "resolved",
+		Labels: map[string]string{"alertname": "DiskFull"},
+		Fingerprint: "x",
+	}, "resolved")
+	if ev.Severity != "info" {
+		t.Fatalf("%+v", ev)
+	}
+}
+
+func TestWebhookPostsToRelay(t *testing.T) {
+	var got relayEvent
+	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/events" {
+			t.Fatalf("path %s", r.URL.Path)
+		}
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"duplicate":false}`))
+	}))
+	t.Cleanup(relay.Close)
+	t.Setenv("RELAY_BASE_URL", relay.URL)
+	t.Setenv("RELAY_TOKEN", "tok")
+
+	body := amPayload{
+		Status: "firing",
+		Alerts: []amAlert{{
+			Status: "firing", Labels: map[string]string{"alertname": "PumpDown", "severity": "high"},
+			Annotations: map[string]string{"summary": "pump offline"}, Fingerprint: "fp1", StartsAt: time.Now(),
+		}},
+	}
+	b, _ := json.Marshal(body)
+	req := httptest.NewRequest(http.MethodPost, "/webhook", bytes.NewReader(b))
+	rr := httptest.NewRecorder()
+	handleWebhook(rr, req)
+	if rr.Code != 200 {
+		t.Fatalf("code %d body %s", rr.Code, rr.Body.String())
+	}
+	if got.Type != "alert.PumpDown" || got.Severity != "high" {
+		t.Fatalf("%+v", got)
+	}
+}
