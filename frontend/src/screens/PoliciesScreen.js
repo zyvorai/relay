@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Empty, Field, SectionTitle, Toggle } from '../components/UI';
+import { Badge, Button, Card, Empty, Field, SectionTitle, Toggle, tagColor } from '../components/UI';
 
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
@@ -51,11 +51,14 @@ export function PoliciesScreen() {
                 </View>
                 <Text style={cap(C)}>MATCH</Text>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                  {[...(p.event_types || []), ...(p.severities || [])].map((x) => (
-                    <View key={x} style={chip(C)}>
-                      <Text style={chipText(C)}>{x}</Text>
-                    </View>
-                  ))}
+                  {[...(p.event_types || []), ...(p.severities || [])].map((x) => {
+                    const t = tagColor(C, x);
+                    return (
+                      <View key={x} style={[chip(C), { borderColor: t.fg + '55' }]}>
+                        <Text style={[chipText(C), { color: t.fg }]}>{x}</Text>
+                      </View>
+                    );
+                  })}
                 </View>
                 <Text style={cap(C)}>DELIVERY CONTRACT</Text>
                 <Step n="01" title={(p.initial_channels || []).join(' + ') || 'none'} body="Initial notification" />

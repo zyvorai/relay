@@ -74,7 +74,7 @@ export function Shell({ children }) {
           {wide ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[1] + 2 }}>
-                <Dot tone={live === 'live' ? 'green' : live === 'poll' ? 'blue' : 'muted'} size={6} />
+                <Dot tone={live === 'live' ? 'green' : live === 'poll' ? 'blue' : 'muted'} size={6} pulse={live === 'live'} />
                 <Text style={{ color: C.muted2, fontSize: 10, fontWeight: '800' }}>{liveLabel}</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[2] }}>

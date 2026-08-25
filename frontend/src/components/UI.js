@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { FONT, MOTION, R, S, SHADOW } from '../theme';
 import { useApp } from '../state/AppContext';
@@ -64,19 +64,37 @@ export function Badge({ state, label }) {
   );
 }
 
-export function Dot({ tone = 'green', size = 8 }) {
+export function Dot({ tone = 'green', size = 8, pulse = false }) {
   const { C } = useApp();
   const t = tones(C)[tone] || tones(C).green;
+  const [beatOn, setBeatOn] = useState(false);
+
+  useEffect(() => {
+    if (!pulse) return;
+    const id = setInterval(() => setBeatOn((v) => !v), 900);
+    return () => clearInterval(id);
+  }, [pulse]);
+
+  const dotStyle = {
+    width: size,
+    height: size,
+    borderRadius: size,
+    backgroundColor: t.fg,
+    shadowColor: t.fg,
+    shadowOpacity: 0.7,
+    shadowRadius: 6,
+  };
+
+  if (!pulse) return <View style={dotStyle} />;
   return (
     <View
       style={{
-        width: size,
-        height: size,
-        borderRadius: size,
-        backgroundColor: t.fg,
-        shadowColor: t.fg,
-        shadowOpacity: 0.7,
-        shadowRadius: 6,
+        ...dotStyle,
+        opacity: beatOn ? 0.45 : 1,
+        transform: [{ scale: beatOn ? 1.2 : 1 }],
+        transitionProperty: 'opacity, transform',
+        transitionDuration: '900ms',
+        transitionTimingFunction: 'cubic-bezier(.4,0,.2,1)',
       }}
     />
   );
@@ -95,7 +113,8 @@ export function Card({ children, style, onPress, elevated = false }) {
           borderColor: interactive && hover ? C.accent + '55' : C.line,
           borderRadius: R.lg,
           padding: S[5] - 2,
-          ...(elevated ? SHADOW.e2 : SHADOW.e1),
+          ...(interactive && hover ? (elevated ? SHADOW.e3 : SHADOW.e2) : elevated ? SHADOW.e2 : SHADOW.e1),
+          transform: interactive && hover ? [{ scale: 1.012 }] : [{ scale: 1 }],
           ...MOTION.base,
         },
         style,
