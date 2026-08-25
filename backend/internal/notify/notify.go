@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/domain"
 )
 
 type Receipt struct {

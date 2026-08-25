@@ -10,6 +10,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 
 | Doc | Contents |
 |-----|----------|
+| [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co (events, policies, rollout) |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, failure domains |
@@ -91,6 +92,7 @@ make deploy-edge-k8s H=HOST U=user       # L9 k3s Postgres stack + E2E
 BASE=http://HOST:30808 ./scripts/smoke.sh
 BASE=http://HOST:30808 ./scripts/reliability-matrix.sh
 BASE=http://HOST:30808 ./scripts/ux-api-matrix.sh
+BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh
 ```
 
 ## Layout

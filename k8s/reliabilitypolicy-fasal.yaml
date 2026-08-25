@@ -8,6 +8,9 @@ spec:
     eventTypes:
       - irrigation.required
       - disease.risk.critical
+      - fertigation.required
+      - soil.moisture.critical
+      - device.control.required
     severities: [critical, high]
   delivery:
     initial: [fcm]
@@ -27,6 +30,34 @@ spec:
       timeout: 15m
   retry:
     maxAttempts: 8
+    backoff: exponential
+  deadLetter:
+    enabled: true
+---
+apiVersion: relay.zyvor.dev/v1alpha1
+kind: ReliabilityPolicy
+metadata:
+  name: fasal-advisory
+  namespace: zyvor-relay
+spec:
+  match:
+    eventTypes:
+      - crop.advisory
+      - weather.advisory
+      - spray.advisory
+      - frost.alert
+      - pest.advisory
+    severities: [info, medium, high]
+  delivery:
+    initial: [fcm]
+    acknowledgement:
+      required: false
+  action:
+    approvalRequired: false
+    verification:
+      required: false
+  retry:
+    maxAttempts: 4
     backoff: exponential
   deadLetter:
     enabled: true

@@ -1,4 +1,4 @@
-.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres
+.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix fasal-scenarios deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres
 
 test:
 	cd backend && go test ./...
@@ -9,8 +9,12 @@ test-postgres: postgres-up
 
 # Full local verification suite (L0–L7). See docs/VERIFICATION_SUITE.md
 verify:
-	chmod +x scripts/verify-all.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh
+	chmod +x scripts/verify-all.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh scripts/fasal-scenarios.sh
 	./scripts/verify-all.sh
+
+fasal-scenarios:
+	chmod +x scripts/fasal-scenarios.sh
+	./scripts/fasal-scenarios.sh
 
 verify-postgres:
 	chmod +x scripts/verify-all.sh

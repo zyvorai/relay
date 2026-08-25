@@ -1,3 +1,5 @@
+# Sample ReliabilityPolicy docs for Fasal (see also k8s/reliabilitypolicy-fasal.yaml)
+# Full accommodation plan: FASAL_ACCOMMODATION.md
 apiVersion: relay.zyvor.dev/v1alpha1
 kind: ReliabilityPolicy
 metadata:
@@ -7,6 +9,9 @@ spec:
     eventTypes:
       - irrigation.required
       - disease.risk.critical
+      - fertigation.required
+      - soil.moisture.critical
+      - device.control.required
     severities: [critical, high]
   delivery:
     initial: [fcm]

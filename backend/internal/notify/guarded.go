@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/circuit"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/circuit"
+	"github.com/zyvorai/relay/backend/internal/domain"
 )
 
 // Guarded wraps a Router with per-channel circuit breakers.

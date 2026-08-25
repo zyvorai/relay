@@ -11,8 +11,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/notify"
+	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/notify"
 )
 
 type Message struct {

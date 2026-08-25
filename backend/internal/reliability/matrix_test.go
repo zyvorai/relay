@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/action"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/bus"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/notify"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/service"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store/memory"
+	"github.com/zyvorai/relay/backend/internal/action"
+	"github.com/zyvorai/relay/backend/internal/bus"
+	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/notify"
+	"github.com/zyvorai/relay/backend/internal/service"
+	"github.com/zyvorai/relay/backend/internal/store/memory"
 )
 
 func runDue(t *testing.T, ctx context.Context, s *service.Service, st *memory.Store, now time.Time) {

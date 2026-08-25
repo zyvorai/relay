@@ -76,7 +76,7 @@ Preserve this system; do not invent a second brand language.
 - Copy reinforces: providers are replaceable; Relay owns the loop.
 
 ### Simulator
-- Scenarios: irrigation-critical, notification-failure, verification-failure, disease-critical.
+- Scenarios: irrigation-critical, disease-critical, fertigation-critical, soil-moisture-critical, pump-control, spray-advisory, frost-alert, crop-advisory, weather-advisory, notification-failure, verification-failure. See [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).
 - Manual intake: type, severity, source, idempotency key → `POST /v1/events`.
 - Running a scenario opens the resulting event detail.
 

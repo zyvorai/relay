@@ -1,4 +1,4 @@
-module github.com/hypersdk/zyvor-relay-enterprise/backend
+module github.com/zyvorai/relay/backend
 
 go 1.23
 

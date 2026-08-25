@@ -2,6 +2,7 @@
 
 | Document | Purpose |
 |----------|---------|
+| [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) | How Relay accommodates fasal.co (plan + scenarios) |
 | [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md) | Primary deployment strategy |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to run local, SSH edge, Compose, k3s |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Control loop and topologies |

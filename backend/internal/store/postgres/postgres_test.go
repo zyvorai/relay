@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/domain"
 )
 
 func testURL(t *testing.T) string {

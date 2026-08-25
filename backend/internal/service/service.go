@@ -11,12 +11,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/action"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/bus"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/metrics"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/notify"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store"
+	"github.com/zyvorai/relay/backend/internal/action"
+	"github.com/zyvorai/relay/backend/internal/bus"
+	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/metrics"
+	"github.com/zyvorai/relay/backend/internal/notify"
+	"github.com/zyvorai/relay/backend/internal/store"
 )
 
 type Broadcaster struct {

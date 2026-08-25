@@ -153,7 +153,7 @@ paths:
       responses: {'200': {description: Resolved}}
   /v1/simulate/{scenario}:
     post:
-      parameters: [{in: path, name: scenario, required: true, schema: {type: string, enum: [irrigation-critical, notification-failure, verification-failure, disease-critical]}}]
+      parameters: [{in: path, name: scenario, required: true, schema: {type: string, enum: [irrigation-critical, disease-critical, fertigation-critical, soil-moisture-critical, pump-control, spray-advisory, frost-alert, crop-advisory, weather-advisory, notification-failure, verification-failure]}}]
       responses: {'202': {description: Scenario created}}
   /v1/gcp/pubsub/push:
     post:

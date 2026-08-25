@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/auth"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/config"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/demo"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/metrics"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/service"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store"
+	"github.com/zyvorai/relay/backend/internal/auth"
+	"github.com/zyvorai/relay/backend/internal/config"
+	"github.com/zyvorai/relay/backend/internal/demo"
+	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/metrics"
+	"github.com/zyvorai/relay/backend/internal/service"
+	"github.com/zyvorai/relay/backend/internal/store"
 )
 
 type Server struct {

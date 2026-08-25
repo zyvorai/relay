@@ -3,7 +3,7 @@ package store
 import (
 	"context"
 	"errors"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/domain"
 	"time"
 )
 

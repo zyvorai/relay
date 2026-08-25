@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/service"
+	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/service"
 )
 
 // Engine is the Relay Flow surface. The default implementation is the in-process

@@ -5,24 +5,73 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/service"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store"
+	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/service"
+	"github.com/zyvorai/relay/backend/internal/store"
 )
+
+// ScenarioNames is the simulate/{scenario} catalog for Fasal / farm PoVs.
+func ScenarioNames() []string {
+	return []string{
+		"irrigation-critical",
+		"disease-critical",
+		"fertigation-critical",
+		"soil-moisture-critical",
+		"pump-control",
+		"spray-advisory",
+		"frost-alert",
+		"crop-advisory",
+		"weather-advisory",
+		"notification-failure",
+		"verification-failure",
+	}
+}
+
+// FasalPolicies returns the two default Reliability-style policies used for fasal.co PoVs.
+func FasalPolicies(tenant string, now time.Time) (critical, advisory domain.Policy) {
+	critical = domain.Policy{
+		ID: "pol_critical_farm", TenantID: tenant, Name: "Critical farm action",
+		Description: "Push first, escalate when acknowledgement is missing, require approval for physical action and verify telemetry. Covers FasalJet irrigation/fertigation, disease risk, soil moisture, and pump/device control.",
+		EventTypes: []string{
+			"irrigation.required",
+			"disease.risk.critical",
+			"fertigation.required",
+			"soil.moisture.critical",
+			"device.control.required",
+		},
+		Severities: []string{"critical", "high"}, InitialChannels: []string{"fcm"},
+		AckRequired: true, AckTimeoutSeconds: 8,
+		Escalations: []domain.EscalationStep{
+			{AfterSeconds: 8, Channel: "sms", Template: "critical_escalation"},
+			{AfterSeconds: 12, Channel: "email", Template: "operator_escalation"},
+		},
+		RequireApproval: true, VerifyAction: true, VerificationTTLSeconds: 60, MaxAttempts: 5, Enabled: true,
+		Labels: map[string]string{"environment": "demo", "reliability": "critical", "customer": "fasal"}, CreatedAt: now, UpdatedAt: now,
+	}
+	advisory = domain.Policy{
+		ID: "pol_advisory", TenantID: tenant, Name: "Advisory notification",
+		Description: "Non-critical Fasal advisories (crop, weather, spray, frost, pest) — durable notify without action approval.",
+		EventTypes: []string{
+			"crop.advisory",
+			"weather.advisory",
+			"spray.advisory",
+			"frost.alert",
+			"pest.advisory",
+		},
+		Severities: []string{"info", "medium", "high"}, InitialChannels: []string{"fcm"},
+		AckRequired: false, MaxAttempts: 4, Enabled: true,
+		Labels: map[string]string{"environment": "demo", "customer": "fasal"}, CreatedAt: now, UpdatedAt: now,
+	}
+	return critical, advisory
+}
 
 func Seed(ctx context.Context, st store.Store, svc *service.Service, tenant string) error {
 	now := time.Now().UTC()
-	p := domain.Policy{
-		ID: "pol_critical_farm", TenantID: tenant, Name: "Critical farm action", Description: "Push first, escalate when acknowledgement is missing, require approval for physical action and verify telemetry.",
-		EventTypes: []string{"irrigation.required", "disease.risk.critical", "device.control.required"}, Severities: []string{"critical", "high"}, InitialChannels: []string{"fcm"},
-		AckRequired: true, AckTimeoutSeconds: 8, Escalations: []domain.EscalationStep{{AfterSeconds: 8, Channel: "sms", Template: "critical_escalation"}, {AfterSeconds: 12, Channel: "email", Template: "operator_escalation"}},
-		RequireApproval: true, VerifyAction: true, VerificationTTLSeconds: 60, MaxAttempts: 5, Enabled: true, Labels: map[string]string{"environment": "demo", "reliability": "critical"}, CreatedAt: now, UpdatedAt: now,
-	}
-	if err := st.PutPolicy(ctx, p); err != nil {
+	critical, advisory := FasalPolicies(tenant, now)
+	if err := st.PutPolicy(ctx, critical); err != nil {
 		return err
 	}
-	p2 := domain.Policy{ID: "pol_advisory", TenantID: tenant, Name: "Advisory notification", Description: "Non-critical advisories require durable notification but no action approval.", EventTypes: []string{"crop.advisory", "weather.advisory"}, Severities: []string{"info", "medium"}, InitialChannels: []string{"fcm"}, AckRequired: false, MaxAttempts: 4, Enabled: true, CreatedAt: now, UpdatedAt: now}
-	if err := st.PutPolicy(ctx, p2); err != nil {
+	if err := st.PutPolicy(ctx, advisory); err != nil {
 		return err
 	}
 
@@ -30,6 +79,8 @@ func Seed(ctx context.Context, st store.Store, svc *service.Service, tenant stri
 		{Type: "irrigation.required", Source: "Karnataka / Farm 184 / Zone A4", Severity: "critical", IdempotencyKey: "demo/irrigation/184/A4", Data: map[string]any{"recipient": "demo-device-token", "fcm_recipient": "demo-device-token", "sms_recipient": "+910000000000", "email_recipient": "operator@example.com", "recommended_action": map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"zone": "A4", "duration_minutes": 15}}, "verification_delay_seconds": 4}},
 		{Type: "crop.advisory", Source: "Nashik / Vineyard 22", Severity: "info", IdempotencyKey: "demo/advisory/vineyard22", Data: map[string]any{"recipient": "demo-device-token"}},
 		{Type: "disease.risk.critical", Source: "Pune / Plot 51", Severity: "high", IdempotencyKey: "demo/disease/plot51", Data: map[string]any{"recipient": "demo-device-token", "sms_recipient": "+910000000001", "email_recipient": "agronomist@example.com", "recommended_action": map[string]any{"target": "farm-controller", "command": "inspection.create", "payload": map[string]any{"plot": "51"}}, "verification_delay_seconds": 5}},
+		{Type: "fertigation.required", Source: "Nashik / Block B / Injector 1", Severity: "critical", IdempotencyKey: "demo/fertigation/nashik/b1", Data: map[string]any{"recipient": "demo-device-token", "sms_recipient": "+910000000000", "email_recipient": "operator@example.com", "recommended_action": map[string]any{"target": "farm-controller", "command": "fertigation.start", "payload": map[string]any{"program": "N-P-K-stage3", "duration_minutes": 20}}, "verification_delay_seconds": 4}},
+		{Type: "spray.advisory", Source: "Belgaum / Orchard 9", Severity: "info", IdempotencyKey: "demo/spray/orchard9", Data: map[string]any{"recipient": "demo-device-token", "advisory": "Apply fungicide window opens 06:00–09:00"}},
 	}
 	for i, e := range samples {
 		e.TenantID = tenant
@@ -43,7 +94,19 @@ func Seed(ctx context.Context, st store.Store, svc *service.Service, tenant stri
 
 func Scenario(name, tenant string) domain.Event {
 	ts := time.Now().UTC().Format("20060102T150405.000000000")
-	base := domain.Event{TenantID: tenant, Severity: "critical", Source: "Demo Farm / Zone A4", IdempotencyKey: "sim/" + name + "/" + ts, Data: map[string]any{"recipient": "demo-device-token", "sms_recipient": "+910000000000", "email_recipient": "ops@example.com", "recommended_action": map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"zone": "A4", "duration_minutes": 15}}, "verification_delay_seconds": 3}}
+	base := domain.Event{
+		TenantID: tenant, Severity: "critical", Source: "Fasal Demo Farm / Zone A4",
+		IdempotencyKey: "sim/" + name + "/" + ts,
+		Data: map[string]any{
+			"recipient": "demo-device-token", "sms_recipient": "+910000000000", "email_recipient": "ops@example.com",
+			"recommended_action": map[string]any{
+				"target": "farm-controller", "command": "irrigation.start",
+				"payload": map[string]any{"zone": "A4", "duration_minutes": 15},
+			},
+			"verification_delay_seconds": 3,
+			"fasal_scenario":             name,
+		},
+	}
 	switch name {
 	case "notification-failure":
 		base.Type = "irrigation.required"
@@ -53,8 +116,42 @@ func Scenario(name, tenant string) domain.Event {
 		base.Data["verification_fail"] = true
 	case "disease-critical":
 		base.Type = "disease.risk.critical"
-		base.Source = "Demo Vineyard / Block 7"
+		base.Source = "Fasal Demo Vineyard / Block 7"
 		base.Data["recommended_action"] = map[string]any{"target": "farm-controller", "command": "inspection.create", "payload": map[string]any{"block": "7"}}
+	case "fertigation-critical":
+		base.Type = "fertigation.required"
+		base.Source = "FasalJet Pro / Injector Line 2"
+		base.Data["recommended_action"] = map[string]any{"target": "farm-controller", "command": "fertigation.start", "payload": map[string]any{"program": "stage3-npk", "duration_minutes": 18}}
+	case "soil-moisture-critical":
+		base.Type = "soil.moisture.critical"
+		base.Source = "Soil Moisture Unit / Bed 12"
+		base.Data["recommended_action"] = map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"zone": "Bed12", "duration_minutes": 12, "trigger": "soil_moisture_low"}}
+	case "pump-control":
+		base.Type = "device.control.required"
+		base.Source = "FasalJet / Pump House"
+		base.Data["recommended_action"] = map[string]any{"target": "farm-controller", "command": "pump.start", "payload": map[string]any{"pump_id": "P1", "mode": "auto"}}
+	case "spray-advisory":
+		base.Type = "spray.advisory"
+		base.Severity = "info"
+		base.Source = "Main Unit / Disease model"
+		delete(base.Data, "recommended_action")
+		base.Data["advisory"] = "Fungicide spray window 06:00–09:00 IST"
+	case "frost-alert":
+		base.Type = "frost.alert"
+		base.Severity = "high"
+		base.Source = "Main Unit / Microclimate"
+		delete(base.Data, "recommended_action")
+		base.Data["advisory"] = "Frost risk tonight — protect tender growth"
+	case "crop-advisory":
+		base.Type = "crop.advisory"
+		base.Severity = "info"
+		base.Source = "GDD / Growth stage"
+		delete(base.Data, "recommended_action")
+	case "weather-advisory":
+		base.Type = "weather.advisory"
+		base.Severity = "medium"
+		base.Source = "Main Unit / Weather"
+		delete(base.Data, "recommended_action")
 	default:
 		base.Type = "irrigation.required"
 	}

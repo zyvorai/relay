@@ -16,9 +16,11 @@ How we prove Zyvor Relay works end-to-end — unit → API/UX → reliability ma
 | **L7 UX API** | `scripts/ux-api-matrix.sh` | Dashboard, events, policies, providers, reject→failed, OIDC shape |
 | **L8 Remote VM** | `deploy-remote.sh --quick --build-local` | L5–L7 on SSH memory deploy |
 | **L9 k3s stack** | `make deploy-edge-k8s H=… U=…` | Postgres pod + gateway + Relay NodePort E2E |
+| **L10 Fasal scenarios** | `scripts/fasal-scenarios.sh` | Irrigation/disease/fertigation/soil/pump + advisories + escalate + fail paths |
 
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
-k3s durable path: `make deploy-edge-k8s`.
+k3s durable path: `make deploy-edge-k8s`.  
+Fasal customer accommodation: [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).
 
 After chaos / multi-zone / provider-outage runs, fill [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md).
 

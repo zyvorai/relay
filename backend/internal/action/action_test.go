@@ -2,7 +2,7 @@ package action
 
 import (
 	"context"
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/domain"
 	"testing"
 )
 

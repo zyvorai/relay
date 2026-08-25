@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/gateway"
+	"github.com/zyvorai/relay/backend/internal/gateway"
 )
 
 func main() {
