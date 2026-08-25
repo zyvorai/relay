@@ -43,6 +43,8 @@ Remote shortcut: `make verify-remote H=80.79.5.173 U=sus`
 Default demo host: `sus@80.79.5.173:8080`  
 Memory store, demo auth (`demo`/`demo`), locally cross-compiled `linux/amd64` binary.
 
-## Not in this suite (still in RELIABILITY_TEST_PLAN)
+## Not in this suite
 
-Live GCP chaos, Cloud SQL interrupt, multi-zone pod kill, contractual 99.99% SLO.
+Site HA Postgres failover, air-gap cert rotation, multi-site WAN partition, contractual 99.99% SLO — see [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md).
+
+GCP/GKE chaos is **out of primary scope** (optional cloud only).

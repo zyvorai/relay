@@ -1,45 +1,43 @@
-# Zyvor Relay — product checklist vs ChatGPT plan
+# Zyvor Relay — product checklist
 
-Status of the reliability control plane described in the Fasal/Zyvor Relay product design.
+On-prem / edge reliability control plane. Cloud is optional.
 
 ## Engines
 
 | Engine | Status | Notes |
 |--------|--------|-------|
-| Relay Event | Done | Durable accept, idempotency, audit, DLQ jobs |
-| Relay Flow | Done | Accept→Notify→Ack→Act→Verify + leased jobs; `internal/workflow` façade + Temporal swap-in stub |
-| Relay Notify | Done | FCM HTTP v1, SMS/WhatsApp webhooks, SMTP, Slack, Teams, mocks |
-| Relay Action | Done | Idempotent intents + **`cmd/action-gateway`** persists `Idempotency-Key` before side effects |
-| Relay Verify | Done | Verification records; never `verified` without evidence |
-| Relay Audit | Done | Immutable timeline per event |
+| Relay Event | Done | Durable accept, idempotency, audit, DLQ |
+| Relay Flow | Done | Accept→Notify→Ack→Act→Verify; workflow façade |
+| Relay Notify | Done | Mocks default; SMTP, SMS/WhatsApp, Slack, Teams; optional FCM |
+| Relay Action | Done | Idempotent intents + on-prem `cmd/action-gateway` |
+| Relay Verify | Done | Never `verified` without evidence |
+| Relay Audit | Done | Immutable timeline |
 
 ## Reliability mechanics
 
 | Mechanism | Status |
 |-----------|--------|
-| Transactional outbox (`relay_outbox`) | Done — migration `002_outbox_inbox.sql` |
-| Consumer inbox dedupe (`relay_inbox`) | Done — Pub/Sub push uses ClaimInbox |
-| Effectively-once Action Gateway | Done — `backend/cmd/action-gateway` |
-| Fasal ReliabilityPolicy sample | Done — `docs/fasal-critical-policy.yaml` |
-| ReliabilityPolicy CRD | Done — `k8s/crd-reliabilitypolicy.yaml` |
+| Transactional outbox | Done — `002_outbox_inbox.sql` |
+| Consumer inbox | Done |
+| Action Gateway | Done |
+| ReliabilityPolicy CRD + Fasal sample | Done |
 
-## Platform
+## Platform (on-prem / edge first)
 
 | Item | Status |
 |------|--------|
-| GKE manifests (3 replicas, PDB, HPA, topology, NetworkPolicy, non-root, probes, metrics) | Done |
-| Terraform Pub/Sub + WI + FCM IAM | Done |
+| Edge SSH deploy (`deploy-remote.sh`) | Done |
+| Docker Compose (memory / postgres / gateway) | Done |
+| Private Kubernetes (`deploy-k8s.sh`, no cloud IAM) | Done |
 | Postgres + memory stores | Done |
-| OpenAPI | Done (incl. `/readyz`, `/metrics`, SSE, OIDC, timeline) |
-| React Native / Expo console (complete UX: Overview, Events, Detail, Policies, Providers, Simulator, Login) | Done — see `docs/UX.md` |
-| Smoke + reliability matrix (incl. disease-critical) | Done |
-| UX API matrix (`scripts/ux-api-matrix.sh`) | Done |
-| Full verify orchestrator (`scripts/verify-all.sh`, L0–L8) | Done |
-| Remote deploy (`scripts/deploy-remote.sh`) | Done — verified on `sus@80.79.5.173` |
-| Docs (README, UX, Architecture, Deployment, Verification) | Done |
+| OpenAPI | Done |
+| Operator console (complete UX) | Done — `docs/UX.md` |
+| Verification suite L0–L8 | Done — `docs/VERIFICATION_SUITE.md` |
+| Docs: on-prem/edge plan | Done — `docs/ON_PREM_EDGE_PLAN.md` |
+| GCP/GKE Terraform | Optional only — `infra/gcp/` |
 
-## Product lines (not contractual SLOs yet)
+## Product lines
 
-> Never lose an accepted event. Never knowingly execute a critical action twice. Never call an action successful until the expected outcome is verified.
+> Never lose an accepted event. Never knowingly execute a critical action twice. Never call an action successful until verified.
 
-Live GCP chaos (multi-zone, Cloud SQL interrupt, real FCM) remains a hardening gate before SLA language — see `docs/RELIABILITY_TEST_PLAN.md`.
+Site-level chaos and HA Postgres remain hardening gates — `docs/RELIABILITY_TEST_PLAN.md`.

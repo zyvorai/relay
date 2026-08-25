@@ -24,10 +24,11 @@ spec:
       terminationGracePeriodSeconds: 30
       securityContext:
         seccompProfile: {type: RuntimeDefault}
+      # Soft spreads — ScheduleAnyway so single-node edge clusters still schedule.
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: topology.kubernetes.io/zone
-          whenUnsatisfiable: DoNotSchedule
+          whenUnsatisfiable: ScheduleAnyway
           labelSelector: {matchLabels: {app: relay}}
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -35,7 +36,7 @@ spec:
           labelSelector: {matchLabels: {app: relay}}
       containers:
         - name: relay
-          image: REGION-docker.pkg.dev/PROJECT_ID/zyvor/relay:1.0.0
+          image: zyvor-relay:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 8080}

@@ -1,4 +1,4 @@
-.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix deploy-validate deploy-remote verify verify-postgres verify-remote
+.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix deploy-validate deploy-remote deploy-k8s verify verify-postgres verify-remote compose-up compose-postgres
 
 test:
 	cd backend && go test ./...
@@ -16,7 +16,7 @@ verify-postgres:
 	chmod +x scripts/verify-all.sh
 	WITH_POSTGRES=1 ./scripts/verify-all.sh
 
-# Deploy + verify on remote (L0–L8). Example: make verify-remote H=80.79.5.173 U=sus
+# Deploy + verify on edge/on-prem host. Example: make verify-remote H=192.168.1.50 U=sus
 H ?=
 U ?= sus
 verify-remote:
@@ -41,14 +41,25 @@ smoke-postgres: postgres-up
 reliability-matrix:
 	./scripts/reliability-matrix.sh
 
+# On-prem Kubernetes validate (no GCP)
 deploy-validate:
-	chmod +x scripts/deploy-gke.sh scripts/reliability-matrix.sh scripts/deploy-remote.sh scripts/smoke.sh
-	./scripts/deploy-gke.sh validate
+	chmod +x scripts/deploy-k8s.sh scripts/deploy-remote.sh scripts/reliability-matrix.sh scripts/smoke.sh
+	./scripts/deploy-k8s.sh validate
 
-# Remote deploy (guestkit-style). Example: make deploy-remote H=80.79.5.173 U=sus
+deploy-k8s:
+	chmod +x scripts/deploy-k8s.sh
+	./scripts/deploy-k8s.sh $(CMD)
+
+# Edge / on-prem SSH deploy. Example: make deploy-remote H=192.168.1.50 U=sus
 deploy-remote:
 	chmod +x scripts/deploy-remote.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh
 	./scripts/deploy-remote.sh "$(H)" "$(U)" --quick --build-local
+
+compose-up:
+	docker compose up -d --build relay
+
+compose-postgres:
+	docker compose --profile postgres up -d --build postgres relay-postgres
 
 backend:
 	cd backend && go run ./cmd/relay
@@ -57,9 +68,11 @@ frontend:
 	cd frontend && npm start
 
 run:
-	@echo "Terminal 1: make backend"
-	@echo "Terminal 2: make frontend"
-	@echo "Login: demo / demo"
+	@echo "On-prem/edge PoV"
+	@echo "  Terminal 1: make backend"
+	@echo "  Terminal 2: make frontend"
+	@echo "  Login: demo / demo"
+	@echo "  Edge:  make deploy-remote H=<host> U=<user>"
 
 zip:
 	cd .. && zip -qr Zyvor_Relay_Enterprise.zip zyvor-relay-enterprise -x '*/node_modules/*' -x '*/.expo/*'

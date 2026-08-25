@@ -1,35 +1,30 @@
 # Reliability test plan
 
-Automated must-pass layers (unit → smoke → matrix → UX API → remote) are defined in [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) and run via `make verify` / `make verify-remote`.
+Automated layers: [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) (`make verify` / `make verify-remote`).  
+Deployment model: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 
-This document lists **additional** gates before a production / contractual claim.
-
-## Must-pass before a production claim
+## Must-pass before production edge claim
 
 ### Event durability
-- Repeat the same event idempotency key 100 times and observe one logical event. *(covered by reliability-matrix)*
-- Kill the API after acceptance and before worker execution; work remains pending.
-- Restart workers while jobs are leased; expired leases are reclaimed. *(unit coverage; chaos still required live)*
+- Idempotency key ×100 → one logical event *(reliability-matrix)*
+- Kill API after accept before worker; work remains pending
+- Lease reclaim after worker restart *(unit + live edge restart)*
 
 ### Notification
-- Return 5xx from FCM/SMS adapters; retry with backoff. *(matrix notification-failure)*
-- Exhaust attempts and surface a DLQ audit entry.
-- Confirm that provider acceptance never marks the user as acknowledged.
-- Escalate an unacknowledged critical event to the next configured channel. *(unit escalation test)*
+- Provider 5xx → retry / DLQ *(matrix notification-failure)*
+- Provider accept ≠ human ACK
+- Escalation after ACK timeout *(unit)*
 
 ### Action safety
-- Retry the same action intent and observe one action identity.
-- Drop the HTTP response after the downstream controller executes; retry with the same Idempotency-Key and require the Action Gateway to return the first result rather than execute twice.
-- Never mark an action verified based only on an HTTP 2xx from the controller. *(matrix verification-failure)*
+- Same intent retried → one side effect via Action Gateway store
+- Never `verified` on HTTP 2xx alone *(matrix verification-failure)*
 
-### Kubernetes
-- Delete a Relay pod during an active workflow.
-- Drain a node under the PDB.
-- Roll the deployment with maxUnavailable=0.
-- Test zonal scheduling with topology spread.
-- Temporarily deny external HTTPS and observe recoverable provider failures.
+### On-prem / edge infrastructure
+- Restart edge VM / container mid-workflow; jobs resume
+- Postgres restart (compose or local); `/readyz` fails closed until store healthy
+- Private Kubernetes rolling update with `maxUnavailable: 0`
+- Single-node edge schedule (topology ScheduleAnyway)
+- Disconnect notify webhooks; observe durable retry without data loss
 
-### GCP
-- Revoke Pub/Sub publish permission and observe durable retry/DLQ behavior.
-- Disable FCM access and observe fallback/escalation.
-- Interrupt Cloud SQL connectivity; API must fail closed rather than acknowledge an event it cannot persist.
+### Optional cloud only
+- Pub/Sub / FCM permission revoke — only if those adapters are enabled

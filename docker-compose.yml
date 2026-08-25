@@ -30,6 +30,7 @@ services:
       RELAY_STORAGE: memory
       RELAY_ADDR: :8080
       RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
+      RELAY_TENANT: fasal-edge
     ports:
       - "8080:8080"
     restart: unless-stopped
@@ -52,8 +53,23 @@ services:
       DATABASE_URL: postgres://relay:relay@postgres:5432/relay?sslmode=disable
       RELAY_ADDR: :8080
       RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
+      RELAY_TENANT: fasal-edge
     ports:
       - "8081:8080"
+    restart: unless-stopped
+
+  # With gateway profile, point Relay at the gateway:
+  #   RELAY_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions
+  action-gateway:
+    profiles: ["gateway"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.gateway
+    environment:
+      ACTION_GATEWAY_ADDR: :8090
+      ACTION_GATEWAY_STORE: /tmp/zyvor-action-gateway.json
+    ports:
+      - "8090:8090"
     restart: unless-stopped
 
 volumes:

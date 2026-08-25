@@ -1,114 +1,126 @@
-# GKE deployment guide
+# Deployment guide — on-prem & edge
 
-Deploy Zyvor Relay to GKE when a GCP project is available. For SSH/VM demo deploys, use [Remote SSH deploy](#remote-ssh-deploy) below.
+Primary paths: **local**, **edge VM (SSH)**, **Docker Compose**, **private Kubernetes**.  
+GCP/GKE is optional only — see [../infra/gcp/README.md](../infra/gcp/README.md).
 
-## Prerequisites checklist
+Strategy overview: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 
-- [ ] GCP project with billing
-- [ ] GKE cluster (>= 1.27) with Workload Identity enabled
-- [ ] VPC with private service access for Cloud SQL
-- [ ] Firebase project for FCM HTTP v1
-- [ ] `gcloud`, `kubectl`, `terraform`, and `docker` installed locally
-- [ ] Git remote for image CI (optional)
+---
 
-## 1. Terraform bootstrap
+## 1. Local PoV (developer laptop)
 
 ```bash
-cd infra/gcp
-terraform init
-terraform apply \
-  -var project_id=YOUR_PROJECT \
-  -var region=asia-south1 \
-  -var jwt_secret="$(openssl rand -base64 48)"
-```
+cd backend && go run ./cmd/relay
+# API http://localhost:8080  ·  demo / demo
 
-Outputs include: runtime service account, Pub/Sub topics, Artifact Registry URL, Cloud SQL connection, Secret Manager secret IDs.
-
-## 2. Database migration
-
-Connect via Cloud SQL Auth Proxy and apply **both** schemas:
-
-```bash
-cloud-sql-proxy YOUR_PROJECT:REGION:zyvor-relay &
-psql "$DATABASE_URL" -f backend/migrations/001_init.sql
-psql "$DATABASE_URL" -f backend/migrations/002_outbox_inbox.sql
-```
-
-## 3. Build and push image
-
-```bash
-export GCP_PROJECT_ID=YOUR_PROJECT
-export GCP_REGION=asia-south1
-./scripts/deploy-gke.sh build-push
-```
-
-Also build the Action Gateway image from `backend/cmd/action-gateway` if you run it as a separate Deployment.
-
-## 4. Configure Kubernetes
-
-1. Update `k8s/configmap.yaml` with project IDs and action gateway URL
-2. Update `k8s/serviceaccount.yaml` with Workload Identity annotation
-3. Apply CRDs: `kubectl apply -f k8s/crd-reliabilitypolicy.yaml` and optional `k8s/reliabilitypolicy-fasal.yaml`
-4. Install External Secrets Operator and apply `k8s/external-secret-example.yaml`
-5. Do **not** commit real secrets; use Secret Manager
-
-## 5. Deploy
-
-```bash
-./scripts/deploy-gke.sh apply
-kubectl -n zyvor-relay rollout status deployment/relay
-```
-
-## 6. Live smoke test
-
-```bash
-kubectl -n zyvor-relay port-forward svc/relay 8080:8080
-BASE=http://127.0.0.1:8080 ./scripts/smoke.sh
-./scripts/reliability-matrix.sh
-./scripts/ux-api-matrix.sh
-```
-
-Or run the full orchestrator locally against the port-forward:
-
-```bash
-BASE=http://127.0.0.1:8080 ./scripts/verify-all.sh
-```
-
-## 7. Chaos validation (manual)
-
-See [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) for pod deletion, rolling updates, and zonal spread tests.
-
-## Remote SSH deploy
-
-Guestkit-style deploy to a Linux host (no GKE required):
-
-```bash
-make deploy-remote H=80.79.5.173 U=sus
-# equivalent:
-./scripts/deploy-remote.sh 80.79.5.173 sus --quick --build-local
-```
-
-What it does:
-
-1. SSH preflight  
-2. Cross-compile `linux/amd64` Relay locally  
-3. rsync sources + binary to `~/.deployments/zyvor-relay-enterprise`  
-4. Start memory-store demo Relay on `:8080`  
-5. Run smoke + reliability matrix + UX API matrix on the host  
-
-```bash
-./scripts/deploy-remote.sh HOST USER --verify-only   # re-test existing deploy
-./scripts/deploy-remote.sh HOST USER --uninstall     # stop and remove
-make verify-remote H=HOST U=USER                     # local L0–L7 then remote L8
-```
-
-Login after deploy: `demo` / `demo` · `curl http://HOST:8080/healthz`
-
-## Local validation without GCP
-
-```bash
-make deploy-validate
+cd frontend && npm start
+./scripts/smoke.sh
 make verify
 ```
 
-This validates manifests, builds, unit tests, and API E2E without pushing to a registry.
+---
+
+## 2. Edge / on-prem VM (recommended production PoV)
+
+Cross-compile and deploy over SSH (no cloud registry):
+
+```bash
+make deploy-remote H=192.168.1.50 U=sus
+# or
+./scripts/deploy-remote.sh 192.168.1.50 sus --quick --build-local
+./scripts/deploy-remote.sh 192.168.1.50 sus --verify-only
+```
+
+Installs under `~/.deployments/zyvor-relay-enterprise`, starts Relay on `:8080`, runs smoke + reliability + UX API matrices on the host.
+
+**Edge with local Postgres** (on the same host or LAN):
+
+```bash
+# On the edge host after sync, or via SSH:
+export RELAY_STORAGE=postgres
+export DATABASE_URL='postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable'
+# Apply migrations 001 + 002, then restart bin/relay
+```
+
+Login: `demo` / `demo` when `RELAY_DEMO=true`. Set `RELAY_DEMO=false` and configure OIDC for production.
+
+---
+
+## 3. Docker Compose (on-prem appliance)
+
+```bash
+# Memory store (fast PoV)
+docker compose up -d --build relay
+
+# Postgres-backed (on-prem durable)
+docker compose --profile postgres up -d --build postgres relay-postgres
+# API on http://localhost:8081
+```
+
+Compose applies migrations `001_init.sql` and `002_outbox_inbox.sql` automatically for Postgres.
+
+Optional Action Gateway beside Relay:
+
+```bash
+docker compose --profile gateway up -d
+```
+
+---
+
+## 4. Private Kubernetes (on-prem / edge cluster)
+
+Vanilla manifests in `k8s/` — no GKE or Artifact Registry required.
+
+```bash
+# Build and load image into your cluster/runtime
+docker build -t zyvor-relay:1.0.0 --build-arg BUILD_TAGS=postgres ./backend
+
+# Kind example:
+kind load docker-image zyvor-relay:1.0.0
+
+# Or push to your private registry and set IMAGE=
+export IMAGE=registry.local/zyvor/relay:1.0.0
+./scripts/deploy-k8s.sh apply
+
+./scripts/deploy-k8s.sh validate
+```
+
+Create secrets from `k8s/secret-example.yaml` (do not commit real values). Leave `GCP_*` / `FIREBASE_*` empty in the ConfigMap for mock bus + mock notify.
+
+Apply ReliabilityPolicy CRD if used:
+
+```bash
+kubectl apply -f k8s/crd-reliabilitypolicy.yaml
+kubectl apply -f k8s/reliabilitypolicy-fasal.yaml
+```
+
+---
+
+## 5. Notification & bus on-prem
+
+| Need | Config |
+|------|--------|
+| Demo / air-gapped | Defaults (mock FCM/SMS/email) |
+| SMTP | `SMTP_ADDR`, `SMTP_FROM`, … |
+| SMS / WhatsApp | `SMS_WEBHOOK_URL`, `WHATSAPP_WEBHOOK_URL` |
+| Slack / Teams | `SLACK_WEBHOOK_URL`, `TEAMS_WEBHOOK_URL` |
+| Event bus | Unset `GCP_PROJECT_ID` → in-process mock bus |
+
+Action side effects: point `RELAY_ACTION_TARGETS` at an on-prem Action Gateway (`backend/cmd/action-gateway`).
+
+---
+
+## 6. Verify after deploy
+
+```bash
+BASE=http://EDGE_HOST:8080 ./scripts/smoke.sh
+BASE=http://EDGE_HOST:8080 ./scripts/reliability-matrix.sh
+BASE=http://EDGE_HOST:8080 ./scripts/ux-api-matrix.sh
+make verify-remote H=EDGE_HOST U=user
+```
+
+---
+
+## Optional cloud
+
+`infra/gcp/` and legacy GKE helpers are **not** part of the default plan. Use only if a customer explicitly requires GCP Pub/Sub or FCM.
