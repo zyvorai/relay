@@ -16,8 +16,11 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/COMPARISON.md](docs/COMPARISON.md) | Vs OnCall / Temporal / IoT — what Relay owns |
 | [docs/brand/](docs/brand/) | Zyvor logos (PNG / WebP / favicon SVG) |
 | [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) | PoV Ready vs Production Ready honesty |
+| [docs/OPERATIONAL_SLO.md](docs/OPERATIONAL_SLO.md) | Ops SLIs / targets (**not** contractual) |
 | [docs/ACTION_GATEWAY_CONTRACT.md](docs/ACTION_GATEWAY_CONTRACT.md) | Action Gateway / FasalJet adapter HTTP contract |
-| [examples/fasaljet-adapter](examples/fasaljet-adapter) | Staging stub (Idempotency-Key + telemetry for probes) |
+| [docs/FASALJET_WEEK2.md](docs/FASALJET_WEEK2.md) | Live FasalJet adapter credentials runbook |
+| [examples/fasaljet-adapter](examples/fasaljet-adapter) | Stub + `FASALJET_MODE=live` adapter |
+| [k8s/ha/](k8s/ha/) | Optional CloudNativePG / Patroni-class HA example |
 | [examples/alertmanager-webhook](examples/alertmanager-webhook) | Alertmanager/OnCall → Relay Accept |
 | [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co |
 | [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |

@@ -9,8 +9,9 @@ import (
 	"time"
 )
 
-// FasalJet-compatible Action Gateway stub for Relay PoV / staging.
-// Honors Idempotency-Key and records commands; no live FasalJet credentials.
+// FasalJet-compatible Action Gateway adapter.
+// MODE=stub (default): records commands locally for PoV/staging.
+// MODE=live: proxies to FASALJET_API_BASE_URL with customer credentials (Week-2).
 
 type result struct {
 	ProviderID string         `json:"provider_id"`
@@ -24,18 +25,32 @@ type stub struct {
 	mu       sync.Mutex
 	byKey    map[string]result
 	commands []map[string]any
-	zones    map[string]string // zone → telemetry state
+	zones    map[string]string
+	live     *liveClient
+	mode     string
 }
 
 func newStub() *stub {
-	return &stub{
+	mode := env("FASALJET_MODE", "stub")
+	s := &stub{
 		byKey: map[string]result{},
 		zones: map[string]string{"A4": "idle", "B1": "idle"},
+		mode:  mode,
 	}
+	if mode == "live" {
+		s.live = newLiveClient()
+		if s.live == nil {
+			log.Fatal("FASALJET_MODE=live requires FASALJET_API_BASE_URL")
+		}
+	}
+	return s
 }
 
 func (s *stub) healthz(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, 200, map[string]any{"status": "ok", "product": "fasaljet-adapter-stub"})
+	writeJSON(w, 200, map[string]any{
+		"status": "ok", "product": "fasaljet-adapter", "mode": s.mode,
+		"live_configured": s.live != nil,
+	})
 }
 
 func (s *stub) actions(w http.ResponseWriter, r *http.Request) {
@@ -45,19 +60,16 @@ func (s *stub) actions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if existing, ok := s.byKey[key]; ok {
+		s.mu.Unlock()
 		w.Header().Set("X-Action-ID", existing.ProviderID)
 		w.Header().Set("X-Idempotent-Replay", "true")
 		writeJSON(w, 200, existing)
 		return
 	}
-	var in struct {
-		ActionID string         `json:"action_id"`
-		EventID  string         `json:"event_id"`
-		Command  string         `json:"command"`
-		Payload  map[string]any `json:"payload"`
-	}
+	s.mu.Unlock()
+
+	var in actionIn
 	_ = json.NewDecoder(r.Body).Decode(&in)
 	zone := "A4"
 	if in.Payload != nil {
@@ -65,32 +77,56 @@ func (s *stub) actions(w http.ResponseWriter, r *http.Request) {
 			zone = z
 		}
 	}
-	state := "executed"
-	switch in.Command {
-	case "irrigation.start", "fertigation.start":
-		s.zones[zone] = "irrigating"
-	case "irrigation.stop":
-		s.zones[zone] = "idle"
-	default:
-		s.zones[zone] = "acted"
+
+	var res result
+	var err error
+	if s.live != nil {
+		res, err = s.live.execute(key, in)
+		if err != nil {
+			http.Error(w, `{"error":`+jsonString(err.Error())+`}`, http.StatusBadGateway)
+			return
+		}
+	} else {
+		switch in.Command {
+		case "irrigation.start", "fertigation.start":
+			s.mu.Lock()
+			s.zones[zone] = "irrigating"
+			s.mu.Unlock()
+		case "irrigation.stop":
+			s.mu.Lock()
+			s.zones[zone] = "idle"
+			s.mu.Unlock()
+		default:
+			s.mu.Lock()
+			s.zones[zone] = "acted"
+			s.mu.Unlock()
+		}
+		res = result{
+			ProviderID: "fjstub_" + key,
+			State:      "executed",
+			Command:    in.Command,
+			Evidence: map[string]any{
+				"adapter": "fasaljet-stub", "action_id": in.ActionID, "event_id": in.EventID,
+				"zone": zone, "payload": in.Payload,
+			},
+			At: time.Now().UTC(),
+		}
 	}
-	res := result{
-		ProviderID: "fjstub_" + key,
-		State:      state,
-		Command:    in.Command,
-		Evidence: map[string]any{
-			"adapter":   "fasaljet-stub",
-			"action_id": in.ActionID,
-			"event_id":  in.EventID,
-			"zone":      zone,
-			"payload":   in.Payload,
-		},
-		At: time.Now().UTC(),
+
+	s.mu.Lock()
+	if existing, ok := s.byKey[key]; ok {
+		s.mu.Unlock()
+		w.Header().Set("X-Action-ID", existing.ProviderID)
+		w.Header().Set("X-Idempotent-Replay", "true")
+		writeJSON(w, 200, existing)
+		return
 	}
 	s.byKey[key] = res
 	s.commands = append(s.commands, map[string]any{
-		"idempotency_key": key, "command": in.Command, "zone": zone, "at": res.At,
+		"idempotency_key": key, "command": in.Command, "zone": zone, "mode": s.mode, "at": res.At,
 	})
+	s.mu.Unlock()
+
 	w.Header().Set("X-Action-ID", res.ProviderID)
 	writeJSON(w, 200, res)
 }
@@ -98,7 +134,7 @@ func (s *stub) actions(w http.ResponseWriter, r *http.Request) {
 func (s *stub) listCommands(w http.ResponseWriter, _ *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	writeJSON(w, 200, map[string]any{"commands": s.commands, "count": len(s.commands)})
+	writeJSON(w, 200, map[string]any{"commands": s.commands, "count": len(s.commands), "mode": s.mode})
 }
 
 func (s *stub) telemetry(w http.ResponseWriter, r *http.Request) {
@@ -112,13 +148,18 @@ func (s *stub) telemetry(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		st = "unknown"
 	}
-	writeJSON(w, 200, map[string]any{"zone": zone, "state": st, "source": "fasaljet-stub"})
+	writeJSON(w, 200, map[string]any{"zone": zone, "state": st, "source": "fasaljet-adapter", "mode": s.mode})
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+func jsonString(s string) string {
+	b, _ := json.Marshal(s)
+	return string(b)
 }
 
 func main() {
@@ -129,7 +170,7 @@ func main() {
 	mux.HandleFunc("POST /v1/actions", s.actions)
 	mux.HandleFunc("GET /v1/commands", s.listCommands)
 	mux.HandleFunc("GET /v1/telemetry/{zone}", s.telemetry)
-	log.Printf("fasaljet-adapter stub listening on %s", addr)
+	log.Printf("fasaljet-adapter listening on %s mode=%s", addr, s.mode)
 	log.Fatal(http.ListenAndServe(addr, mux))
 }
 

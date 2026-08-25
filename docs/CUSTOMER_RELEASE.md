@@ -31,16 +31,18 @@ Honest posture for sales and engineering. This is **not** a contractual SLO.
 | Paging upstream | [examples/alertmanager-webhook](../examples/alertmanager-webhook) |
 | Prometheus alerts | [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml) (incl. notify backlog) |
 | Chaos evidence E1–E7 + DLQ | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) · `scripts/chaos-evidence.sh` |
-| HA Postgres / PVC backup | Still a hardening gate — single PVC is PoV-class; drill helper `scripts/postgres-pvc-backup-example.sh` |
+| HA Postgres / PVC backup | Optional [k8s/ha/](../k8s/ha/) CloudNativePG example; default edge deploy stays single PVC · drill `scripts/postgres-pvc-backup-example.sh` |
+| Operational SLIs | [OPERATIONAL_SLO.md](OPERATIONAL_SLO.md) — ops targets only, **not** contractual |
 
 Notify volume tuning: [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume) · `scripts/notify-flood.sh`.  
 Vs open-source glue: [COMPARISON.md](COMPARISON.md). Brand: [brand/](brand/).
 
 ## Explicitly out of release claim
 
-- Contractual 99.99% availability  
-- Live FasalJet production credentials (customer-owned Week-2 integration)  
-- Multi-AZ Patroni / HA Postgres as default  
-- Full OIDC browser redirect in the Expo console (API token exchange only)
+- **Contractual** 99.99% (or any MSA-backed) availability — see [OPERATIONAL_SLO.md](OPERATIONAL_SLO.md) for non-contractual ops targets  
+- Live FasalJet **customer credentials** (adapter supports `FASALJET_MODE=live`; Week-2: [FASALJET_WEEK2.md](FASALJET_WEEK2.md))  
+- Multi-AZ Patroni / HA Postgres as **default** edge deploy (example only under [k8s/ha/](../k8s/ha/))  
+
+OIDC browser redirect + PKCE is supported in the Expo web console when `RELAY_OIDC_REDIRECT_URI` is set; native still uses paste-token exchange.
 
 Related: [PRODUCT_CHECKLIST.md](PRODUCT_CHECKLIST.md) · [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md)

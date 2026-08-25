@@ -36,6 +36,9 @@ func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
 	oidc := auth.NewOIDC(auth.OIDCConfig{
 		Issuer:         cfg.OIDCIssuer,
 		ClientID:       cfg.OIDCClientID,
+		ClientSecret:   cfg.OIDCClientSecret,
+		RedirectURI:    cfg.OIDCRedirectURI,
+		Scopes:         cfg.OIDCScopes,
 		RoleClaim:      cfg.OIDCRoleClaim,
 		AdminGroups:    auth.ParseCSVGroups(cfg.OIDCAdminGroups),
 		OperatorGroups: auth.ParseCSVGroups(cfg.OIDCOperatorGroups),
@@ -52,6 +55,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/auth/login", s.login)
 	mux.HandleFunc("GET /v1/auth/oidc/config", s.oidcConfig)
 	mux.HandleFunc("POST /v1/auth/oidc/exchange", s.oidcExchange)
+	mux.HandleFunc("POST /v1/auth/oidc/callback", s.oidcCallback)
 	mux.Handle("GET /v1/stream", s.authn(auth.Require(http.HandlerFunc(s.stream), auth.PermReadEvents)))
 	mux.Handle("GET /v1/dashboard", s.authn(auth.Require(http.HandlerFunc(s.dashboard), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events", s.authn(auth.Require(http.HandlerFunc(s.events), auth.PermReadEvents)))
@@ -259,7 +263,33 @@ func (s *Server) oidcExchange(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 400, map[string]any{"error": "id_token required"})
 		return
 	}
-	sub, email, groups, err := s.OIDC.VerifyIDToken(r.Context(), in.IDToken)
+	s.issueFromIDToken(w, r, in.IDToken)
+}
+
+func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) {
+	if !s.OIDC.Enabled() {
+		jsonOut(w, 501, map[string]any{"error": "oidc not configured"})
+		return
+	}
+	var in struct {
+		Code         string `json:"code"`
+		CodeVerifier string `json:"code_verifier"`
+		RedirectURI  string `json:"redirect_uri"`
+	}
+	if err := decode(r, &in); err != nil || in.Code == "" {
+		jsonOut(w, 400, map[string]any{"error": "code required"})
+		return
+	}
+	idToken, err := s.OIDC.ExchangeCode(r.Context(), in.Code, in.CodeVerifier, in.RedirectURI)
+	if err != nil {
+		jsonOut(w, 401, map[string]any{"error": err.Error()})
+		return
+	}
+	s.issueFromIDToken(w, r, idToken)
+}
+
+func (s *Server) issueFromIDToken(w http.ResponseWriter, r *http.Request, idToken string) {
+	sub, email, groups, err := s.OIDC.VerifyIDToken(r.Context(), idToken)
 	if err != nil {
 		jsonOut(w, 401, map[string]any{"error": err.Error()})
 		return

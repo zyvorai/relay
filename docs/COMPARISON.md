@@ -78,10 +78,10 @@ OPA / Forge DR                       →  approve / freeze only
 
 | Gap | Why open |
 |-----|----------|
-| Live FasalJet credentials | Customer Week-2; adapter contract shipped |
-| HA Postgres / Patroni | Hardening — single PVC is PoV-class |
-| Full OIDC browser redirect in Expo | API token exchange + fixture JWKS only |
-| Contractual 99.99% SLO | Explicitly out of product claim |
+| Live FasalJet credentials | Customer-owned; adapter `FASALJET_MODE=live` + [FASALJET_WEEK2.md](FASALJET_WEEK2.md) |
+| HA Postgres / Patroni | Optional [k8s/ha/](../k8s/ha/); default edge = single PVC |
+| OIDC browser redirect (Expo web) | PKCE + `/v1/auth/oidc/callback` when `RELAY_OIDC_REDIRECT_URI` set; native paste-token |
+| Contractual 99.99% SLO | Explicitly out — ops targets only: [OPERATIONAL_SLO.md](OPERATIONAL_SLO.md) |
 | Chaos E8–E10 multi-node k3s | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) follow-up |
 
 ## When to use Relay vs glue

@@ -30,6 +30,9 @@ type Config struct {
 	ActionTargets      map[string]string
 	OIDCIssuer         string
 	OIDCClientID       string
+	OIDCClientSecret   string
+	OIDCRedirectURI    string
+	OIDCScopes         string
 	OIDCRoleClaim      string
 	OIDCAdminGroups    string
 	OIDCOperatorGroups string
@@ -108,6 +111,9 @@ func Load() Config {
 		SMSWebhookURL: os.Getenv("SMS_WEBHOOK_URL"), WhatsAppWebhookURL: os.Getenv("WHATSAPP_WEBHOOK_URL"),
 		ActionTargets: parseMap(env("RELAY_ACTION_TARGETS", "farm-controller=mock://farm-controller")),
 		OIDCIssuer: env("RELAY_OIDC_ISSUER", ""), OIDCClientID: env("RELAY_OIDC_CLIENT_ID", ""),
+		OIDCClientSecret: env("RELAY_OIDC_CLIENT_SECRET", ""),
+		OIDCRedirectURI: env("RELAY_OIDC_REDIRECT_URI", ""),
+		OIDCScopes: env("RELAY_OIDC_SCOPES", "openid profile email"),
 		OIDCRoleClaim: env("RELAY_OIDC_ROLE_CLAIM", "groups"), OIDCAdminGroups: env("RELAY_OIDC_ADMIN_GROUPS", ""),
 		OIDCOperatorGroups: env("RELAY_OIDC_OPERATOR_GROUPS", ""),
 		SlackWebhookURL: os.Getenv("SLACK_WEBHOOK_URL"), TeamsWebhookURL: os.Getenv("TEAMS_WEBHOOK_URL"),

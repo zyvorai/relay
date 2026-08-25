@@ -67,6 +67,52 @@ export function AppProvider({ children }) {
     }
   }, []);
 
+  const loginOidcCode = useCallback(async (code, codeVerifier, redirectUri) => {
+    setLoading(true);
+    setError('');
+    try {
+      const x = await api.oidcCallback(code, codeVerifier, redirectUri);
+      api.setToken(x.token);
+      setSession({ ...x.user, token: x.token });
+      return true;
+    } catch (e) {
+      setError(e.message);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const startOidcBrowser = useCallback(async () => {
+    setError('');
+    if (!oidc?.enabled || !oidc?.authorization_endpoint) {
+      setError('OIDC browser login requires IdP discovery (authorization_endpoint). Set RELAY_OIDC_* and redirect URI.');
+      return false;
+    }
+    try {
+      const { createPkce, buildAuthorizeUrl, defaultRedirectUri, stashPkce } = await import('../auth/oidcBrowser');
+      const redirectUri = defaultRedirectUri(oidc.redirect_uri);
+      const pkce = await createPkce();
+      const state = Math.random().toString(36).slice(2);
+      stashPkce({ ...pkce, state, redirectUri });
+      const url = buildAuthorizeUrl(oidc, {
+        redirectUri,
+        state,
+        challenge: pkce.challenge,
+        method: pkce.method,
+      });
+      if (typeof window !== 'undefined') {
+        window.location.assign(url);
+        return true;
+      }
+      setError('Browser redirect requires web runtime; paste an ID token on native.');
+      return false;
+    } catch (e) {
+      setError(e.message || String(e));
+      return false;
+    }
+  }, [oidc]);
+
   const logout = useCallback(() => {
     api.setToken('');
     setSession(null);
@@ -201,6 +247,39 @@ export function AppProvider({ children }) {
     pingReady();
   }, [pingReady, apiURL]);
 
+  // Complete OIDC browser redirect (authorization code + PKCE) after IdP return.
+  useEffect(() => {
+    if (session || !oidc?.enabled) return;
+    let cancelled = false;
+    (async () => {
+      const { readAuthCodeFromLocation, takePkce } = await import('../auth/oidcBrowser');
+      const auth = readAuthCodeFromLocation();
+      if (!auth || cancelled) return;
+      if (auth.error) {
+        setError(auth.error_description || auth.error);
+        return;
+      }
+      const pkce = takePkce();
+      if (!pkce?.verifier) {
+        setError('OIDC return missing PKCE state — start Sign in with IdP again.');
+        return;
+      }
+      if (pkce.state && auth.state && pkce.state !== auth.state) {
+        setError('OIDC state mismatch');
+        return;
+      }
+      const ok = await loginOidcCode(auth.code, pkce.verifier, pkce.redirectUri);
+      if (ok && typeof window !== 'undefined') {
+        window.history.replaceState({}, '', window.location.pathname || '/');
+      }
+    })().catch((e) => {
+      if (!cancelled) setError(e.message || String(e));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [oidc, session, loginOidcCode]);
+
   useEffect(() => {
     if (!session) return;
     refresh();
@@ -264,6 +343,8 @@ export function AppProvider({ children }) {
       attention,
       login,
       loginOidc,
+      loginOidcCode,
+      startOidcBrowser,
       logout,
       refresh,
       openEvent,
@@ -292,6 +373,8 @@ export function AppProvider({ children }) {
       applyBase,
       login,
       loginOidc,
+      loginOidcCode,
+      startOidcBrowser,
       logout,
       refresh,
       openEvent,

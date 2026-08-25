@@ -1,0 +1,52 @@
+# Optional HA Postgres for Zyvor Relay — requires CloudNativePG operator.
+# See k8s/ha/README.md before applying.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: zyvor-relay
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: relay-pg-credentials
+  namespace: zyvor-relay
+type: kubernetes
+stringData:
+  username: relay
+  password: "CHANGE_ME_STRONG_PASSWORD"
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: relay-pg
+  namespace: zyvor-relay
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:16
+  storage:
+    size: 20Gi
+  bootstrap:
+    initdb:
+      database: relay
+      owner: relay
+      secret:
+        name: relay-pg-credentials
+  enableSuperuserAccess: false
+  primaryUpdateStrategy: unsupervised
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: "256MB"
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 250m
+    limits:
+      memory: 2Gi
+      cpu: "2"
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+---
+# Relay DATABASE_URL example (put in Secret, do not commit real passwords):
+# postgres://relay:CHANGE_ME_STRONG_PASSWORD@relay-pg-rw.zyvor-relay.svc:5432/relay?sslmode=require

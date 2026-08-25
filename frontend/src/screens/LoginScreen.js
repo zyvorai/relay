@@ -14,13 +14,14 @@ import { Button, Dot } from '../components/UI';
 
 export function LoginScreen() {
   const { width } = useWindowDimensions();
-  const { login, loginOidc, loading, error, apiURL, applyBase, oidc } = useApp();
+  const { login, loginOidc, startOidcBrowser, loading, error, apiURL, applyBase, oidc } = useApp();
   const [u, setU] = useState('demo');
   const [p, setP] = useState('demo');
   const [url, setUrl] = useState(apiURL);
   const [idToken, setIdToken] = useState('');
   const wide = width > 800;
   const oidcOn = !!oidc?.enabled;
+  const oidcBrowser = oidcOn && !!(oidc?.authorization_endpoint || oidc?.browser);
 
   return (
     <KeyboardAvoidingView
@@ -171,8 +172,26 @@ export function LoginScreen() {
             </View>
             {oidcOn ? (
               <View style={{ marginTop: 18, paddingTop: 18, borderTopWidth: 1, borderColor: C.line }}>
+                {oidcBrowser ? (
+                  <View style={{ marginBottom: 12 }}>
+                    <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16, marginBottom: 12 }}>
+                      Sign in with your IdP (browser redirect + PKCE). Set RELAY_OIDC_REDIRECT_URI to match this console origin.
+                    </Text>
+                    <Button
+                      title={loading ? 'REDIRECTING…' : 'SIGN IN WITH IDP'}
+                      kind="secondary"
+                      disabled={loading}
+                      onPress={() => {
+                        applyBase(url);
+                        startOidcBrowser();
+                      }}
+                    />
+                  </View>
+                ) : null}
                 <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16 }}>
-                  OIDC is configured. Paste an ID token from your IdP to exchange for a Relay session.
+                  {oidcBrowser
+                    ? 'Or paste an ID token (native / headless).'
+                    : 'OIDC is configured. Paste an ID token from your IdP to exchange for a Relay session.'}
                 </Text>
                 <Text style={label}>ID TOKEN</Text>
                 <TextInput

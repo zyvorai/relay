@@ -84,3 +84,16 @@ spec:
           annotations:
             summary: "Action execution failing (breaker / gateway)"
             description: "execute_action errors elevated — check Action Gateway and circuit breaker."
+
+    # Operational SLI helpers — not contractual SLOs. See docs/OPERATIONAL_SLO.md
+    - name: zyvor-relay.sli
+      interval: 60s
+      rules:
+        - record: relay:accept_rate_5m
+          expr: sum(rate(relay_accept_total[5m]))
+        - record: relay:accept_dup_rate_5m
+          expr: sum(rate(relay_accept_duplicate_total[5m]))
+        - record: relay:notify_failure_rate_15m
+          expr: sum(rate(relay_notify_failures_total[15m]))
+        - record: relay:jobs_pending_notify
+          expr: sum(relay_jobs_pending{kind="notify_initial"}) or vector(0)

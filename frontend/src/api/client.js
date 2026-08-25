@@ -42,6 +42,16 @@ export class RelayAPI {
       body: JSON.stringify({ id_token: idToken }),
     });
   }
+  oidcCallback(code, codeVerifier, redirectUri) {
+    return this.request('/v1/auth/oidc/callback', {
+      method: 'POST',
+      body: JSON.stringify({
+        code,
+        code_verifier: codeVerifier,
+        redirect_uri: redirectUri,
+      }),
+    });
+  }
   login(username, password) {
     return this.request('/v1/auth/login', {
       method: 'POST',
