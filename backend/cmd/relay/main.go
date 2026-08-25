@@ -59,6 +59,7 @@ func main() {
 	executor := action.NewGuarded(action.NewIdempotent(&action.HTTPExecutor{Targets: cfg.ActionTargets}), 5, 30*time.Second)
 	svc := service.New(st, notifier, publisher, executor, cfg.PubSubTopic)
 	svc.Log = logger
+	svc.VerifyProbeURL = cfg.VerifyProbeURL
 	if cfg.ForgeBaseURL != "" {
 		svc.Decisions = forge.NewClient(cfg.ForgeBaseURL, cfg.ForgeAPIKey)
 		logger.Info("Forge Decision Records enabled", "base_url", cfg.ForgeBaseURL)

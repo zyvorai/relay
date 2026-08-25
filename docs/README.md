@@ -4,6 +4,7 @@
 
 | Document | Purpose |
 |----------|---------|
+| [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) | PoV vs Production release posture |
 | [NAMING.md](NAMING.md) | Product vs GitHub vs k8s naming |
 | [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) | How Relay accommodates fasal.co (plan + scenarios) |
 | [presentations/fasal/](presentations/fasal/) | **Colorful Fasal decks** (edge stack + control loop PDFs) |

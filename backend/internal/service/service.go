@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,6 +19,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/metrics"
 	"github.com/zyvorai/relay/backend/internal/notify"
 	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/relay/backend/internal/verify"
 )
 
 type Broadcaster struct {
@@ -55,15 +57,17 @@ func (b *Broadcaster) Publish(v any) {
 }
 
 type Service struct {
-	Store       store.Store
-	Notify      notify.Sender
-	Bus         bus.Publisher
-	Action      action.Executor
-	Decisions   forge.Decisions // optional Forge Decision Record client; nil = native-only
-	Topic       string
-	Broadcaster *Broadcaster
-	Now         func() time.Time
-	Log         *slog.Logger
+	Store           store.Store
+	Notify          notify.Sender
+	Bus             bus.Publisher
+	Action          action.Executor
+	Decisions       forge.Decisions // optional Forge Decision Record client; nil = native-only
+	Topic           string
+	Broadcaster     *Broadcaster
+	Now             func() time.Time
+	Log             *slog.Logger
+	VerifyProbeURL  string       // RELAY_VERIFY_PROBE_URL default when event has no verification_probe
+	VerifyHTTP      *http.Client // optional; tests inject httptest client
 }
 
 func New(st store.Store, n notify.Sender, b bus.Publisher, a action.Executor, topic string) *Service {
@@ -502,7 +506,25 @@ func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
 	if b, ok := e.Data["verification_fail"].(bool); ok && b {
 		return errors.New("simulated verification timeout")
 	}
-	v := domain.Verification{TenantID: j.TenantID, EventID: j.EventID, ActionID: mapString(j.Payload, "action_id", ""), Verifier: "relay-demo-telemetry", State: "verified", Evidence: map[string]any{"signal": "controller.state", "observed": "expected_state"}, ObservedAt: s.Now()}
+	actionID := mapString(j.Payload, "action_id", "")
+	if spec, ok := verify.SpecFromEvent(e.Data, s.VerifyProbeURL); ok {
+		res, err := verify.Probe(ctx, s.VerifyHTTP, spec)
+		if err != nil {
+			return err
+		}
+		v := domain.Verification{
+			TenantID: j.TenantID, EventID: j.EventID, ActionID: actionID,
+			Verifier: "relay-http-probe", State: "verified", ObservedAt: s.Now(),
+			Evidence: map[string]any{
+				"probe_url": res.URL, "status_code": res.StatusCode,
+				"body_snippet": res.BodySnippet, "matched_path": res.MatchedPath, "matched_value": res.MatchedValue,
+			},
+		}
+		_, err = s.Verify(ctx, v)
+		return err
+	}
+	// PoV / demo path: delay-based auto_verify with synthetic evidence (not production telemetry).
+	v := domain.Verification{TenantID: j.TenantID, EventID: j.EventID, ActionID: actionID, Verifier: "relay-demo-telemetry", State: "verified", Evidence: map[string]any{"signal": "controller.state", "observed": "expected_state"}, ObservedAt: s.Now()}
 	_, err = s.Verify(ctx, v)
 	return err
 }

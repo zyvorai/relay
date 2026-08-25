@@ -46,4 +46,9 @@ On-prem / edge reliability control plane. Cloud is optional.
 
 > Never lose an accepted event. Never knowingly execute a critical action twice. Never call an action successful until verified.
 
-Site-level chaos and HA Postgres remain hardening gates — `docs/RELIABILITY_TEST_PLAN.md`.
+| Posture | Status |
+|---------|--------|
+| **PoV Ready** | **Yes** — mock/stub adapters, demo login, L0–L11 lab green |
+| **Production Ready** | **No** until [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) gates pass |
+
+Site-level chaos and HA Postgres remain hardening gates — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).

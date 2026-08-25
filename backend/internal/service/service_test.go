@@ -2,7 +2,10 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -429,5 +432,105 @@ func TestForgeCreateErrorNoAct(t *testing.T) {
 	}
 	if len(exec.Seen) != 0 {
 		t.Fatal("must not act when Forge create fails")
+	}
+}
+
+func TestAutoVerifyProbeOK(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"state": "irrigating", "zone": "A4"})
+	}))
+	t.Cleanup(srv.Close)
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, action.NewMock(), "events")
+	s.VerifyHTTP = srv.Client()
+	now := time.Date(2026, 8, 25, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	_ = st.PutPolicy(ctx, domain.Policy{
+		ID: "p", TenantID: "t", Name: "c", EventTypes: []string{"*"}, Severities: []string{"*"},
+		InitialChannels: []string{"fcm"}, AckRequired: true, RequireApproval: true, VerifyAction: true,
+		Enabled: true, CreatedAt: now, UpdatedAt: now,
+	})
+	out, _, err := s.AcceptEvent(ctx, domain.Event{
+		TenantID: "t", Type: "irrigation.required", Severity: "critical", IdempotencyKey: "probe-ok",
+		Data: map[string]any{
+			"recommended_action":         map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"zone": "A4"}},
+			"verification_delay_seconds": 1,
+			"verification_probe": map[string]any{
+				"url": srv.URL, "json_path": "$.state", "expect": "irrigating",
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runDue(t, ctx, s, st, now)
+	runDue(t, ctx, s, st, now)
+	if _, _, err := s.Ack(ctx, "t", out.ID, "op", "approve", ""); err != nil {
+		t.Fatal(err)
+	}
+	runDue(t, ctx, s, st, now)
+	now = now.Add(2 * time.Second)
+	runDue(t, ctx, s, st, now)
+	cur, _ := st.GetEvent(ctx, "t", out.ID)
+	if cur.State != domain.StateVerified {
+		t.Fatalf("want verified got %s", cur.State)
+	}
+}
+
+func TestAutoVerifyProbeFailRetries(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	t.Cleanup(srv.Close)
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, action.NewMock(), "events")
+	s.VerifyHTTP = srv.Client()
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	e := domain.Event{
+		ID: "e1", TenantID: "t", Type: "x", Severity: "critical", State: domain.StateVerifying,
+		IdempotencyKey: "pf", Data: map[string]any{"verification_probe": map[string]any{"url": srv.URL}},
+		UpdatedAt: now, AcceptedAt: now, OccurredAt: now,
+	}
+	j0 := domain.Job{ID: "seed", TenantID: "t", EventID: "e1", Kind: "noop", Status: "done", CreatedAt: now, UpdatedAt: now}
+	if _, _, err := st.CreateEvent(ctx, e, j0, domain.AuditEntry{TenantID: "t", EventID: "e1", At: now, Kind: "event", State: string(domain.StateVerifying)}); err != nil {
+		t.Fatal(err)
+	}
+	j := domain.Job{
+		ID: "job1", TenantID: "t", EventID: "e1", Kind: "auto_verify", Status: "pending",
+		Payload: map[string]any{"action_id": "a1"}, Max: 3, CreatedAt: now, UpdatedAt: now,
+	}
+	if err := s.ProcessJob(ctx, j); err == nil {
+		t.Fatal("expected probe failure")
+	}
+	cur, _ := st.GetEvent(ctx, "t", "e1")
+	if cur.State == domain.StateVerified {
+		t.Fatal("must not verify on probe failure")
+	}
+}
+
+func TestAutoVerifyDemoWhenProbeUnset(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, action.NewMock(), "events")
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	e := domain.Event{
+		ID: "e1", TenantID: "t", Type: "x", Severity: "critical", State: domain.StateVerifying,
+		IdempotencyKey: "demo", Data: map[string]any{}, UpdatedAt: now, AcceptedAt: now, OccurredAt: now,
+	}
+	j0 := domain.Job{ID: "seed", TenantID: "t", EventID: "e1", Kind: "noop", Status: "done", CreatedAt: now, UpdatedAt: now}
+	if _, _, err := st.CreateEvent(ctx, e, j0, domain.AuditEntry{TenantID: "t", EventID: "e1", At: now, Kind: "event", State: string(domain.StateVerifying)}); err != nil {
+		t.Fatal(err)
+	}
+	j := domain.Job{ID: "j", TenantID: "t", EventID: "e1", Kind: "auto_verify", Payload: map[string]any{"action_id": "a"}, Status: "pending"}
+	if err := s.ProcessJob(ctx, j); err != nil {
+		t.Fatal(err)
+	}
+	cur, _ := st.GetEvent(ctx, "t", "e1")
+	if cur.State != domain.StateVerified {
+		t.Fatalf("want verified got %s", cur.State)
 	}
 }

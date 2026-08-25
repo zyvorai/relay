@@ -57,6 +57,14 @@ RELAY_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions
 # Optional — Forge-assisted decisions (policy decision_backend=forge)
 # RELAY_FORGE_BASE_URL=http://<forge-gateway>:8000
 # RELAY_FORGE_API_KEY=…
+
+# Production — TLS + probe verify + non-demo auth
+# RELAY_DEMO=false
+# RELAY_PUBLIC_BASE_URL=https://relay.example.farm
+# RELAY_VERIFY_PROBE_URL=http://telemetry/…
+# RELAY_OIDC_ISSUER=… RELAY_OIDC_CLIENT_ID=…
+# ./scripts/check-prod-config.sh
+# k8s/ingress-tls.example.yaml · k8s/prometheus-rules.yaml
 ```
 
 ### Standalone vs Forge-assisted decisions
@@ -79,10 +87,14 @@ make deploy-edge-k8s H=HOST U=user       # L9 postgres k8s + E2E
 
 See [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) and [DEPLOYMENT.md](DEPLOYMENT.md).
 
+## Observability
+
+Apply [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml) for DLQ growth, outbox lag, job/notify failures, and action-path errors (breaker/gateway). Scrape Relay `/metrics`.
+
 ## Out of primary scope
 
 - GKE / Artifact Registry / Workload Identity as required path  
 - Cloud SQL / Firebase as required dependencies  
 - Contractual multi-region cloud SLO  
 
-Still required before production guarantees: HA Postgres, cert management, site chaos — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md).
+Still required before production guarantees: HA Postgres, cert management, site chaos — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).

@@ -1,0 +1,77 @@
+# PrometheusRule examples for Zyvor Relay (Prometheus Operator / kube-prometheus).
+# Metrics scraped from Relay /metrics (see internal/metrics).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: zyvor-relay
+  namespace: zyvor-relay
+  labels:
+    app: zyvor-relay
+spec:
+  groups:
+    - name: zyvor-relay.reliability
+      rules:
+        - alert: RelayReadyzDown
+          expr: up{job="zyvor-relay"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Zyvor Relay scrape target down"
+            description: "Relay /metrics (or job) unreachable for 2m."
+
+        - alert: RelayDLQGrowth
+          expr: relay_dlq_jobs > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Relay DLQ has jobs"
+            description: "relay_dlq_jobs={{ $value }} — inspect / replay DLQ before claiming success."
+
+        - alert: RelayOutboxLag
+          expr: relay_outbox_pending > 20
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Relay outbox backlog"
+            description: "Pending outbox messages={{ $value }}."
+
+        - alert: RelayJobFailures
+          expr: increase(relay_job_processed_total{result="error"}[15m]) > 5
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Elevated Relay job failures"
+            description: "More than 5 job errors in 15m (kind={{ $labels.kind }})."
+
+        - alert: RelayNotifyFailures
+          expr: increase(relay_notify_failures_total[15m]) > 3
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Notification provider failures"
+            description: "channel={{ $labels.channel }} failures in 15m."
+
+        - alert: RelayOutboxPublishFailures
+          expr: increase(relay_outbox_publish_failures_total[15m]) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Outbox publish failures"
+            description: "Transactional outbox cannot publish — risk of delayed notify."
+
+        # Circuit breaker: when open, action/notify fail closed. Surface via job errors + notify failures.
+        # If you export a breaker gauge in a later release, add: relay_circuit_breaker_open == 1
+        - alert: RelayActionPathUnhealthy
+          expr: increase(relay_job_processed_total{kind="execute_action",result="error"}[10m]) > 3
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Action execution failing (breaker / gateway)"
+            description: "execute_action errors elevated — check Action Gateway and circuit breaker."

@@ -37,6 +37,7 @@ type Config struct {
 	TeamsWebhookURL    string
 	ForgeBaseURL       string
 	ForgeAPIKey        string
+	VerifyProbeURL     string // optional default HTTP probe when event lacks verification_probe
 }
 
 func env(k, d string) string {
@@ -94,5 +95,6 @@ func Load() Config {
 		OIDCOperatorGroups: env("RELAY_OIDC_OPERATOR_GROUPS", ""),
 		SlackWebhookURL: os.Getenv("SLACK_WEBHOOK_URL"), TeamsWebhookURL: os.Getenv("TEAMS_WEBHOOK_URL"),
 		ForgeBaseURL: env("RELAY_FORGE_BASE_URL", ""), ForgeAPIKey: env("RELAY_FORGE_API_KEY", ""),
+		VerifyProbeURL: env("RELAY_VERIFY_PROBE_URL", ""),
 	}
 }

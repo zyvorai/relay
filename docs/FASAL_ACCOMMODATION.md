@@ -162,9 +162,16 @@ Point `RELAY_ACTION_TARGETS` at an adapter that:
 2. Calls FasalJet / controller APIs to open valves / start fertigation / start pumps.  
 3. Returns success/failure to Relay.
 
+Contract: [ACTION_GATEWAY_CONTRACT.md](ACTION_GATEWAY_CONTRACT.md). **Staging without credentials:** [examples/fasaljet-adapter](../examples/fasaljet-adapter):
+
+```bash
+RELAY_ACTION_TARGETS=farm-controller=http://127.0.0.1:8091/v1/actions
+RELAY_VERIFY_PROBE_URL=http://127.0.0.1:8091/v1/telemetry/A4
+```
+
 ### Step C — Verification probes
 
-After action, Relay’s verify stage should read Fasal telemetry (flow meter, soil moisture delta, valve status). Map into Relay’s verification result; use `verification_fail` only in demos.
+After action, Relay’s verify stage should read Fasal telemetry (flow meter, soil moisture delta, valve status). Set event `data.verification_probe` (`url`, optional `json_path` / `expect`) or `RELAY_VERIFY_PROBE_URL`. Delay-only auto-verify is **PoV demo only**. Use `verification_fail` only in demos.
 
 ### Step D — Channels
 

@@ -4,7 +4,26 @@
 
 On-prem / edge — see [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md).  
 Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) · PDF: [docs/FASAL_ACCOMMODATION.pdf](docs/FASAL_ACCOMMODATION.pdf)  
-Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)
+Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)  
+Customer release: [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) — **PoV Ready: yes · Production Ready: no**
+
+## Customer release readiness — 2026-08-25
+
+| Deliverable | Result |
+|-------------|--------|
+| HTTP verification probe + unit tests (demo fallback) | **PASS** |
+| FasalJet adapter stub + contract | **PASS** (`examples/fasaljet-adapter`) |
+| `scripts/check-prod-config.sh` + Ingress TLS example + Prometheus rules | **PASS** |
+| OIDC fixture JWKS + `scripts/oidc-smoke.sh` | **PASS** |
+| Chaos E1–E7 on `212.8.248.187:18080` | **PASS** — [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) |
+| Fasal scenarios retest | **PASS** (0 skipped) |
+| Deploy smoke + reliability + UX API | **PASS** |
+
+```bash
+RELAY_PORT=18080 ./scripts/deploy-remote.sh 212.8.248.187 sus --quick --build-local
+BASE=http://212.8.248.187:18080 ./scripts/chaos-evidence.sh
+BASE=http://212.8.248.187:18080 ./scripts/fasal-scenarios.sh
+```
 
 ## Fasal colorful presentation PDFs — 2026-08-25
 

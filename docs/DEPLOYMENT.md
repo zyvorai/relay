@@ -49,6 +49,43 @@ export DATABASE_URL='postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable
 
 Login: `demo` / `demo` when `RELAY_DEMO=true`. For production set `RELAY_DEMO=false` and configure OIDC.
 
+**Production config gate** (fail closed):
+
+```bash
+RELAY_PROFILE=prod \
+  RELAY_DEMO=false \
+  RELAY_JWT_SECRET='…long secret…' \
+  RELAY_STORAGE=postgres \
+  DATABASE_URL='postgres://…' \
+  RELAY_PUBLIC_BASE_URL='https://relay.example.farm' \
+  RELAY_ACTION_TARGETS='farm-controller=http://action-gateway:8090/v1/actions' \
+  ./scripts/check-prod-config.sh
+```
+
+TLS Ingress example: [k8s/ingress-tls.example.yaml](../k8s/ingress-tls.example.yaml).  
+Alerts: [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml).  
+Release posture: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).
+
+### OIDC (pilot / production IdP)
+
+| Env | Purpose |
+|-----|---------|
+| `RELAY_OIDC_ISSUER` | e.g. `https://keycloak.example/realms/farm` |
+| `RELAY_OIDC_CLIENT_ID` | Confidential/public client id |
+| `RELAY_OIDC_ROLE_CLAIM` | Default `groups` |
+| `RELAY_OIDC_ADMIN_GROUPS` / `RELAY_OIDC_OPERATOR_GROUPS` | Comma-separated group names |
+
+API: `GET /v1/auth/oidc/config` · token exchange path covered by fixture JWKS unit tests (no browser redirect required for PoV).
+
+### Verification probe (production)
+
+| Env / field | Purpose |
+|-------------|---------|
+| `RELAY_VERIFY_PROBE_URL` | Default GET probe before `verified` |
+| Event `data.verification_probe` | Per-event `{url, method?, json_path?, expect?}` |
+
+Unset → delay-based demo verify (PoV only).
+
 ---
 
 ## 3. Docker Compose (on-prem appliance)
@@ -102,6 +139,8 @@ Manifests of note:
 - `k8s/secret.yaml` — `DATABASE_URL`, JWT (demo values; replace for production)  
 - `k8s/configmap.yaml` — on-prem defaults, no cloud IDs  
 - `k8s/overlays/edge/` — 1 replica, NodePort 30808, migration ConfigMap  
+- `k8s/ingress-tls.example.yaml` — Ingress + cert-manager TLS (production)  
+- `k8s/prometheus-rules.yaml` — DLQ / outbox / job / action alerts  
 
 NetworkPolicy is optional on edge (`APPLY_NETPOL=1`); some clusters have admission webhooks that block NetPol apply.
 
