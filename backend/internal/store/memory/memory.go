@@ -2,6 +2,7 @@ package memory
 
 import (
 	"context"
+	"encoding/json"
 	"sort"
 	"strings"
 	"sync"
@@ -25,6 +26,8 @@ type Store struct {
 	policies         map[string]domain.Policy
 	jobs             map[string]domain.Job
 	duplicate        map[string]int
+	outbox           map[string]domain.OutboxMessage
+	inbox            map[string]struct{}
 	seq              int64
 }
 
@@ -35,6 +38,7 @@ func New() *Store {
 		events: map[string]domain.Event{}, eventIdem: map[string]string{}, audits: map[string][]domain.AuditEntry{}, acks: map[string]domain.Ack{},
 		notifications: map[string]domain.NotificationAttempt{}, notificationIdem: map[string]string{}, actions: map[string]domain.ActionIntent{}, actionIdem: map[string]string{},
 		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
+		outbox: map[string]domain.OutboxMessage{}, inbox: map[string]struct{}{},
 	}
 }
 func k(t, id string) string { return t + "/" + id }
@@ -64,6 +68,13 @@ func (s *Store) CreateEvent(_ context.Context, e domain.Event, initial domain.Jo
 	s.seq++
 	a.Seq = s.seq
 	s.audits[k(a.TenantID, a.EventID)] = append(s.audits[k(a.TenantID, a.EventID)], a)
+	body, _ := json.Marshal(e)
+	ob := domain.OutboxMessage{
+		TenantID: e.TenantID, ID: domain.NewID("obx"), EventID: e.ID, Topic: "zyvor-relay-events",
+		Payload: body, Attributes: map[string]string{"tenant": e.TenantID, "event_type": e.Type, "idempotency_key": e.IdempotencyKey},
+		Status: "pending", CreatedAt: e.AcceptedAt,
+	}
+	s.outbox[k(ob.TenantID, ob.ID)] = ob
 	return true, e, nil
 }
 func (s *Store) GetEvent(_ context.Context, t, id string) (domain.Event, error) {
@@ -391,4 +402,55 @@ func (s *Store) Dashboard(_ context.Context, t string) (domain.Dashboard, error)
 	}
 	d.RecentEvents = recent
 	return d, nil
+}
+
+func (s *Store) EnqueueOutbox(_ context.Context, o domain.OutboxMessage) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if o.Status == "" {
+		o.Status = "pending"
+	}
+	s.outbox[k(o.TenantID, o.ID)] = o
+	return nil
+}
+func (s *Store) ClaimOutbox(_ context.Context, limit int) ([]domain.OutboxMessage, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.OutboxMessage{}
+	for key, o := range s.outbox {
+		if o.Status != "pending" {
+			continue
+		}
+		o.Status = "claiming"
+		s.outbox[key] = o
+		out = append(out, o)
+		if len(out) >= limit {
+			break
+		}
+	}
+	return out, nil
+}
+func (s *Store) MarkOutboxPublished(_ context.Context, tenant, id string, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	o, ok := s.outbox[k(tenant, id)]
+	if !ok {
+		return store.ErrNotFound
+	}
+	o.Status = "published"
+	o.PublishedAt = &at
+	s.outbox[k(tenant, id)] = o
+	return nil
+}
+func (s *Store) ClaimInbox(_ context.Context, tenant, consumer, messageKey, eventID string, at time.Time) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := tenant + "/" + consumer + "/" + messageKey
+	if _, ok := s.inbox[key]; ok {
+		return false, nil
+	}
+	s.inbox[key] = struct{}{}
+	_ = eventID
+	_ = at
+	return true, nil
 }

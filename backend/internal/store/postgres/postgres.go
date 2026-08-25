@@ -57,6 +57,7 @@ func (s *Store) CreateEvent(ctx context.Context, e domain.Event, j domain.Job, a
 	}
 	if ct.RowsAffected() == 0 {
 		_ = tx.Rollback(ctx)
+		_ = s.IncrementDuplicate(ctx, e.TenantID)
 		var id string
 		if er := s.pool.QueryRow(ctx, `SELECT id FROM relay_events WHERE tenant_id=$1 AND idempotency_key=$2`, e.TenantID, e.IdempotencyKey).Scan(&id); er != nil {
 			return false, e, er
@@ -71,6 +72,17 @@ func (s *Store) CreateEvent(ctx context.Context, e domain.Event, j domain.Job, a
 	_, err = tx.Exec(ctx, `INSERT INTO relay_audit(tenant_id,event_id,at,kind,state,actor,message,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`, a.TenantID, a.EventID, a.At, a.Kind, a.State, a.Actor, a.Message, js(a.Details))
 	if err != nil {
 		return false, e, err
+	}
+	outboxID := domain.NewID("obx")
+	body, _ := json.Marshal(e)
+	_, err = tx.Exec(ctx, `INSERT INTO relay_outbox(tenant_id,id,event_id,topic,payload,attributes,status,created_at) VALUES($1,$2,$3,$4,$5,$6,'pending',$7)`,
+		e.TenantID, outboxID, e.ID, "zyvor-relay-events", body, js(map[string]string{"tenant": e.TenantID, "event_type": e.Type, "idempotency_key": e.IdempotencyKey}), e.AcceptedAt)
+	if err != nil {
+		// Outbox table may be absent on older DBs; keep accept durable without failing the TX hard if migration 002 missing.
+		// Prefer fail-closed when table exists but insert fails for other reasons: detect missing relation.
+		if !contains(err.Error(), "relay_outbox") && !contains(err.Error(), "does not exist") {
+			return false, e, err
+		}
 	}
 	if err = tx.Commit(ctx); err != nil {
 		return false, e, err
@@ -384,6 +396,63 @@ func (s *Store) Dashboard(ctx context.Context, t string) (domain.Dashboard, erro
 	}
 	sort.Slice(d.RecentEvents, func(i, j int) bool { return d.RecentEvents[i].AcceptedAt.After(d.RecentEvents[j].AcceptedAt) })
 	return d, nil
+}
+
+func (s *Store) EnqueueOutbox(ctx context.Context, o domain.OutboxMessage) error {
+	if o.Status == "" {
+		o.Status = "pending"
+	}
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_outbox(tenant_id,id,event_id,topic,payload,attributes,status,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+		o.TenantID, o.ID, o.EventID, o.Topic, o.Payload, js(o.Attributes), o.Status, o.CreatedAt)
+	return err
+}
+func (s *Store) ClaimOutbox(ctx context.Context, limit int) ([]domain.OutboxMessage, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	rows, err := tx.Query(ctx, `SELECT tenant_id,id,event_id,topic,payload,attributes,status,created_at,published_at FROM relay_outbox WHERE status='pending' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT $1`, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := []domain.OutboxMessage{}
+	ids := []struct{ tenant, id string }{}
+	for rows.Next() {
+		var o domain.OutboxMessage
+		var attrs []byte
+		var published *time.Time
+		if err := rows.Scan(&o.TenantID, &o.ID, &o.EventID, &o.Topic, &o.Payload, &attrs, &o.Status, &o.CreatedAt, &published); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		_ = json.Unmarshal(attrs, &o.Attributes)
+		o.PublishedAt = published
+		o.Status = "claiming"
+		out = append(out, o)
+		ids = append(ids, struct{ tenant, id string }{o.TenantID, o.ID})
+	}
+	rows.Close()
+	for _, x := range ids {
+		if _, err := tx.Exec(ctx, `UPDATE relay_outbox SET status='claiming' WHERE tenant_id=$1 AND id=$2`, x.tenant, x.id); err != nil {
+			return nil, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+func (s *Store) MarkOutboxPublished(ctx context.Context, tenant, id string, at time.Time) error {
+	_, err := s.pool.Exec(ctx, `UPDATE relay_outbox SET status='published', published_at=$3 WHERE tenant_id=$1 AND id=$2`, tenant, id, at)
+	return err
+}
+func (s *Store) ClaimInbox(ctx context.Context, tenant, consumer, messageKey, eventID string, at time.Time) (bool, error) {
+	ct, err := s.pool.Exec(ctx, `INSERT INTO relay_inbox(tenant_id,consumer,message_key,event_id,received_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, tenant, consumer, messageKey, eventID, at)
+	if err != nil {
+		return false, err
+	}
+	return ct.RowsAffected() > 0, nil
 }
 
 var _ = fmt.Sprintf

@@ -1,4 +1,4 @@
-.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix deploy-validate
+.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix deploy-validate deploy-remote verify verify-postgres verify-remote
 
 test:
 	cd backend && go test ./...
@@ -6,6 +6,22 @@ test:
 
 test-postgres: postgres-up
 	cd backend && go test -tags postgres ./...
+
+# Full local verification suite (L0–L7). See docs/VERIFICATION_SUITE.md
+verify:
+	chmod +x scripts/verify-all.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh
+	./scripts/verify-all.sh
+
+verify-postgres:
+	chmod +x scripts/verify-all.sh
+	WITH_POSTGRES=1 ./scripts/verify-all.sh
+
+# Deploy + verify on remote (L0–L8). Example: make verify-remote H=80.79.5.173 U=sus
+H ?=
+U ?= sus
+verify-remote:
+	chmod +x scripts/verify-all.sh scripts/deploy-remote.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh
+	WITH_REMOTE=1 REMOTE_HOST="$(H)" REMOTE_USER="$(U)" ./scripts/verify-all.sh
 
 postgres-up:
 	docker compose up -d postgres
@@ -26,8 +42,13 @@ reliability-matrix:
 	./scripts/reliability-matrix.sh
 
 deploy-validate:
-	chmod +x scripts/deploy-gke.sh scripts/reliability-matrix.sh
+	chmod +x scripts/deploy-gke.sh scripts/reliability-matrix.sh scripts/deploy-remote.sh scripts/smoke.sh
 	./scripts/deploy-gke.sh validate
+
+# Remote deploy (guestkit-style). Example: make deploy-remote H=80.79.5.173 U=sus
+deploy-remote:
+	chmod +x scripts/deploy-remote.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh
+	./scripts/deploy-remote.sh "$(H)" "$(U)" --quick --build-local
 
 backend:
 	cd backend && go run ./cmd/relay

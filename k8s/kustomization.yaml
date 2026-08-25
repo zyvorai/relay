@@ -9,3 +9,5 @@ resources:
   - pdb.yaml
   - hpa.yaml
   - networkpolicy.yaml
+  - crd-reliabilitypolicy.yaml
+  - reliabilitypolicy-fasal.yaml

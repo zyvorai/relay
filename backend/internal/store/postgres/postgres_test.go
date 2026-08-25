@@ -32,7 +32,7 @@ func openTestStore(t *testing.T) (*Store, func()) {
 		t.Skipf("postgres not ready: %v", err)
 	}
 	s := st.(*Store)
-	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters RESTART IDENTITY`)
+	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters, relay_outbox, relay_inbox RESTART IDENTITY`)
 	return s, closeFn
 }
 
@@ -63,6 +63,69 @@ func TestCreateEventIdempotency(t *testing.T) {
 	}
 	if dupOut.ID != out.ID {
 		t.Fatalf("duplicate should return same event id: %s vs %s", dupOut.ID, out.ID)
+	}
+}
+
+func TestOutboxClaimAndPublish(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Now().UTC()
+	e := domain.Event{
+		ID: "evt_ob", TenantID: "t1", Type: "crop.advisory", Source: "test", Severity: "info",
+		State: domain.StateAccepted, IdempotencyKey: "idem-ob", Data: map[string]any{},
+		OccurredAt: now, AcceptedAt: now, UpdatedAt: now,
+	}
+	j := domain.Job{TenantID: "t1", ID: "job_ob", EventID: e.ID, Kind: "publish_event", RunAt: now, Max: 5, Status: "pending", CreatedAt: now, UpdatedAt: now}
+	a := domain.AuditEntry{TenantID: "t1", EventID: e.ID, At: now, Kind: "event.accepted", State: domain.StateAccepted, Actor: "test", Message: "accepted"}
+	if _, _, err := s.CreateEvent(ctx, e, j, a); err != nil {
+		t.Fatal(err)
+	}
+	claimed, err := s.ClaimOutbox(ctx, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(claimed) < 1 {
+		t.Fatal("expected outbox row from CreateEvent")
+	}
+	if err := s.MarkOutboxPublished(ctx, claimed[0].TenantID, claimed[0].ID, now); err != nil {
+		t.Fatal(err)
+	}
+	again, err := s.ClaimOutbox(ctx, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range again {
+		if m.ID == claimed[0].ID {
+			t.Fatal("published outbox should not be reclaimable as pending")
+		}
+	}
+}
+
+func TestDuplicateIncrementsCounter(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Now().UTC()
+	e := domain.Event{
+		ID: "evt_dup", TenantID: "t1", Type: "crop.advisory", Source: "test", Severity: "info",
+		State: domain.StateAccepted, IdempotencyKey: "idem-dup", Data: map[string]any{},
+		OccurredAt: now, AcceptedAt: now, UpdatedAt: now,
+	}
+	j := domain.Job{TenantID: "t1", ID: "job_dup", EventID: e.ID, Kind: "notify", RunAt: now, Max: 5, Status: "pending", CreatedAt: now, UpdatedAt: now}
+	a := domain.AuditEntry{TenantID: "t1", EventID: e.ID, At: now, Kind: "event.accepted", State: domain.StateAccepted, Actor: "test", Message: "accepted"}
+	if _, _, err := s.CreateEvent(ctx, e, j, a); err != nil {
+		t.Fatal(err)
+	}
+	if created, _, err := s.CreateEvent(ctx, e, j, a); err != nil || created {
+		t.Fatalf("expected duplicate created=false err=%v", err)
+	}
+	d, err := s.Dashboard(ctx, "t1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.DuplicateSuppressed < 1 {
+		t.Fatalf("duplicate counter=%d", d.DuplicateSuppressed)
 	}
 }
 

@@ -28,6 +28,7 @@ Set `enable_cloud_sql=false` if you already have a managed Postgres instance.
 1. Apply the SQL schema to Cloud SQL (via Cloud SQL Auth Proxy or a migration job):
    ```bash
    psql "$DATABASE_URL" -f ../../backend/migrations/001_init.sql
+   psql "$DATABASE_URL" -f ../../backend/migrations/002_outbox_inbox.sql
    ```
 2. Replace placeholders in `../../k8s/configmap.yaml` and `../../k8s/serviceaccount.yaml` with Terraform outputs.
 3. Configure External Secrets or Secret Manager CSI to mount:

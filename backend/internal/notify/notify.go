@@ -259,3 +259,87 @@ func (p *SMTPProvider) Health(_ context.Context) domain.ProviderHealth {
 	}
 	return domain.ProviderHealth{ID: "smtp", Type: "email", State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}
 }
+
+// SlackProvider posts incoming webhooks (or mock URLs) for Slack channel delivery.
+type SlackProvider struct {
+	WebhookURL string
+	Client     *http.Client
+}
+
+func (p *SlackProvider) Channel() string { return "slack" }
+func (p *SlackProvider) Name() string    { return "slack-webhook" }
+func (p *SlackProvider) Send(ctx context.Context, n domain.NotificationAttempt) (Receipt, error) {
+	if p.WebhookURL == "" {
+		return Receipt{Provider: p.Name(), State: "failed"}, errors.New("slack webhook not configured")
+	}
+	text := n.Variables["body"]
+	if text == "" {
+		text = n.Template
+	}
+	payload := map[string]any{"text": text, "blocks": []any{map[string]any{"type": "section", "text": map[string]string{"type": "mrkdwn", "text": text}}}}
+	b, _ := json.Marshal(payload)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, p.WebhookURL, bytes.NewReader(b))
+	req.Header.Set("Content-Type", "application/json")
+	c := p.Client
+	if c == nil {
+		c = &http.Client{Timeout: 10 * time.Second}
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return Receipt{Provider: p.Name(), State: "failed"}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		return Receipt{Provider: p.Name(), State: "failed"}, fmt.Errorf("slack: %s", resp.Status)
+	}
+	return Receipt{Provider: p.Name(), ProviderID: domain.NewID("slack"), State: "accepted_by_provider"}, nil
+}
+func (p *SlackProvider) Health(_ context.Context) domain.ProviderHealth {
+	state := "healthy"
+	if p.WebhookURL == "" {
+		state = "unconfigured"
+	}
+	return domain.ProviderHealth{ID: p.Name(), Type: "slack", State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}
+}
+
+// TeamsProvider posts Adaptive Card-style payloads to a Teams incoming webhook.
+type TeamsProvider struct {
+	WebhookURL string
+	Client     *http.Client
+}
+
+func (p *TeamsProvider) Channel() string { return "teams" }
+func (p *TeamsProvider) Name() string    { return "teams-webhook" }
+func (p *TeamsProvider) Send(ctx context.Context, n domain.NotificationAttempt) (Receipt, error) {
+	if p.WebhookURL == "" {
+		return Receipt{Provider: p.Name(), State: "failed"}, errors.New("teams webhook not configured")
+	}
+	text := n.Variables["body"]
+	if text == "" {
+		text = n.Template
+	}
+	payload := map[string]any{"@type": "MessageCard", "@context": "http://schema.org/extensions", "summary": "Zyvor Relay", "themeColor": "0076D7", "title": n.Variables["title"], "text": text}
+	b, _ := json.Marshal(payload)
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, p.WebhookURL, bytes.NewReader(b))
+	req.Header.Set("Content-Type", "application/json")
+	c := p.Client
+	if c == nil {
+		c = &http.Client{Timeout: 10 * time.Second}
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return Receipt{Provider: p.Name(), State: "failed"}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		return Receipt{Provider: p.Name(), State: "failed"}, fmt.Errorf("teams: %s", resp.Status)
+	}
+	return Receipt{Provider: p.Name(), ProviderID: domain.NewID("teams"), State: "accepted_by_provider"}, nil
+}
+func (p *TeamsProvider) Health(_ context.Context) domain.ProviderHealth {
+	state := "healthy"
+	if p.WebhookURL == "" {
+		state = "unconfigured"
+	}
+	return domain.ProviderHealth{ID: p.Name(), Type: "teams", State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}
+}

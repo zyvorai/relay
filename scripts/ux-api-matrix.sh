@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# UX / API contract matrix — covers console surfaces against a live Relay.
+set -euo pipefail
+BASE=${BASE:-http://127.0.0.1:8080}
+USER=${RELAY_DEMO_USER:-demo}
+PASS=${RELAY_DEMO_PASSWORD:-demo}
+
+echo "== UX API matrix =="
+echo "[healthz]"
+curl -fsS "$BASE/healthz" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status")=="ok", d'
+
+echo "[readyz]"
+curl -fsS "$BASE/readyz" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("status") in ("ready","ok"), d'
+
+echo "[oidc config shape]"
+curl -fsS "$BASE/v1/auth/oidc/config" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert "enabled" in d, d'
+
+echo "[login]"
+LOGIN=$(curl -fsS -X POST "$BASE/v1/auth/login" -H 'content-type: application/json' -d "{\"username\":\"$USER\",\"password\":\"$PASS\"}")
+TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' <<<"$LOGIN")
+AUTH=(-H "Authorization: Bearer $TOKEN")
+
+echo "[dashboard fields]"
+curl -fsS "$BASE/v1/dashboard" "${AUTH[@]}" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+for k in ("accepted_events","awaiting_ack","verified_actions","dlq","duplicate_suppressed","escalated"):
+  assert k in d, f"missing {k}: {d.keys()}"
+assert isinstance(d.get("providers",[]), list)
+print("dashboard ok")
+'
+
+echo "[events list]"
+curl -fsS "$BASE/v1/events?limit=50" "${AUTH[@]}" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+assert "items" in d and isinstance(d["items"], list)
+print("events=", len(d["items"]))
+'
+
+echo "[policies]"
+curl -fsS "$BASE/v1/policies" "${AUTH[@]}" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+assert "items" in d and len(d["items"])>=1
+p=d["items"][0]
+for k in ("id","name","enabled"):
+  assert k in p, p
+print("policies=", len(d["items"]))
+'
+
+echo "[providers]"
+curl -fsS "$BASE/v1/providers" "${AUTH[@]}" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+assert "items" in d and isinstance(d["items"], list)
+print("providers=", len(d["items"]))
+'
+
+echo "[manual intake + duplicate]"
+KEY="ux-intake-$(date +%s)-$$"
+BODY="{\"type\":\"crop.advisory\",\"source\":\"ux-matrix\",\"severity\":\"info\",\"idempotency_key\":\"$KEY\",\"data\":{\"recipient\":\"demo-device-token\"}}"
+A=$(curl -fsS -X POST "$BASE/v1/events" "${AUTH[@]}" -H 'content-type: application/json' -d "$BODY")
+B=$(curl -fsS -X POST "$BASE/v1/events" "${AUTH[@]}" -H 'content-type: application/json' -d "$BODY")
+python3 -c '
+import json,sys
+a=json.loads(sys.argv[1]); b=json.loads(sys.argv[2])
+assert a.get("created") is True or a.get("duplicate") is False
+assert b.get("duplicate") is True
+assert a["event"]["id"]==b["event"]["id"]
+print("intake+dup ok", a["event"]["id"])
+' "$A" "$B"
+
+echo "[event detail shape]"
+EID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$A")
+curl -fsS "$BASE/v1/events/$EID" "${AUTH[@]}" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+for k in ("event","timeline","notifications","actions","verifications"):
+  assert k in d, f"missing {k}"
+assert d["event"]["id"]
+print("detail ok")
+'
+
+echo "[reject ack → failed]"
+SIM=$(curl -fsS -X POST "$BASE/v1/simulate/irrigation-critical" "${AUTH[@]}")
+RID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
+# wait until ackable
+for _ in $(seq 1 20); do
+  ST=$(curl -fsS "$BASE/v1/events/$RID" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+  case "$ST" in awaiting_ack|notifying|accepted) break ;; esac
+  sleep 0.5
+done
+curl -fsS -X POST "$BASE/v1/events/$RID/ack" "${AUTH[@]}" -H 'content-type: application/json' \
+  -d '{"decision":"reject","note":"ux-matrix reject"}' >/dev/null
+sleep 1
+RST=$(curl -fsS "$BASE/v1/events/$RID" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+[[ "$RST" == "failed" ]] || { echo "expected failed after reject, got $RST" >&2; exit 1; }
+echo "reject → failed ok"
+
+echo "[simulate disease opens verified path]"
+SIM=$(curl -fsS -X POST "$BASE/v1/simulate/disease-critical" "${AUTH[@]}")
+DID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
+sleep 2
+curl -fsS -X POST "$BASE/v1/events/$DID/ack" "${AUTH[@]}" -H 'content-type: application/json' \
+  -d '{"decision":"approve","note":"ux"}' >/dev/null
+sleep 5
+DST=$(curl -fsS "$BASE/v1/events/$DID" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+case "$DST" in verified|verifying|action_executed|action_pending|acknowledged) echo "disease state: $DST" ;; *)
+  echo "unexpected disease state: $DST" >&2; exit 1 ;;
+esac
+
+echo "PASS: UX API matrix"

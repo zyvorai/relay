@@ -151,6 +151,11 @@ func (s *Service) Ack(ctx context.Context, tenant, eventID, actor, decision, not
 	}
 	_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateAcknowledged, s.Now())
 	s.audit(ctx, tenant, eventID, "ack", decision, actor, "Operator acknowledgement recorded", map[string]any{"note": note})
+	if strings.EqualFold(decision, "reject") {
+		_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateFailed, s.Now())
+		s.audit(ctx, tenant, eventID, "workflow", "rejected", actor, "Operator rejected the event; action cancelled", nil)
+		return a, true, nil
+	}
 	p, _ := s.policy(ctx, e)
 	if strings.EqualFold(decision, "approve") && p.RequireApproval {
 		_, _, err = s.CreateActionFromEvent(ctx, e)
@@ -252,12 +257,9 @@ func (s *Service) processPublish(ctx context.Context, j domain.Job) error {
 	if err != nil {
 		return err
 	}
-	b, _ := json.Marshal(e)
-	id, err := s.Bus.Publish(ctx, s.Topic, bus.Message{ID: domain.NewID("bus"), Key: e.IdempotencyKey, Body: b, Attributes: map[string]string{"tenant": e.TenantID, "event_type": e.Type}})
-	if err != nil {
-		return err
-	}
-	s.audit(ctx, e.TenantID, e.ID, "event_bus", "published", "system", "Event published to event backbone", map[string]any{"provider_id": id})
+	// Bus publish is handled by the outbox drainer (ClaimOutbox → Bus.Publish).
+	// This job advances the reliability workflow to notification.
+	s.audit(ctx, e.TenantID, e.ID, "event_bus", "queued", "system", "Event queued on transactional outbox", map[string]any{"topic": s.Topic})
 	nj := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "notify_initial", RunAt: s.Now(), Max: 6, Status: "pending", Payload: map[string]any{"step": 0}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
 	return s.Store.ScheduleJob(ctx, nj)
 }
@@ -279,8 +281,8 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 			return err
 		}
 	}
-	_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateAwaitingAck, s.Now())
 	if p.AckRequired {
+		_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateAwaitingAck, s.Now())
 		t := p.AckTimeoutSeconds
 		if t <= 0 {
 			t = 300
@@ -288,6 +290,8 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 		nj := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "ack_timeout", RunAt: s.Now().Add(time.Duration(t) * time.Second), Max: max(3, p.MaxAttempts), Status: "pending", Payload: map[string]any{"escalation_index": 0}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
 		return s.Store.ScheduleJob(ctx, nj)
 	}
+	// Advisory / no-ack policies leave the notify stage complete without ACK backlog.
+	s.audit(ctx, e.TenantID, e.ID, "workflow", "notified", "system", "Notification complete; acknowledgement not required", nil)
 	return nil
 }
 func (s *Service) sendNotification(ctx context.Context, e domain.Event, p domain.Policy, ch, phase string, step int, deliveryAttempt int) error {
@@ -350,6 +354,9 @@ func (s *Service) processAckTimeout(ctx context.Context, j domain.Job) error {
 		nj := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "ack_timeout", RunAt: s.Now().Add(time.Duration(delay) * time.Second), Max: max(3, p.MaxAttempts), Status: "pending", Payload: map[string]any{"escalation_index": next}, CreatedAt: s.Now(), UpdatedAt: s.Now()}
 		return s.Store.ScheduleJob(ctx, nj)
 	}
+	// Last escalation step sent with no ACK — terminal escalated state.
+	_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateEscalated, s.Now())
+	s.audit(ctx, e.TenantID, e.ID, "workflow", "escalated", "system", "Final escalation channel used; event escalated", map[string]any{"channel": step.Channel})
 	return nil
 }
 func (s *Service) processAction(ctx context.Context, j domain.Job) error {
@@ -413,6 +420,7 @@ func (s *Service) RunWorker(ctx context.Context, interval time.Duration) {
 	}
 }
 func (s *Service) tick(ctx context.Context) {
+	s.drainOutbox(ctx)
 	jobs, err := s.Store.ClaimDueJobs(ctx, s.Now(), 20, 30*time.Second)
 	if err != nil {
 		return
@@ -426,10 +434,30 @@ func (s *Service) tick(ctx context.Context) {
 		if j.Attempts >= j.Max {
 			_ = s.Store.DeadLetterJob(ctx, j.TenantID, j.ID, err.Error())
 			s.audit(ctx, j.TenantID, j.EventID, "job", "dlq", "system", "Job moved to DLQ", map[string]any{"job": j.Kind, "error": err.Error()})
+			if j.Kind == "auto_verify" || j.Kind == "execute_action" || j.Kind == "notify_initial" {
+				_ = s.Store.UpdateEventState(ctx, j.TenantID, j.EventID, domain.StateFailed, s.Now())
+				s.audit(ctx, j.TenantID, j.EventID, "workflow", "failed", "system", "Critical job exhausted attempts", map[string]any{"job": j.Kind})
+			}
 			continue
 		}
 		backoff := time.Duration(1<<min(j.Attempts, 6)) * time.Second
 		_ = s.Store.RetryJob(ctx, j.TenantID, j.ID, s.Now().Add(backoff), err.Error())
+	}
+}
+
+func (s *Service) drainOutbox(ctx context.Context) {
+	msgs, err := s.Store.ClaimOutbox(ctx, 20)
+	if err != nil || len(msgs) == 0 {
+		return
+	}
+	now := s.Now()
+	for _, m := range msgs {
+		id, err := s.Bus.Publish(ctx, m.Topic, bus.Message{ID: m.ID, Key: m.Attributes["idempotency_key"], Body: m.Payload, Attributes: m.Attributes})
+		if err != nil {
+			continue
+		}
+		_ = s.Store.MarkOutboxPublished(ctx, m.TenantID, m.ID, now)
+		s.audit(ctx, m.TenantID, m.EventID, "outbox", "published", "system", "Outbox message published", map[string]any{"outbox_id": m.ID, "provider_id": id})
 	}
 }
 

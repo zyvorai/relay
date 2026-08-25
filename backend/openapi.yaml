@@ -1,8 +1,11 @@
 openapi: 3.1.0
 info:
   title: Zyvor Relay API
-  version: 1.0.0
-  description: Reliability control plane API for durable events, notifications, acknowledgements, actions and verification.
+  version: 1.1.0
+  description: |
+    Reliability control plane API for durable events, notifications, acknowledgements,
+    actions and verification. Metrics emphasize accepted-event loss, ACK backlog,
+    duplicate suppression, escalation, verified actions and DLQ — not vanity latency.
 servers:
   - url: http://localhost:8080
 components:
@@ -38,7 +41,18 @@ paths:
   /healthz:
     get:
       security: []
+      summary: Liveness (process up; does not require store)
       responses: {'200': {description: Healthy}}
+  /readyz:
+    get:
+      security: []
+      summary: Readiness (store reachable)
+      responses: {'200': {description: Ready}, '503': {description: Unready}}
+  /metrics:
+    get:
+      security: []
+      summary: Prometheus reliability metrics
+      responses: {'200': {description: text/plain Prometheus exposition}}
   /v1/auth/login:
     post:
       security: []
@@ -51,6 +65,25 @@ paths:
               required: [username,password]
               properties: {username: {type: string}, password: {type: string}}
       responses: {'200': {description: Session token}}
+  /v1/auth/oidc/config:
+    get:
+      security: []
+      responses: {'200': {description: OIDC discovery summary}}
+  /v1/auth/oidc/exchange:
+    post:
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id_token]
+              properties: {id_token: {type: string}}
+      responses: {'200': {description: Session token from ID token}}
+  /v1/stream:
+    get:
+      summary: SSE reliability event stream
+      responses: {'200': {description: text/event-stream}}
   /v1/dashboard:
     get:
       responses: {'200': {description: Reliability KPIs}}
@@ -67,6 +100,10 @@ paths:
     get:
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]
       responses: {'200': {description: Event plus notifications, actions, verifications and audit timeline}}
+  /v1/events/{id}/timeline:
+    get:
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Audit ledger for the event}}
   /v1/events/{id}/ack:
     post:
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]
@@ -99,8 +136,12 @@ paths:
       responses: {'200': {description: Policy saved}}
   /v1/providers:
     get:
-      responses: {'200': {description: Provider health}}
+      responses: {'200': {description: Provider health (FCM/SMS/email/WhatsApp/webhook/Slack/Teams/PubSub)}}
   /v1/simulate/{scenario}:
     post:
       parameters: [{in: path, name: scenario, required: true, schema: {type: string, enum: [irrigation-critical, notification-failure, verification-failure, disease-critical]}}]
       responses: {'202': {description: Scenario created}}
+  /v1/gcp/pubsub/push:
+    post:
+      summary: Pub/Sub push consumer with inbox dedupe
+      responses: {'204': {description: Accepted or duplicate suppressed}}

@@ -1,0 +1,32 @@
+apiVersion: relay.zyvor.dev/v1alpha1
+kind: ReliabilityPolicy
+metadata:
+  name: fasal-critical-farm-action
+  namespace: zyvor-relay
+spec:
+  match:
+    eventTypes:
+      - irrigation.required
+      - disease.risk.critical
+    severities: [critical, high]
+  delivery:
+    initial: [fcm]
+    acknowledgement:
+      required: true
+      timeout: 10m
+    escalation:
+      - after: 10m
+        channel: sms
+      - after: 20m
+        channel: email
+  action:
+    approvalRequired: true
+    idempotencyRequired: true
+    verification:
+      required: true
+      timeout: 15m
+  retry:
+    maxAttempts: 8
+    backoff: exponential
+  deadLetter:
+    enabled: true

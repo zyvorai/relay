@@ -5,6 +5,4 @@ web-build/
 .env
 *.log
 .DS_Store
-backend/relay
-.relay-postgres.pid
-frontend/node_modules/
+backend/dist/

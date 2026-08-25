@@ -106,17 +106,14 @@ func NewIdempotent(next Executor) *Idempotent {
 func (i *Idempotent) Name() string { return "idempotent(" + i.Next.Name() + ")" }
 func (i *Idempotent) Execute(ctx context.Context, a domain.ActionIntent) (Result, error) {
 	i.mu.Lock()
+	defer i.mu.Unlock()
 	if r, ok := i.results[a.IdempotencyKey]; ok {
-		i.mu.Unlock()
 		return r, nil
 	}
-	i.mu.Unlock()
 	r, err := i.Next.Execute(ctx, a)
 	if err != nil {
 		return r, err
 	}
-	i.mu.Lock()
 	i.results[a.IdempotencyKey] = r
-	i.mu.Unlock()
 	return r, nil
 }

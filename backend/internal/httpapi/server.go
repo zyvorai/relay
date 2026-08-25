@@ -418,11 +418,24 @@ func (s *Server) pubsubPush(w http.ResponseWriter, r *http.Request) {
 	if e.TenantID == "" {
 		e.TenantID = tenant(r)
 	}
-	_, _, err = s.Service.AcceptEvent(r.Context(), e)
+	msgKey := env.Message.MessageID
+	if msgKey == "" {
+		msgKey = e.IdempotencyKey
+	}
+	if msgKey == "" {
+		msgKey = domain.NewID("push")
+	}
+	// Accept before claiming inbox so a failed accept does not poison retries.
+	out, _, err := s.Service.AcceptEvent(r.Context(), e)
 	if err != nil {
 		jsonOut(w, 500, map[string]any{"error": err.Error()})
 		return
 	}
+	eventID := out.ID
+	if eventID == "" {
+		eventID = e.ID
+	}
+	_, _ = s.Service.Store.ClaimInbox(r.Context(), e.TenantID, "pubsub-push", msgKey, eventID, time.Now().UTC())
 	w.WriteHeader(204)
 }
 

@@ -1,17 +1,311 @@
-import React, {createContext, useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
-import {api} from '../api/client';
-const AppContext=createContext(null);
-export function AppProvider({children}){
-  const [session,setSession]=useState(null);const [screen,setScreen]=useState('dashboard');const [selectedEvent,setSelectedEvent]=useState(null);const [dashboard,setDashboard]=useState(null);const [events,setEvents]=useState([]);const [policies,setPolicies]=useState([]);const [providers,setProviders]=useState([]);const [loading,setLoading]=useState(false);const [error,setError]=useState('');const timer=useRef(null);
-  const login=useCallback(async(username,password)=>{setLoading(true);setError('');try{const x=await api.login(username,password);api.setToken(x.token);setSession({...x.user,token:x.token});return true}catch(e){setError(e.message);return false}finally{setLoading(false)}},[]);
-  const logout=useCallback(()=>{api.setToken('');setSession(null);setScreen('dashboard');setSelectedEvent(null)},[]);
-  const refresh=useCallback(async()=>{if(!session)return;try{const [d,ev,po,pr]=await Promise.all([api.dashboard(),api.events(),api.policies(),api.providers()]);setDashboard(d);setEvents(ev.items||[]);setPolicies(po.items||[]);setProviders(pr.items||[]);setError('')}catch(e){setError(e.message)}},[session]);
-  const openEvent=useCallback(async(id)=>{try{setLoading(true);const x=await api.event(id);setSelectedEvent(x);setScreen('event-detail')}catch(e){setError(e.message)}finally{setLoading(false)}},[]);
-  const ack=useCallback(async(id,decision)=>{try{setLoading(true);await api.ack(id,decision,decision==='approve'?'Approved from Relay console':'Acknowledged from Relay console');await refresh();await openEvent(id)}catch(e){setError(e.message)}finally{setLoading(false)}},[refresh,openEvent]);
-  const execute=useCallback(async(id)=>{try{setLoading(true);await api.action(id);await refresh();await openEvent(id)}catch(e){setError(e.message)}finally{setLoading(false)}},[refresh,openEvent]);
-  const simulate=useCallback(async(name)=>{try{setLoading(true);const x=await api.simulate(name);await refresh();if(x?.event?.id)await openEvent(x.event.id);return x}catch(e){setError(e.message)}finally{setLoading(false)}},[refresh,openEvent]);
-  useEffect(()=>{if(!session)return;refresh();timer.current=setInterval(refresh,3000);return()=>clearInterval(timer.current)},[session,refresh]);
-  const value=useMemo(()=>({session,screen,setScreen,selectedEvent,setSelectedEvent,dashboard,events,policies,providers,loading,error,setError,login,logout,refresh,openEvent,ack,execute,simulate}),[session,screen,selectedEvent,dashboard,events,policies,providers,loading,error,login,logout,refresh,openEvent,ack,execute,simulate]);
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { api } from '../api/client';
+
+const AppContext = createContext(null);
+
+export function AppProvider({ children }) {
+  const [session, setSession] = useState(null);
+  const [screen, setScreen] = useState('dashboard');
+  const [eventFilter, setEventFilter] = useState('all');
+  const [selectedEvent, setSelectedEvent] = useState(null);
+  const [dashboard, setDashboard] = useState(null);
+  const [events, setEvents] = useState([]);
+  const [policies, setPolicies] = useState([]);
+  const [providers, setProviders] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [ready, setReady] = useState({ status: 'unknown' });
+  const [live, setLive] = useState('off');
+  const [oidc, setOidc] = useState(null);
+  const [apiURL, setApiURL] = useState(api.baseURL);
+  const pollRef = useRef(null);
+  const streamRef = useRef(null);
+
+  const applyBase = useCallback((url) => {
+    const next = (url || '').trim() || api.baseURL;
+    api.setBaseURL(next);
+    setApiURL(api.baseURL);
+  }, []);
+
+  const login = useCallback(async (username, password) => {
+    setLoading(true);
+    setError('');
+    try {
+      const x = await api.login(username, password);
+      api.setToken(x.token);
+      setSession({ ...x.user, token: x.token });
+      return true;
+    } catch (e) {
+      setError(e.message);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loginOidc = useCallback(async (idToken) => {
+    setLoading(true);
+    setError('');
+    try {
+      const x = await api.oidcExchange(idToken);
+      api.setToken(x.token);
+      setSession({ ...x.user, token: x.token });
+      return true;
+    } catch (e) {
+      setError(e.message);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const logout = useCallback(() => {
+    api.setToken('');
+    setSession(null);
+    setScreen('dashboard');
+    setSelectedEvent(null);
+    setDashboard(null);
+    setEvents([]);
+    setLive('off');
+  }, []);
+
+  const refresh = useCallback(async () => {
+    if (!session) return;
+    try {
+      const [d, ev, po, pr] = await Promise.all([
+        api.dashboard(),
+        api.events(),
+        api.policies(),
+        api.providers(),
+      ]);
+      setDashboard(d);
+      setEvents(ev.items || []);
+      setPolicies(po.items || []);
+      setProviders(pr.items || []);
+      setError('');
+    } catch (e) {
+      setError(e.message);
+    }
+  }, [session]);
+
+  const pingReady = useCallback(async () => {
+    try {
+      const r = await api.readyz();
+      setReady(r);
+    } catch (e) {
+      setReady({ status: 'unready', error: e.message });
+    }
+  }, []);
+
+  const openEvent = useCallback(async (id) => {
+    try {
+      setLoading(true);
+      const x = await api.event(id);
+      setSelectedEvent(x);
+      setScreen('event-detail');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const ack = useCallback(
+    async (id, decision, note) => {
+      try {
+        setLoading(true);
+        const n =
+          note ||
+          (decision === 'approve'
+            ? 'Approved from Relay console'
+            : decision === 'reject'
+              ? 'Rejected from Relay console'
+              : 'Acknowledged from Relay console');
+        await api.ack(id, decision, n);
+        await refresh();
+        await openEvent(id);
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh, openEvent],
+  );
+
+  const execute = useCallback(
+    async (id) => {
+      try {
+        setLoading(true);
+        await api.action(id);
+        await refresh();
+        await openEvent(id);
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh, openEvent],
+  );
+
+  const simulate = useCallback(
+    async (name) => {
+      try {
+        setLoading(true);
+        const x = await api.simulate(name);
+        await refresh();
+        if (x?.event?.id) await openEvent(x.event.id);
+        return x;
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh, openEvent],
+  );
+
+  const createEvent = useCallback(
+    async (body) => {
+      try {
+        setLoading(true);
+        const x = await api.createEvent(body);
+        await refresh();
+        if (x?.event?.id) await openEvent(x.event.id);
+        return x;
+      } catch (e) {
+        setError(e.message);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh, openEvent],
+  );
+
+  const goEvents = useCallback((filter = 'all') => {
+    setEventFilter(filter);
+    setScreen('events');
+  }, []);
+
+  useEffect(() => {
+    api.oidcConfig().then(setOidc).catch(() => setOidc(null));
+    pingReady();
+  }, [pingReady, apiURL]);
+
+  useEffect(() => {
+    if (!session) return;
+    refresh();
+    pingReady();
+    const readyTimer = setInterval(pingReady, 10000);
+
+    const startPoll = (ms) => {
+      clearInterval(pollRef.current);
+      pollRef.current = setInterval(refresh, ms);
+    };
+
+    streamRef.current?.();
+    streamRef.current = api.openStream(
+      () => {
+        refresh();
+      },
+      (status) => {
+        setLive(status);
+        if (status === 'live') startPoll(15000);
+        else if (status === 'poll' || status === 'reconnect') startPoll(3000);
+        else startPoll(3000);
+      },
+    );
+
+    return () => {
+      clearInterval(readyTimer);
+      clearInterval(pollRef.current);
+      streamRef.current?.();
+      streamRef.current = null;
+    };
+  }, [session, refresh, pingReady]);
+
+  const attention = useMemo(() => {
+    const ack = dashboard?.awaiting_ack || 0;
+    const esc = dashboard?.escalated || 0;
+    const dlq = dashboard?.dlq || 0;
+    return { ack, esc, dlq, total: ack + esc + dlq };
+  }, [dashboard]);
+
+  const value = useMemo(
+    () => ({
+      session,
+      screen,
+      setScreen,
+      eventFilter,
+      setEventFilter,
+      selectedEvent,
+      setSelectedEvent,
+      dashboard,
+      events,
+      policies,
+      providers,
+      loading,
+      error,
+      setError,
+      ready,
+      live,
+      oidc,
+      apiURL,
+      applyBase,
+      attention,
+      login,
+      loginOidc,
+      logout,
+      refresh,
+      openEvent,
+      ack,
+      execute,
+      simulate,
+      createEvent,
+      goEvents,
+    }),
+    [
+      session,
+      screen,
+      eventFilter,
+      selectedEvent,
+      dashboard,
+      events,
+      policies,
+      providers,
+      loading,
+      error,
+      ready,
+      live,
+      oidc,
+      apiURL,
+      attention,
+      applyBase,
+      login,
+      loginOidc,
+      logout,
+      refresh,
+      openEvent,
+      ack,
+      execute,
+      simulate,
+      createEvent,
+      goEvents,
+    ],
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
-export function useApp(){return useContext(AppContext)}
+
+export function useApp() {
+  return useContext(AppContext);
+}

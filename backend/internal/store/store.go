@@ -48,4 +48,10 @@ type Store interface {
 
 	Dashboard(ctx context.Context, tenant string) (domain.Dashboard, error)
 	IncrementDuplicate(ctx context.Context, tenant string) error
+
+	// Transactional outbox + consumer inbox (reliability Gate 1).
+	EnqueueOutbox(ctx context.Context, o domain.OutboxMessage) error
+	ClaimOutbox(ctx context.Context, limit int) ([]domain.OutboxMessage, error)
+	MarkOutboxPublished(ctx context.Context, tenant, id string, at time.Time) error
+	ClaimInbox(ctx context.Context, tenant, consumer, messageKey, eventID string, at time.Time) (bool, error)
 }

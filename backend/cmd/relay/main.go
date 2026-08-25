@@ -38,11 +38,15 @@ func main() {
 		router.Add(notify.NewMock("email"))
 		router.Add(notify.NewMock("whatsapp"))
 		router.Add(notify.NewMock("webhook"))
+		router.Add(notify.NewMock("slack"))
+		router.Add(notify.NewMock("teams"))
 	} else {
 		router.Add(&notify.FCMProvider{ProjectID: cfg.FirebaseProjectID})
 		router.Add(notify.NewWebhook("sms", "sms-webhook", cfg.SMSWebhookURL))
 		router.Add(notify.NewWebhook("whatsapp", "whatsapp-webhook", cfg.WhatsAppWebhookURL))
 		router.Add(&notify.SMTPProvider{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom, User: cfg.SMTPUser, Password: cfg.SMTPPassword})
+		router.Add(&notify.SlackProvider{WebhookURL: cfg.SlackWebhookURL})
+		router.Add(&notify.TeamsProvider{WebhookURL: cfg.TeamsWebhookURL})
 	}
 	var publisher bus.Publisher = bus.MockPublisher{}
 	if !cfg.Demo && cfg.GCPProjectID != "" {

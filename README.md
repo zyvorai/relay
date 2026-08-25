@@ -2,122 +2,98 @@
 
 **Kubernetes-native reliability control plane for durable events, acknowledged notifications, idempotent actions and verified outcomes.**
 
-Relay is built around one rule:
-
 > **Never lose an accepted event. Never knowingly execute a critical side effect twice. Never call an action successful until the expected outcome is verified.**
 
-This repository contains a runnable Go backend, a premium React Native / Expo operator console, tests, GKE manifests, a PostgreSQL production adapter, GCP Pub/Sub + Firebase Cloud Messaging adapters, Terraform bootstrap and a demo failure simulator.
+Runnable Go backend, React Native / Expo operator console, verification suite, GKE manifests, PostgreSQL adapter, GCP Pub/Sub + FCM adapters, Terraform bootstrap, Action Gateway, and remote deploy scripts.
 
 ## What is implemented
 
-- Durable event model with tenant-scoped idempotency keys.
-- Explicit state machine: `accepted → notifying → awaiting_ack → acknowledged → action_pending → action_executed → verifying → verified`.
-- Persistent job abstraction with retry, lease and DLQ semantics.
-- Notification router with FCM, SMTP and generic SMS/WhatsApp webhook adapters plus self-contained mocks.
-- Google OAuth token acquisition from the GKE metadata server / Workload Identity environment; no service-account JSON is required in-cluster.
-- Pub/Sub REST publisher with message attributes and ordering key.
-- Acknowledgement and approval APIs.
-- Idempotent action intents and downstream `Idempotency-Key` propagation.
-- Separate verification records and audit timeline.
-- Reliability policies for channel order, ACK windows, escalation, approval and verification.
-- Signed demo session tokens (`demo / demo` by default).
-- React Native UX with dashboard, event ledger, event detail, policies, provider health and chaos simulator.
-- GKE deployment with 3 replicas, topology spread, PDB, HPA, probes, non-root security context and NetworkPolicy.
+- Durable event model with tenant-scoped idempotency keys and **transactional outbox / consumer inbox**.
+- Explicit state machine: `accepted → notifying → awaiting_ack → acknowledged → action_pending → action_executed → verifying → verified` (plus `escalated` / `failed`).
+- Persistent jobs with retry, lease reclaim, and DLQ; critical DLQ marks the event failed.
+- Notification router: FCM HTTP v1, SMTP, SMS/WhatsApp webhooks, Slack, Teams, mocks.
+- Google OAuth via GKE metadata / Workload Identity (no SA JSON in-cluster).
+- Pub/Sub REST publisher + push consumer with inbox claim-after-accept.
+- Idempotent action intents; **`cmd/action-gateway`** persists `Idempotency-Key` before side effects.
+- Separate verification records and immutable audit timeline.
+- Reliability policies + **ReliabilityPolicy CRD** and Fasal sample.
+- OIDC exchange + demo sessions (`demo` / `demo`).
+- Complete operator UX (Overview, Events, Detail, Policies, Providers, Simulator) — see [docs/UX.md](docs/UX.md).
+- GKE: 3 replicas, topology spread, PDB, HPA, probes, non-root, NetworkPolicy.
+- Verification suite L0–L8 — see [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md).
 
-## Repository
+## Repository layout
 
 ```text
 zyvor-relay-enterprise/
 ├── backend/
-│   ├── cmd/relay/                 Go service entrypoint
-│   ├── internal/
-│   │   ├── action/                Idempotent action execution
-│   │   ├── auth/                  Signed demo sessions
-│   │   ├── bus/                   Mock + GCP Pub/Sub publisher
-│   │   ├── demo/                  Seed data and failure scenarios
-│   │   ├── domain/                Reliability domain model
-│   │   ├── httpapi/               REST + SSE API
-│   │   ├── notify/                FCM / SMTP / webhook / mock providers
-│   │   ├── service/               Workflow/job engine
-│   │   ├── store/memory/          Self-contained demo store
-│   │   └── store/postgres/        Production Postgres adapter (-tags postgres)
-│   ├── migrations/                SQL schema
+│   ├── cmd/relay/                 API + worker
+│   ├── cmd/action-gateway/        Effectively-once action edge
+│   ├── internal/{action,auth,bus,demo,domain,gateway,httpapi,notify,service,store,workflow}/
+│   ├── migrations/001_init.sql, 002_outbox_inbox.sql
 │   └── openapi.yaml
-├── frontend/                       React Native / Expo 57 console
-│   ├── App.js
-│   ├── src/components/
-│   ├── src/screens/
-│   └── tests/
-├── k8s/                            GKE/Kubernetes manifests
-├── infra/gcp/                      Terraform Pub/Sub + Workload Identity
-├── scripts/smoke.sh                End-to-end control-loop smoke test
-└── docs/
+├── frontend/                      Expo console + preview.html + tests
+├── k8s/                           Manifests + ReliabilityPolicy CRD
+├── infra/gcp/                     Terraform
+├── scripts/
+│   ├── smoke.sh                   Happy-path E2E
+│   ├── reliability-matrix.sh      Idempotency + failure scenarios
+│   ├── ux-api-matrix.sh           Console API contracts
+│   ├── verify-all.sh              L0–L8 orchestrator
+│   ├── deploy-remote.sh           SSH deploy (guestkit-style)
+│   └── deploy-gke.sh
+└── docs/                          Architecture, UX, deploy, verification
 ```
 
 ## Local demo
 
-Requirements: Go 1.23+ and Node 22+.
-
-### 1. Backend
+Requirements: Go 1.23+, Node 22+.
 
 ```bash
-cd backend
-go run ./cmd/relay
+# Terminal 1 — backend
+cd backend && go run ./cmd/relay
+
+# Terminal 2 — console
+cd frontend && npm install && npm start   # or: npm run web
 ```
 
-The default config is intentionally self-contained:
+| | |
+|--|--|
+| API | http://localhost:8080 |
+| Login | `demo` / `demo` |
+| Storage | memory (default) |
 
-```text
-API:      http://localhost:8080
-user:     demo
-password: demo
-storage:  memory
-providers: mock FCM/SMS/email/WhatsApp
-controller: idempotent mock action target
-```
+Set `EXPO_PUBLIC_RELAY_API_URL` if the device cannot reach localhost.
 
-### 2. Verify the backend
+## Verify everything
 
 ```bash
-./scripts/smoke.sh
-```
+make verify                 # L0–L7 local (unit + smoke + matrix + UX API)
+make verify-postgres        # also L2 postgres store tests
+make verify-remote H=HOST U=USER   # L0–L8 including remote deploy
 
-The smoke test logs in, creates a critical event, approves it, waits for the action and verification, then proves duplicate event suppression.
-
-### 3. React Native UX
-
-```bash
-cd frontend
-npm install
-npm start
-```
-
-For web:
-
-```bash
-npm run web
-```
-
-If the mobile device cannot reach `localhost`, set:
-
-```bash
-EXPO_PUBLIC_RELAY_API_URL=http://YOUR-LAN-IP:8080 npm start
-```
-
-## Run the tests
-
-```bash
+# Individual layers
 make test
-make test-postgres      # requires Postgres (docker compose or local)
-make reliability-matrix # automated must-pass scenarios
-make deploy-validate    # k8s YAML + production binary build
+make test-postgres
+./scripts/smoke.sh
+./scripts/reliability-matrix.sh
+./scripts/ux-api-matrix.sh
 ```
 
-Backend tests cover signed session validation, event idempotency, action duplicate suppression, leased job reclaim, reliability matrix scenarios, and a full critical event → notification → approval → action → verification control loop. Frontend tests cover reliability-state rendering utilities.
+Latest run: [TEST_RESULTS.md](TEST_RESULTS.md). Product status: [docs/PRODUCT_CHECKLIST.md](docs/PRODUCT_CHECKLIST.md).
+
+## Remote SSH deploy
+
+```bash
+make deploy-remote H=80.79.5.173 U=sus
+# or
+./scripts/deploy-remote.sh 80.79.5.173 sus --quick --build-local
+./scripts/deploy-remote.sh 80.79.5.173 sus --verify-only
+```
+
+Cross-compiles `linux/amd64`, syncs sources + binary, starts Relay, runs smoke + reliability + UX API on the host.
 
 ## Enterprise OIDC
-
-Configure OpenID Connect for production login:
 
 ```text
 RELAY_OIDC_ISSUER=https://accounts.google.com
@@ -126,33 +102,23 @@ RELAY_OIDC_ADMIN_GROUPS=relay-admins
 RELAY_OIDC_OPERATOR_GROUPS=relay-operators
 ```
 
-Exchange an ID token for a Relay session:
+Console shows OIDC token exchange when `enabled: true`. Demo login remains when `RELAY_DEMO=true`.
 
-```bash
-curl -X POST http://localhost:8080/v1/auth/oidc/exchange \
-  -H 'content-type: application/json' \
-  -d '{"id_token":"..."}'
-```
-
-Demo login (`demo / demo`) remains available when `RELAY_DEMO=true`.
-
-## Production Postgres build
-
-The default binary deliberately avoids external dependencies so the demo can build offline. The PostgreSQL adapter is compiled with the `postgres` build tag and uses pgx.
+## Production Postgres
 
 ```bash
 cd backend
-go mod tidy
 go test -tags postgres ./...
 go build -tags postgres -o relay ./cmd/relay
+# Apply both migrations
+psql "$DATABASE_URL" -f migrations/001_init.sql
+psql "$DATABASE_URL" -f migrations/002_outbox_inbox.sql
 RELAY_STORAGE=postgres DATABASE_URL='postgres://...' ./relay
 ```
 
-Apply `backend/migrations/001_init.sql` before starting the production service.
+## GKE / GCP
 
-## GKE / GCP mode
-
-Set:
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Typical env:
 
 ```text
 RELAY_DEMO=false
@@ -163,58 +129,27 @@ GCP_PUBSUB_TOPIC=zyvor-relay-events
 FIREBASE_PROJECT_ID=...
 ```
 
-On GKE, Relay asks the metadata server for a short-lived Google OAuth token. With Workload Identity Federation, the Kubernetes service account can act as the configured Google service account without embedding service-account private keys.
-
-The FCM sender uses the HTTP v1 endpoint and the Pub/Sub publisher uses the v1 publish endpoint. The included Terraform grants the runtime service account Pub/Sub publish access and the Firebase Cloud Messaging API role.
-
 ## Product UX
 
-The console intentionally avoids generic infrastructure vanity metrics. It puts reliability evidence first:
-
-- accepted event count and duplicate suppression;
-- waiting-for-ACK backlog;
-- provider acceptance vs human acknowledgement;
-- escalated alerts;
-- idempotent action state;
-- verification evidence;
-- DLQ count;
-- complete forensic timeline.
-
-The five-stage visual rail is always the same:
+Five-stage rail everywhere:
 
 ```text
 ACCEPT ── NOTIFY ── ACK ── ACT ── VERIFY
 ```
 
+Console surfaces: Overview (integrity + attention), Events (search/filters), Event detail (approve/reject/execute + verification evidence), Policies, Providers, Simulator (+ manual intake). Spec: [docs/UX.md](docs/UX.md). Static catalog: `frontend/preview.html`.
+
 ## Reliability semantics
 
-Relay does **not** claim universal end-to-end exactly-once delivery. That claim is not credible once a workflow crosses a broker, FCM, a mobile device, a person, HTTP and a physical controller.
-
-Relay instead provides:
-
-- durable logical event acceptance;
-- event duplicate suppression;
-- retryable leased jobs;
-- provider-state recording;
-- business acknowledgement;
-- durable action intents;
-- downstream idempotency keys;
-- explicit action verification;
-- auditability.
-
-For a physical side effect, the downstream Action Gateway/controller must persist and honor the idempotency key before executing the command. That is how Relay turns retry into an effectively-once side effect instead of assuming a network response is proof.
+Relay does **not** claim universal end-to-end exactly-once. It provides durable acceptance, duplicate suppression, leased jobs, provider-state recording, business ACK, durable action intents, downstream idempotency keys, explicit verification, and auditability. The Action Gateway must persist the key before physical side effects.
 
 ## Failure simulator
 
-The UX exposes four PoV scenarios:
+1. Critical irrigation — happy path  
+2. FCM failure — retry / DLQ path  
+3. Verification failure — never marks verified without evidence  
+4. Disease risk — alternate critical workflow  
 
-1. **Critical irrigation:** happy path through notification, approval, action and verification.
-2. **FCM failure:** provider error causes durable retry and can eventually surface in the DLQ.
-3. **Verification failure:** action execution occurs but the expected telemetry is withheld; the event never becomes verified.
-4. **Disease risk:** alternate critical workflow using the same reliability contract.
+## Before a contractual SLO
 
-## What remains before a production guarantee
-
-The code is a substantial, runnable product baseline, not a certification claim. Before selling a contractual SLO, harden the Postgres path under real Cloud SQL, add enterprise SSO/RBAC, run the failure matrix in `docs/RELIABILITY_TEST_PLAN.md`, persist idempotency in the downstream Action Gateway, add provider-specific receipt ingestion where available, and run multi-zone/region chaos tests.
-
-That distinction lets Zyvor say **“we have the product and architecture”** today without making reliability claims that have not yet been proven in a customer's failure domains.
+Harden Postgres under Cloud SQL, run live GCP chaos in [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md), and prove multi-zone failure domains. Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

@@ -176,3 +176,16 @@ type Dashboard struct {
 	Providers           []ProviderHealth `json:"providers"`
 	RecentEvents        []Event          `json:"recent_events"`
 }
+
+// OutboxMessage is the transactional outbox row published after durable event accept.
+type OutboxMessage struct {
+	TenantID   string            `json:"tenant_id"`
+	ID         string            `json:"id"`
+	EventID    string            `json:"event_id"`
+	Topic      string            `json:"topic"`
+	Payload    []byte            `json:"payload"`
+	Attributes map[string]string `json:"attributes,omitempty"`
+	Status     string            `json:"status"`
+	CreatedAt  time.Time         `json:"created_at"`
+	PublishedAt *time.Time       `json:"published_at,omitempty"`
+}

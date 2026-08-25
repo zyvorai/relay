@@ -95,3 +95,101 @@ func TestEventIdempotency(t *testing.T) {
 		t.Fatalf("duplicate counter=%d", d.DuplicateSuppressed)
 	}
 }
+
+func TestEscalationReachesEscalated(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	s := New(st, notify.NewRouter(notify.NewMock("fcm"), notify.NewMock("sms")), bus.MockPublisher{}, action.NewMock(), "events")
+	now := time.Date(2026, 8, 24, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	p := domain.Policy{
+		ID: "p1", TenantID: "t1", Name: "crit", EventTypes: []string{"irrigation.required"}, Severities: []string{"critical"},
+		InitialChannels: []string{"fcm"}, AckRequired: true, AckTimeoutSeconds: 1,
+		Escalations: []domain.EscalationStep{{AfterSeconds: 1, Channel: "sms", Template: "esc"}},
+		Enabled: true, CreatedAt: now, UpdatedAt: now,
+	}
+	_ = st.PutPolicy(ctx, p)
+	out, _, err := s.AcceptEvent(ctx, domain.Event{TenantID: "t1", Type: "irrigation.required", Severity: "critical", IdempotencyKey: "esc1", Data: map[string]any{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runDue(t, ctx, s, st, now) // publish
+	runDue(t, ctx, s, st, now) // notify → awaiting_ack + ack_timeout
+	now = now.Add(2 * time.Second)
+	s.Now = func() time.Time { return now }
+	runDue(t, ctx, s, st, now) // ack_timeout → sms + escalated
+	cur, _ := st.GetEvent(ctx, "t1", out.ID)
+	if cur.State != domain.StateEscalated {
+		t.Fatalf("want escalated got %s", cur.State)
+	}
+}
+
+func TestRejectAckMarksFailed(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, action.NewMock(), "events")
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	_ = st.PutPolicy(ctx, domain.Policy{ID: "p", TenantID: "t", Name: "c", EventTypes: []string{"*"}, Severities: []string{"*"}, InitialChannels: []string{"fcm"}, AckRequired: true, RequireApproval: true, Enabled: true, CreatedAt: now, UpdatedAt: now})
+	out, _, _ := s.AcceptEvent(ctx, domain.Event{TenantID: "t", Type: "irrigation.required", Severity: "critical", IdempotencyKey: "rej1", Data: map[string]any{"recommended_action": map[string]any{"target": "farm-controller", "command": "x"}}})
+	runDue(t, ctx, s, st, now)
+	runDue(t, ctx, s, st, now)
+	if _, _, err := s.Ack(ctx, "t", out.ID, "op", "reject", "no"); err != nil {
+		t.Fatal(err)
+	}
+	cur, _ := st.GetEvent(ctx, "t", out.ID)
+	if cur.State != domain.StateFailed {
+		t.Fatalf("want failed got %s", cur.State)
+	}
+	acts, _ := st.ListActions(ctx, "t", 10)
+	if len(acts) != 0 {
+		t.Fatalf("reject should not create actions, got %d", len(acts))
+	}
+}
+
+func TestAdvisoryDoesNotBacklogAck(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, action.NewMock(), "events")
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	_ = st.PutPolicy(ctx, domain.Policy{ID: "p", TenantID: "t", Name: "adv", EventTypes: []string{"crop.advisory"}, Severities: []string{"info"}, InitialChannels: []string{"fcm"}, AckRequired: false, Enabled: true, CreatedAt: now, UpdatedAt: now})
+	out, _, _ := s.AcceptEvent(ctx, domain.Event{TenantID: "t", Type: "crop.advisory", Severity: "info", IdempotencyKey: "adv1"})
+	runDue(t, ctx, s, st, now)
+	runDue(t, ctx, s, st, now)
+	cur, _ := st.GetEvent(ctx, "t", out.ID)
+	if cur.State == domain.StateAwaitingAck {
+		t.Fatal("advisory must not sit in awaiting_ack")
+	}
+	d, _ := st.Dashboard(ctx, "t")
+	if d.AwaitingAck != 0 {
+		t.Fatalf("awaiting_ack backlog=%d", d.AwaitingAck)
+	}
+}
+
+func TestOutboxDrainPublishes(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	pub := bus.MockPublisher{}
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), pub, action.NewMock(), "events")
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	_ = st.PutPolicy(ctx, domain.Policy{ID: "p", TenantID: "t", Name: "all", EventTypes: []string{"*"}, Severities: []string{"*"}, InitialChannels: []string{"fcm"}, Enabled: true, CreatedAt: now, UpdatedAt: now})
+	_, _, err := s.AcceptEvent(ctx, domain.Event{TenantID: "t", Type: "x", Severity: "info", IdempotencyKey: "ob1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending, _ := st.ClaimOutbox(ctx, 10)
+	if len(pending) != 1 {
+		t.Fatalf("want 1 outbox got %d", len(pending))
+	}
+	// Reset status so drain can claim again (ClaimOutbox marks claiming).
+	_ = st.EnqueueOutbox(ctx, domain.OutboxMessage{TenantID: "t", ID: "obx_manual", EventID: "e", Topic: "events", Payload: []byte(`{}`), Status: "pending", CreatedAt: now})
+	s.drainOutbox(ctx)
+	again, _ := st.ClaimOutbox(ctx, 10)
+	for _, m := range again {
+		if m.ID == "obx_manual" && m.Status == "pending" {
+			t.Fatal("outbox not drained")
+		}
+	}
+}

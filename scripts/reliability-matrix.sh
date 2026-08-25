@@ -48,6 +48,18 @@ case "$STATE" in
   *) echo "unexpected notification failure state: $STATE" >&2; exit 1 ;;
 esac
 
+echo "[disease-critical scenario]"
+SIM=$(curl -fsS -X POST "$BASE/v1/simulate/disease-critical" "${AUTH[@]}")
+DIS_EVENT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
+sleep 2
+curl -fsS -X POST "$BASE/v1/events/$DIS_EVENT/ack" "${AUTH[@]}" -H 'content-type: application/json' -d '{"decision":"approve","note":"disease matrix"}' >/dev/null
+sleep 6
+DIS_STATE=$(curl -fsS "$BASE/v1/events/$DIS_EVENT" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+[[ "$DIS_STATE" == "verified" || "$DIS_STATE" == "verifying" || "$DIS_STATE" == "action_executed" || "$DIS_STATE" == "action_pending" ]] || {
+  echo "unexpected disease-critical state: $DIS_STATE" >&2; exit 1
+}
+echo "disease-critical state: $DIS_STATE"
+
 echo "[control loop smoke]"
 "$ROOT/scripts/smoke.sh"
 

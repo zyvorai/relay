@@ -1,0 +1,346 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# ─────────────────────────────────────────────────────────────
+# Zyvor Relay Enterprise — Remote deploy (SSH + rsync)
+#
+# Profiles:
+#   default            Sync → build on remote (or --build-local) → start → smoke + matrix
+#   --quick            Same path (skip remote apt/dep install; still builds/restarts)
+#   --quick --build-local   Cross-compile linux/amd64 locally, sync sources + binary
+#   --verify-only      Smoke + reliability + UX API matrix against an existing deploy
+#   --uninstall        Stop process and remove remote deploy dir
+#
+# Auth: SSH keys (BatchMode). Prefer: ssh-copy-id sus@host
+#
+# Usage:
+#   ./scripts/deploy-remote.sh <host> <user> [options]
+#   ./scripts/deploy-remote.sh sus@80.79.5.173 --quick --build-local
+#   make deploy-remote H=80.79.5.173 U=sus
+# ─────────────────────────────────────────────────────────────
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+VERSION="1.0.0"
+
+QUICK_MODE=false
+UNINSTALL=false
+VERIFY_ONLY=false
+PREFLIGHT_ONLY=false
+SKIP_SYNC=false
+SKIP_VERIFY=false
+BUILD_LOCAL=false
+DRY_RUN=false
+VERBOSE=false
+RELAY_PORT="${RELAY_PORT:-8080}"
+POSITIONAL=()
+
+usage() {
+  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -h|--help)        usage; exit 0 ;;
+    --quick)          QUICK_MODE=true; shift ;;
+    --uninstall)      UNINSTALL=true; shift ;;
+    --verify-only)    VERIFY_ONLY=true; shift ;;
+    --preflight-only) PREFLIGHT_ONLY=true; shift ;;
+    --skip-sync)      SKIP_SYNC=true; shift ;;
+    --skip-verify)    SKIP_VERIFY=true; shift ;;
+    --build-local)    BUILD_LOCAL=true; shift ;;
+    --dry-run)        DRY_RUN=true; shift ;;
+    -v|--verbose)     VERBOSE=true; shift ;;
+    *)
+      POSITIONAL+=("$1")
+      shift
+      ;;
+  esac
+done
+
+TARGET_HOST="${POSITIONAL[0]:-}"
+TARGET_USER="${POSITIONAL[1]:-sus}"
+
+if [[ -n "${TARGET_HOST}" && "${TARGET_HOST}" == *"@"* ]]; then
+  TARGET_USER="${TARGET_HOST%%@*}"
+  TARGET_HOST="${TARGET_HOST#*@}"
+fi
+
+[[ -n "${TARGET_HOST}" ]] || { usage; exit 1; }
+
+REMOTE="${TARGET_USER}@${TARGET_HOST}"
+# Prefer host options from ~/.ssh/config (ControlMaster / IdentityFile).
+SSH_OPTS=(-o BatchMode=yes -o LogLevel=ERROR)
+RSYNC_SSH="ssh -o BatchMode=yes"
+
+_use_color() { [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; }
+if _use_color; then
+  C_OK=$'\033[32m'; C_FAIL=$'\033[31m'; C_INFO=$'\033[36m'; C_WARN=$'\033[33m'
+  C_DIM=$'\033[2m'; C_BOLD=$'\033[1m'; C_RST=$'\033[0m'
+else
+  C_OK= C_FAIL= C_INFO= C_WARN= C_DIM= C_BOLD= C_RST=
+fi
+
+ok()   { echo "${C_OK}  ✅ $*${C_RST}"; }
+fail() { echo "${C_FAIL}  ❌ $*${C_RST}" >&2; exit 1; }
+info() { echo "${C_INFO}  💡 $*${C_RST}"; }
+warn() { echo "${C_WARN}  ⚠️  $*${C_RST}"; }
+dry()  { echo "${C_DIM}  👻 $*${C_RST}"; }
+
+run() {
+  if $DRY_RUN; then
+    dry "$*"
+  else
+    "$@"
+  fi
+}
+
+run_ssh() {
+  if $DRY_RUN; then
+    dry "ssh ${REMOTE} $*"
+  else
+    ssh "${SSH_OPTS[@]}" "${REMOTE}" "$@"
+  fi
+}
+
+REMOTE_DIR=""
+resolve_remote_dir() {
+  if $DRY_RUN; then
+    REMOTE_DIR="\$HOME/.deployments/zyvor-relay-enterprise"
+    return 0
+  fi
+  REMOTE_DIR=$(ssh "${SSH_OPTS[@]}" "${REMOTE}" 'echo ${DEPLOY_DIR:-$HOME/.deployments/zyvor-relay-enterprise}')
+}
+
+cleanup_ssh_master() {
+  true
+}
+
+print_banner() {
+  echo ""
+  echo "${C_BOLD}${C_INFO}  ╔══════════════════════════════════════════════════════════╗${C_RST}"
+  echo "${C_BOLD}${C_INFO}  ║${C_RST}  🔧 Zyvor Relay Enterprise remote deploy  ${C_DIM}v${VERSION}${C_RST}"
+  echo "${C_BOLD}${C_INFO}  ║${C_RST}  🛰️  ${REMOTE}  ·  port ${RELAY_PORT}"
+  $DRY_RUN && echo "${C_BOLD}${C_INFO}  ║${C_RST}  👻  DRY-RUN"
+  echo "${C_BOLD}${C_INFO}  ╚══════════════════════════════════════════════════════════╝${C_RST}"
+  echo ""
+}
+
+preflight() {
+  info "SSH → ${REMOTE}"
+  run_ssh 'echo ok' >/dev/null || fail "SSH failed — try: ssh-copy-id ${REMOTE}"
+  ok "SSH connected"
+  if $DRY_RUN; then return 0; fi
+  # Single remote snippet to keep SSH session count low (MaxStartups).
+  run_ssh env BUILD_LOCAL="$BUILD_LOCAL" bash <<'REMOTE' || fail "Preflight failed"
+set -euo pipefail
+echo "  host: $(hostname -f 2>/dev/null || hostname)"
+echo "  os:   $(. /etc/os-release 2>/dev/null && echo "$PRETTY_NAME" || uname -s)"
+echo "  arch: $(uname -m)"
+echo "  mem:  $(free -h 2>/dev/null | awk '/^Mem:/{print $2}' || echo n/a)"
+echo "  disk: $(df -h "$HOME" 2>/dev/null | awk 'NR==2{print $4 " free"}' || echo n/a)"
+command -v curl >/dev/null && echo "  ✅ curl" || { echo "  ❌ curl missing"; exit 1; }
+if [[ "${BUILD_LOCAL}" == "true" ]]; then
+  echo "  ⏭️  skip go check (--build-local)"
+else
+  if command -v go >/dev/null; then
+    echo "  ✅ go present"
+  else
+    echo "  ⚠️  go missing (use --build-local)"
+  fi
+fi
+REMOTE
+  ok "Preflight passed"
+}
+
+build_local_linux() {
+  info "Cross-compile linux/amd64"
+  mkdir -p "${PROJECT_DIR}/backend/dist"
+  (
+    cd "${PROJECT_DIR}/backend"
+    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o dist/relay-linux-amd64 ./cmd/relay
+  )
+  [ -f "${PROJECT_DIR}/backend/dist/relay-linux-amd64" ] || fail "local linux binary missing"
+  ok "Built backend/dist/relay-linux-amd64"
+}
+
+sync_sources() {
+  info "Sync → ${REMOTE}:${REMOTE_DIR}"
+  run_ssh "mkdir -p '${REMOTE_DIR}'"
+  local verbose_flag=()
+  $VERBOSE && verbose_flag=(--progress)
+  run rsync -az --delete "${verbose_flag[@]}" \
+    --exclude '.git/' \
+    --exclude 'frontend/node_modules/' \
+    --exclude 'frontend/.expo/' \
+    --exclude 'backend/relay' \
+    --exclude 'backend/dist/' \
+    --exclude '.relay-postgres.pid' \
+    --exclude '*.log' \
+    -e "${RSYNC_SSH}" \
+    "${PROJECT_DIR}/" "${REMOTE}:${REMOTE_DIR}/"
+  ok "Sources synced"
+}
+
+sync_binary() {
+  info "Sync binary → ${REMOTE}:${REMOTE_DIR}/bin/relay"
+  run_ssh "mkdir -p '${REMOTE_DIR}/bin' '${REMOTE_DIR}/scripts'"
+  run rsync -az -e "${RSYNC_SSH}" \
+    "${PROJECT_DIR}/backend/dist/relay-linux-amd64" \
+    "${REMOTE}:${REMOTE_DIR}/bin/relay"
+  run rsync -az -e "${RSYNC_SSH}" \
+    "${PROJECT_DIR}/scripts/smoke.sh" \
+    "${PROJECT_DIR}/scripts/reliability-matrix.sh" \
+    "${PROJECT_DIR}/scripts/ux-api-matrix.sh" \
+    "${PROJECT_DIR}/scripts/verify-all.sh" \
+    "${REMOTE}:${REMOTE_DIR}/scripts/"
+  ok "Binary + test scripts synced"
+}
+
+build_remote() {
+  info "Remote go build"
+  run_ssh env REMOTE_DIR="${REMOTE_DIR}" bash <<'REMOTE'
+set -euo pipefail
+cd "${REMOTE_DIR}/backend"
+command -v go >/dev/null || { echo "go not installed; re-run with --build-local" >&2; exit 1; }
+mkdir -p ../bin
+# Prefer offline module cache; allow download if needed
+export GOPROXY="${GOPROXY:-https://proxy.golang.org,direct}"
+export GOSUMDB="${GOSUMDB:-sum.golang.org}"
+go build -trimpath -ldflags='-s -w' -o ../bin/relay ./cmd/relay
+chmod +x ../bin/relay
+./../bin/relay -h >/dev/null 2>&1 || true
+echo "Built: $(ls -lh ../bin/relay | awk '{print $5}')"
+REMOTE
+  ok "Remote binary ready"
+}
+
+start_and_verify_remote() {
+  info "Start relay + run smoke/matrix on :${RELAY_PORT}"
+  run_ssh env REMOTE_DIR="${REMOTE_DIR}" RELAY_PORT="${RELAY_PORT}" SKIP_VERIFY="$SKIP_VERIFY" bash <<'REMOTE'
+set -euo pipefail
+cd "${REMOTE_DIR}"
+mkdir -p .run
+if [[ -f .run/relay.pid ]]; then
+  old=$(cat .run/relay.pid 2>/dev/null || true)
+  if [[ -n "${old}" ]]; then
+    kill "${old}" 2>/dev/null || true
+    sleep 1
+    kill -9 "${old}" 2>/dev/null || true
+  fi
+fi
+pkill -f "${REMOTE_DIR}/bin/relay" 2>/dev/null || true
+sleep 1
+
+export RELAY_DEMO=true
+export RELAY_DEMO_USER=demo
+export RELAY_DEMO_PASSWORD=demo
+export RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-remote-demo-change-me}"
+export RELAY_STORAGE=memory
+export RELAY_ADDR=":${RELAY_PORT}"
+export RELAY_TENANT=fasal-demo
+export RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller'
+export RELAY_PUBLIC_BASE_URL="http://127.0.0.1:${RELAY_PORT}"
+
+nohup "${REMOTE_DIR}/bin/relay" > .run/relay.log 2>&1 &
+echo $! > .run/relay.pid
+ok=0
+for _ in $(seq 1 30); do
+  if curl -sf --max-time 2 "http://127.0.0.1:${RELAY_PORT}/healthz" >/dev/null 2>&1; then ok=1; break; fi
+  sleep 0.5
+done
+if [[ "${ok}" -ne 1 ]]; then
+  echo "relay failed to become healthy" >&2
+  tail -80 .run/relay.log >&2 || true
+  exit 1
+fi
+curl -sf --max-time 2 "http://127.0.0.1:${RELAY_PORT}/healthz"; echo
+curl -sf --max-time 2 "http://127.0.0.1:${RELAY_PORT}/readyz"; echo
+echo "pid=$(cat .run/relay.pid)"
+
+if [[ "${SKIP_VERIFY}" == "true" ]]; then
+  exit 0
+fi
+
+chmod +x scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh 2>/dev/null || true
+export BASE="http://127.0.0.1:${RELAY_PORT}"
+./scripts/smoke.sh
+./scripts/reliability-matrix.sh
+./scripts/ux-api-matrix.sh
+REMOTE
+  ok "Relay up; remote smoke + matrix + UX API finished"
+}
+
+do_uninstall() {
+  info "Uninstall on ${REMOTE}"
+  run_ssh env REMOTE_DIR="${REMOTE_DIR}" RELAY_PORT="${RELAY_PORT}" bash <<'REMOTE'
+set -euo pipefail
+if [[ -f "${REMOTE_DIR}/.run/relay.pid" ]]; then
+  pid=$(cat "${REMOTE_DIR}/.run/relay.pid" 2>/dev/null || true)
+  [[ -n "${pid}" ]] && kill "${pid}" 2>/dev/null || true
+fi
+pkill -f "${REMOTE_DIR}/bin/relay" 2>/dev/null || true
+if command -v fuser >/dev/null 2>&1; then
+  fuser -k "${RELAY_PORT}/tcp" 2>/dev/null || true
+fi
+rm -rf "${REMOTE_DIR}"
+echo "Removed ${REMOTE_DIR}"
+REMOTE
+  ok "Uninstalled"
+}
+
+print_summary() {
+  echo ""
+  echo "${C_OK}${C_BOLD}  ╔══════════════════════════════════════════════════════════╗${C_RST}"
+  echo "${C_OK}${C_BOLD}  ║${C_RST}  🎉  Deploy complete — ${REMOTE}              ${C_OK}${C_BOLD}║${C_RST}"
+  echo "${C_OK}${C_BOLD}  ╚══════════════════════════════════════════════════════════╝${C_RST}"
+  echo ""
+  echo "  📁  Remote     ${REMOTE_DIR}"
+  echo "  🔗  ssh ${REMOTE}"
+  echo "  🌐  curl http://${TARGET_HOST}:${RELAY_PORT}/healthz"
+  echo "  🩺  ssh ${REMOTE} \"BASE=http://127.0.0.1:${RELAY_PORT} ${REMOTE_DIR}/scripts/smoke.sh\""
+  echo "  🔐  Login: demo / demo"
+  echo ""
+}
+
+main() {
+  print_banner
+  trap cleanup_ssh_master EXIT
+  resolve_remote_dir
+  preflight
+
+  if $PREFLIGHT_ONLY; then
+    ok "Preflight-only complete"
+    exit 0
+  fi
+
+  if $UNINSTALL; then
+    do_uninstall
+    exit 0
+  fi
+
+  if $VERIFY_ONLY; then
+    start_and_verify_remote
+    print_summary
+    exit 0
+  fi
+
+  if $BUILD_LOCAL; then
+    build_local_linux
+    if ! $SKIP_SYNC; then
+      # Sources first so remote keeps scripts/docs; binary overlays bin/relay.
+      sync_sources
+      sync_binary
+    fi
+  else
+    if ! $SKIP_SYNC; then
+      sync_sources
+    fi
+    build_remote
+  fi
+
+  start_and_verify_remote
+  print_summary
+}
+
+main "$@"
