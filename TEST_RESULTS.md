@@ -7,6 +7,31 @@ Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) 
 Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)  
 Customer release: [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) — **PoV Ready: yes · Production Ready: no**
 
+## Live Keycloak OIDC + remote deploy — 2026-08-25
+
+Realm provisioned via `scripts/keycloak-bootstrap.sh` (Admin REST API, idempotent) against
+`http://175.110.122.71:30180` — realm `relay-chrome`, public PKCE client `zyvor-relay`,
+groups `relay-admins`/`relay-operators`, user `operator`, `groups` claim mapper. This
+replaces the earlier fixture-JWKS-only OIDC coverage with a real live IdP.
+
+| Check | Result |
+|-------|--------|
+| Realm/client/groups/user/mapper bootstrap (idempotent, 2nd run no-op) | **PASS** |
+| Password-grant token from Keycloak → `groups` claim includes `relay-operators` | **PASS** |
+| Relay `/v1/auth/oidc/config` on deployed host — real issuer/endpoints via discovery | **PASS** |
+| Relay `/v1/auth/oidc/exchange` with live Keycloak `id_token` → session `role: operator` | **PASS** |
+| `make verify-remote H=175.110.122.71 U=sus` (L0–L8, RELAY_PORT=8091) | **PASS=8 FAIL=0 SKIP=1** (L2 postgres skipped) |
+| `EXPECT_OIDC_ENABLED=1 oidc-smoke.sh` against deployed host | **PASS** |
+
+Note: host's default port 8080 is occupied by an unrelated Docker service (root-owned
+`docker-proxy`) — deployed on 8091 instead.
+
+```bash
+./scripts/keycloak-bootstrap.sh          # provision + verify Keycloak
+set -a; source .env; set +a
+RELAY_PORT=8091 make verify-remote H=175.110.122.71 U=sus
+```
+
 ## Competitor gap-fill — 2026-08-25
 
 | Item | Result |
