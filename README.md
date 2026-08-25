@@ -18,7 +18,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, failure domains |
 | [docs/UX.md](docs/UX.md) | Operator console screens and contracts |
-| [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L10 test layers |
+| [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L11 test layers |
 | [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |
 | [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md) | Production hardening gates |
 | [docs/PRODUCT_CHECKLIST.md](docs/PRODUCT_CHECKLIST.md) | Feature status |
@@ -38,10 +38,11 @@ cd relay/backend   # or your local checkout path
 |------|---------|
 | Laptop | `cd backend && go run ./cmd/relay` |
 | Edge VM (memory) | `make deploy-remote H=HOST U=user` |
+| Edge + Forge decisions | `RELAY_PORT=18080 RELAY_FORGE_BASE_URL=http://127.0.0.1:30631 RELAY_FORGE_API_KEY=… ./scripts/deploy-remote.sh HOST sus --quick --build-local` |
 | Docker | `docker compose up -d --build relay` |
 | **k3s full stack** (Postgres + gateway + Relay) | `make deploy-edge-k8s H=HOST U=user` |
 
-Verified reference: `http://80.79.5.173:30808` (NodePort) · login `demo` / `demo`.
+Verified reference lab: `http://212.8.248.187:18080` (SSH memory) · Forge gateway `:30631` · login `demo` / `demo`.
 
 ## What is implemented
 
@@ -49,7 +50,8 @@ Verified reference: `http://80.79.5.173:30808` (NodePort) · login `demo` / `dem
 - Correlation IDs (auto-gen on accept) + structured slog + Prometheus `/metrics`  
 - Exponential backoff (`BackoffDuration` 2s→60s) on jobs and outbox publish retries  
 - Circuit breakers around notify channels and action execution  
-- State machine: Accept → Notify → Ack → Act → Verify (`escalated` / `failed`)  
+- State machine: Accept → Notify → Ack → Act → Verify (`escalated` / `failed` / `awaiting_decision`)  
+- **Optional Forge Decision Records** — policy `decision_backend: forge`; AI recommends, human freezes/attests; native path remains default  
 - Terminal states protected from worker race (reject stays `failed`)  
 - Notify: mocks by default; SMTP, SMS/WhatsApp, Slack, Teams webhooks  
 - Bus: in-process mock by default  
@@ -58,6 +60,7 @@ Verified reference: `http://80.79.5.173:30808` (NodePort) · login `demo` / `dem
 - Postgres or memory store; OIDC + demo login  
 - k8s: Postgres PVC, Action Gateway, Relay, ReliabilityPolicy CRD  
 - Fasal scenario catalog + `scripts/fasal-scenarios.sh` (L10)  
+- Decision backend scenarios + `scripts/decision-backend-scenarios.sh` (L11)  
 - Operator UX — [docs/UX.md](docs/UX.md)  
 - Verification suite — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
 

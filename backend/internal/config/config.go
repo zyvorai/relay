@@ -35,6 +35,8 @@ type Config struct {
 	OIDCOperatorGroups string
 	SlackWebhookURL    string
 	TeamsWebhookURL    string
+	ForgeBaseURL       string
+	ForgeAPIKey        string
 }
 
 func env(k, d string) string {
@@ -91,5 +93,6 @@ func Load() Config {
 		OIDCRoleClaim: env("RELAY_OIDC_ROLE_CLAIM", "groups"), OIDCAdminGroups: env("RELAY_OIDC_ADMIN_GROUPS", ""),
 		OIDCOperatorGroups: env("RELAY_OIDC_OPERATOR_GROUPS", ""),
 		SlackWebhookURL: os.Getenv("SLACK_WEBHOOK_URL"), TeamsWebhookURL: os.Getenv("TEAMS_WEBHOOK_URL"),
+		ForgeBaseURL: env("RELAY_FORGE_BASE_URL", ""), ForgeAPIKey: env("RELAY_FORGE_API_KEY", ""),
 	}
 }

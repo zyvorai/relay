@@ -14,6 +14,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/action"
 	"github.com/zyvorai/relay/backend/internal/bus"
 	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/forge"
 	"github.com/zyvorai/relay/backend/internal/metrics"
 	"github.com/zyvorai/relay/backend/internal/notify"
 	"github.com/zyvorai/relay/backend/internal/store"
@@ -58,6 +59,7 @@ type Service struct {
 	Notify      notify.Sender
 	Bus         bus.Publisher
 	Action      action.Executor
+	Decisions   forge.Decisions // optional Forge Decision Record client; nil = native-only
 	Topic       string
 	Broadcaster *Broadcaster
 	Now         func() time.Time
@@ -189,12 +191,65 @@ func (s *Service) Ack(ctx context.Context, tenant, eventID, actor, decision, not
 	s.audit(ctx, tenant, eventID, "ack", decision, actor, "Operator acknowledgement recorded", map[string]any{"note": note})
 	p, _ := s.policy(ctx, e)
 	if strings.EqualFold(decision, "approve") && p.RequireApproval {
-		_, _, err = s.CreateActionFromEvent(ctx, e)
-		if err != nil {
-			s.audit(ctx, tenant, eventID, "action", "not_created", "system", err.Error(), nil)
+		backend := domain.NormalizeDecisionBackend(p.DecisionBackend)
+		if backend == domain.DecisionBackendForge {
+			if err := s.openForgeDecision(ctx, e, actor); err != nil {
+				s.audit(ctx, tenant, eventID, "decision", "forge_error", actor, err.Error(), nil)
+				_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateFailed, s.Now())
+				s.audit(ctx, tenant, eventID, "workflow", "failed", "system", "Forge decision open failed; fail-closed", nil)
+				return a, true, err
+			}
+		} else {
+			_, _, err = s.CreateActionFromEvent(ctx, e)
+			if err != nil {
+				s.audit(ctx, tenant, eventID, "action", "not_created", "system", err.Error(), nil)
+			}
 		}
 	}
 	return a, true, nil
+}
+
+func (s *Service) openForgeDecision(ctx context.Context, e domain.Event, actor string) error {
+	if s.Decisions == nil {
+		return errors.New("policy decision_backend=forge but RELAY_FORGE_BASE_URL is not configured")
+	}
+	raw := mapMap(e.Data, "recommended_action")
+	recText := fmt.Sprintf("Relay recommends %s on %s", mapString(raw, "command", "action.execute"), mapString(raw, "target", "farm-controller"))
+	if v, ok := raw["command"].(string); ok && v != "" {
+		recText = fmt.Sprintf("Execute %s via Action Gateway target %s", v, mapString(raw, "target", "farm-controller"))
+	}
+	evidence := []map[string]any{
+		{"kind": "relay_event", "event_id": e.ID, "type": e.Type, "severity": e.Severity, "correlation_id": e.CorrelationID},
+		{"kind": "recommended_action", "action": raw},
+	}
+	clientKey := fmt.Sprintf("relay/%s/%s/approve", e.TenantID, e.ID)
+	rec, err := s.Decisions.Create(ctx, forge.CreateRequest{
+		Agent:              "zyvor-relay",
+		Origin:             "ApprovalGated",
+		Summary:            fmt.Sprintf("Relay approval for %s (%s)", e.Type, e.ID),
+		RecommendationText: recText,
+		Evidence:           evidence,
+		ActionType:         "relay.act",
+		ClientRequestID:    clientKey,
+	})
+	if err != nil {
+		return err
+	}
+	_ = s.Store.MergeEventTags(ctx, e.TenantID, e.ID, map[string]string{
+		domain.TagForgeDecisionRecordID: rec.ID,
+		domain.TagForgeDecisionPhase:    rec.Phase,
+	}, s.Now())
+	_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateAwaitingDecision, s.Now())
+	s.audit(ctx, e.TenantID, e.ID, "decision", "awaiting_forge", actor,
+		"Forge Decision Record opened; human must research and freeze/attest before act",
+		map[string]any{"forge_decision_record_id": rec.ID, "client_request_id": clientKey, "phase": rec.Phase})
+	j := domain.Job{
+		ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "poll_forge_decision",
+		RunAt: s.Now().Add(2 * time.Second), Max: 60, Status: "pending",
+		Payload: map[string]any{"forge_decision_record_id": rec.ID},
+		CreatedAt: s.Now(), UpdatedAt: s.Now(),
+	}
+	return s.Store.ScheduleJob(ctx, j)
 }
 
 func mapString(m map[string]any, k, d string) string {
@@ -281,6 +336,8 @@ func (s *Service) ProcessJob(ctx context.Context, j domain.Job) error {
 		err = s.processAction(ctx, j)
 	case "auto_verify":
 		err = s.processAutoVerify(ctx, j)
+	case "poll_forge_decision":
+		err = s.processPollForgeDecision(ctx, j)
 	default:
 		err = fmt.Errorf("unknown job kind %q", j.Kind)
 	}
@@ -450,6 +507,54 @@ func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
 	return err
 }
 
+func (s *Service) processPollForgeDecision(ctx context.Context, j domain.Job) error {
+	if s.Decisions == nil {
+		return errors.New("forge decisions client not configured")
+	}
+	e, err := s.Store.GetEvent(ctx, j.TenantID, j.EventID)
+	if err != nil {
+		return err
+	}
+	if e.State == domain.StateFailed || e.State == domain.StateVerified ||
+		e.State == domain.StateActionPending || e.State == domain.StateActionExecuted || e.State == domain.StateVerifying {
+		return nil
+	}
+	recID := mapString(j.Payload, "forge_decision_record_id", e.ForgeDecisionID())
+	if recID == "" {
+		return errors.New("missing forge_decision_record_id")
+	}
+	rec, err := s.Decisions.Get(ctx, recID)
+	if err != nil {
+		return err
+	}
+	_ = s.Store.MergeEventTags(ctx, e.TenantID, e.ID, map[string]string{
+		domain.TagForgeDecisionRecordID: rec.ID,
+		domain.TagForgeDecisionPhase:    rec.Phase,
+	}, s.Now())
+	if !strings.EqualFold(rec.Phase, "Frozen") {
+		nj := domain.Job{
+			ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "poll_forge_decision",
+			RunAt: s.Now().Add(2 * time.Second), Max: 60, Status: "pending",
+			Payload: map[string]any{"forge_decision_record_id": rec.ID},
+			CreatedAt: s.Now(), UpdatedAt: s.Now(),
+		}
+		return s.Store.ScheduleJob(ctx, nj)
+	}
+	if rec.Approved() {
+		s.audit(ctx, e.TenantID, e.ID, "decision", "approved", "forge",
+			"Forge Decision Record frozen Approved; creating action intent",
+			map[string]any{"forge_decision_record_id": rec.ID, "rationale": rec.Rationale})
+		_, _, err = s.CreateActionFromEvent(ctx, e)
+		return err
+	}
+	_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateFailed, s.Now())
+	s.audit(ctx, e.TenantID, e.ID, "decision", "rejected", "forge",
+		"Forge Decision Record frozen without Approved; action cancelled",
+		map[string]any{"forge_decision_record_id": rec.ID, "decision": rec.Decision, "rationale": rec.Rationale})
+	s.audit(ctx, e.TenantID, e.ID, "workflow", "rejected", "forge", "Human decision did not approve action", nil)
+	return nil
+}
+
 func (s *Service) RunWorker(ctx context.Context, interval time.Duration) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
@@ -479,7 +584,7 @@ func (s *Service) tick(ctx context.Context) {
 			_ = s.Store.DeadLetterJob(ctx, j.TenantID, j.ID, err.Error())
 			s.audit(ctx, j.TenantID, j.EventID, "job", "dlq", "system", "Job moved to DLQ", map[string]any{"job": j.Kind, "error": err.Error()})
 			metrics.JobProcessed.WithLabelValues(j.Kind, "dlq").Inc()
-			if j.Kind == "auto_verify" || j.Kind == "execute_action" || j.Kind == "notify_initial" {
+			if j.Kind == "auto_verify" || j.Kind == "execute_action" || j.Kind == "notify_initial" || j.Kind == "poll_forge_decision" {
 				_ = s.Store.UpdateEventState(ctx, j.TenantID, j.EventID, domain.StateFailed, s.Now())
 				s.audit(ctx, j.TenantID, j.EventID, "workflow", "failed", "system", "Critical job exhausted attempts", map[string]any{"job": j.Kind})
 			}

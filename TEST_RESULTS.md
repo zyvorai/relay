@@ -3,9 +3,32 @@
 **Zyvor Relay** · Repo: [zyvorai/relay](https://github.com/zyvorai/relay) · Naming: [docs/NAMING.md](docs/NAMING.md)
 
 On-prem / edge — see [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md).  
-Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) · PDF: [docs/FASAL_ACCOMMODATION.pdf](docs/FASAL_ACCOMMODATION.pdf)
+Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) · PDF: [docs/FASAL_ACCOMMODATION.pdf](docs/FASAL_ACCOMMODATION.pdf)  
+Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)
 
-## L10 Fasal scenarios — 2026-08-25
+## L11 Decision backends — 2026-08-25
+
+Host: `sus@212.8.248.187:18080` · Forge gateway `http://212.8.248.187:30631` · tenant `fasal-demo`
+
+| Case | Result |
+|------|--------|
+| Native approve → act → verify | **PASS** |
+| Forge: open Decision Record → human freeze Approved → act | **PASS** |
+| Forge: freeze Rejected → `failed` (no act) | **PASS** |
+
+```bash
+RELAY_PORT=18080 \
+RELAY_FORGE_BASE_URL=http://127.0.0.1:30631 \
+RELAY_FORGE_API_KEY=<forge-api-gateway-secret> \
+  ./scripts/deploy-remote.sh 212.8.248.187 sus --quick --build-local
+
+BASE=http://212.8.248.187:18080 \
+FORGE_BASE=http://212.8.248.187:30631 \
+FORGE_API_KEY=<same> \
+  ./scripts/decision-backend-scenarios.sh
+```
+
+## L10 Fasal scenarios — 2026-08-25 (re-run after Forge decisions deploy)
 
 Host: `sus@212.8.248.187:18080` · tenant `fasal-demo`
 
@@ -22,13 +45,20 @@ Host: `sus@212.8.248.187:18080` · tenant `fasal-demo`
 BASE=http://212.8.248.187:18080 ./scripts/fasal-scenarios.sh
 ```
 
+## Deploy smoke on 212 — 2026-08-25
+
+| Suite | Result |
+|-------|--------|
+| `deploy-remote.sh --quick --build-local` (port 18080 + Forge URL) | **PASS** |
+| smoke / reliability-matrix / UX API matrix | **PASS** |
+
 ## k3s full stack (Postgres pod) — 2026-08-25
 
 Host: `sus@80.79.5.173` · namespace `zyvor-relay` · API **http://80.79.5.173:30808**
 
 | Workload | Status |
 |----------|--------|
-| postgres (PVC + migrations 001/002) | Running |
+| postgres (PVC + migrations 001–004) | Running |
 | action-gateway | Running |
 | relay (`RELAY_STORAGE=postgres`, wired to gateway) | Running |
 
@@ -48,10 +78,5 @@ make deploy-edge-k8s H=80.79.5.173 U=sus
 
 | Layer | Result |
 |-------|--------|
-| L0–L7 `make verify` | PASS (prior run) |
-| L8 `deploy-remote` memory | PASS (`212.8.248.187:18080`) |
-| L9 k3s Postgres stack | PASS (above) |
-| L10 Fasal scenarios | PASS (above) |
-
-Plan: [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
-Not a contractual SLO — [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md).
+| Unit (`go test ./internal/...`) | PASS (incl. forge decision mocks) |
+| L8 remote memory deploy | PASS on `212.8.248.187:18080` |

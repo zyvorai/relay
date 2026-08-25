@@ -19,10 +19,20 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 | **L8 Remote VM** | `deploy-remote.sh --quick --build-local` | L5–L7 on SSH memory deploy |
 | **L9 k3s stack** | `make deploy-edge-k8s H=… U=…` | Postgres pod + gateway + Relay NodePort E2E |
 | **L10 Fasal scenarios** | `scripts/fasal-scenarios.sh` | Irrigation/disease/fertigation/soil/pump + advisories + escalate + fail paths |
+| **L11 Decision backends** | `scripts/decision-backend-scenarios.sh` | Native approve→act; optional Forge Decision Record → human freeze → act / reject |
 
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
 k3s durable path: `make deploy-edge-k8s`.  
-Fasal customer accommodation: [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).
+Fasal customer accommodation: [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).  
+Decision backends (native vs Forge): [ARCHITECTURE.md](ARCHITECTURE.md#approval-backends-native-vs-forge).
+
+```bash
+# L11 on lab 212 (Forge co-located)
+BASE=http://212.8.248.187:18080 \
+FORGE_BASE=http://212.8.248.187:30631 \
+FORGE_API_KEY=<from forge-api-gateway-secret> \
+  ./scripts/decision-backend-scenarios.sh
+```
 
 After chaos / multi-zone / provider-outage runs, fill [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md).
 

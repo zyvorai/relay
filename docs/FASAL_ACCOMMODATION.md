@@ -76,6 +76,8 @@ Default demo tenant: `fasal-demo` / `fasal-edge`. Action target: `farm-controlle
 
 Requires: FCM → ack (timeout) → SMS/email escalate → approval → idempotent act → verify.
 
+Approval can stay **native** (default) or use **`decision_backend: forge`** when Forge is co-located — AI recommends, a human freezes/attests a Decision Record, then Relay Action Gateway acts. See [ARCHITECTURE.md](ARCHITECTURE.md#approval-backends-native-vs-forge).
+
 | Event type | Fasal source | Action command (example) |
 |------------|--------------|--------------------------|
 | `irrigation.required` | Irrigation advisory / FasalJet | `irrigation.start` |

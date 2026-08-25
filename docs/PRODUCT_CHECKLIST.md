@@ -24,6 +24,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Action Gateway | Done |
 | Terminal-state protection (no worker regress) | Done |
 | ReliabilityPolicy CRD + Fasal sample | Done |
+| Optional Forge Decision Records (`decision_backend`) | Done — native default; forge opens DR for human freeze/attest |
 
 ## Platform (on-prem / edge first)
 
@@ -36,7 +37,8 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Postgres + memory stores | Done |
 | OpenAPI | Done |
 | Operator console (complete UX) | Done — `docs/UX.md` |
-| Verification suite L0–L9 | Done — `docs/VERIFICATION_SUITE.md` |
+| Verification suite L0–L11 | Done — `docs/VERIFICATION_SUITE.md` |
+| Decision backend scenarios (native + Forge) | Done — `scripts/decision-backend-scenarios.sh` |
 | Docs: on-prem/edge plan | Done — `docs/ON_PREM_EDGE_PLAN.md` |
 | GCP/GKE Terraform | Optional only — `infra/gcp/` |
 

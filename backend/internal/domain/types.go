@@ -3,20 +3,30 @@ package domain
 import (
 	"crypto/rand"
 	"encoding/hex"
+	"strings"
 	"time"
 )
 
 const (
-	StateAccepted       = "accepted"
-	StateNotifying      = "notifying"
-	StateAwaitingAck    = "awaiting_ack"
-	StateAcknowledged   = "acknowledged"
-	StateActionPending  = "action_pending"
-	StateActionExecuted = "action_executed"
-	StateVerifying      = "verifying"
-	StateVerified       = "verified"
-	StateEscalated      = "escalated"
-	StateFailed         = "failed"
+	StateAccepted         = "accepted"
+	StateNotifying        = "notifying"
+	StateAwaitingAck      = "awaiting_ack"
+	StateAcknowledged     = "acknowledged"
+	StateAwaitingDecision = "awaiting_decision" // Forge Decision Record open; human must freeze/attest
+	StateActionPending    = "action_pending"
+	StateActionExecuted   = "action_executed"
+	StateVerifying        = "verifying"
+	StateVerified         = "verified"
+	StateEscalated        = "escalated"
+	StateFailed           = "failed"
+
+	// DecisionBackendNative is Relay's built-in approve→act path (default).
+	DecisionBackendNative = "native"
+	// DecisionBackendForge delegates approval to Forge Decision Records (human freeze/attest).
+	DecisionBackendForge = "forge"
+
+	TagForgeDecisionRecordID = "forge_decision_record_id"
+	TagForgeDecisionPhase    = "forge_decision_phase"
 )
 
 func NewID(prefix string) string {
@@ -44,20 +54,42 @@ func BackoffDuration(retryCount int) time.Duration {
 }
 
 type Event struct {
-	ID             string            `json:"id"`
-	TenantID       string            `json:"tenant_id"`
-	Type           string            `json:"type"`
-	Source         string            `json:"source"`
-	Severity       string            `json:"severity"`
-	State          string            `json:"state"`
-	CorrelationID  string            `json:"correlation_id,omitempty"`
-	IdempotencyKey string            `json:"idempotency_key"`
-	Data           map[string]any    `json:"data"`
-	OccurredAt     time.Time         `json:"occurred_at"`
-	AcceptedAt     time.Time         `json:"accepted_at"`
-	UpdatedAt      time.Time         `json:"updated_at"`
-	PolicyID       string            `json:"policy_id,omitempty"`
-	Tags           map[string]string `json:"tags,omitempty"`
+	ID                    string            `json:"id"`
+	TenantID              string            `json:"tenant_id"`
+	Type                  string            `json:"type"`
+	Source                string            `json:"source"`
+	Severity              string            `json:"severity"`
+	State                 string            `json:"state"`
+	CorrelationID         string            `json:"correlation_id,omitempty"`
+	IdempotencyKey        string            `json:"idempotency_key"`
+	Data                  map[string]any    `json:"data"`
+	OccurredAt            time.Time         `json:"occurred_at"`
+	AcceptedAt            time.Time         `json:"accepted_at"`
+	UpdatedAt             time.Time         `json:"updated_at"`
+	PolicyID              string            `json:"policy_id,omitempty"`
+	Tags                  map[string]string `json:"tags,omitempty"`
+	ForgeDecisionRecordID string            `json:"forge_decision_record_id,omitempty"`
+}
+
+// NormalizeDecisionBackend returns native when unset/unknown empty; forge when requested.
+func NormalizeDecisionBackend(v string) string {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case DecisionBackendForge:
+		return DecisionBackendForge
+	default:
+		return DecisionBackendNative
+	}
+}
+
+// ForgeDecisionID returns the Decision Record id from the first-class field or tags.
+func (e Event) ForgeDecisionID() string {
+	if e.ForgeDecisionRecordID != "" {
+		return e.ForgeDecisionRecordID
+	}
+	if e.Tags != nil {
+		return e.Tags[TagForgeDecisionRecordID]
+	}
+	return ""
 }
 
 type NotificationAttempt struct {
@@ -160,6 +192,9 @@ type Policy struct {
 	AckTimeoutSeconds      int               `json:"ack_timeout_seconds"`
 	Escalations            []EscalationStep  `json:"escalations"`
 	RequireApproval        bool              `json:"require_approval"`
+	// DecisionBackend is "native" (default) or "forge". Forge creates a Decision Record
+	// for human research/freeze; native approves and acts inside Relay.
+	DecisionBackend        string            `json:"decision_backend,omitempty"`
 	VerifyAction           bool              `json:"verify_action"`
 	VerificationTTLSeconds int               `json:"verification_ttl_seconds"`
 	MaxAttempts            int               `json:"max_attempts"`

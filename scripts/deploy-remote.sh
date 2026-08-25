@@ -195,6 +195,8 @@ sync_binary() {
     "${PROJECT_DIR}/scripts/reliability-matrix.sh" \
     "${PROJECT_DIR}/scripts/ux-api-matrix.sh" \
     "${PROJECT_DIR}/scripts/verify-all.sh" \
+    "${PROJECT_DIR}/scripts/fasal-scenarios.sh" \
+    "${PROJECT_DIR}/scripts/decision-backend-scenarios.sh" \
     "${REMOTE}:${REMOTE_DIR}/scripts/"
   ok "Binary + test scripts synced"
 }
@@ -219,7 +221,9 @@ REMOTE
 
 start_and_verify_remote() {
   info "Start relay + run smoke/matrix on :${RELAY_PORT}"
-  run_ssh env REMOTE_DIR="${REMOTE_DIR}" RELAY_PORT="${RELAY_PORT}" SKIP_VERIFY="$SKIP_VERIFY" bash <<'REMOTE'
+  run_ssh env REMOTE_DIR="${REMOTE_DIR}" RELAY_PORT="${RELAY_PORT}" SKIP_VERIFY="$SKIP_VERIFY" \
+    RELAY_FORGE_BASE_URL="${RELAY_FORGE_BASE_URL:-}" RELAY_FORGE_API_KEY="${RELAY_FORGE_API_KEY:-}" \
+    bash <<'REMOTE'
 set -euo pipefail
 cd "${REMOTE_DIR}"
 mkdir -p .run
@@ -243,6 +247,11 @@ export RELAY_ADDR=":${RELAY_PORT}"
 export RELAY_TENANT=fasal-demo
 export RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller'
 export RELAY_PUBLIC_BASE_URL="http://127.0.0.1:${RELAY_PORT}"
+# Optional Forge Decision Records (pass through from deploy host env)
+if [[ -n "${RELAY_FORGE_BASE_URL:-}" ]]; then
+  export RELAY_FORGE_BASE_URL
+  export RELAY_FORGE_API_KEY="${RELAY_FORGE_API_KEY:-}"
+fi
 
 nohup "${REMOTE_DIR}/bin/relay" > .run/relay.log 2>&1 &
 echo $! > .run/relay.pid

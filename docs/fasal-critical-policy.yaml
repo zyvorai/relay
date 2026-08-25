@@ -25,6 +25,9 @@ spec:
         channel: email
   action:
     approvalRequired: true
+    # decisionBackend: native   # default — approve inside Relay, then Act
+    # decisionBackend: forge    # optional — open Forge Decision Record; human freezes/attests before Act
+    #                           # requires RELAY_FORGE_BASE_URL (+ RELAY_FORGE_API_KEY)
     idempotencyRequired: true
     verification:
       required: true

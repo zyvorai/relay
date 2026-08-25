@@ -52,6 +52,10 @@ spec:
                   type: object
                   properties:
                     approvalRequired: {type: boolean}
+                    decisionBackend:
+                      type: string
+                      enum: [native, forge]
+                      description: "native (default) approves inside Relay; forge opens a Forge Decision Record for human freeze/attest"
                     idempotencyRequired: {type: boolean}
                     verification:
                       type: object

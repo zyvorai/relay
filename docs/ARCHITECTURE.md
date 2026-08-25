@@ -24,6 +24,25 @@ Accept → Notify → Ack → Act → Verify
 
 Terminal variants: `escalated` (ACK window exhausted), `failed` (reject / critical DLQ).
 
+### Approval backends (native vs Forge)
+
+Policies with `require_approval` choose how the human decision is recorded:
+
+| `decision_backend` | Behavior |
+|--------------------|----------|
+| **`native`** (default) | Operator `approve` on Relay creates the Action Intent immediately. No Forge dependency. |
+| **`forge`** | Operator `approve` opens a Forge **Decision Record** (evidence + AI recommendation). Event stays `awaiting_decision` until a human **freezes/attests** in Forge. Only `Frozen` + `Approved` proceeds to Act via the Action Gateway. Rejected/Noted → `failed`. |
+
+Forge never executes the farm action — Relay Action Gateway still acts. AI does not decide; it recommends. Configure:
+
+```text
+RELAY_FORGE_BASE_URL=http://forge-api-gateway:8000
+RELAY_FORGE_API_KEY=…
+```
+
+If `decision_backend=forge` and Forge is unset, approval fails closed (no act). Native mode never calls Forge.
+
+Idempotent create key: `relay/<tenant>/<eventID>/approve` (`clientRequestId`).
 ## On-prem / edge topology (default)
 
 ### k3s durable stack (recommended)
@@ -34,7 +53,7 @@ Field device / farm app / SCADA
           v
    Relay  (Deployment, NodePort :30808)
           |
-          +----→ Postgres (PVC, migrations 001+002)
+          +----→ Postgres (PVC, migrations 001–004)
           |
           +----→ in-process bus (mock)
           |

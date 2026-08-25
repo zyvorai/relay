@@ -87,14 +87,23 @@ func (s *Store) GetEvent(_ context.Context, t, id string) (domain.Event, error) 
 	if !ok {
 		return e, store.ErrNotFound
 	}
+	hydrateForgeDecision(&e)
 	return e, nil
 }
+
+func hydrateForgeDecision(e *domain.Event) {
+	if e.ForgeDecisionRecordID == "" && e.Tags != nil {
+		e.ForgeDecisionRecordID = e.Tags[domain.TagForgeDecisionRecordID]
+	}
+}
+
 func (s *Store) ListEvents(_ context.Context, t string, limit int) ([]domain.Event, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := []domain.Event{}
 	for key, e := range s.events {
 		if strings.HasPrefix(key, t+"/") {
+			hydrateForgeDecision(&e)
 			out = append(out, e)
 		}
 	}
@@ -104,6 +113,7 @@ func (s *Store) ListEvents(_ context.Context, t string, limit int) ([]domain.Eve
 	}
 	return out, nil
 }
+
 func (s *Store) UpdateEventState(_ context.Context, t, id, state string, at time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -118,6 +128,28 @@ func (s *Store) UpdateEventState(_ context.Context, t, id, state string, at time
 		return nil
 	}
 	e.State = state
+	e.UpdatedAt = at
+	s.events[key] = e
+	return nil
+}
+
+func (s *Store) MergeEventTags(_ context.Context, t, id string, tags map[string]string, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(t, id)
+	e, ok := s.events[key]
+	if !ok {
+		return store.ErrNotFound
+	}
+	if e.Tags == nil {
+		e.Tags = map[string]string{}
+	}
+	for k, v := range tags {
+		e.Tags[k] = v
+	}
+	if id := e.Tags[domain.TagForgeDecisionRecordID]; id != "" {
+		e.ForgeDecisionRecordID = id
+	}
 	e.UpdatedAt = at
 	s.events[key] = e
 	return nil
@@ -249,6 +281,7 @@ func (s *Store) ListVerifications(_ context.Context, t, e string) ([]domain.Veri
 func (s *Store) PutPolicy(_ context.Context, p domain.Policy) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	p.DecisionBackend = domain.NormalizeDecisionBackend(p.DecisionBackend)
 	s.policies[k(p.TenantID, p.ID)] = p
 	return nil
 }

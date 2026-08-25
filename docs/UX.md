@@ -64,6 +64,7 @@ Preserve this system; do not invent a second brand language.
 - Five-stage rail for current state.
 - Operator actions by state:
   - `accepted` / `notifying` / `awaiting_ack` → Acknowledge · Approve & execute · Reject
+  - `awaiting_decision` → Human freezes/attests in Forge (when `decision_backend=forge`); Relay polls until Frozen
   - `acknowledged` → Execute recommended action
   - terminal (`verified` / `failed` / `escalated`) → read-only with explanation
 - Panels: notification attempts, action intents, **verification evidence**, immutable timeline.
@@ -103,6 +104,7 @@ Preserve this system; do not invent a second brand language.
 | accepted | blue | Durable; notify pending |
 | notifying | blue | Delivery in flight / retrying |
 | awaiting_ack | amber | Human must act |
+| awaiting_decision | amber | Forge Decision Record open — research & freeze/attest |
 | acknowledged | blue | Ready to act |
 | action_pending / action_executed / verifying | blue | Loop not closed |
 | verified | green | Success only with evidence |

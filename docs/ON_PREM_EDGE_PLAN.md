@@ -40,7 +40,7 @@ What it wires:
 
 | Component | How |
 |-----------|-----|
-| Postgres | Deployment + PVC; migrations `001` + `002` |
+| Postgres | Deployment + PVC; migrations `001`–`004` |
 | Action Gateway | hostPath static binary → `:8090` |
 | Relay | postgres-tagged binary; `DATABASE_URL` → postgres Service; `RELAY_ACTION_TARGETS` → gateway |
 | Ingress | Service `NodePort` **30808** |
@@ -53,8 +53,22 @@ RELAY_STORAGE=memory|postgres
 DATABASE_URL=postgres://relay:…@postgres:5432/relay?sslmode=disable
 RELAY_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions
 # Leave GCP_PROJECT_ID / FIREBASE_PROJECT_ID unset for on-prem
+
+# Optional — Forge-assisted decisions (policy decision_backend=forge)
+# RELAY_FORGE_BASE_URL=http://<forge-gateway>:8000
+# RELAY_FORGE_API_KEY=…
 ```
 
+### Standalone vs Forge-assisted decisions
+
+| Mode | When | What happens on approve |
+|------|------|-------------------------|
+| **Standalone (native)** | Default; Forge not required | Relay ack `approve` → Action Gateway → verify |
+| **Forge-assisted** | Policy `decision_backend=forge` + Forge URL | Relay opens a Decision Record; human researches and freezes/attests in Forge; only Approved → Act |
+
+Both modes keep Accept → Notify → Ack → Act → Verify. See [ARCHITECTURE.md](ARCHITECTURE.md).
+
+Postgres migrations: `001`–`004` (`004` adds `decision_backend` on policies).
 ## Verification
 
 ```bash

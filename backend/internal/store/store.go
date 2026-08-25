@@ -17,6 +17,8 @@ type Store interface {
 	GetEvent(ctx context.Context, tenant, id string) (domain.Event, error)
 	ListEvents(ctx context.Context, tenant string, limit int) ([]domain.Event, error)
 	UpdateEventState(ctx context.Context, tenant, id, state string, at time.Time) error
+	// MergeEventTags merges tags into the event (and syncs forge_decision_record_id when present).
+	MergeEventTags(ctx context.Context, tenant, id string, tags map[string]string, at time.Time) error
 
 	AppendAudit(ctx context.Context, a domain.AuditEntry) error
 	Timeline(ctx context.Context, tenant, eventID string) ([]domain.AuditEntry, error)

@@ -44,7 +44,7 @@ make deploy-remote H=192.168.1.50 U=sus
 ```bash
 export RELAY_STORAGE=postgres
 export DATABASE_URL='postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable'
-# Apply backend/migrations/001_init.sql and 002_outbox_inbox.sql, then restart bin/relay
+# Apply backend/migrations/001–004, then restart bin/relay
 ```
 
 Login: `demo` / `demo` when `RELAY_DEMO=true`. For production set `RELAY_DEMO=false` and configure OIDC.
@@ -64,7 +64,7 @@ docker compose --profile postgres up -d --build postgres relay-postgres
 docker compose --profile gateway up -d --build action-gateway
 ```
 
-Compose mounts migrations `001_init.sql` and `002_outbox_inbox.sql` into Postgres init.  
+Compose mounts migrations `001`–`004` into Postgres init.  
 Point Relay at the gateway with:
 
 `RELAY_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions`

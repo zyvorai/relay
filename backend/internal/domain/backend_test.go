@@ -1,0 +1,19 @@
+package domain_test
+
+import (
+	"testing"
+
+	"github.com/zyvorai/relay/backend/internal/domain"
+)
+
+func TestNormalizeDecisionBackend(t *testing.T) {
+	if domain.NormalizeDecisionBackend("") != domain.DecisionBackendNative {
+		t.Fatal("empty → native")
+	}
+	if domain.NormalizeDecisionBackend("FORGE") != domain.DecisionBackendForge {
+		t.Fatal("FORGE → forge")
+	}
+	if domain.NormalizeDecisionBackend("weird") != domain.DecisionBackendNative {
+		t.Fatal("unknown → native")
+	}
+}

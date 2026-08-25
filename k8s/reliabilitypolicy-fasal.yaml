@@ -24,6 +24,8 @@ spec:
         channel: email
   action:
     approvalRequired: true
+    # decisionBackend: native  # default
+    # decisionBackend: forge   # requires RELAY_FORGE_BASE_URL
     idempotencyRequired: true
     verification:
       required: true

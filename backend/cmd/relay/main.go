@@ -14,6 +14,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/bus"
 	"github.com/zyvorai/relay/backend/internal/config"
 	"github.com/zyvorai/relay/backend/internal/demo"
+	"github.com/zyvorai/relay/backend/internal/forge"
 	"github.com/zyvorai/relay/backend/internal/httpapi"
 	"github.com/zyvorai/relay/backend/internal/notify"
 	"github.com/zyvorai/relay/backend/internal/service"
@@ -58,6 +59,10 @@ func main() {
 	executor := action.NewGuarded(action.NewIdempotent(&action.HTTPExecutor{Targets: cfg.ActionTargets}), 5, 30*time.Second)
 	svc := service.New(st, notifier, publisher, executor, cfg.PubSubTopic)
 	svc.Log = logger
+	if cfg.ForgeBaseURL != "" {
+		svc.Decisions = forge.NewClient(cfg.ForgeBaseURL, cfg.ForgeAPIKey)
+		logger.Info("Forge Decision Records enabled", "base_url", cfg.ForgeBaseURL)
+	}
 	if cfg.Demo {
 		if err := demo.Seed(ctx, st, svc, cfg.Tenant); err != nil {
 			logger.Error("seed failed", "error", err)

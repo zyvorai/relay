@@ -9,6 +9,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/action"
 	"github.com/zyvorai/relay/backend/internal/bus"
 	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/forge"
 	"github.com/zyvorai/relay/backend/internal/notify"
 	"github.com/zyvorai/relay/backend/internal/store/memory"
 )
@@ -274,5 +275,159 @@ func TestDLQReplayResolve(t *testing.T) {
 	// DeadLetter on resolved job - need to re-dlq. Status was resolved; DeadLetterJob still sets dlq.
 	if err := s.ReplayDLQ(ctx, "t", "job_dlq"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestForgeDecisionApprovedThenAct(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	exec := action.NewMock()
+	mock := forge.NewMock()
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, exec, "events")
+	s.Decisions = mock
+	now := time.Date(2026, 8, 25, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	p := domain.Policy{
+		ID: "p1", TenantID: "t1", Name: "critical", EventTypes: []string{"irrigation.required"}, Severities: []string{"critical"},
+		InitialChannels: []string{"fcm"}, AckRequired: true, AckTimeoutSeconds: 30, RequireApproval: true,
+		DecisionBackend: domain.DecisionBackendForge, VerifyAction: true, VerificationTTLSeconds: 30, MaxAttempts: 4, Enabled: true,
+		CreatedAt: now, UpdatedAt: now,
+	}
+	if err := st.PutPolicy(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	out, _, err := s.AcceptEvent(ctx, domain.Event{
+		TenantID: "t1", Type: "irrigation.required", Source: "farm", Severity: "critical", IdempotencyKey: "forge1",
+		Data: map[string]any{"recommended_action": map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"zone": "A4"}}, "verification_delay_seconds": 1},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	runDue(t, ctx, s, st, now)
+	runDue(t, ctx, s, st, now)
+	if _, _, err := s.Ack(ctx, "t1", out.ID, "operator", "approve", ""); err != nil {
+		t.Fatal(err)
+	}
+	cur, _ := st.GetEvent(ctx, "t1", out.ID)
+	if cur.State != domain.StateAwaitingDecision {
+		t.Fatalf("want awaiting_decision got %s", cur.State)
+	}
+	if cur.ForgeDecisionID() == "" {
+		t.Fatal("expected forge_decision_record_id")
+	}
+	if len(exec.Seen) != 0 {
+		t.Fatalf("must not act before freeze, got %d", len(exec.Seen))
+	}
+	// Idempotent create key
+	key := "relay/t1/" + out.ID + "/approve"
+	if len(mock.Creates) != 1 || mock.Creates[0].ClientRequestID != key {
+		t.Fatalf("create request %+v", mock.Creates)
+	}
+	mock.Freeze(cur.ForgeDecisionID(), "Approved")
+	now = now.Add(3 * time.Second)
+	s.Now = func() time.Time { return now }
+	runDue(t, ctx, s, st, now) // poll → create action
+	runDue(t, ctx, s, st, now) // execute
+	if len(exec.Seen) != 1 {
+		t.Fatalf("want one act after Approved, got %d", len(exec.Seen))
+	}
+}
+
+func TestForgeDecisionRejectedNoAct(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	exec := action.NewMock()
+	mock := forge.NewMock()
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, exec, "events")
+	s.Decisions = mock
+	now := time.Date(2026, 8, 25, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	_ = st.PutPolicy(ctx, domain.Policy{
+		ID: "p", TenantID: "t", Name: "c", EventTypes: []string{"*"}, Severities: []string{"*"},
+		InitialChannels: []string{"fcm"}, AckRequired: true, RequireApproval: true, DecisionBackend: domain.DecisionBackendForge,
+		Enabled: true, CreatedAt: now, UpdatedAt: now,
+	})
+	out, _, _ := s.AcceptEvent(ctx, domain.Event{
+		TenantID: "t", Type: "irrigation.required", Severity: "critical", IdempotencyKey: "forge-rej",
+		Data: map[string]any{"recommended_action": map[string]any{"target": "farm-controller", "command": "x"}},
+	})
+	runDue(t, ctx, s, st, now)
+	runDue(t, ctx, s, st, now)
+	if _, _, err := s.Ack(ctx, "t", out.ID, "op", "approve", ""); err != nil {
+		t.Fatal(err)
+	}
+	cur, _ := st.GetEvent(ctx, "t", out.ID)
+	mock.Freeze(cur.ForgeDecisionID(), "Rejected")
+	now = now.Add(3 * time.Second)
+	s.Now = func() time.Time { return now }
+	runDue(t, ctx, s, st, now)
+	cur, _ = st.GetEvent(ctx, "t", out.ID)
+	if cur.State != domain.StateFailed {
+		t.Fatalf("want failed got %s", cur.State)
+	}
+	if len(exec.Seen) != 0 {
+		t.Fatalf("reject must not act, got %d", len(exec.Seen))
+	}
+}
+
+func TestForgeDecisionFailClosedWhenUnconfigured(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	exec := action.NewMock()
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, exec, "events")
+	// Decisions intentionally nil
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	_ = st.PutPolicy(ctx, domain.Policy{
+		ID: "p", TenantID: "t", Name: "c", EventTypes: []string{"*"}, Severities: []string{"*"},
+		InitialChannels: []string{"fcm"}, AckRequired: true, RequireApproval: true, DecisionBackend: domain.DecisionBackendForge,
+		Enabled: true, CreatedAt: now, UpdatedAt: now,
+	})
+	out, _, _ := s.AcceptEvent(ctx, domain.Event{
+		TenantID: "t", Type: "irrigation.required", Severity: "critical", IdempotencyKey: "forge-down",
+		Data: map[string]any{"recommended_action": map[string]any{"target": "farm-controller", "command": "x"}},
+	})
+	runDue(t, ctx, s, st, now)
+	runDue(t, ctx, s, st, now)
+	_, _, err := s.Ack(ctx, "t", out.ID, "op", "approve", "")
+	if err == nil {
+		t.Fatal("expected fail-closed error when Forge unset")
+	}
+	if len(exec.Seen) != 0 {
+		t.Fatal("must not act when Forge unconfigured")
+	}
+	cur, _ := st.GetEvent(ctx, "t", out.ID)
+	if cur.State != domain.StateFailed {
+		t.Fatalf("want failed after forge misconfig, got %s", cur.State)
+	}
+}
+
+func TestForgeCreateErrorNoAct(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	exec := action.NewMock()
+	mock := forge.NewMock()
+	mock.FailCreate = errors.New("forge down")
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, exec, "events")
+	s.Decisions = mock
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	_ = st.PutPolicy(ctx, domain.Policy{
+		ID: "p", TenantID: "t", Name: "c", EventTypes: []string{"*"}, Severities: []string{"*"},
+		InitialChannels: []string{"fcm"}, AckRequired: true, RequireApproval: true, DecisionBackend: domain.DecisionBackendForge,
+		Enabled: true, CreatedAt: now, UpdatedAt: now,
+	})
+	out, _, _ := s.AcceptEvent(ctx, domain.Event{
+		TenantID: "t", Type: "irrigation.required", Severity: "critical", IdempotencyKey: "forge-err",
+		Data: map[string]any{"recommended_action": map[string]any{"target": "farm-controller", "command": "x"}},
+	})
+	runDue(t, ctx, s, st, now)
+	runDue(t, ctx, s, st, now)
+	_, _, err := s.Ack(ctx, "t", out.ID, "op", "approve", "")
+	if err == nil {
+		t.Fatal("expected create error")
+	}
+	if len(exec.Seen) != 0 {
+		t.Fatal("must not act when Forge create fails")
 	}
 }
