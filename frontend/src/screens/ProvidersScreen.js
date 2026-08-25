@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C } from '../theme';
+import { C, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Card, Dot, Empty, SectionTitle } from '../components/UI';
 
@@ -8,10 +8,10 @@ export function ProvidersScreen() {
   const { width } = useWindowDimensions();
   const { providers } = useApp();
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? 28 : 18, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <SectionTitle eyebrow="Dependency boundary" title="Provider health" />
       {providers.length ? (
-        <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <Card elevated style={{ padding: 0, overflow: 'hidden' }}>
           <View style={{ padding: 20, borderBottomWidth: 1, borderColor: C.line, backgroundColor: '#0A1510' }}>
             <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>
               Cloud services stay replaceable. Reliability stays in Relay.

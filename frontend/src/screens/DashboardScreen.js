@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C } from '../theme';
+import { C, MOTION, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Dot, Empty, Metric, SectionTitle } from '../components/UI';
 import { EventCard } from '../components/EventCard';
@@ -19,9 +19,9 @@ export function DashboardScreen() {
     enabledScenarios.find((s) => s.id !== primaryScenario?.id);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: wide ? 28 : 18, paddingBottom: 100 }}>
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 18 }}>
-        <Card style={{ flex: 1.6, minHeight: 245, padding: 24, backgroundColor: '#0A1510' }}>
+    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2 }}>
+        <Card elevated style={{ flex: 1.6, minHeight: 245, padding: S[6] - 4, backgroundColor: '#0A1510' }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Dot />
@@ -87,6 +87,9 @@ export function DashboardScreen() {
                 width: `${score == null ? 0 : Math.max(4, score)}%`,
                 backgroundColor: score != null && score < 95 ? C.amber : C.green,
                 borderRadius: 8,
+                transitionProperty: 'width, background-color',
+                transitionDuration: '400ms',
+                transitionTimingFunction: 'cubic-bezier(.4,0,.2,1)',
               }}
             />
           </View>

@@ -379,6 +379,7 @@ export function AppProvider({ children }) {
 
   const value = useMemo(
     () => ({
+      api,
       session,
       screen,
       setScreen,

@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { C } from '../theme';
+import { C, MOTION, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
 import { Empty, SectionTitle } from '../components/UI';
@@ -20,11 +20,12 @@ export function EventsScreen() {
   const { width } = useWindowDimensions();
   const { events, openEvent, eventFilter, setEventFilter, live } = useApp();
   const [q, setQ] = useState('');
+  const [focused, setFocused] = useState(false);
   const shown = useMemo(() => filterEvents(events, eventFilter, q), [events, eventFilter, q]);
   const cols = width > 1200 ? 3 : width > 760 ? 2 : 1;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? 28 : 18, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <SectionTitle
         eyebrow="Reliability ledger"
         title="Events"
@@ -37,42 +38,27 @@ export function EventsScreen() {
       <TextInput
         value={q}
         onChangeText={setQ}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder="Search type, source, id, policy…"
         placeholderTextColor={C.muted2}
         style={{
           height: 44,
           borderRadius: 12,
           borderWidth: 1,
-          borderColor: C.line,
+          borderColor: focused ? C.green : C.line,
           backgroundColor: C.panel,
           color: C.text,
-          paddingHorizontal: 14,
+          paddingHorizontal: S[3] + 2,
           fontSize: 13,
-          marginBottom: 14,
+          marginBottom: S[3] + 2,
+          ...MOTION.fast,
         }}
       />
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
-        {FILTERS.map(([id, label]) => {
-          const on = eventFilter === id;
-          return (
-            <Pressable
-              key={id}
-              onPress={() => setEventFilter(id)}
-              style={{
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 99,
-                backgroundColor: on ? C.green : C.panel,
-                borderWidth: 1,
-                borderColor: on ? C.green : C.line,
-              }}
-            >
-              <Text style={{ color: on ? C.black : C.muted, fontWeight: '800', fontSize: 11 }}>
-                {label.toUpperCase()}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View style={{ flexDirection: 'row', gap: S[2], flexWrap: 'wrap', marginBottom: S[4] + 2 }}>
+        {FILTERS.map(([id, label]) => (
+          <FilterChip key={id} active={eventFilter === id} label={label} onPress={() => setEventFilter(id)} />
+        ))}
       </View>
       {shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
@@ -93,5 +79,27 @@ export function EventsScreen() {
         />
       )}
     </ScrollView>
+  );
+}
+
+function FilterChip({ active, label, onPress }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <Pressable
+      onPress={onPress}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      style={{
+        paddingHorizontal: S[3],
+        paddingVertical: S[2],
+        borderRadius: 99,
+        backgroundColor: active ? C.green : hover ? C.panel3 : C.panel,
+        borderWidth: 1,
+        borderColor: active ? C.green : C.line,
+        ...MOTION.fast,
+      }}
+    >
+      <Text style={{ color: active ? C.black : C.muted, fontWeight: '800', fontSize: 11 }}>{label.toUpperCase()}</Text>
+    </Pressable>
   );
 }

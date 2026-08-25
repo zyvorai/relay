@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
-import { C } from '../theme';
+import { C, MOTION, R, S, SHADOW } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Dot } from './UI';
 
@@ -33,15 +33,15 @@ export function Shell({ children }) {
         {wide ? (
           <View
             style={{
-              width: 220,
+              width: 224,
               borderRightWidth: 1,
               borderColor: C.line,
               backgroundColor: '#080C10',
-              padding: 18,
+              padding: S[4] + 2,
             }}
           >
             <Brand />
-            <View style={{ marginTop: 36, gap: 7, flex: 1 }}>
+            <View style={{ marginTop: S[6] + 4, gap: S[2] - 1, flex: 1 }}>
               {nav.map(([id, label, n]) => (
                 <NavItem
                   key={id}
@@ -71,7 +71,7 @@ export function Shell({ children }) {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              paddingHorizontal: wide ? 28 : 18,
+              paddingHorizontal: wide ? S[6] : S[4] + 2,
             }}
           >
             {wide ? (
@@ -81,12 +81,12 @@ export function Shell({ children }) {
             ) : (
               <Brand compact />
             )}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[4] - 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[1] + 2 }}>
                 <Dot tone={live === 'live' ? 'green' : live === 'poll' ? 'blue' : 'muted'} size={6} />
                 <Text style={{ color: C.muted2, fontSize: 10, fontWeight: '800' }}>{liveLabel}</Text>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[2] }}>
                 <Dot tone={health.tone} />
                 <Text style={{ color: C.muted, fontSize: 10, fontWeight: '800' }}>{health.label}</Text>
               </View>
@@ -97,15 +97,14 @@ export function Shell({ children }) {
               onPress={() => setError('')}
               style={{
                 backgroundColor: C.redSoft,
-                paddingHorizontal: 18,
-                paddingVertical: 9,
+                paddingHorizontal: S[4] + 2,
+                paddingVertical: S[2] + 1,
                 borderBottomWidth: 1,
                 borderColor: C.red + '44',
+                ...MOTION.fast,
               }}
             >
-              <Text style={{ color: C.red, fontSize: 11, fontWeight: '700' }}>
-                {error} · tap to dismiss
-              </Text>
+              <Text style={{ color: C.red, fontSize: 11, fontWeight: '700' }}>{error} · tap to dismiss</Text>
             </Pressable>
           ) : null}
           <View style={{ flex: 1 }}>{children}</View>
@@ -120,9 +119,10 @@ export function Shell({ children }) {
                 backgroundColor: '#0B1015EE',
                 borderWidth: 1,
                 borderColor: C.line,
-                borderRadius: 18,
+                borderRadius: R.lg - 4,
                 flexDirection: 'row',
                 padding: 5,
+                ...SHADOW.e3,
               }}
             >
               {nav.map(([id, label, n]) => (
@@ -135,6 +135,7 @@ export function Shell({ children }) {
                     justifyContent: 'center',
                     borderRadius: 13,
                     backgroundColor: active === id ? C.panel3 : 'transparent',
+                    ...MOTION.fast,
                   }}
                 >
                   <Text
@@ -169,7 +170,7 @@ export function Shell({ children }) {
 
 function Brand({ compact = false }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[2] + 1 }}>
       <View
         style={{
           width: compact ? 29 : 34,
@@ -178,6 +179,10 @@ function Brand({ compact = false }) {
           backgroundColor: C.green,
           alignItems: 'center',
           justifyContent: 'center',
+          shadowColor: C.green,
+          shadowOpacity: 0.45,
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 2 },
         }}
       >
         <Text style={{ color: C.black, fontWeight: '900', fontSize: compact ? 13 : 15 }}>R</Text>
@@ -195,20 +200,26 @@ function Brand({ compact = false }) {
 }
 
 function NavItem({ active, label, n, badge, onPress }) {
+  const [hover, setHover] = useState(false);
   return (
     <Pressable
       onPress={onPress}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
       style={({ pressed }) => ({
         height: 46,
         borderRadius: 12,
-        paddingHorizontal: 12,
+        paddingHorizontal: S[3],
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 11,
-        backgroundColor: active ? C.panel3 : 'transparent',
+        gap: S[3] - 1,
+        backgroundColor: active ? C.panel3 : hover ? C.panel2 : 'transparent',
         opacity: pressed ? 0.7 : 1,
         borderWidth: 1,
         borderColor: active ? C.line : 'transparent',
+        borderLeftWidth: 2,
+        borderLeftColor: active ? C.green : 'transparent',
+        ...MOTION.fast,
       })}
     >
       <Text style={{ color: active ? C.green : C.muted2, fontSize: 9, fontWeight: '900' }}>{n}</Text>
@@ -226,7 +237,7 @@ function NavItem({ active, label, n, badge, onPress }) {
         <View
           style={{
             minWidth: 20,
-            paddingHorizontal: 6,
+            paddingHorizontal: S[2] - 2,
             height: 18,
             borderRadius: 9,
             backgroundColor: C.amberSoft,
@@ -244,12 +255,15 @@ function NavItem({ active, label, n, badge, onPress }) {
 }
 
 function User({ session, logout }) {
+  const [hover, setHover] = useState(false);
   return (
-    <View style={{ borderTopWidth: 1, borderColor: C.line, paddingTop: 16 }}>
+    <View style={{ borderTopWidth: 1, borderColor: C.line, paddingTop: S[4] }}>
       <Text style={{ color: C.text, fontSize: 11, fontWeight: '800' }}>{session?.name || 'Operator'}</Text>
       <Text style={{ color: C.muted2, fontSize: 9, marginTop: 3 }}>{session?.role || ''}</Text>
-      <Pressable onPress={logout}>
-        <Text style={{ color: C.muted, fontSize: 10, fontWeight: '700', marginTop: 12 }}>Sign out →</Text>
+      <Pressable onPress={logout} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}>
+        <Text style={{ color: hover ? C.text : C.muted, fontSize: 10, fontWeight: '700', marginTop: S[3], ...MOTION.fast }}>
+          Sign out →
+        </Text>
       </Pressable>
     </View>
   );

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C } from '../theme';
+import { C, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Field, SectionTitle } from '../components/UI';
 
@@ -15,7 +15,7 @@ export function SimulatorScreen() {
   const [showNew, setShowNew] = useState(false);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? 28 : 18, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <SectionTitle
         eyebrow="Chaos without damage"
         title="Failure simulator"

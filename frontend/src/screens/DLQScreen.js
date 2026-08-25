@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C } from '../theme';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { C, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, SectionTitle } from '../components/UI';
 
@@ -45,42 +45,36 @@ export function DLQScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: wide ? 28 : 18, paddingBottom: 100 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-        <SectionTitle title="Dead letter queue" subtitle="Failed jobs past max attempts — replay or resolve" />
-        <Button label={loading ? '…' : 'Refresh'} onPress={load} />
-      </View>
+    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+      <SectionTitle
+        eyebrow="Failure recovery"
+        title="Dead letter queue"
+        right={<Button title={loading ? '…' : 'REFRESH'} kind="secondary" compact onPress={load} />}
+      />
+      <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, maxWidth: 640, marginTop: -6, marginBottom: S[4] + 2 }}>
+        Jobs that failed past their max attempts — replay to retry, or resolve once handled out of band.
+      </Text>
       {!items.length ? (
         <Empty title="DLQ empty" body="No dead-lettered jobs for this tenant." />
       ) : (
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: S[3] }}>
           {items.map((j) => (
-            <Card key={j.id} style={{ padding: 16 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+            <Card key={j.id} style={{ padding: S[4] }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S[3] }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: C.text, fontWeight: '800' }}>{j.kind}</Text>
                   <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>
                     job {j.id} · event {j.event_id} · attempts {j.attempts}/{j.max_attempts}
                   </Text>
                   {j.last_error ? (
-                    <Text style={{ color: C.red || '#FF6B78', fontSize: 12, marginTop: 8 }}>{j.last_error}</Text>
+                    <Text style={{ color: C.red, fontSize: 12, marginTop: S[2] }}>{j.last_error}</Text>
                   ) : null}
                 </View>
                 <Badge state="failed" label="DLQ" />
               </View>
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-                <Pressable
-                  onPress={() => replay(j.id)}
-                  style={{ backgroundColor: C.green, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10 }}
-                >
-                  <Text style={{ color: '#000', fontWeight: '800', fontSize: 12 }}>REPLAY</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => resolve(j.id)}
-                  style={{ borderWidth: 1, borderColor: C.line, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10 }}
-                >
-                  <Text style={{ color: C.text, fontWeight: '800', fontSize: 12 }}>RESOLVE</Text>
-                </Pressable>
+              <View style={{ flexDirection: 'row', gap: S[2] + 2, marginTop: S[3] + 2 }}>
+                <Button title="REPLAY" compact onPress={() => replay(j.id)} />
+                <Button title="RESOLVE" kind="secondary" compact onPress={() => resolve(j.id)} />
               </View>
             </Card>
           ))}

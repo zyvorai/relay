@@ -1,17 +1,223 @@
-import React from 'react';
-import {Pressable, Switch, Text, TextInput, View} from 'react-native';
-import {C,R} from '../theme';
-import {humanState, stateTone} from '../utils/reliability.mjs';
+import React, { useState } from 'react';
+import { Pressable, Switch, Text, TextInput, View } from 'react-native';
+import { C, MOTION, R, S, SHADOW } from '../theme';
+import { humanState, stateTone } from '../utils/reliability.mjs';
 
 const tones = {
-  green:{fg:C.green,bg:C.greenSoft}, amber:{fg:C.amber,bg:C.amberSoft}, red:{fg:C.red,bg:C.redSoft}, blue:{fg:C.blue,bg:C.blueSoft}, muted:{fg:C.muted,bg:C.panel3}
+  green: { fg: C.green, bg: C.greenSoft },
+  amber: { fg: C.amber, bg: C.amberSoft },
+  red: { fg: C.red, bg: C.redSoft },
+  blue: { fg: C.blue, bg: C.blueSoft },
+  muted: { fg: C.muted, bg: C.panel3 },
 };
-export function Badge({state,label}){const t=tones[stateTone(state)]||tones.muted;return <View style={{alignSelf:'flex-start',paddingHorizontal:9,paddingVertical:5,borderRadius:99,backgroundColor:t.bg,borderWidth:1,borderColor:t.fg+'33'}}><Text style={{color:t.fg,fontSize:11,fontWeight:'800',letterSpacing:.3}}>{label||humanState(state)}</Text></View>}
-export function Dot({tone='green',size=8}){const t=tones[tone]||tones.green;return <View style={{width:size,height:size,borderRadius:size,backgroundColor:t.fg,shadowColor:t.fg,shadowOpacity:.7,shadowRadius:6}}/>}
-export function Card({children,style,onPress}){const body=<View style={[{backgroundColor:C.panel,borderWidth:1,borderColor:C.line,borderRadius:R.lg,padding:18},style]}>{children}</View>;return onPress?<Pressable onPress={onPress} style={({pressed})=>({opacity:pressed?.78:1})}>{body}</Pressable>:body}
-export function SectionTitle({eyebrow,title,right}){return <View style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-between',gap:12,marginBottom:14}}><View style={{flex:1}}>{eyebrow?<Text style={{color:C.green,fontSize:10,fontWeight:'900',letterSpacing:1.5,marginBottom:5}}>{eyebrow.toUpperCase()}</Text>:null}<Text style={{color:C.text,fontSize:20,fontWeight:'800',letterSpacing:-.4}}>{title}</Text></View>{right}</View>}
-export function Button({title,onPress,kind='primary',disabled=false,compact=false}){const cfg=kind==='danger'?{bg:C.redSoft,fg:C.red,border:C.red+'55'}:kind==='secondary'?{bg:C.panel3,fg:C.text,border:C.line}:{bg:C.green,fg:C.black,border:C.green};return <Pressable disabled={disabled} onPress={onPress} style={({pressed})=>({backgroundColor:cfg.bg,borderColor:cfg.border,borderWidth:1,borderRadius:12,paddingHorizontal:compact?12:16,paddingVertical:compact?9:12,opacity:disabled?.45:pressed?.78:1,alignItems:'center',justifyContent:'center'})}><Text style={{color:cfg.fg,fontSize:compact?12:13,fontWeight:'900',letterSpacing:.2}}>{title}</Text></Pressable>}
-export function Metric({label,value,sub,tone='green'}){const t=tones[tone]||tones.green;return <Card style={{flex:1,minWidth:150}}><Text style={{color:C.muted,fontSize:11,fontWeight:'700',textTransform:'uppercase',letterSpacing:.8}}>{label}</Text><Text style={{color:C.text,fontSize:29,fontWeight:'900',letterSpacing:-1.2,marginTop:8}}>{value}</Text><View style={{flexDirection:'row',alignItems:'center',gap:7,marginTop:6}}><Dot tone={tone} size={6}/><Text style={{color:t.fg,fontSize:11,fontWeight:'700'}}>{sub}</Text></View></Card>}
-export function Empty({title,body}){return <Card style={{alignItems:'center',paddingVertical:36}}><Text style={{color:C.text,fontSize:17,fontWeight:'800'}}>{title}</Text><Text style={{color:C.muted,fontSize:13,textAlign:'center',maxWidth:420,marginTop:7,lineHeight:19}}>{body}</Text></Card>}
-export function Field({label,value,onChangeText,placeholder,multiline=false}){return <View style={{marginTop:12}}><Text style={{color:C.muted2,fontSize:9,fontWeight:'900',letterSpacing:1,marginBottom:6}}>{label}</Text><TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} autoCapitalize="none" placeholderTextColor={C.muted2} multiline={multiline} style={{minHeight:multiline?72:44,borderRadius:12,borderWidth:1,borderColor:C.line,backgroundColor:C.panel2,color:C.text,paddingHorizontal:12,paddingTop:multiline?10:0,fontSize:13,textAlignVertical:multiline?'top':'center'}}/></View>}
-export function Toggle({label,value,onValueChange}){return <View style={{marginTop:14,flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{color:C.muted,fontSize:12,fontWeight:'700',flex:1}}>{label}</Text><Switch value={!!value} onValueChange={onValueChange} trackColor={{false:C.panel3,true:C.greenSoft}} thumbColor={value?C.green:C.muted2}/></View>}
+
+export function Badge({ state, label }) {
+  const t = tones[stateTone(state)] || tones.muted;
+  return (
+    <View
+      style={{
+        alignSelf: 'flex-start',
+        paddingHorizontal: S[3] - 1,
+        paddingVertical: S[1] + 1,
+        borderRadius: R.pill,
+        backgroundColor: t.bg,
+        borderWidth: 1,
+        borderColor: t.fg + '33',
+        ...MOTION.fast,
+      }}
+    >
+      <Text style={{ color: t.fg, fontSize: 11, fontWeight: '800', letterSpacing: 0.3 }}>
+        {label || humanState(state)}
+      </Text>
+    </View>
+  );
+}
+
+export function Dot({ tone = 'green', size = 8 }) {
+  const t = tones[tone] || tones.green;
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size,
+        backgroundColor: t.fg,
+        shadowColor: t.fg,
+        shadowOpacity: 0.7,
+        shadowRadius: 6,
+      }}
+    />
+  );
+}
+
+export function Card({ children, style, onPress, elevated = false }) {
+  const [hover, setHover] = useState(false);
+  const interactive = !!onPress;
+  const body = (
+    <View
+      style={[
+        {
+          backgroundColor: C.panel,
+          borderWidth: 1,
+          borderColor: interactive && hover ? C.green + '55' : C.line,
+          borderRadius: R.lg,
+          padding: S[5] - 2,
+          ...(elevated ? SHADOW.e2 : SHADOW.e1),
+          ...MOTION.base,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+  if (!interactive) return body;
+  return (
+    <Pressable
+      onPress={onPress}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      style={({ pressed }) => ({ opacity: pressed ? 0.82 : 1, ...MOTION.fast })}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+export function SectionTitle({ eyebrow, title, right }) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'flex-end',
+        justifyContent: 'space-between',
+        gap: S[3],
+        marginBottom: S[4] - 2,
+      }}
+    >
+      <View style={{ flex: 1 }}>
+        {eyebrow ? (
+          <Text style={{ color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.5, marginBottom: S[1] + 1 }}>
+            {eyebrow.toUpperCase()}
+          </Text>
+        ) : null}
+        <Text style={{ color: C.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.4 }}>{title}</Text>
+      </View>
+      {right}
+    </View>
+  );
+}
+
+export function Button({ title, onPress, kind = 'primary', disabled = false, compact = false }) {
+  const [hover, setHover] = useState(false);
+  const cfg =
+    kind === 'danger'
+      ? { bg: C.redSoft, fg: C.red, border: C.red + '55', hoverBorder: C.red }
+      : kind === 'secondary'
+        ? { bg: C.panel3, fg: C.text, border: C.line, hoverBorder: C.muted }
+        : { bg: C.green, fg: C.black, border: C.green, hoverBorder: C.green };
+  return (
+    <Pressable
+      disabled={disabled}
+      onPress={onPress}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      style={({ pressed }) => ({
+        backgroundColor: cfg.bg,
+        borderColor: hover && !disabled ? cfg.hoverBorder : cfg.border,
+        borderWidth: 1,
+        borderRadius: R.md - 4,
+        paddingHorizontal: compact ? S[3] : S[4],
+        paddingVertical: compact ? S[2] + 1 : S[3],
+        opacity: disabled ? 0.45 : pressed ? 0.78 : 1,
+        transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
+        alignItems: 'center',
+        justifyContent: 'center',
+        ...MOTION.fast,
+      })}
+    >
+      <Text style={{ color: cfg.fg, fontSize: compact ? 12 : 13, fontWeight: '900', letterSpacing: 0.2 }}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function Metric({ label, value, sub, tone = 'green' }) {
+  const t = tones[tone] || tones.green;
+  return (
+    <Card style={{ flex: 1, minWidth: 150 }}>
+      <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+        {label}
+      </Text>
+      <Text style={{ color: C.text, fontSize: 29, fontWeight: '900', letterSpacing: -1.2, marginTop: S[2] }}>
+        {value}
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[1] + 3, marginTop: S[1] + 2 }}>
+        <Dot tone={tone} size={6} />
+        <Text style={{ color: t.fg, fontSize: 11, fontWeight: '700' }}>{sub}</Text>
+      </View>
+    </Card>
+  );
+}
+
+export function Empty({ title, body }) {
+  return (
+    <Card style={{ alignItems: 'center', paddingVertical: S[6] + 4, borderStyle: 'dashed' }}>
+      <Text style={{ color: C.text, fontSize: 17, fontWeight: '800' }}>{title}</Text>
+      <Text style={{ color: C.muted, fontSize: 13, textAlign: 'center', maxWidth: 420, marginTop: S[1] + 3, lineHeight: 19 }}>
+        {body}
+      </Text>
+    </Card>
+  );
+}
+
+export function Field({ label, value, onChangeText, placeholder, multiline = false, secure = false, onBlur }) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ marginTop: S[3] }}>
+      <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1, marginBottom: S[1] + 2 }}>
+        {label}
+      </Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          onBlur?.();
+        }}
+        placeholder={placeholder}
+        autoCapitalize="none"
+        secureTextEntry={secure}
+        placeholderTextColor={C.muted2}
+        multiline={multiline}
+        style={{
+          minHeight: multiline ? 72 : 44,
+          borderRadius: R.md - 4,
+          borderWidth: 1,
+          borderColor: focused ? C.green : C.line,
+          backgroundColor: C.panel2,
+          color: C.text,
+          paddingHorizontal: S[3],
+          paddingTop: multiline ? S[2] + 2 : 0,
+          fontSize: 13,
+          textAlignVertical: multiline ? 'top' : 'center',
+          ...MOTION.fast,
+        }}
+      />
+    </View>
+  );
+}
+
+export function Toggle({ label, value, onValueChange }) {
+  return (
+    <View style={{ marginTop: S[3] + 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Text style={{ color: C.muted, fontSize: 12, fontWeight: '700', flex: 1 }}>{label}</Text>
+      <Switch
+        value={!!value}
+        onValueChange={onValueChange}
+        trackColor={{ false: C.panel3, true: C.greenSoft }}
+        thumbColor={value ? C.green : C.muted2}
+      />
+    </View>
+  );
+}

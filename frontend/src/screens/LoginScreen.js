@@ -1,16 +1,8 @@
 import React, { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { C, R } from '../theme';
+import { KeyboardAvoidingView, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { C, MOTION, R, S, SHADOW } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Button, Dot } from '../components/UI';
+import { Button, Dot, Field } from '../components/UI';
 
 export function LoginScreen() {
   const { width } = useWindowDimensions();
@@ -32,7 +24,7 @@ export function LoginScreen() {
         <View
           style={{
             flex: wide ? 1.1 : 0,
-            padding: wide ? 56 : 28,
+            padding: wide ? S[8] + 8 : S[6],
             justifyContent: 'space-between',
             minHeight: wide ? undefined : 260,
             backgroundColor: '#08110D',
@@ -41,7 +33,7 @@ export function LoginScreen() {
             borderColor: C.line,
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[2] + 2 }}>
             <View
               style={{
                 width: 34,
@@ -50,6 +42,10 @@ export function LoginScreen() {
                 backgroundColor: C.green,
                 alignItems: 'center',
                 justifyContent: 'center',
+                shadowColor: C.green,
+                shadowOpacity: 0.45,
+                shadowRadius: 10,
+                shadowOffset: { width: 0, height: 2 },
               }}
             >
               <Text style={{ fontWeight: '900', fontSize: 16, color: C.black }}>R</Text>
@@ -59,7 +55,7 @@ export function LoginScreen() {
               <Text style={{ color: C.muted, fontSize: 10, letterSpacing: 1 }}>RELIABILITY CONTROL PLANE</Text>
             </View>
           </View>
-          <View style={{ maxWidth: 650, marginVertical: 28 }}>
+          <View style={{ maxWidth: 650, marginVertical: S[6] }}>
             <Text style={{ color: C.green, fontSize: 11, fontWeight: '900', letterSpacing: 1.8 }}>
               NEVER LOSE THE CONTROL LOOP
             </Text>
@@ -70,17 +66,16 @@ export function LoginScreen() {
                 fontWeight: '900',
                 letterSpacing: -2,
                 lineHeight: wide ? 56 : 39,
-                marginTop: 13,
+                marginTop: S[3] + 1,
               }}
             >
               Know the event survived. Know the action happened.
             </Text>
-            <Text style={{ color: C.muted, fontSize: 15, lineHeight: 23, maxWidth: 560, marginTop: 18 }}>
-              Durable events, acknowledged notifications, idempotent actions and verifiable outcomes across
-              Kubernetes and Google Cloud.
+            <Text style={{ color: C.muted, fontSize: 15, lineHeight: 23, maxWidth: 560, marginTop: S[4] + 2 }}>
+              Durable events, acknowledged notifications, idempotent actions and verifiable outcomes.
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 22, flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', gap: S[6] - 6, flexWrap: 'wrap' }}>
             {[
               ['0', 'accepted event loss'],
               ['1×', 'action side effect'],
@@ -103,7 +98,7 @@ export function LoginScreen() {
             ))}
           </View>
         </View>
-        <View style={{ flex: 1, padding: 28, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ flex: 1, padding: S[6], alignItems: 'center', justifyContent: 'center' }}>
           <View
             style={{
               width: '100%',
@@ -112,55 +107,31 @@ export function LoginScreen() {
               borderWidth: 1,
               borderColor: C.line,
               borderRadius: R.xl,
-              padding: 26,
+              padding: S[6] - 2,
+              ...SHADOW.e2,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[2] }}>
               <Dot />
               <Text style={{ color: C.green, fontWeight: '800', fontSize: 11, letterSpacing: 1 }}>
                 {oidcOn ? 'OIDC + DEMO READY' : 'LOCAL DEMO READY'}
               </Text>
             </View>
-            <Text style={{ color: C.text, fontSize: 27, fontWeight: '900', letterSpacing: -0.8, marginTop: 18 }}>
+            <Text style={{ color: C.text, fontSize: 27, fontWeight: '900', letterSpacing: -0.8, marginTop: S[4] + 2 }}>
               Sign in to Relay
             </Text>
-            <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19, marginTop: 6 }}>
+            <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19, marginTop: S[1] + 2 }}>
               Use the operator account to explore the full reliability workflow.
             </Text>
-            <Text style={label}>API BASE URL</Text>
-            <TextInput
-              value={url}
-              onChangeText={setUrl}
-              onBlur={() => applyBase(url)}
-              autoCapitalize="none"
-              placeholder="http://localhost:8080"
-              placeholderTextColor={C.muted2}
-              style={input}
-            />
-            <Text style={label}>USERNAME</Text>
-            <TextInput
-              value={u}
-              onChangeText={setU}
-              autoCapitalize="none"
-              placeholder="demo"
-              placeholderTextColor={C.muted2}
-              style={input}
-            />
-            <Text style={label}>PASSWORD</Text>
-            <TextInput
-              value={p}
-              onChangeText={setP}
-              secureTextEntry
-              placeholder="demo"
-              placeholderTextColor={C.muted2}
-              style={input}
-            />
+            <Field label="API BASE URL" value={url} onChangeText={setUrl} onBlur={() => applyBase(url)} placeholder="http://localhost:8080" />
+            <Field label="USERNAME" value={u} onChangeText={setU} placeholder="demo" />
+            <Field label="PASSWORD" value={p} onChangeText={setP} placeholder="demo" secure />
             {error ? (
-              <View style={{ backgroundColor: C.redSoft, borderRadius: 10, padding: 10, marginTop: 12 }}>
+              <View style={{ backgroundColor: C.redSoft, borderRadius: R.md - 6, padding: S[3] - 2, marginTop: S[3] }}>
                 <Text style={{ color: C.red, fontSize: 12 }}>{error}</Text>
               </View>
             ) : null}
-            <View style={{ marginTop: 18 }}>
+            <View style={{ marginTop: S[4] + 2 }}>
               <Button
                 title={loading ? 'SIGNING IN…' : 'ENTER RELAY'}
                 disabled={loading}
@@ -171,10 +142,10 @@ export function LoginScreen() {
               />
             </View>
             {oidcOn ? (
-              <View style={{ marginTop: 18, paddingTop: 18, borderTopWidth: 1, borderColor: C.line }}>
+              <View style={{ marginTop: S[4] + 2, paddingTop: S[4] + 2, borderTopWidth: 1, borderColor: C.line }}>
                 {oidcBrowser ? (
-                  <View style={{ marginBottom: 12 }}>
-                    <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16, marginBottom: 12 }}>
+                  <View style={{ marginBottom: S[3] }}>
+                    <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16, marginBottom: S[3] }}>
                       Sign in with your IdP (browser redirect + PKCE). Set RELAY_OIDC_REDIRECT_URI to match this console origin.
                     </Text>
                     <Button
@@ -193,17 +164,8 @@ export function LoginScreen() {
                     ? 'Or paste an ID token (native / headless).'
                     : 'OIDC is configured. Paste an ID token from your IdP to exchange for a Relay session.'}
                 </Text>
-                <Text style={label}>ID TOKEN</Text>
-                <TextInput
-                  value={idToken}
-                  onChangeText={setIdToken}
-                  autoCapitalize="none"
-                  multiline
-                  placeholder="eyJ…"
-                  placeholderTextColor={C.muted2}
-                  style={[input, { height: 72, paddingTop: 12 }]}
-                />
-                <View style={{ marginTop: 12 }}>
+                <Field label="ID TOKEN" value={idToken} onChangeText={setIdToken} placeholder="eyJ…" multiline />
+                <View style={{ marginTop: S[3] }}>
                   <Button
                     title="EXCHANGE OIDC TOKEN"
                     kind="secondary"
@@ -216,16 +178,12 @@ export function LoginScreen() {
                 </View>
               </View>
             ) : null}
-            <Pressable
+            <PressableHint
               onPress={() => {
                 setU('demo');
                 setP('demo');
               }}
-            >
-              <Text style={{ color: C.muted, textAlign: 'center', fontSize: 11, marginTop: 15 }}>
-                Demo credentials: <Text style={{ color: C.text, fontWeight: '800' }}>demo / demo</Text>
-              </Text>
-            </Pressable>
+            />
           </View>
         </View>
       </View>
@@ -233,21 +191,13 @@ export function LoginScreen() {
   );
 }
 
-const label = {
-  color: C.muted,
-  fontSize: 10,
-  fontWeight: '900',
-  letterSpacing: 1.1,
-  marginTop: 20,
-  marginBottom: 7,
-};
-const input = {
-  height: 48,
-  borderRadius: 12,
-  borderWidth: 1,
-  borderColor: C.line,
-  backgroundColor: C.panel2,
-  color: C.text,
-  paddingHorizontal: 14,
-  fontSize: 14,
-};
+function PressableHint({ onPress }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <Pressable onPress={onPress} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}>
+      <Text style={{ color: hover ? C.text : C.muted, textAlign: 'center', fontSize: 11, marginTop: S[4] - 1, ...MOTION.fast }}>
+        Demo credentials: <Text style={{ color: C.text, fontWeight: '800' }}>demo / demo</Text>
+      </Text>
+    </Pressable>
+  );
+}

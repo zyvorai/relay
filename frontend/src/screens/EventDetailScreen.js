@@ -1,6 +1,6 @@
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C } from '../theme';
+import { C, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, SectionTitle } from '../components/UI';
 import { FlowProgress } from '../components/FlowProgress';
@@ -23,11 +23,11 @@ export function EventDetailScreen() {
   const terminal = ['verified', 'failed', 'escalated'].includes(e.state);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: wide ? 28 : 18, paddingBottom: 110 }}>
+    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 110 }}>
       <Button title="← BACK TO EVENTS" kind="secondary" compact onPress={() => setScreen('events')} />
-      <View style={{ marginTop: 20, flexDirection: wide ? 'row' : 'column', gap: 18 }}>
+      <View style={{ marginTop: S[5], flexDirection: wide ? 'row' : 'column', gap: S[4] + 2 }}>
         <View style={{ flex: 1.5 }}>
-          <Card style={{ padding: 24 }}>
+          <Card elevated style={{ padding: S[6] - 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.4 }}>

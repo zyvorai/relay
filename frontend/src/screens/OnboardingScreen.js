@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { C } from '../theme';
+import { C, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Card, SectionTitle } from '../components/UI';
 import { PolicyForm } from './PoliciesScreen';
@@ -17,7 +17,7 @@ export function OnboardingScreen() {
   const [scenarioDone, setScenarioDone] = useState(scenarios.length > 0);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? 28 : 18, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <SectionTitle
         eyebrow="Welcome"
         title="Set up your first event type"
@@ -58,7 +58,7 @@ export function OnboardingScreen() {
         </View>
 
         {policyDone && scenarioDone ? (
-          <Card style={{ backgroundColor: '#0A1510' }}>
+          <Card elevated style={{ backgroundColor: '#0A1510' }}>
             <Text style={{ color: C.green, fontSize: 14, fontWeight: '900' }}>You're set up.</Text>
             <Text style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>
               Head to the Simulator to run your new scenario, or Policies to add more event types.
