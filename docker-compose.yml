@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: relay
       POSTGRES_DB: relay
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
@@ -38,7 +38,7 @@ services:
       RELAY_ACTION_WORKERS: "2"
       RELAY_OUTBOX_WORKERS: "1"
     ports:
-      - "8080:8080"
+      - "${RELAY_PORT:-8080}:8080"
     restart: unless-stopped
 
   relay-postgres:
@@ -65,7 +65,7 @@ services:
       RELAY_ACTION_WORKERS: "2"
       RELAY_OUTBOX_WORKERS: "1"
     ports:
-      - "8081:8080"
+      - "${RELAY_POSTGRES_COMPOSE_PORT:-8081}:8080"
     restart: unless-stopped
 
   # With gateway profile, point Relay at the gateway:
@@ -79,7 +79,7 @@ services:
       ACTION_GATEWAY_ADDR: :8090
       ACTION_GATEWAY_STORE: /tmp/zyvor-action-gateway.json
     ports:
-      - "8090:8090"
+      - "${ACTION_GATEWAY_PORT:-8090}:8090"
     restart: unless-stopped
 
 volumes:

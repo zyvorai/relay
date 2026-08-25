@@ -4,7 +4,8 @@
 # Optional: RELAY_SSH=user@host RELAY_SSH_UNIT=relay  for E1 process kill
 # Writes markdown rows to stdout; fill docs/RELIABILITY_EVIDENCE.md from the run.
 set -euo pipefail
-BASE=${BASE:-http://127.0.0.1:8080}
+source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
+BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
 USER=${RELAY_DEMO_USER:-demo}
 PASS=${RELAY_DEMO_PASSWORD:-demo}
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

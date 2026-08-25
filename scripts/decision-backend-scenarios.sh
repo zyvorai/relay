@@ -5,7 +5,8 @@
 # Forge path (optional):
 #   FORGE_BASE=http://HOST:30631 FORGE_API_KEY=… ./scripts/decision-backend-scenarios.sh
 set -euo pipefail
-BASE=${BASE:-http://127.0.0.1:8080}
+source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
+BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
 FORGE_BASE=${FORGE_BASE:-${RELAY_FORGE_BASE_URL:-}}
 FORGE_API_KEY=${FORGE_API_KEY:-${RELAY_FORGE_API_KEY:-}}
 USER=${RELAY_DEMO_USER:-demo}

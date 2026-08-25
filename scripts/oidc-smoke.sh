@@ -3,7 +3,8 @@
 # With OIDC env unset: expects enabled=false.
 # With issuer+client configured: expects enabled=true.
 set -euo pipefail
-BASE=${BASE:-http://127.0.0.1:8080}
+source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
+BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
 echo "== oidc smoke @ $BASE =="
 CFG=$(curl -fsS "$BASE/v1/auth/oidc/config")
 echo "$CFG" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert "enabled" in d, d; print("oidc.enabled=", d["enabled"]); 

@@ -2,7 +2,8 @@
 # Fasal.co scenario matrix — Accept → Notify → (Ack) → Act → Verify for farm events.
 # Usage: BASE=http://HOST:PORT ./scripts/fasal-scenarios.sh
 set -euo pipefail
-BASE=${BASE:-http://127.0.0.1:8080}
+source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
+BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
 USER=${RELAY_DEMO_USER:-demo}
 PASS=${RELAY_DEMO_PASSWORD:-demo}
 SKIPPED=0

@@ -3,6 +3,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+source "${ROOT}/scripts/lib/ports.sh"
 IMAGE="${IMAGE:-zyvor-relay:1.0.0}"
 NAMESPACE="${NAMESPACE:-zyvor-relay}"
 
@@ -19,7 +20,7 @@ Commands:
 Environment:
   IMAGE           Container image reference
   NAMESPACE       Kubernetes namespace (default zyvor-relay)
-  RELAY_BASE_URL  Target for smoke (default http://127.0.0.1:8080)
+  RELAY_BASE_URL  Target for smoke (default http://127.0.0.1:\${RELAY_PORT}, see config/ports.yaml)
 EOF
 }
 
@@ -65,7 +66,7 @@ PY
 }
 
 cmd_smoke() {
-  BASE="${RELAY_BASE_URL:-http://127.0.0.1:8080}"
+  BASE="${RELAY_BASE_URL:-http://127.0.0.1:${RELAY_PORT}}"
   BASE="$BASE" "$ROOT/scripts/smoke.sh"
 }
 

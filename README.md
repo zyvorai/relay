@@ -12,6 +12,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 
 | Doc | Contents |
 |-----|----------|
+| [config/ports.yaml](config/ports.yaml) | Single source of truth for every default port (deploy scripts, docker-compose) |
 | [docs/NAMING.md](docs/NAMING.md) | Product vs repo vs k8s names |
 | [docs/COMPARISON.md](docs/COMPARISON.md) | Vs OnCall / Temporal / IoT — what Relay owns |
 | [docs/brand/](docs/brand/) | Zyvor logos (PNG / WebP / favicon SVG) |
@@ -126,12 +127,14 @@ BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh   # L10 Fasal / farm scenari
 ```text
 backend/cmd/relay, action-gateway
 frontend/                 Expo console + preview.html
+config/ports.yaml         Single source of truth for default ports
 k8s/                      namespace zyvor-relay, postgres, gateway, relay, overlays/edge
 scripts/                  smoke, matrix, ux-api, fasal-scenarios, verify-all,
                           deploy-remote, deploy-k8s, deploy-edge-k8s
+                          lib/ports.sh — loads config/ports.yaml (env vars still win)
 docs/                     naming, plan, deploy, architecture, UX, verification, Fasal
 infra/gcp/                optional cloud only
-docker-compose.yml        memory / postgres / gateway profiles
+docker-compose.yml        memory / postgres / gateway profiles (ports from config/ports.yaml)
 ```
 
 ## Reliability

@@ -4,9 +4,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+source "${SCRIPT_DIR}/lib/ports.sh"
 TARGET_HOST="${1:-}"
 TARGET_USER="${2:-sus}"
-RELAY_NODEPORT="${RELAY_NODEPORT:-30808}"
 
 if [[ -n "${TARGET_HOST}" && "${TARGET_HOST}" == *"@"* ]]; then
   TARGET_USER="${TARGET_HOST%%@*}"; TARGET_HOST="${TARGET_HOST#*@}"
@@ -59,6 +59,7 @@ ok "Synced"
 
 info "Render hostPath overlay and apply to k3s"
 "${SSH[@]}" "${REMOTE}" env REMOTE_DIR="${REMOTE_DIR}" RELAY_NODEPORT="${RELAY_NODEPORT}" \
+  RELAY_PORT="${RELAY_PORT}" ACTION_GATEWAY_PORT="${ACTION_GATEWAY_PORT}" \
   RELAY_OIDC_ISSUER="${RELAY_OIDC_ISSUER:-}" RELAY_OIDC_CLIENT_ID="${RELAY_OIDC_CLIENT_ID:-}" \
   RELAY_OIDC_REDIRECT_URI="${RELAY_OIDC_REDIRECT_URI:-}" RELAY_OIDC_ROLE_CLAIM="${RELAY_OIDC_ROLE_CLAIM:-}" \
   RELAY_OIDC_ADMIN_GROUPS="${RELAY_OIDC_ADMIN_GROUPS:-}" RELAY_OIDC_OPERATOR_GROUPS="${RELAY_OIDC_OPERATOR_GROUPS:-}" \
@@ -87,6 +88,11 @@ $KUBECTL apply -f k8s/namespace.yaml
 $KUBECTL apply -f k8s/serviceaccount.yaml
 $KUBECTL apply -f k8s/configmap.yaml
 $KUBECTL apply -f k8s/secret.yaml
+# Ports come from config/ports.yaml (overridable via RELAY_PORT / ACTION_GATEWAY_PORT env)
+$KUBECTL -n zyvor-relay patch configmap relay-config --type merge -p "$(cat <<EOF
+{"data":{"RELAY_ADDR":":${RELAY_PORT}","RELAY_ACTION_TARGETS":"farm-controller=http://action-gateway.zyvor-relay.svc:${ACTION_GATEWAY_PORT}/v1/actions"}}
+EOF
+)"
 # Optional enterprise OIDC (pass through from deploy host env; not secret — public PKCE client)
 if [[ -n "${RELAY_OIDC_ISSUER:-}" ]]; then
   $KUBECTL -n zyvor-relay patch configmap relay-config --type merge -p "$(cat <<EOF
@@ -135,9 +141,9 @@ spec:
           imagePullPolicy: IfNotPresent
           command: ["/app/action-gateway"]
           env:
-            - {name: ACTION_GATEWAY_ADDR, value: ":8090"}
+            - {name: ACTION_GATEWAY_ADDR, value: ":${ACTION_GATEWAY_PORT}"}
             - {name: ACTION_GATEWAY_STORE, value: "/data/gateway.json"}
-          ports: [{name: http, containerPort: 8090}]
+          ports: [{name: http, containerPort: ${ACTION_GATEWAY_PORT}}]
           volumeMounts:
             - {name: bin, mountPath: /app, readOnly: true}
             - {name: data, mountPath: /data}
@@ -156,7 +162,7 @@ kind: Service
 metadata: {name: action-gateway, namespace: zyvor-relay}
 spec:
   selector: {app: action-gateway}
-  ports: [{name: http, port: 8090, targetPort: http}]
+  ports: [{name: http, port: ${ACTION_GATEWAY_PORT}, targetPort: http}]
 EOF
 
 # Relay via hostPath + alpine
@@ -180,7 +186,7 @@ spec:
           image: alpine:3.20
           imagePullPolicy: IfNotPresent
           command: ["/app/relay"]
-          ports: [{name: http, containerPort: 8080}]
+          ports: [{name: http, containerPort: ${RELAY_PORT}}]
           envFrom:
             - {configMapRef: {name: relay-config}}
             - {secretRef: {name: relay-secrets}}

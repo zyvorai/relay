@@ -7,6 +7,13 @@ GCP/GKE is optional only — [../infra/gcp/README.md](../infra/gcp/README.md).
 
 Strategy: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 
+Every port below (`8080`, `30808`, `8090`, `5432`, `8081`) is a default, not a
+fixed value — the canonical list lives in
+[`config/ports.yaml`](../config/ports.yaml). Change a value there to change
+the default everywhere; `RELAY_PORT` / `RELAY_NODEPORT` /
+`ACTION_GATEWAY_PORT` / `POSTGRES_PORT` / `RELAY_POSTGRES_COMPOSE_PORT` env
+vars still override it per-invocation.
+
 ---
 
 ## 1. Local PoV (developer laptop)

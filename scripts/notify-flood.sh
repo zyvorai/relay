@@ -2,7 +2,8 @@
 # Synthetic notify flood: accept many advisories quickly; assert API stays up and backlog drains.
 # Usage: BASE=http://127.0.0.1:8080 COUNT=200 ./scripts/notify-flood.sh
 set -euo pipefail
-BASE=${BASE:-http://127.0.0.1:8080}
+source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
+BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
 USER=${RELAY_DEMO_USER:-demo}
 PASS=${RELAY_DEMO_PASSWORD:-demo}
 COUNT=${COUNT:-200}

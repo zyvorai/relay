@@ -22,6 +22,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 VERSION="1.0.0"
+source "${SCRIPT_DIR}/lib/ports.sh"
 
 QUICK_MODE=false
 UNINSTALL=false
@@ -32,7 +33,6 @@ SKIP_VERIFY=false
 BUILD_LOCAL=false
 DRY_RUN=false
 VERBOSE=false
-RELAY_PORT="${RELAY_PORT:-8080}"
 POSITIONAL=()
 
 usage() {

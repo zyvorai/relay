@@ -1,0 +1,26 @@
+# Zyvor Relay — default ports.
+#
+# Single source of truth for every port the deploy/verify scripts and
+# docker-compose.yml default to. Change a value here to change the
+# default everywhere; any RELAY_*/ACTION_GATEWAY_*/POSTGRES_* env var
+# still overrides its matching key at call time (env > this file).
+#
+# Loaded by scripts/lib/ports.sh. Flat "KEY: value" pairs only — no
+# nesting, no lists — so it stays parseable without a YAML library.
+
+# Relay API — SSH/local/Docker deploys (RELAY_PORT, RELAY_ADDR)
+RELAY_PORT: 8080
+
+# Relay API — k3s edge NodePort (scripts/deploy-edge-k8s.sh)
+RELAY_NODEPORT: 30808
+
+# Action Gateway — HTTP port, in-cluster Service port, and Docker Compose
+# published port (ACTION_GATEWAY_ADDR, ACTION_GATEWAY_PORT)
+ACTION_GATEWAY_PORT: 8090
+
+# Postgres — standard port, used by docker-compose.yml and k8s/postgres.yaml
+POSTGRES_PORT: 5432
+
+# docker-compose relay-postgres profile — host-published port (container
+# still listens on RELAY_PORT internally; this is the host-side mapping)
+RELAY_POSTGRES_COMPOSE_PORT: 8081

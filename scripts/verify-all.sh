@@ -3,13 +3,13 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+source "${ROOT}/scripts/lib/ports.sh"
 
 WITH_POSTGRES="${WITH_POSTGRES:-0}"
 WITH_E2E="${WITH_E2E:-1}"
 WITH_REMOTE="${WITH_REMOTE:-0}"
 REMOTE_HOST="${REMOTE_HOST:-}"
 REMOTE_USER="${REMOTE_USER:-sus}"
-RELAY_PORT="${RELAY_PORT:-8080}"
 KEEP_RELAY="${KEEP_RELAY:-0}"
 
 PASS=0
