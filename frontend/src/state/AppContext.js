@@ -8,11 +8,25 @@ import React, {
   useState,
 } from 'react';
 import { api } from '../api/client';
+import { clearStoredSession, jwtExpiryMs, loadStoredSession, saveStoredSession } from '../utils/sessionStorage';
 
 const AppContext = createContext(null);
 
+function restoreSession() {
+  const stored = loadStoredSession();
+  if (!stored?.token || !stored?.user) return null;
+  if (stored.apiURL && stored.apiURL !== api.baseURL) return null; // token was issued for a different backend
+  const expMs = jwtExpiryMs(stored.token);
+  if (expMs && expMs < Date.now()) {
+    clearStoredSession();
+    return null;
+  }
+  api.setToken(stored.token);
+  return { ...stored.user, token: stored.token };
+}
+
 export function AppProvider({ children }) {
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState(restoreSession);
   const [screen, setScreen] = useState('dashboard');
   const [eventFilter, setEventFilter] = useState('all');
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -43,6 +57,7 @@ export function AppProvider({ children }) {
       const x = await api.login(username, password);
       api.setToken(x.token);
       setSession({ ...x.user, token: x.token });
+      saveStoredSession({ user: x.user, token: x.token, apiURL: api.baseURL });
       return true;
     } catch (e) {
       setError(e.message);
@@ -59,6 +74,7 @@ export function AppProvider({ children }) {
       const x = await api.oidcExchange(idToken);
       api.setToken(x.token);
       setSession({ ...x.user, token: x.token });
+      saveStoredSession({ user: x.user, token: x.token, apiURL: api.baseURL });
       return true;
     } catch (e) {
       setError(e.message);
@@ -75,6 +91,7 @@ export function AppProvider({ children }) {
       const x = await api.oidcCallback(code, codeVerifier, redirectUri);
       api.setToken(x.token);
       setSession({ ...x.user, token: x.token });
+      saveStoredSession({ user: x.user, token: x.token, apiURL: api.baseURL });
       return true;
     } catch (e) {
       setError(e.message);
@@ -116,6 +133,7 @@ export function AppProvider({ children }) {
 
   const logout = useCallback(() => {
     api.setToken('');
+    clearStoredSession();
     setSession(null);
     setScreen('dashboard');
     setSelectedEvent(null);
@@ -143,9 +161,16 @@ export function AppProvider({ children }) {
       setProviders(pr.items || []);
       setError('');
     } catch (e) {
+      if (e.status === 401) {
+        // Restored (or expired) token the server no longer accepts —
+        // drop back to login instead of leaving a broken, half-loaded shell.
+        logout();
+        setError('Session expired — please sign in again.');
+        return;
+      }
       setError(e.message);
     }
-  }, [session]);
+  }, [session, logout]);
 
   const pingReady = useCallback(async () => {
     try {
