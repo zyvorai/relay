@@ -63,6 +63,7 @@ export function SimulatorScreen() {
                   <View style={{ flex: 1 }}>
                     <Button
                       title="RUN SCENARIO"
+                      compact
                       disabled={loading || !s.enabled}
                       onPress={() => simulate(s.id)}
                     />
