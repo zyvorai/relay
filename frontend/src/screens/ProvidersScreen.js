@@ -12,11 +12,11 @@ export function ProvidersScreen() {
       <SectionTitle eyebrow="Dependency boundary" title="Provider health" />
       {providers.length ? (
         <Card elevated style={{ padding: 0, overflow: 'hidden' }}>
-          <View style={{ padding: 20, borderBottomWidth: 1, borderColor: C.dark, backgroundColor: C.darkDeep }}>
-            <Text style={{ color: '#F8FAFC', fontSize: 18, fontWeight: '900' }}>
+          <View style={{ padding: 20, borderBottomWidth: 1, borderColor: C.line, backgroundColor: C.panel2 }}>
+            <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>
               Cloud services stay replaceable. Reliability stays in Relay.
             </Text>
-            <Text style={{ color: '#9FB3C8', fontSize: 12, lineHeight: 19, marginTop: 7, maxWidth: 700 }}>
+            <Text style={{ color: C.muted, fontSize: 12, lineHeight: 19, marginTop: 7, maxWidth: 700 }}>
               GCP Pub/Sub and FCM are first-class providers, not hidden assumptions. Relay keeps provider state separate
               from business acknowledgement and verified action state.
             </Text>

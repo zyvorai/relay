@@ -21,7 +21,7 @@ export function DashboardScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2 }}>
-        <Card elevated style={{ flex: 1.6, minHeight: 245, padding: S[6] - 4, backgroundColor: C.darkDeep, borderColor: C.dark }}>
+        <Card elevated style={{ flex: 1.6, minHeight: 245, padding: S[6] - 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Dot tone={attention.total ? 'amber' : 'green'} />
@@ -33,7 +33,7 @@ export function DashboardScreen() {
           </View>
           <Text
             style={{
-              color: '#F8FAFC',
+              color: C.text,
               fontSize: wide ? 37 : 30,
               fontWeight: '700',
               letterSpacing: -1.3,
@@ -44,7 +44,7 @@ export function DashboardScreen() {
           >
             Reliability you can prove, not just hope for.
           </Text>
-          <Text style={{ color: '#9FB3C8', fontSize: 13, lineHeight: 20, maxWidth: 620, marginTop: 12 }}>
+          <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, maxWidth: 620, marginTop: 12 }}>
             Relay follows every event from durable acceptance through notification, acknowledgement, action and
             verification.
           </Text>
@@ -58,7 +58,7 @@ export function DashboardScreen() {
             ) : isAdmin ? (
               <Button title="SET UP YOUR FIRST EVENT TYPE" onPress={() => setScreen('onboarding')} />
             ) : (
-              <Text style={{ color: '#9FB3C8', fontSize: 12 }}>No scenarios configured yet — ask an admin.</Text>
+              <Text style={{ color: C.muted, fontSize: 12 }}>No scenarios configured yet — ask an admin.</Text>
             )}
             {secondaryScenario ? (
               <Button

@@ -58,9 +58,9 @@ export function OnboardingScreen() {
         </View>
 
         {policyDone && scenarioDone ? (
-          <Card elevated style={{ backgroundColor: C.darkDeep, borderColor: C.dark }}>
+          <Card elevated>
             <Text style={{ color: C.accent, fontSize: 14, fontWeight: '900' }}>You're set up.</Text>
-            <Text style={{ color: '#9FB3C8', fontSize: 12, marginTop: 6 }}>
+            <Text style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>
               Head to the Simulator to run your new scenario, or Policies to add more event types.
             </Text>
             <View style={{ marginTop: 14, flexDirection: 'row', gap: 10 }}>
@@ -75,8 +75,9 @@ export function OnboardingScreen() {
 }
 
 function PressableLink({ label, onPress }) {
+  const { C } = useApp();
   return (
-    <Text onPress={onPress} style={{ color: '#F0583A', fontSize: 12, fontWeight: '800', textDecorationLine: 'underline' }}>
+    <Text onPress={onPress} style={{ color: C.accent, fontSize: 12, fontWeight: '800', textDecorationLine: 'underline' }}>
       {label} →
     </Text>
   );
