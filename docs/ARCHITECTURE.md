@@ -11,6 +11,8 @@
 7. Every important transition is audited.
 8. Publishes use a transactional outbox; consumers use an inbox.
 9. Terminal states (`failed`, `verified`) are not overwritten by worker races (e.g. reject stays failed).
+10. Job retries use `domain.BackoffDuration` (2s→60s) via `jobs.run_at` — equivalent to Downloads’ event `next_attempt_at` without a separate event-row claim model.
+11. Accept auto-assigns `correlation_id` when omitted; it is carried on outbox attributes and structured logs.
 
 ## Control loop
 
@@ -63,7 +65,7 @@ React Native / Expo command center — [UX.md](UX.md). Live `/readyz`; SSE `/v1/
 
 ## Verification
 
-[VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md)
+[VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) · [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md)
 
 | Layer | Proof |
 |-------|--------|

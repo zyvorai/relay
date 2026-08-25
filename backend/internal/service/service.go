@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 	"sync"
@@ -13,6 +14,7 @@ import (
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/action"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/bus"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/metrics"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/notify"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store"
 )
@@ -53,22 +55,37 @@ func (b *Broadcaster) Publish(v any) {
 
 type Service struct {
 	Store       store.Store
-	Notify      *notify.Router
+	Notify      notify.Sender
 	Bus         bus.Publisher
 	Action      action.Executor
 	Topic       string
 	Broadcaster *Broadcaster
 	Now         func() time.Time
+	Log         *slog.Logger
 }
 
-func New(st store.Store, n *notify.Router, b bus.Publisher, a action.Executor, topic string) *Service {
-	return &Service{Store: st, Notify: n, Bus: b, Action: a, Topic: topic, Broadcaster: NewBroadcaster(), Now: func() time.Time { return time.Now().UTC() }}
+func New(st store.Store, n notify.Sender, b bus.Publisher, a action.Executor, topic string) *Service {
+	return &Service{
+		Store: st, Notify: n, Bus: b, Action: a, Topic: topic,
+		Broadcaster: NewBroadcaster(), Now: func() time.Time { return time.Now().UTC() },
+		Log: slog.Default(),
+	}
+}
+
+func (s *Service) log() *slog.Logger {
+	if s.Log != nil {
+		return s.Log
+	}
+	return slog.Default()
 }
 
 func (s *Service) audit(ctx context.Context, tenant, eventID, kind, state, actor, msg string, details map[string]any) {
 	a := domain.AuditEntry{TenantID: tenant, EventID: eventID, At: s.Now(), Kind: kind, State: state, Actor: actor, Message: msg, Details: details}
 	_ = s.Store.AppendAudit(ctx, a)
 	s.Broadcaster.Publish(map[string]any{"type": "audit", "event_id": eventID, "kind": kind, "state": state, "at": a.At})
+	if kind == "workflow" || kind == "event" {
+		metrics.StageTransitions.WithLabelValues(state).Inc()
+	}
 }
 func (s *Service) policy(ctx context.Context, e domain.Event) (domain.Policy, error) {
 	if e.PolicyID != "" {
@@ -86,9 +103,13 @@ func (s *Service) policy(ctx context.Context, e domain.Event) (domain.Policy, er
 }
 
 func (s *Service) AcceptEvent(ctx context.Context, e domain.Event) (domain.Event, bool, error) {
+	start := time.Now()
 	now := s.Now()
 	if e.ID == "" {
 		e.ID = domain.NewID("evt")
+	}
+	if e.CorrelationID == "" {
+		e.CorrelationID = domain.NewID("corr")
 	}
 	if e.TenantID == "" {
 		return e, false, errors.New("tenant required")
@@ -117,16 +138,20 @@ func (s *Service) AcceptEvent(ctx context.Context, e domain.Event) (domain.Event
 		e.PolicyID = p.ID
 	}
 	j := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "publish_event", RunAt: now, Max: 8, Status: "pending", CreatedAt: now, UpdatedAt: now}
-	a := domain.AuditEntry{TenantID: e.TenantID, EventID: e.ID, At: now, Kind: "event", State: "accepted", Message: "Event durably accepted"}
+	a := domain.AuditEntry{TenantID: e.TenantID, EventID: e.ID, At: now, Kind: "event", State: "accepted", Message: "Event durably accepted", Details: map[string]any{"correlation_id": e.CorrelationID}}
 	created, out, err := s.Store.CreateEvent(ctx, e, j, a)
+	metrics.ObserveAccept(time.Since(start), created && err == nil)
 	if err != nil {
+		s.log().Error("accept failed", "tenant_id", e.TenantID, "event_id", e.ID, "correlation_id", e.CorrelationID, "error", err)
 		return e, false, err
 	}
 	if !created {
 		s.Broadcaster.Publish(map[string]any{"type": "duplicate", "event_id": out.ID, "at": now})
+		s.log().Info("accept duplicate", "tenant_id", out.TenantID, "event_id", out.ID, "correlation_id", out.CorrelationID)
 		return out, false, nil
 	}
 	s.Broadcaster.Publish(map[string]any{"type": "event", "event_id": e.ID, "state": e.State, "at": now})
+	s.log().Info("accept ok", "tenant_id", e.TenantID, "event_id", e.ID, "correlation_id", e.CorrelationID, "type", e.Type)
 	return out, true, nil
 }
 
@@ -243,20 +268,30 @@ func (s *Service) Verify(ctx context.Context, v domain.Verification) (domain.Ver
 }
 
 func (s *Service) ProcessJob(ctx context.Context, j domain.Job) error {
+	lg := s.log().With("tenant_id", j.TenantID, "event_id", j.EventID, "job_id", j.ID, "job_type", j.Kind)
+	var err error
 	switch j.Kind {
 	case "publish_event":
-		return s.processPublish(ctx, j)
+		err = s.processPublish(ctx, j)
 	case "notify_initial":
-		return s.processNotify(ctx, j, "initial")
+		err = s.processNotify(ctx, j, "initial")
 	case "ack_timeout":
-		return s.processAckTimeout(ctx, j)
+		err = s.processAckTimeout(ctx, j)
 	case "execute_action":
-		return s.processAction(ctx, j)
+		err = s.processAction(ctx, j)
 	case "auto_verify":
-		return s.processAutoVerify(ctx, j)
+		err = s.processAutoVerify(ctx, j)
 	default:
-		return fmt.Errorf("unknown job kind %q", j.Kind)
+		err = fmt.Errorf("unknown job kind %q", j.Kind)
 	}
+	if err != nil {
+		lg.Warn("job failed", "error", err)
+		metrics.JobProcessed.WithLabelValues(j.Kind, "error").Inc()
+		return err
+	}
+	lg.Info("job ok")
+	metrics.JobProcessed.WithLabelValues(j.Kind, "ok").Inc()
+	return nil
 }
 func (s *Service) processPublish(ctx context.Context, j domain.Job) error {
 	e, err := s.Store.GetEvent(ctx, j.TenantID, j.EventID)
@@ -318,7 +353,9 @@ func (s *Service) sendNotification(ctx context.Context, e domain.Event, p domain
 	r, err := s.Notify.Send(ctx, n)
 	if err != nil {
 		_ = s.Store.UpdateNotification(ctx, e.TenantID, n.ID, "failed", r.ProviderID, err.Error(), s.Now())
-		s.audit(ctx, e.TenantID, e.ID, "notification", "failed", "system", fmt.Sprintf("%s notification failed", ch), map[string]any{"channel": ch, "error": err.Error()})
+		s.audit(ctx, e.TenantID, e.ID, "notification", "failed", "system", fmt.Sprintf("%s notification failed", ch), map[string]any{"channel": ch, "error": err.Error(), "correlation_id": e.CorrelationID})
+		metrics.NotifyFailures.WithLabelValues(ch).Inc()
+		s.log().Warn("notify failed", "tenant_id", e.TenantID, "event_id", e.ID, "correlation_id", e.CorrelationID, "channel", ch, "error", err)
 		return err
 	}
 	_ = s.Store.UpdateNotification(ctx, e.TenantID, n.ID, r.State, r.ProviderID, "", s.Now())
@@ -429,6 +466,7 @@ func (s *Service) tick(ctx context.Context) {
 	s.drainOutbox(ctx)
 	jobs, err := s.Store.ClaimDueJobs(ctx, s.Now(), 20, 30*time.Second)
 	if err != nil {
+		s.log().Warn("claim jobs failed", "error", err)
 		return
 	}
 	for _, j := range jobs {
@@ -440,31 +478,62 @@ func (s *Service) tick(ctx context.Context) {
 		if j.Attempts >= j.Max {
 			_ = s.Store.DeadLetterJob(ctx, j.TenantID, j.ID, err.Error())
 			s.audit(ctx, j.TenantID, j.EventID, "job", "dlq", "system", "Job moved to DLQ", map[string]any{"job": j.Kind, "error": err.Error()})
+			metrics.JobProcessed.WithLabelValues(j.Kind, "dlq").Inc()
 			if j.Kind == "auto_verify" || j.Kind == "execute_action" || j.Kind == "notify_initial" {
 				_ = s.Store.UpdateEventState(ctx, j.TenantID, j.EventID, domain.StateFailed, s.Now())
 				s.audit(ctx, j.TenantID, j.EventID, "workflow", "failed", "system", "Critical job exhausted attempts", map[string]any{"job": j.Kind})
 			}
 			continue
 		}
-		backoff := time.Duration(1<<min(j.Attempts, 6)) * time.Second
+		backoff := domain.BackoffDuration(j.Attempts)
 		_ = s.Store.RetryJob(ctx, j.TenantID, j.ID, s.Now().Add(backoff), err.Error())
 	}
 }
 
 func (s *Service) drainOutbox(ctx context.Context) {
-	msgs, err := s.Store.ClaimOutbox(ctx, 20)
+	now := s.Now()
+	msgs, err := s.Store.ClaimOutbox(ctx, now, 20)
 	if err != nil || len(msgs) == 0 {
 		return
 	}
-	now := s.Now()
 	for _, m := range msgs {
-		id, err := s.Bus.Publish(ctx, m.Topic, bus.Message{ID: m.ID, Key: m.Attributes["idempotency_key"], Body: m.Payload, Attributes: m.Attributes})
+		attrs := m.Attributes
+		if attrs == nil {
+			attrs = map[string]string{}
+		}
+		id, err := s.Bus.Publish(ctx, m.Topic, bus.Message{ID: m.ID, Key: attrs["idempotency_key"], Body: m.Payload, Attributes: attrs})
 		if err != nil {
+			metrics.OutboxPublishFailures.Inc()
+			nextAttempts := m.Attempts + 1
+			runAt := now.Add(domain.BackoffDuration(nextAttempts))
+			_ = s.Store.RetryOutbox(ctx, m.TenantID, m.ID, nextAttempts, runAt, err.Error())
+			s.log().Warn("outbox publish failed", "tenant_id", m.TenantID, "event_id", m.EventID, "outbox_id", m.ID, "correlation_id", attrs["correlation_id"], "attempts", nextAttempts, "error", err)
 			continue
 		}
 		_ = s.Store.MarkOutboxPublished(ctx, m.TenantID, m.ID, now)
-		s.audit(ctx, m.TenantID, m.EventID, "outbox", "published", "system", "Outbox message published", map[string]any{"outbox_id": m.ID, "provider_id": id})
+		metrics.OutboxPublished.Inc()
+		s.audit(ctx, m.TenantID, m.EventID, "outbox", "published", "system", "Outbox message published", map[string]any{"outbox_id": m.ID, "provider_id": id, "correlation_id": attrs["correlation_id"]})
+		s.log().Info("outbox published", "tenant_id", m.TenantID, "event_id", m.EventID, "outbox_id", m.ID, "correlation_id", attrs["correlation_id"], "provider_id", id)
 	}
+}
+
+// ListDLQ / ReplayDLQ / ResolveDLQ expose dead-letter job operations.
+func (s *Service) ListDLQ(ctx context.Context, tenant string, limit int) ([]domain.Job, error) {
+	return s.Store.ListDeadLetterJobs(ctx, tenant, limit)
+}
+func (s *Service) ReplayDLQ(ctx context.Context, tenant, id string) error {
+	err := s.Store.ReplayDeadLetterJob(ctx, tenant, id, s.Now())
+	if err == nil {
+		s.log().Info("dlq replay", "tenant_id", tenant, "job_id", id)
+	}
+	return err
+}
+func (s *Service) ResolveDLQ(ctx context.Context, tenant, id string) error {
+	err := s.Store.ResolveDeadLetterJob(ctx, tenant, id)
+	if err == nil {
+		s.log().Info("dlq resolve", "tenant_id", tenant, "job_id", id)
+	}
+	return err
 }
 
 func intValue(v any) int {

@@ -15,6 +15,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, failure domains |
 | [docs/UX.md](docs/UX.md) | Operator console screens and contracts |
 | [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L9 test layers |
+| [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |
 | [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md) | Production hardening gates |
 | [docs/PRODUCT_CHECKLIST.md](docs/PRODUCT_CHECKLIST.md) | Feature status |
 | [TEST_RESULTS.md](TEST_RESULTS.md) | Latest validation results |
@@ -33,11 +34,15 @@ Verified reference: `http://80.79.5.173:30808` (NodePort) · login `demo` / `dem
 
 ## What is implemented
 
-- Durable events, transactional outbox / inbox, leased jobs + DLQ  
+- Durable events, transactional outbox / inbox, leased jobs + DLQ (list / replay / resolve)  
+- Correlation IDs (auto-gen on accept) + structured slog + Prometheus `/metrics`  
+- Exponential backoff (`BackoffDuration` 2s→60s) on jobs and outbox publish retries  
+- Circuit breakers around notify channels and action execution  
 - State machine: Accept → Notify → Ack → Act → Verify (`escalated` / `failed`)  
 - Terminal states protected from worker race (reject stays `failed`)  
 - Notify: mocks by default; SMTP, SMS/WhatsApp, Slack, Teams webhooks  
 - Bus: in-process mock by default  
+- Helm chart (edge defaults): `deploy/helm/zyvor-relay/` (kustomize / `deploy-edge-k8s` remains primary)  
 - **`cmd/action-gateway`** — persist Idempotency-Key before side effects  
 - Postgres or memory store; OIDC + demo login  
 - k8s: Postgres PVC, Action Gateway, Relay, ReliabilityPolicy CRD  

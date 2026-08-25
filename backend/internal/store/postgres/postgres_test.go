@@ -81,7 +81,7 @@ func TestOutboxClaimAndPublish(t *testing.T) {
 	if _, _, err := s.CreateEvent(ctx, e, j, a); err != nil {
 		t.Fatal(err)
 	}
-	claimed, err := s.ClaimOutbox(ctx, 10)
+	claimed, err := s.ClaimOutbox(ctx, now, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestOutboxClaimAndPublish(t *testing.T) {
 	if err := s.MarkOutboxPublished(ctx, claimed[0].TenantID, claimed[0].ID, now); err != nil {
 		t.Fatal(err)
 	}
-	again, err := s.ClaimOutbox(ctx, 10)
+	again, err := s.ClaimOutbox(ctx, now, 10)
 	if err != nil {
 		t.Fatal(err)
 	}

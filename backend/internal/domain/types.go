@@ -27,6 +27,22 @@ func NewID(prefix string) string {
 	return prefix + "_" + hex.EncodeToString(b)
 }
 
+// BackoffDuration returns exponential backoff for job/outbox retries: 2s, 4s, 8s… capped at 60s.
+// Enterprise schedules retries via jobs.run_at (equivalent to Downloads’ next_attempt_at on events).
+func BackoffDuration(retryCount int) time.Duration {
+	if retryCount < 0 {
+		retryCount = 0
+	}
+	if retryCount > 5 {
+		retryCount = 5
+	}
+	d := time.Duration(1<<uint(retryCount)) * 2 * time.Second
+	if d > 60*time.Second {
+		d = 60 * time.Second
+	}
+	return d
+}
+
 type Event struct {
 	ID             string            `json:"id"`
 	TenantID       string            `json:"tenant_id"`
@@ -179,13 +195,16 @@ type Dashboard struct {
 
 // OutboxMessage is the transactional outbox row published after durable event accept.
 type OutboxMessage struct {
-	TenantID   string            `json:"tenant_id"`
-	ID         string            `json:"id"`
-	EventID    string            `json:"event_id"`
-	Topic      string            `json:"topic"`
-	Payload    []byte            `json:"payload"`
-	Attributes map[string]string `json:"attributes,omitempty"`
-	Status     string            `json:"status"`
-	CreatedAt  time.Time         `json:"created_at"`
-	PublishedAt *time.Time       `json:"published_at,omitempty"`
+	TenantID     string            `json:"tenant_id"`
+	ID           string            `json:"id"`
+	EventID      string            `json:"event_id"`
+	Topic        string            `json:"topic"`
+	Payload      []byte            `json:"payload"`
+	Attributes   map[string]string `json:"attributes,omitempty"`
+	Status       string            `json:"status"`
+	Attempts     int               `json:"attempts"`
+	NextAttemptAt *time.Time       `json:"next_attempt_at,omitempty"`
+	LastError    string            `json:"last_error,omitempty"`
+	CreatedAt    time.Time         `json:"created_at"`
+	PublishedAt  *time.Time        `json:"published_at,omitempty"`
 }

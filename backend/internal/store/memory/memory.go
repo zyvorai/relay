@@ -71,7 +71,10 @@ func (s *Store) CreateEvent(_ context.Context, e domain.Event, initial domain.Jo
 	body, _ := json.Marshal(e)
 	ob := domain.OutboxMessage{
 		TenantID: e.TenantID, ID: domain.NewID("obx"), EventID: e.ID, Topic: "zyvor-relay-events",
-		Payload: body, Attributes: map[string]string{"tenant": e.TenantID, "event_type": e.Type, "idempotency_key": e.IdempotencyKey},
+		Payload: body, Attributes: map[string]string{
+			"tenant": e.TenantID, "event_type": e.Type, "idempotency_key": e.IdempotencyKey,
+			"correlation_id": e.CorrelationID, "event_id": e.ID,
+		},
 		Status: "pending", CreatedAt: e.AcceptedAt,
 	}
 	s.outbox[k(ob.TenantID, ob.ID)] = ob
@@ -345,6 +348,59 @@ func (s *Store) DeadLetterJob(_ context.Context, t, id, errMsg string) error {
 	s.jobs[key] = j
 	return nil
 }
+func (s *Store) ListDeadLetterJobs(_ context.Context, t string, limit int) ([]domain.Job, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Job{}
+	for key, j := range s.jobs {
+		if !strings.HasPrefix(key, t+"/") || j.Status != "dlq" {
+			continue
+		}
+		out = append(out, j)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].UpdatedAt.After(out[j].UpdatedAt) })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+func (s *Store) ReplayDeadLetterJob(_ context.Context, t, id string, runAt time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(t, id)
+	j, ok := s.jobs[key]
+	if !ok {
+		return store.ErrNotFound
+	}
+	if j.Status != "dlq" && j.Status != "resolved" {
+		return store.ErrConflict
+	}
+	j.Status = "pending"
+	j.Attempts = 0
+	j.RunAt = runAt
+	j.LastError = ""
+	j.LeaseUntil = time.Time{}
+	j.UpdatedAt = time.Now().UTC()
+	s.jobs[key] = j
+	return nil
+}
+func (s *Store) ResolveDeadLetterJob(_ context.Context, t, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := k(t, id)
+	j, ok := s.jobs[key]
+	if !ok {
+		return store.ErrNotFound
+	}
+	if j.Status != "dlq" {
+		return store.ErrConflict
+	}
+	j.Status = "resolved"
+	j.LeaseUntil = time.Time{}
+	j.UpdatedAt = time.Now().UTC()
+	s.jobs[key] = j
+	return nil
+}
 func (s *Store) IncrementDuplicate(_ context.Context, t string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -418,12 +474,15 @@ func (s *Store) EnqueueOutbox(_ context.Context, o domain.OutboxMessage) error {
 	s.outbox[k(o.TenantID, o.ID)] = o
 	return nil
 }
-func (s *Store) ClaimOutbox(_ context.Context, limit int) ([]domain.OutboxMessage, error) {
+func (s *Store) ClaimOutbox(_ context.Context, now time.Time, limit int) ([]domain.OutboxMessage, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	out := []domain.OutboxMessage{}
 	for key, o := range s.outbox {
 		if o.Status != "pending" {
+			continue
+		}
+		if o.NextAttemptAt != nil && o.NextAttemptAt.After(now) {
 			continue
 		}
 		o.Status = "claiming"
@@ -444,8 +503,34 @@ func (s *Store) MarkOutboxPublished(_ context.Context, tenant, id string, at tim
 	}
 	o.Status = "published"
 	o.PublishedAt = &at
+	o.LastError = ""
 	s.outbox[k(tenant, id)] = o
 	return nil
+}
+func (s *Store) RetryOutbox(_ context.Context, tenant, id string, attempts int, runAt time.Time, errMsg string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	o, ok := s.outbox[k(tenant, id)]
+	if !ok {
+		return store.ErrNotFound
+	}
+	o.Status = "pending"
+	o.Attempts = attempts
+	o.NextAttemptAt = &runAt
+	o.LastError = errMsg
+	s.outbox[k(tenant, id)] = o
+	return nil
+}
+func (s *Store) CountPendingOutbox(_ context.Context, tenant string) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	n := 0
+	for key, o := range s.outbox {
+		if strings.HasPrefix(key, tenant+"/") && o.Status == "pending" {
+			n++
+		}
+	}
+	return n, nil
 }
 func (s *Store) ClaimInbox(_ context.Context, tenant, consumer, messageKey, eventID string, at time.Time) (bool, error) {
 	s.mu.Lock()

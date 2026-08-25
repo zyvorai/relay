@@ -78,6 +78,15 @@ export class RelayAPI {
   simulate(scenario) {
     return this.request(`/v1/simulate/${scenario}`, { method: 'POST' });
   }
+  dlq(limit = 50) {
+    return this.request(`/v1/dlq?limit=${limit}`);
+  }
+  replayDLQ(id) {
+    return this.request(`/v1/dlq/${id}/replay`, { method: 'POST' });
+  }
+  resolveDLQ(id) {
+    return this.request(`/v1/dlq/${id}/resolve`, { method: 'POST' });
+  }
 
   /** Authenticated SSE via fetch (EventSource cannot set Authorization). */
   openStream(onEvent, onStatus) {

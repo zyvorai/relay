@@ -20,6 +20,8 @@ How we prove Zyvor Relay works end-to-end — unit → API/UX → reliability ma
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
 k3s durable path: `make deploy-edge-k8s`.
 
+After chaos / multi-zone / provider-outage runs, fill [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md).
+
 ## Product lines covered
 
 1. **Never lose an accepted event** — L1/L2 CreateEvent + outbox; L5/L6/L9 accept path  

@@ -137,6 +137,20 @@ paths:
   /v1/providers:
     get:
       responses: {'200': {description: Provider health (FCM/SMS/email/WhatsApp/webhook/Slack/Teams/PubSub)}}
+  /v1/dlq:
+    get:
+      summary: List dead-lettered jobs
+      responses: {'200': {description: DLQ job list}}
+  /v1/dlq/{id}/replay:
+    post:
+      summary: Re-queue a DLQ job
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Replayed}}
+  /v1/dlq/{id}/resolve:
+    post:
+      summary: Mark a DLQ job resolved without replay
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Resolved}}
   /v1/simulate/{scenario}:
     post:
       parameters: [{in: path, name: scenario, required: true, schema: {type: string, enum: [irrigation-critical, notification-failure, verification-failure, disease-critical]}}]

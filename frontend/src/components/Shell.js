@@ -7,9 +7,10 @@ import { Dot } from './UI';
 const nav = [
   ['dashboard', 'Overview', '01'],
   ['events', 'Events', '02'],
-  ['policies', 'Policies', '03'],
-  ['providers', 'Providers', '04'],
-  ['simulator', 'Simulator', '05'],
+  ['dlq', 'DLQ', '03'],
+  ['policies', 'Policies', '04'],
+  ['providers', 'Providers', '05'],
+  ['simulator', 'Simulator', '06'],
 ];
 
 export function Shell({ children }) {
@@ -46,7 +47,13 @@ export function Shell({ children }) {
                   active={active === id}
                   label={label}
                   n={n}
-                  badge={id === 'events' && attention.total > 0 ? attention.total : 0}
+                  badge={
+                    id === 'events' && attention.total > 0
+                      ? attention.total
+                      : id === 'dlq' && attention.dlq > 0
+                        ? attention.dlq
+                        : 0
+                  }
                   onPress={() => setScreen(id)}
                 />
               ))}

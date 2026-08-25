@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/circuit"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
 )
 
@@ -115,5 +116,28 @@ func (i *Idempotent) Execute(ctx context.Context, a domain.ActionIntent) (Result
 		return r, err
 	}
 	i.results[a.IdempotencyKey] = r
+	return r, nil
+}
+
+// Guarded wraps an Executor with a circuit breaker.
+type Guarded struct {
+	Next Executor
+	CB   *circuit.Breaker
+}
+
+func NewGuarded(next Executor, threshold int, cooldown time.Duration) *Guarded {
+	return &Guarded{Next: next, CB: circuit.New("action", threshold, cooldown)}
+}
+func (g *Guarded) Name() string { return "circuit(" + g.Next.Name() + ")" }
+func (g *Guarded) Execute(ctx context.Context, a domain.ActionIntent) (Result, error) {
+	if err := g.CB.Allow(); err != nil {
+		return Result{State: "failed"}, fmt.Errorf("%w: action", err)
+	}
+	r, err := g.Next.Execute(ctx, a)
+	if err != nil {
+		g.CB.Failure()
+		return r, err
+	}
+	g.CB.Success()
 	return r, nil
 }

@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,6 +16,7 @@ import (
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/config"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/demo"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
+	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/metrics"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/service"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store"
 )
@@ -25,10 +26,13 @@ type Server struct {
 	Service *service.Service
 	Auth    auth.Manager
 	OIDC    *auth.OIDC
-	Logger  *log.Logger
+	Logger  *slog.Logger
 }
 
-func New(cfg config.Config, svc *service.Service, logger *log.Logger) *Server {
+func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
+	if logger == nil {
+		logger = slog.Default()
+	}
 	oidc := auth.NewOIDC(auth.OIDCConfig{
 		Issuer:         cfg.OIDCIssuer,
 		ClientID:       cfg.OIDCClientID,
@@ -44,7 +48,7 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.liveness)
 	mux.HandleFunc("GET /readyz", s.readiness)
-	mux.HandleFunc("GET /metrics", s.metrics)
+	mux.Handle("GET /metrics", s.metrics())
 	mux.HandleFunc("POST /v1/auth/login", s.login)
 	mux.HandleFunc("GET /v1/auth/oidc/config", s.oidcConfig)
 	mux.HandleFunc("POST /v1/auth/oidc/exchange", s.oidcExchange)
@@ -61,6 +65,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/policies", s.authn(auth.Require(http.HandlerFunc(s.policies), auth.PermReadPolicies)))
 	mux.Handle("PUT /v1/policies/{id}", s.authn(auth.Require(http.HandlerFunc(s.putPolicy), auth.PermWritePolicies)))
 	mux.Handle("GET /v1/providers", s.authn(auth.Require(http.HandlerFunc(s.providers), auth.PermReadEvents)))
+	mux.Handle("GET /v1/dlq", s.authn(auth.Require(http.HandlerFunc(s.listDLQ), auth.PermReadEvents)))
+	mux.Handle("POST /v1/dlq/{id}/replay", s.authn(auth.Require(http.HandlerFunc(s.replayDLQ), auth.PermWriteEvents)))
+	mux.Handle("POST /v1/dlq/{id}/resolve", s.authn(auth.Require(http.HandlerFunc(s.resolveDLQ), auth.PermWriteEvents)))
 	mux.Handle("POST /v1/simulate/{scenario}", s.authn(auth.Require(http.HandlerFunc(s.simulate), auth.PermSimulate)))
 	mux.Handle("POST /v1/gcp/pubsub/push", s.authn(auth.Require(http.HandlerFunc(s.pubsubPush), auth.PermPubSubPush)))
 	return s.cors(s.recoverer(mux))
@@ -81,7 +88,7 @@ func (s *Server) recoverer(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if x := recover(); x != nil {
-				s.Logger.Printf("panic: %v", x)
+				s.Logger.Error("panic", "error", fmt.Sprint(x))
 				jsonOut(w, 500, map[string]any{"error": "internal server error"})
 			}
 		}()
@@ -157,15 +164,60 @@ func (s *Server) readiness(w http.ResponseWriter, r *http.Request) {
 	jsonOut(w, 200, map[string]any{"status": "ready", "product": "zyvor-relay", "time": time.Now().UTC(), "demo": s.Cfg.Demo})
 }
 
-func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
-	d, err := s.Service.Store.Dashboard(r.Context(), s.Cfg.Tenant)
+func (s *Server) metrics() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		d, err := s.Service.Store.Dashboard(r.Context(), s.Cfg.Tenant)
+		if err == nil {
+			metrics.EventsAcceptedGauge.Set(float64(d.AcceptedEvents))
+			metrics.EventsActiveGauge.Set(float64(d.ActiveEvents))
+			metrics.AwaitingAckGauge.Set(float64(d.AwaitingAck))
+			metrics.EscalatedGauge.Set(float64(d.Escalated))
+			metrics.VerifiedGauge.Set(float64(d.VerifiedActions))
+			metrics.DuplicatesGauge.Set(float64(d.DuplicateSuppressed))
+			metrics.DLQGauge.Set(float64(d.DLQ))
+			metrics.NotifySuccessPercent.Set(d.NotificationSuccess)
+			metrics.AckRatePercent.Set(d.AckRate)
+		}
+		if n, err := s.Service.Store.CountPendingOutbox(r.Context(), s.Cfg.Tenant); err == nil {
+			metrics.OutboxPendingGauge.Set(float64(n))
+		}
+		metrics.Handler().ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) listDLQ(w http.ResponseWriter, r *http.Request) {
+	items, err := s.Service.ListDLQ(r.Context(), tenant(r), intQ(r, "limit", 50))
 	if err != nil {
-		http.Error(w, err.Error(), 503)
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
 		return
 	}
-	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-	fmt.Fprintf(w, "relay_events_accepted %d\nrelay_events_active %d\nrelay_events_awaiting_ack %d\nrelay_events_escalated %d\nrelay_actions_verified %d\nrelay_duplicates_suppressed %d\nrelay_dlq_jobs %d\nrelay_notification_provider_success_percent %.4f\nrelay_ack_rate_percent %.4f\n", d.AcceptedEvents, d.ActiveEvents, d.AwaitingAck, d.Escalated, d.VerifiedActions, d.DuplicateSuppressed, d.DLQ, d.NotificationSuccess, d.AckRate)
+	jsonOut(w, 200, map[string]any{"items": items})
 }
+func (s *Server) replayDLQ(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if err := s.Service.ReplayDLQ(r.Context(), tenant(r), id); err != nil {
+		if errors.Is(err, store.ErrNotFound) || errors.Is(err, store.ErrConflict) {
+			jsonOut(w, 404, map[string]any{"error": err.Error()})
+			return
+		}
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"ok": true, "id": id, "action": "replay"})
+}
+func (s *Server) resolveDLQ(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if err := s.Service.ResolveDLQ(r.Context(), tenant(r), id); err != nil {
+		if errors.Is(err, store.ErrNotFound) || errors.Is(err, store.ErrConflict) {
+			jsonOut(w, 404, map[string]any{"error": err.Error()})
+			return
+		}
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"ok": true, "id": id, "action": "resolve"})
+}
+
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Username string `json:"username"`

@@ -45,13 +45,18 @@ type Store interface {
 	CompleteJob(ctx context.Context, tenant, id string) error
 	RetryJob(ctx context.Context, tenant, id string, runAt time.Time, errMsg string) error
 	DeadLetterJob(ctx context.Context, tenant, id, errMsg string) error
+	ListDeadLetterJobs(ctx context.Context, tenant string, limit int) ([]domain.Job, error)
+	ReplayDeadLetterJob(ctx context.Context, tenant, id string, runAt time.Time) error
+	ResolveDeadLetterJob(ctx context.Context, tenant, id string) error
 
 	Dashboard(ctx context.Context, tenant string) (domain.Dashboard, error)
 	IncrementDuplicate(ctx context.Context, tenant string) error
 
 	// Transactional outbox + consumer inbox (reliability Gate 1).
 	EnqueueOutbox(ctx context.Context, o domain.OutboxMessage) error
-	ClaimOutbox(ctx context.Context, limit int) ([]domain.OutboxMessage, error)
+	ClaimOutbox(ctx context.Context, now time.Time, limit int) ([]domain.OutboxMessage, error)
 	MarkOutboxPublished(ctx context.Context, tenant, id string, at time.Time) error
+	RetryOutbox(ctx context.Context, tenant, id string, attempts int, runAt time.Time, errMsg string) error
+	CountPendingOutbox(ctx context.Context, tenant string) (int, error)
 	ClaimInbox(ctx context.Context, tenant, consumer, messageKey, eventID string, at time.Time) (bool, error)
 }

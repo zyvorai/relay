@@ -2,13 +2,15 @@ package service
 
 import (
 	"context"
+	"errors"
+	"testing"
+	"time"
+
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/action"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/bus"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/domain"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/notify"
 	"github.com/hypersdk/zyvor-relay-enterprise/backend/internal/store/memory"
-	"testing"
-	"time"
 )
 
 func runDue(t *testing.T, ctx context.Context, s *Service, st *memory.Store, now time.Time) {
@@ -179,17 +181,98 @@ func TestOutboxDrainPublishes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pending, _ := st.ClaimOutbox(ctx, 10)
+	pending, _ := st.ClaimOutbox(ctx, now, 10)
 	if len(pending) != 1 {
 		t.Fatalf("want 1 outbox got %d", len(pending))
 	}
 	// Reset status so drain can claim again (ClaimOutbox marks claiming).
 	_ = st.EnqueueOutbox(ctx, domain.OutboxMessage{TenantID: "t", ID: "obx_manual", EventID: "e", Topic: "events", Payload: []byte(`{}`), Status: "pending", CreatedAt: now})
 	s.drainOutbox(ctx)
-	again, _ := st.ClaimOutbox(ctx, 10)
+	again, _ := st.ClaimOutbox(ctx, now, 10)
 	for _, m := range again {
 		if m.ID == "obx_manual" && m.Status == "pending" {
 			t.Fatal("outbox not drained")
 		}
+	}
+}
+
+func TestAcceptAutoCorrelation(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, action.NewMock(), "events")
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	_ = st.PutPolicy(ctx, domain.Policy{ID: "p", TenantID: "t", Name: "all", EventTypes: []string{"*"}, Severities: []string{"*"}, InitialChannels: []string{"fcm"}, Enabled: true, CreatedAt: now, UpdatedAt: now})
+	out, _, err := s.AcceptEvent(ctx, domain.Event{TenantID: "t", Type: "x", Severity: "info", IdempotencyKey: "corr1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.CorrelationID == "" {
+		t.Fatal("expected auto correlation_id")
+	}
+	with, _, err := s.AcceptEvent(ctx, domain.Event{TenantID: "t", Type: "x", Severity: "info", IdempotencyKey: "corr2", CorrelationID: "client-corr"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if with.CorrelationID != "client-corr" {
+		t.Fatalf("want client-corr got %s", with.CorrelationID)
+	}
+}
+
+type failPub struct{ n int }
+
+func (f *failPub) Publish(_ context.Context, _ string, _ bus.Message) (string, error) {
+	f.n++
+	return "", errors.New("bus down")
+}
+func (f *failPub) Health(_ context.Context) domain.ProviderHealth {
+	return domain.ProviderHealth{ID: "fail", Type: "event_bus", State: "down", CheckedAt: time.Now().UTC()}
+}
+
+func TestOutboxRetryOnPublishFailure(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	pub := &failPub{}
+	s := New(st, notify.NewRouter(notify.NewMock("fcm")), pub, action.NewMock(), "events")
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	_ = st.EnqueueOutbox(ctx, domain.OutboxMessage{TenantID: "t", ID: "obx1", EventID: "e", Topic: "events", Payload: []byte(`{}`), Status: "pending", CreatedAt: now})
+	s.drainOutbox(ctx)
+	o, _ := st.ClaimOutbox(ctx, now, 10)
+	// should be pending with next_attempt_at in future — claim with now should skip
+	if len(o) != 0 {
+		t.Fatalf("expected backoff gate, got %d", len(o))
+	}
+	later := now.Add(5 * time.Second)
+	claimed, _ := st.ClaimOutbox(ctx, later, 10)
+	if len(claimed) != 1 || claimed[0].Attempts < 1 {
+		t.Fatalf("want retried outbox with attempts>=1 got %+v", claimed)
+	}
+}
+
+func TestDLQReplayResolve(t *testing.T) {
+	ctx := context.Background()
+	st := memory.New()
+	s := New(st, notify.NewRouter(), bus.MockPublisher{}, action.NewMock(), "events")
+	now := time.Now().UTC()
+	s.Now = func() time.Time { return now }
+	j := domain.Job{ID: "job_dlq", TenantID: "t", EventID: "e", Kind: "notify_initial", RunAt: now, Max: 1, Status: "pending", CreatedAt: now, UpdatedAt: now}
+	_ = st.ScheduleJob(ctx, j)
+	_ = st.DeadLetterJob(ctx, "t", "job_dlq", "boom")
+	items, err := s.ListDLQ(ctx, "t", 10)
+	if err != nil || len(items) != 1 {
+		t.Fatalf("dlq list: %v %+v", err, items)
+	}
+	if err := s.ResolveDLQ(ctx, "t", "job_dlq"); err != nil {
+		t.Fatal(err)
+	}
+	items, _ = s.ListDLQ(ctx, "t", 10)
+	if len(items) != 0 {
+		t.Fatal("resolved should leave dlq")
+	}
+	_ = st.DeadLetterJob(ctx, "t", "job_dlq", "boom2")
+	// DeadLetter on resolved job - need to re-dlq. Status was resolved; DeadLetterJob still sets dlq.
+	if err := s.ReplayDLQ(ctx, "t", "job_dlq"); err != nil {
+		t.Fatal(err)
 	}
 }

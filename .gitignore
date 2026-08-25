@@ -6,3 +6,6 @@ web-build/
 *.log
 .DS_Store
 backend/dist/
+
+backend/relay
+backend/action-gateway

@@ -29,6 +29,12 @@ type Provider interface {
 	Health(context.Context) domain.ProviderHealth
 }
 
+// Sender is the service-facing notify API (Router or Guarded).
+type Sender interface {
+	Send(context.Context, domain.NotificationAttempt) (Receipt, error)
+	Health(context.Context) []domain.ProviderHealth
+}
+
 type Router struct {
 	mu        sync.RWMutex
 	providers map[string]Provider

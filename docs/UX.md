@@ -38,6 +38,7 @@ Preserve this system; do not invent a second brand language.
 ### Login
 - Brand-first left/hero panel with product lines.
 - Sign-in card: username/password, demo hint, connection URL (defaults to `EXPO_PUBLIC_RELAY_API_URL` or localhost).
+- For k3s edge stack use `http://<host>:30808`; for SSH memory deploy use `http://<host>:8080`.
 - When OIDC is enabled server-side, show “OIDC available” (token exchange UI when IdP is wired).
 - Errors inline; never leave a silent failure.
 

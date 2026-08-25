@@ -76,7 +76,10 @@ func (s *Store) CreateEvent(ctx context.Context, e domain.Event, j domain.Job, a
 	outboxID := domain.NewID("obx")
 	body, _ := json.Marshal(e)
 	_, err = tx.Exec(ctx, `INSERT INTO relay_outbox(tenant_id,id,event_id,topic,payload,attributes,status,created_at) VALUES($1,$2,$3,$4,$5,$6,'pending',$7)`,
-		e.TenantID, outboxID, e.ID, "zyvor-relay-events", body, js(map[string]string{"tenant": e.TenantID, "event_type": e.Type, "idempotency_key": e.IdempotencyKey}), e.AcceptedAt)
+		e.TenantID, outboxID, e.ID, "zyvor-relay-events", body, js(map[string]string{
+			"tenant": e.TenantID, "event_type": e.Type, "idempotency_key": e.IdempotencyKey,
+			"correlation_id": e.CorrelationID, "event_id": e.ID,
+		}), e.AcceptedAt)
 	if err != nil {
 		// Outbox table may be absent on older DBs; keep accept durable without failing the TX hard if migration 002 missing.
 		// Prefer fail-closed when table exists but insert fails for other reasons: detect missing relation.
@@ -380,6 +383,47 @@ func (s *Store) DeadLetterJob(ctx context.Context, t, id, errMsg string) error {
 	_, err := s.pool.Exec(ctx, `UPDATE relay_jobs SET status='dlq',lease_until=NULL,last_error=$3,updated_at=now() WHERE tenant_id=$1 AND id=$2`, t, id, errMsg)
 	return err
 }
+func (s *Store) ListDeadLetterJobs(ctx context.Context, t string, limit int) ([]domain.Job, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := s.pool.Query(ctx, `SELECT tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,COALESCE(lease_until,'epoch'),payload,last_error,created_at,updated_at FROM relay_jobs WHERE tenant_id=$1 AND status='dlq' ORDER BY updated_at DESC LIMIT $2`, t, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Job{}
+	for rows.Next() {
+		var j domain.Job
+		var payload []byte
+		if err = rows.Scan(&j.TenantID, &j.ID, &j.EventID, &j.Kind, &j.RunAt, &j.Attempts, &j.Max, &j.Status, &j.LeaseUntil, &payload, &j.LastError, &j.CreatedAt, &j.UpdatedAt); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(payload, &j.Payload)
+		out = append(out, j)
+	}
+	return out, rows.Err()
+}
+func (s *Store) ReplayDeadLetterJob(ctx context.Context, t, id string, runAt time.Time) error {
+	ct, err := s.pool.Exec(ctx, `UPDATE relay_jobs SET status='pending',attempts=0,run_at=$3,lease_until=NULL,last_error='',updated_at=now() WHERE tenant_id=$1 AND id=$2 AND status IN ('dlq','resolved')`, t, id, runAt)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return store.ErrNotFound
+	}
+	return nil
+}
+func (s *Store) ResolveDeadLetterJob(ctx context.Context, t, id string) error {
+	ct, err := s.pool.Exec(ctx, `UPDATE relay_jobs SET status='resolved',lease_until=NULL,updated_at=now() WHERE tenant_id=$1 AND id=$2 AND status='dlq'`, t, id)
+	if err != nil {
+		return err
+	}
+	if ct.RowsAffected() == 0 {
+		return store.ErrNotFound
+	}
+	return nil
+}
 func (s *Store) IncrementDuplicate(ctx context.Context, t string) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_counters(tenant_id,name,value) VALUES($1,'duplicate_suppressed',1) ON CONFLICT(tenant_id,name) DO UPDATE SET value=relay_counters.value+1`, t)
 	return err
@@ -418,13 +462,25 @@ func (s *Store) EnqueueOutbox(ctx context.Context, o domain.OutboxMessage) error
 		o.TenantID, o.ID, o.EventID, o.Topic, o.Payload, js(o.Attributes), o.Status, o.CreatedAt)
 	return err
 }
-func (s *Store) ClaimOutbox(ctx context.Context, limit int) ([]domain.OutboxMessage, error) {
+func (s *Store) ClaimOutbox(ctx context.Context, now time.Time, limit int) ([]domain.OutboxMessage, error) {
+	out, err := s.claimOutbox(ctx, now, limit, true)
+	if err != nil && (contains(err.Error(), "attempts") || contains(err.Error(), "next_attempt_at") || contains(err.Error(), "last_error")) {
+		return s.claimOutbox(ctx, now, limit, false)
+	}
+	return out, err
+}
+func (s *Store) claimOutbox(ctx context.Context, now time.Time, limit int, withRetryCols bool) ([]domain.OutboxMessage, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx)
-	rows, err := tx.Query(ctx, `SELECT tenant_id,id,event_id,topic,payload,attributes,status,created_at,published_at FROM relay_outbox WHERE status='pending' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT $1`, limit)
+	var rows pgx.Rows
+	if withRetryCols {
+		rows, err = tx.Query(ctx, `SELECT tenant_id,id,event_id,topic,payload,attributes,status,COALESCE(attempts,0),next_attempt_at,COALESCE(last_error,''),created_at,published_at FROM relay_outbox WHERE status='pending' AND (next_attempt_at IS NULL OR next_attempt_at <= $1) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT $2`, now, limit)
+	} else {
+		rows, err = tx.Query(ctx, `SELECT tenant_id,id,event_id,topic,payload,attributes,status,created_at,published_at FROM relay_outbox WHERE status='pending' ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT $1`, limit)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -434,9 +490,18 @@ func (s *Store) ClaimOutbox(ctx context.Context, limit int) ([]domain.OutboxMess
 		var o domain.OutboxMessage
 		var attrs []byte
 		var published *time.Time
-		if err := rows.Scan(&o.TenantID, &o.ID, &o.EventID, &o.Topic, &o.Payload, &attrs, &o.Status, &o.CreatedAt, &published); err != nil {
-			rows.Close()
-			return nil, err
+		if withRetryCols {
+			var next *time.Time
+			if err := rows.Scan(&o.TenantID, &o.ID, &o.EventID, &o.Topic, &o.Payload, &attrs, &o.Status, &o.Attempts, &next, &o.LastError, &o.CreatedAt, &published); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			o.NextAttemptAt = next
+		} else {
+			if err := rows.Scan(&o.TenantID, &o.ID, &o.EventID, &o.Topic, &o.Payload, &attrs, &o.Status, &o.CreatedAt, &published); err != nil {
+				rows.Close()
+				return nil, err
+			}
 		}
 		_ = json.Unmarshal(attrs, &o.Attributes)
 		o.PublishedAt = published
@@ -458,6 +523,18 @@ func (s *Store) ClaimOutbox(ctx context.Context, limit int) ([]domain.OutboxMess
 func (s *Store) MarkOutboxPublished(ctx context.Context, tenant, id string, at time.Time) error {
 	_, err := s.pool.Exec(ctx, `UPDATE relay_outbox SET status='published', published_at=$3 WHERE tenant_id=$1 AND id=$2`, tenant, id, at)
 	return err
+}
+func (s *Store) RetryOutbox(ctx context.Context, tenant, id string, attempts int, runAt time.Time, errMsg string) error {
+	_, err := s.pool.Exec(ctx, `UPDATE relay_outbox SET status='pending', attempts=$3, next_attempt_at=$4, last_error=$5 WHERE tenant_id=$1 AND id=$2`, tenant, id, attempts, runAt, errMsg)
+	if err != nil && (contains(err.Error(), "attempts") || contains(err.Error(), "next_attempt_at")) {
+		_, err = s.pool.Exec(ctx, `UPDATE relay_outbox SET status='pending' WHERE tenant_id=$1 AND id=$2`, tenant, id)
+	}
+	return err
+}
+func (s *Store) CountPendingOutbox(ctx context.Context, tenant string) (int, error) {
+	var n int
+	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM relay_outbox WHERE tenant_id=$1 AND status='pending'`, tenant).Scan(&n)
+	return n, err
 }
 func (s *Store) ClaimInbox(ctx context.Context, tenant, consumer, messageKey, eventID string, at time.Time) (bool, error) {
 	ct, err := s.pool.Exec(ctx, `INSERT INTO relay_inbox(tenant_id,consumer,message_key,event_id,received_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, tenant, consumer, messageKey, eventID, at)
