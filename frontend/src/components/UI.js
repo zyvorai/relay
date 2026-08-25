@@ -10,8 +10,35 @@ function tones(C) {
     amber: { fg: C.amber, bg: C.amberSoft },
     red: { fg: C.red, bg: C.redSoft },
     blue: { fg: C.blue, bg: C.blueSoft },
+    lavender: { fg: C.lavender, bg: C.lavenderSoft },
+    sage: { fg: C.sage, bg: C.sageSoft },
+    mistBlue: { fg: C.mistBlue, bg: C.mistBlueSoft },
     muted: { fg: C.muted, bg: C.panel3 },
   };
+}
+
+// Stable tag → tone mapping so each scenario category reads as a distinct
+// color at a glance (like iPhone finish swatches), without relying on
+// insertion order. Unknown/custom admin tags hash into the same small set.
+const TAG_TONES = ['blue', 'lavender', 'sage', 'mistBlue'];
+export function tagTone(tag) {
+  const key = String(tag || '').toUpperCase();
+  const known = {
+    'PHYSICAL OUTCOME': 'blue',
+    'ALTERNATE WORKFLOW': 'lavender',
+    'HAPPY PATH': 'sage',
+    ADVISORY: 'mistBlue',
+    'PROVIDER FAILURE': 'lavender',
+    CUSTOM: 'sage',
+  };
+  if (known[key]) return known[key];
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  return TAG_TONES[hash % TAG_TONES.length];
+}
+
+export function tagColor(C, tag) {
+  return tones(C)[tagTone(tag)];
 }
 
 export function Badge({ state, label }) {

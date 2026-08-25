@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Button, Card, Field, SectionTitle } from '../components/UI';
+import { Button, Card, Field, SectionTitle, tagColor } from '../components/UI';
 
 export function SimulatorScreen() {
   const { width } = useWindowDimensions();
@@ -50,7 +50,7 @@ export function SimulatorScreen() {
           {scenarios.map((s) => (
             <View key={s.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
               <Card style={{ minHeight: 210, opacity: s.enabled ? 1 : 0.5 }}>
-                <Text style={{ color: C.accent, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 }}>
+                <Text style={{ color: tagColor(C, s.tag || s.type).fg, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 }}>
                   {s.tag || s.type}
                 </Text>
                 <Text style={{ color: C.text, fontSize: 21, fontWeight: '900', letterSpacing: -0.5, marginTop: 9 }}>

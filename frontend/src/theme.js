@@ -17,6 +17,9 @@ export const LIGHT = {
   blue: '#0071E3', blueSoft: '#EAF2FE', cyan: '#0891B2',
   dark: '#2D2D2F', darkDeep: '#1D1D1F',
   white: '#FFFFFF', black: '#000000',
+  lavender: '#8F76B5', lavenderSoft: '#F1EAF8',
+  sage: '#788C55', sageSoft: '#EEF3E4',
+  mistBlue: '#4E7AB5', mistBlueSoft: '#E9F1FA',
 };
 
 export const DARK = {
@@ -30,6 +33,9 @@ export const DARK = {
   blue: '#2997FF', blueSoft: 'rgba(41,151,255,.16)', cyan: '#67E8F9',
   dark: '#2D2D2F', darkDeep: '#000000',
   white: '#FFFFFF', black: '#000000',
+  lavender: '#C4AEE0', lavenderSoft: 'rgba(196,174,224,.16)',
+  sage: '#B7CB94', sageSoft: 'rgba(183,203,148,.16)',
+  mistBlue: '#8FB6E3', mistBlueSoft: 'rgba(143,182,227,.16)',
 };
 
 export const R = { sm: 6, md: 12, lg: 20, xl: 24, xxl: 28, pill: 100, card: 10 };
@@ -54,6 +60,14 @@ export const MOTION = {
   fast: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow', transitionDuration: '120ms', transitionTimingFunction: 'cubic-bezier(.4,0,.2,1)' },
   base: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow', transitionDuration: '200ms', transitionTimingFunction: 'cubic-bezier(.4,0,.2,1)' },
 };
+
+// Frosted-glass nav recipe, matching apple.com's live #ac-globalnav
+// (measured via getComputedStyle: saturate(1.8) blur(20px) over an ~80%
+// translucent surface). react-native-web passes backdropFilter through as
+// real CSS; browsers without support just show the translucent bg alone.
+export function glassNav(C) {
+  return { backgroundColor: C.bg + 'CC', backdropFilter: 'saturate(1.8) blur(20px)' };
+}
 
 // Self-hosted webfonts (frontend/assets/fonts/, loaded via expo-font in
 // App.js) — Archivo for display/headings, Inter for body.

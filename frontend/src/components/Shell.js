@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, MOTION, R, S, SHADOW } from '../theme';
+import { FONT, MOTION, R, S, SHADOW, glassNav } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Dot } from './UI';
 
@@ -37,14 +37,19 @@ export function Shell({ children }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
       <View
         style={{
-          height: 60,
+          height: 52,
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 20,
           borderBottomWidth: 1,
           borderColor: C.line,
-          backgroundColor: C.bg + 'EE',
           flexDirection: 'row',
           alignItems: 'center',
           paddingHorizontal: wide ? S[6] : S[4],
           gap: S[5],
+          ...glassNav(C),
           ...SHADOW.e1,
         }}
       >
@@ -87,6 +92,7 @@ export function Shell({ children }) {
         </View>
       </View>
 
+      <View style={{ flex: 1, paddingTop: 52 }}>
       {!wide && menuOpen ? (
         <View style={{ borderBottomWidth: 1, borderColor: C.line, backgroundColor: C.panel, paddingVertical: S[2] }}>
           {nav.map(([id, label]) => (
@@ -126,6 +132,7 @@ export function Shell({ children }) {
       ) : null}
 
       <View style={{ flex: 1 }}>{children}</View>
+      </View>
     </SafeAreaView>
   );
 }
@@ -170,7 +177,7 @@ function NavLink({ C, active, label, badge, onPress }) {
         ...MOTION.fast,
       }}
     >
-      <Text style={{ color: active ? C.accent : C.muted, fontSize: 13, fontWeight: active ? '700' : '500' }}>{label}</Text>
+      <Text style={{ color: active ? C.accent : C.muted, fontSize: 13, fontWeight: '600', letterSpacing: -0.2 }}>{label}</Text>
       {badge > 0 ? (
         <View style={{ minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: C.amberSoft, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ color: C.amber, fontSize: 9, fontWeight: '900' }}>{badge}</Text>
