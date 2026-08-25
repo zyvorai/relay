@@ -1,4 +1,4 @@
-.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix deploy-validate deploy-remote deploy-k8s verify verify-postgres verify-remote compose-up compose-postgres
+.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres
 
 test:
 	cd backend && go test ./...
@@ -54,6 +54,11 @@ deploy-k8s:
 deploy-remote:
 	chmod +x scripts/deploy-remote.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh
 	./scripts/deploy-remote.sh "$(H)" "$(U)" --quick --build-local
+
+# Full k3s edge stack: Postgres pod + Action Gateway + Relay + E2E
+deploy-edge-k8s:
+	chmod +x scripts/deploy-edge-k8s.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh
+	./scripts/deploy-edge-k8s.sh "$(H)" "$(U)"
 
 compose-up:
 	docker compose up -d --build relay

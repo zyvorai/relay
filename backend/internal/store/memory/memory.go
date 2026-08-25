@@ -109,6 +109,11 @@ func (s *Store) UpdateEventState(_ context.Context, t, id, state string, at time
 	if !ok {
 		return store.ErrNotFound
 	}
+	// Never regress out of terminal states (worker races after reject/verify).
+	if (e.State == domain.StateFailed || e.State == domain.StateVerified) &&
+		state != domain.StateFailed && state != domain.StateVerified {
+		return nil
+	}
 	e.State = state
 	e.UpdatedAt = at
 	s.events[key] = e

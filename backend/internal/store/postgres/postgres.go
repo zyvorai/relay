@@ -127,8 +127,20 @@ func (s *Store) ListEvents(ctx context.Context, t string, limit int) ([]domain.E
 	return out, rows.Err()
 }
 func (s *Store) UpdateEventState(ctx context.Context, t, id, state string, at time.Time) error {
-	ct, err := s.pool.Exec(ctx, `UPDATE relay_events SET state=$3,updated_at=$4 WHERE tenant_id=$1 AND id=$2`, t, id, state, at)
+	// Do not let workers regress terminal failed/verified states.
+	ct, err := s.pool.Exec(ctx, `
+UPDATE relay_events SET state=$3, updated_at=$4
+WHERE tenant_id=$1 AND id=$2
+  AND NOT (state IN ('failed','verified') AND $3::text NOT IN ('failed','verified'))`, t, id, state, at)
 	if err == nil && ct.RowsAffected() == 0 {
+		var cur string
+		qerr := s.pool.QueryRow(ctx, `SELECT state FROM relay_events WHERE tenant_id=$1 AND id=$2`, t, id).Scan(&cur)
+		if qerr != nil {
+			return store.ErrNotFound
+		}
+		if cur == "failed" || cur == "verified" {
+			return nil
+		}
 		return store.ErrNotFound
 	}
 	return err

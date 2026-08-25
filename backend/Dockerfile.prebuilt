@@ -1,0 +1,6 @@
+# Prebuilt linux binary image (built by deploy-edge-k8s.sh).
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY relay /relay
+USER nonroot:nonroot
+EXPOSE 8080
+ENTRYPOINT ["/relay"]

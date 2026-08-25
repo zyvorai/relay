@@ -1,0 +1,5 @@
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY action-gateway /action-gateway
+USER nonroot:nonroot
+EXPOSE 8090
+ENTRYPOINT ["/action-gateway"]

@@ -17,9 +17,8 @@ spec:
     matchLabels: {app: relay}
   policyTypes: [Ingress, Egress]
   ingress:
-    - from:
-        - namespaceSelector: {}
-      ports:
+    # NodePort + kubelet probes
+    - ports:
         - {protocol: TCP, port: 8080}
   egress:
     - to:
@@ -27,8 +26,53 @@ spec:
       ports:
         - {protocol: TCP, port: 53}
         - {protocol: UDP, port: 53}
-    # Production: replace broad HTTPS egress with Cilium FQDN or egress-gateway policy.
+    - to:
+        - podSelector: {matchLabels: {app: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - podSelector: {matchLabels: {app: action-gateway}}
+      ports:
+        - {protocol: TCP, port: 8090}
     - ports:
         - {protocol: TCP, port: 443}
+        - {protocol: TCP, port: 80}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres-allow
+  namespace: zyvor-relay
+spec:
+  podSelector:
+    matchLabels: {app: postgres}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # Relay app + kubelet readiness probes
     - ports:
         - {protocol: TCP, port: 5432}
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - {protocol: TCP, port: 53}
+        - {protocol: UDP, port: 53}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: action-gateway-allow
+  namespace: zyvor-relay
+spec:
+  podSelector:
+    matchLabels: {app: action-gateway}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8090}
+  egress:
+    - to:
+        - namespaceSelector: {}
+      ports:
+        - {protocol: TCP, port: 53}
+        - {protocol: UDP, port: 53}

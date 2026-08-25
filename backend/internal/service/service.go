@@ -147,15 +147,21 @@ func (s *Service) Ack(ctx context.Context, tenant, eventID, actor, decision, not
 		return a, false, err
 	}
 	if !created {
+		// Idempotent ack replay — still honor reject onto a failed terminal state.
+		if strings.EqualFold(decision, "reject") {
+			_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateFailed, s.Now())
+			s.audit(ctx, tenant, eventID, "workflow", "rejected", actor, "Operator rejected the event; action cancelled", nil)
+		}
 		return a, false, nil
 	}
-	_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateAcknowledged, s.Now())
-	s.audit(ctx, tenant, eventID, "ack", decision, actor, "Operator acknowledgement recorded", map[string]any{"note": note})
 	if strings.EqualFold(decision, "reject") {
 		_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateFailed, s.Now())
+		s.audit(ctx, tenant, eventID, "ack", decision, actor, "Operator acknowledgement recorded", map[string]any{"note": note})
 		s.audit(ctx, tenant, eventID, "workflow", "rejected", actor, "Operator rejected the event; action cancelled", nil)
 		return a, true, nil
 	}
+	_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateAcknowledged, s.Now())
+	s.audit(ctx, tenant, eventID, "ack", decision, actor, "Operator acknowledgement recorded", map[string]any{"note": note})
 	p, _ := s.policy(ctx, e)
 	if strings.EqualFold(decision, "approve") && p.RequireApproval {
 		_, _, err = s.CreateActionFromEvent(ctx, e)

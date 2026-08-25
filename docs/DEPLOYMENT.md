@@ -67,32 +67,16 @@ docker compose --profile gateway up -d
 
 ---
 
-## 4. Private Kubernetes (on-prem / edge cluster)
+## 4. Private Kubernetes / k3s (on-prem edge)
 
-Vanilla manifests in `k8s/` — no GKE or Artifact Registry required.
-
-```bash
-# Build and load image into your cluster/runtime
-docker build -t zyvor-relay:1.0.0 --build-arg BUILD_TAGS=postgres ./backend
-
-# Kind example:
-kind load docker-image zyvor-relay:1.0.0
-
-# Or push to your private registry and set IMAGE=
-export IMAGE=registry.local/zyvor/relay:1.0.0
-./scripts/deploy-k8s.sh apply
-
-./scripts/deploy-k8s.sh validate
-```
-
-Create secrets from `k8s/secret-example.yaml` (do not commit real values). Leave `GCP_*` / `FIREBASE_*` empty in the ConfigMap for mock bus + mock notify.
-
-Apply ReliabilityPolicy CRD if used:
+Full stack (Postgres pod + Action Gateway + Relay) on a remote k3s node:
 
 ```bash
-kubectl apply -f k8s/crd-reliabilitypolicy.yaml
-kubectl apply -f k8s/reliabilitypolicy-fasal.yaml
+make deploy-edge-k8s H=80.79.5.173 U=sus
+# API NodePort http://HOST:30808  ·  demo / demo
 ```
+
+This cross-compiles static binaries, syncs them, applies `k8s/` (postgres PVC + gateway + relay via hostPath), and runs smoke + reliability + UX API matrices end-to-end.
 
 ---
 

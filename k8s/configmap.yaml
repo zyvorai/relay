@@ -4,12 +4,13 @@ metadata:
   name: relay-config
   namespace: zyvor-relay
 data:
-  RELAY_DEMO: "false"
+  RELAY_DEMO: "true"
+  RELAY_DEMO_USER: "demo"
+  RELAY_DEMO_PASSWORD: "demo"
   RELAY_STORAGE: "postgres"
   RELAY_ADDR: ":8080"
-  RELAY_TENANT: "fasal-onprem"
+  RELAY_TENANT: "fasal-edge"
   RELAY_WORKER_INTERVAL: "750ms"
-  # Leave cloud IDs empty for on-prem mock bus + mock notify.
   GCP_PROJECT_ID: ""
   FIREBASE_PROJECT_ID: ""
   GCP_PUBSUB_TOPIC: ""

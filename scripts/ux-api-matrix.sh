@@ -93,8 +93,12 @@ for _ in $(seq 1 20); do
 done
 curl -fsS -X POST "$BASE/v1/events/$RID/ack" "${AUTH[@]}" -H 'content-type: application/json' \
   -d '{"decision":"reject","note":"ux-matrix reject"}' >/dev/null
-sleep 1
-RST=$(curl -fsS "$BASE/v1/events/$RID" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+RST=""
+for _ in $(seq 1 20); do
+  RST=$(curl -fsS "$BASE/v1/events/$RID" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+  [[ "$RST" == "failed" ]] && break
+  sleep 0.5
+done
 [[ "$RST" == "failed" ]] || { echo "expected failed after reject, got $RST" >&2; exit 1; }
 echo "reject → failed ok"
 
