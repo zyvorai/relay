@@ -19,6 +19,7 @@ export function AppProvider({ children }) {
   const [dashboard, setDashboard] = useState(null);
   const [events, setEvents] = useState([]);
   const [policies, setPolicies] = useState([]);
+  const [scenarios, setScenarios] = useState([]);
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -120,21 +121,25 @@ export function AppProvider({ children }) {
     setSelectedEvent(null);
     setDashboard(null);
     setEvents([]);
+    setPolicies([]);
+    setScenarios([]);
     setLive('off');
   }, []);
 
   const refresh = useCallback(async () => {
     if (!session) return;
     try {
-      const [d, ev, po, pr] = await Promise.all([
+      const [d, ev, po, sc, pr] = await Promise.all([
         api.dashboard(),
         api.events(),
         api.policies(),
+        api.scenarios(),
         api.providers(),
       ]);
       setDashboard(d);
       setEvents(ev.items || []);
       setPolicies(po.items || []);
+      setScenarios(sc.items || []);
       setProviders(pr.items || []);
       setError('');
     } catch (e) {
@@ -237,6 +242,56 @@ export function AppProvider({ children }) {
     [refresh, openEvent],
   );
 
+  const putPolicy = useCallback(
+    async (policy) => {
+      try {
+        setLoading(true);
+        const x = await api.putPolicy(policy);
+        await refresh();
+        return x;
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
+  const putScenario = useCallback(
+    async (scenario) => {
+      try {
+        setLoading(true);
+        const x = await api.putScenario(scenario);
+        await refresh();
+        return x;
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
+  const deleteScenario = useCallback(
+    async (id) => {
+      try {
+        setLoading(true);
+        await api.deleteScenario(id);
+        await refresh();
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
   const goEvents = useCallback((filter = 'all') => {
     setEventFilter(filter);
     setScreen('events');
@@ -319,6 +374,9 @@ export function AppProvider({ children }) {
     return { ack, esc, dlq, total: ack + esc + dlq };
   }, [dashboard]);
 
+  const isAdmin = session?.role === 'admin';
+  const needsOnboarding = isAdmin && policies.length === 0 && scenarios.length === 0;
+
   const value = useMemo(
     () => ({
       session,
@@ -331,6 +389,7 @@ export function AppProvider({ children }) {
       dashboard,
       events,
       policies,
+      scenarios,
       providers,
       loading,
       error,
@@ -341,6 +400,8 @@ export function AppProvider({ children }) {
       apiURL,
       applyBase,
       attention,
+      isAdmin,
+      needsOnboarding,
       login,
       loginOidc,
       loginOidcCode,
@@ -352,6 +413,9 @@ export function AppProvider({ children }) {
       execute,
       simulate,
       createEvent,
+      putPolicy,
+      putScenario,
+      deleteScenario,
       goEvents,
     }),
     [
@@ -362,6 +426,7 @@ export function AppProvider({ children }) {
       dashboard,
       events,
       policies,
+      scenarios,
       providers,
       loading,
       error,
@@ -370,6 +435,8 @@ export function AppProvider({ children }) {
       oidc,
       apiURL,
       attention,
+      isAdmin,
+      needsOnboarding,
       applyBase,
       login,
       loginOidc,
@@ -382,6 +449,9 @@ export function AppProvider({ children }) {
       execute,
       simulate,
       createEvent,
+      putPolicy,
+      putScenario,
+      deleteScenario,
       goEvents,
     ],
   );

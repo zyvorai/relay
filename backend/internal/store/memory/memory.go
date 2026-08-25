@@ -24,6 +24,7 @@ type Store struct {
 	actionIdem       map[string]string
 	verifications    map[string][]domain.Verification
 	policies         map[string]domain.Policy
+	scenarios        map[string]domain.Scenario
 	jobs             map[string]domain.Job
 	duplicate        map[string]int
 	outbox           map[string]domain.OutboxMessage
@@ -37,7 +38,7 @@ func New() *Store {
 	return &Store{
 		events: map[string]domain.Event{}, eventIdem: map[string]string{}, audits: map[string][]domain.AuditEntry{}, acks: map[string]domain.Ack{},
 		notifications: map[string]domain.NotificationAttempt{}, notificationIdem: map[string]string{}, actions: map[string]domain.ActionIntent{}, actionIdem: map[string]string{},
-		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
+		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, scenarios: map[string]domain.Scenario{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
 		outbox: map[string]domain.OutboxMessage{}, inbox: map[string]struct{}{},
 	}
 }
@@ -306,6 +307,39 @@ func (s *Store) MatchPolicy(_ context.Context, t, eventType, severity string) (d
 		}
 	}
 	return domain.Policy{}, store.ErrNotFound
+}
+func (s *Store) PutScenario(_ context.Context, sc domain.Scenario) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.scenarios[k(sc.TenantID, sc.ID)] = sc
+	return nil
+}
+func (s *Store) ListScenarios(_ context.Context, t string) ([]domain.Scenario, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Scenario{}
+	for key, sc := range s.scenarios {
+		if strings.HasPrefix(key, t+"/") {
+			out = append(out, sc)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Label < out[j].Label })
+	return out, nil
+}
+func (s *Store) GetScenario(_ context.Context, t, id string) (domain.Scenario, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	sc, ok := s.scenarios[k(t, id)]
+	if !ok {
+		return domain.Scenario{}, store.ErrNotFound
+	}
+	return sc, nil
+}
+func (s *Store) DeleteScenario(_ context.Context, t, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.scenarios, k(t, id))
+	return nil
 }
 func (s *Store) ScheduleJob(_ context.Context, j domain.Job) error {
 	s.mu.Lock()

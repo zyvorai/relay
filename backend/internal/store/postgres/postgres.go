@@ -357,6 +357,45 @@ func (s *Store) MatchPolicy(ctx context.Context, t, eventType, severity string) 
 	}
 	return domain.Policy{}, store.ErrNotFound
 }
+func (s *Store) PutScenario(ctx context.Context, sc domain.Scenario) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_scenarios(tenant_id,id,label,description,tag,type,severity,source,sample_data,policy_id,enabled,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant_id,id) DO UPDATE SET label=excluded.label,description=excluded.description,tag=excluded.tag,type=excluded.type,severity=excluded.severity,source=excluded.source,sample_data=excluded.sample_data,policy_id=excluded.policy_id,enabled=excluded.enabled,updated_at=excluded.updated_at`, sc.TenantID, sc.ID, sc.Label, sc.Description, sc.Tag, sc.Type, sc.Severity, sc.Source, js(sc.SampleData), sc.PolicyID, sc.Enabled, sc.CreatedAt, sc.UpdatedAt)
+	return err
+}
+func scanScenario(row pgx.Row) (domain.Scenario, error) {
+	var sc domain.Scenario
+	var sample []byte
+	err := row.Scan(&sc.ID, &sc.TenantID, &sc.Label, &sc.Description, &sc.Tag, &sc.Type, &sc.Severity, &sc.Source, &sample, &sc.PolicyID, &sc.Enabled, &sc.CreatedAt, &sc.UpdatedAt)
+	_ = json.Unmarshal(sample, &sc.SampleData)
+	return sc, err
+}
+func (s *Store) ListScenarios(ctx context.Context, t string) ([]domain.Scenario, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,label,description,tag,type,severity,source,sample_data,policy_id,enabled,created_at,updated_at FROM relay_scenarios WHERE tenant_id=$1 ORDER BY label`, t)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Scenario{}
+	for rows.Next() {
+		sc, er := scanScenario(rows)
+		if er != nil {
+			return nil, er
+		}
+		out = append(out, sc)
+	}
+	return out, rows.Err()
+}
+func (s *Store) GetScenario(ctx context.Context, t, id string) (domain.Scenario, error) {
+	row := s.pool.QueryRow(ctx, `SELECT id,tenant_id,label,description,tag,type,severity,source,sample_data,policy_id,enabled,created_at,updated_at FROM relay_scenarios WHERE tenant_id=$1 AND id=$2`, t, id)
+	sc, err := scanScenario(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Scenario{}, store.ErrNotFound
+	}
+	return sc, err
+}
+func (s *Store) DeleteScenario(ctx context.Context, t, id string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM relay_scenarios WHERE tenant_id=$1 AND id=$2`, t, id)
+	return err
+}
 func (s *Store) ScheduleJob(ctx context.Context, j domain.Job) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_jobs(tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,lease_until,payload,last_error,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`, j.TenantID, j.ID, j.EventID, j.Kind, j.RunAt, j.Attempts, j.Max, j.Status, nil, js(j.Payload), j.LastError, j.CreatedAt, j.UpdatedAt)
 	return err

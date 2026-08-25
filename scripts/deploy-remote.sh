@@ -33,6 +33,7 @@ SKIP_VERIFY=false
 BUILD_LOCAL=false
 DRY_RUN=false
 VERBOSE=false
+SKIP_WEBUI=false
 POSITIONAL=()
 
 usage() {
@@ -49,6 +50,7 @@ while [ $# -gt 0 ]; do
     --skip-sync)      SKIP_SYNC=true; shift ;;
     --skip-verify)    SKIP_VERIFY=true; shift ;;
     --build-local)    BUILD_LOCAL=true; shift ;;
+    --skip-webui)     SKIP_WEBUI=true; shift ;;
     --dry-run)        DRY_RUN=true; shift ;;
     -v|--verbose)     VERBOSE=true; shift ;;
     *)
@@ -153,6 +155,12 @@ REMOTE
   ok "Preflight passed"
 }
 
+build_webui() {
+  info "Build web console (embedded in the relay binary)"
+  run "${PROJECT_DIR}/scripts/build-webui.sh"
+  ok "Web console ready"
+}
+
 build_local_linux() {
   info "Cross-compile linux/amd64"
   mkdir -p "${PROJECT_DIR}/backend/dist"
@@ -177,6 +185,7 @@ sync_sources() {
     --exclude 'backend/dist/'
     --exclude '.relay-postgres.pid'
     --exclude '*.log'
+    --exclude '.run/'
     -e "${RSYNC_SSH}"
     "${PROJECT_DIR}/" "${REMOTE}:${REMOTE_DIR}/"
   )
@@ -374,6 +383,8 @@ main() {
     print_summary
     exit 0
   fi
+
+  $SKIP_WEBUI || build_webui
 
   if $BUILD_LOCAL; then
     build_local_linux

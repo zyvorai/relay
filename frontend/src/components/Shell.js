@@ -4,7 +4,7 @@ import { C } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Dot } from './UI';
 
-const nav = [
+const baseNav = [
   ['dashboard', 'Overview', '01'],
   ['events', 'Events', '02'],
   ['dlq', 'DLQ', '03'],
@@ -15,9 +15,10 @@ const nav = [
 
 export function Shell({ children }) {
   const { width } = useWindowDimensions();
-  const { screen, setScreen, session, logout, error, setError, ready, live, attention } = useApp();
+  const { screen, setScreen, session, logout, error, setError, ready, live, attention, isAdmin } = useApp();
   const wide = width >= 900;
   const active = screen === 'event-detail' ? 'events' : screen;
+  const nav = isAdmin ? [...baseNav, ['onboarding', 'Onboarding', '07']] : baseNav;
   const health =
     ready?.status === 'ready'
       ? { label: 'SYSTEM READY', tone: 'green' }
@@ -75,7 +76,7 @@ export function Shell({ children }) {
           >
             {wide ? (
               <Text style={{ color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 }}>
-                RELIABILITY COMMAND CENTER · FASAL DEMO
+                RELIABILITY COMMAND CENTER{session?.tenant ? ` · ${session.tenant.toUpperCase()}` : ''}
               </Text>
             ) : (
               <Brand compact />

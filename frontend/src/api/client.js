@@ -1,6 +1,16 @@
-const DEFAULT_URL = typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_RELAY_API_URL
-  ? process.env.EXPO_PUBLIC_RELAY_API_URL
-  : 'http://localhost:8080';
+function computeDefaultURL() {
+  if (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_RELAY_API_URL) {
+    return process.env.EXPO_PUBLIC_RELAY_API_URL;
+  }
+  // Embedded build served by the relay binary itself (scripts/build-webui.sh):
+  // same-origin, so it works regardless of deploy host/port. Local Expo dev
+  // server (localhost) keeps the old editable-field default instead.
+  if (typeof window !== 'undefined' && window.location && window.location.hostname !== 'localhost') {
+    return window.location.origin;
+  }
+  return 'http://localhost:8080';
+}
+const DEFAULT_URL = computeDefaultURL();
 
 export class RelayAPI {
   constructor(baseURL = DEFAULT_URL) {
@@ -81,6 +91,18 @@ export class RelayAPI {
   }
   policies() {
     return this.request('/v1/policies');
+  }
+  putPolicy(policy) {
+    return this.request(`/v1/policies/${policy.id}`, { method: 'PUT', body: JSON.stringify(policy) });
+  }
+  scenarios() {
+    return this.request('/v1/scenarios');
+  }
+  putScenario(scenario) {
+    return this.request(`/v1/scenarios/${scenario.id}`, { method: 'PUT', body: JSON.stringify(scenario) });
+  }
+  deleteScenario(id) {
+    return this.request(`/v1/scenarios/${id}`, { method: 'DELETE' });
   }
   providers() {
     return this.request('/v1/providers');

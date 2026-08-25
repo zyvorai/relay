@@ -14,7 +14,6 @@ import (
 
 	"github.com/zyvorai/relay/backend/internal/auth"
 	"github.com/zyvorai/relay/backend/internal/config"
-	"github.com/zyvorai/relay/backend/internal/demo"
 	"github.com/zyvorai/relay/backend/internal/domain"
 	"github.com/zyvorai/relay/backend/internal/metrics"
 	"github.com/zyvorai/relay/backend/internal/service"
@@ -27,6 +26,9 @@ type Server struct {
 	Auth    auth.Manager
 	OIDC    *auth.OIDC
 	Logger  *slog.Logger
+	// Static, when set, serves the embedded web console for any request
+	// that doesn't match a /v1/*, /healthz, /readyz, or /metrics route.
+	Static http.Handler
 }
 
 func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
@@ -68,12 +70,18 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /v1/actions/{id}/verify", s.authn(auth.Require(http.HandlerFunc(s.verifyAction), auth.PermVerifyAction)))
 	mux.Handle("GET /v1/policies", s.authn(auth.Require(http.HandlerFunc(s.policies), auth.PermReadPolicies)))
 	mux.Handle("PUT /v1/policies/{id}", s.authn(auth.Require(http.HandlerFunc(s.putPolicy), auth.PermWritePolicies)))
+	mux.Handle("GET /v1/scenarios", s.authn(auth.Require(http.HandlerFunc(s.scenarios), auth.PermReadPolicies)))
+	mux.Handle("PUT /v1/scenarios/{id}", s.authn(auth.Require(http.HandlerFunc(s.putScenario), auth.PermWritePolicies)))
+	mux.Handle("DELETE /v1/scenarios/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteScenario), auth.PermWritePolicies)))
 	mux.Handle("GET /v1/providers", s.authn(auth.Require(http.HandlerFunc(s.providers), auth.PermReadEvents)))
 	mux.Handle("GET /v1/dlq", s.authn(auth.Require(http.HandlerFunc(s.listDLQ), auth.PermReadEvents)))
 	mux.Handle("POST /v1/dlq/{id}/replay", s.authn(auth.Require(http.HandlerFunc(s.replayDLQ), auth.PermWriteEvents)))
 	mux.Handle("POST /v1/dlq/{id}/resolve", s.authn(auth.Require(http.HandlerFunc(s.resolveDLQ), auth.PermWriteEvents)))
 	mux.Handle("POST /v1/simulate/{scenario}", s.authn(auth.Require(http.HandlerFunc(s.simulate), auth.PermSimulate)))
 	mux.Handle("POST /v1/gcp/pubsub/push", s.authn(auth.Require(http.HandlerFunc(s.pubsubPush), auth.PermPubSubPush)))
+	if s.Static != nil {
+		mux.Handle("/", s.Static)
+	}
 	return s.cors(s.recoverer(mux))
 }
 func (s *Server) cors(next http.Handler) http.Handler {
@@ -471,14 +479,61 @@ func (s *Server) providers(w http.ResponseWriter, r *http.Request) {
 	x = append(x, s.Service.Bus.Health(r.Context()))
 	jsonOut(w, 200, map[string]any{"items": x})
 }
+func (s *Server) scenarios(w http.ResponseWriter, r *http.Request) {
+	x, err := s.Service.Store.ListScenarios(r.Context(), tenant(r))
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"items": x})
+}
+func (s *Server) putScenario(w http.ResponseWriter, r *http.Request) {
+	var sc domain.Scenario
+	if err := decode(r, &sc); err != nil {
+		jsonOut(w, 400, map[string]any{"error": err.Error()})
+		return
+	}
+	sc.ID = r.PathValue("id")
+	sc.TenantID = tenant(r)
+	sc.UpdatedAt = time.Now().UTC()
+	if sc.CreatedAt.IsZero() {
+		sc.CreatedAt = sc.UpdatedAt
+	}
+	if err := s.Service.Store.PutScenario(r.Context(), sc); err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, sc)
+}
+func (s *Server) deleteScenario(w http.ResponseWriter, r *http.Request) {
+	if err := s.Service.Store.DeleteScenario(r.Context(), tenant(r), r.PathValue("id")); err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"deleted": true})
+}
 func (s *Server) simulate(w http.ResponseWriter, r *http.Request) {
-	e := demo.Scenario(r.PathValue("scenario"), tenant(r))
+	name := r.PathValue("scenario")
+	sc, err := s.Service.Store.GetScenario(r.Context(), tenant(r), name)
+	if err != nil || !sc.Enabled {
+		jsonOut(w, 404, map[string]any{"error": "unknown scenario", "scenario": name})
+		return
+	}
+	data := make(map[string]any, len(sc.SampleData))
+	for k, v := range sc.SampleData {
+		data[k] = v
+	}
+	ts := time.Now().UTC().Format("20060102T150405.000000000")
+	e := domain.Event{
+		TenantID: tenant(r), Type: sc.Type, Severity: sc.Severity, Source: sc.Source,
+		IdempotencyKey: "sim/" + sc.ID + "/" + ts, Data: data,
+	}
 	out, created, err := s.Service.AcceptEvent(r.Context(), e)
 	if err != nil {
 		jsonOut(w, 422, map[string]any{"error": err.Error()})
 		return
 	}
-	jsonOut(w, 202, map[string]any{"event": out, "created": created, "scenario": r.PathValue("scenario")})
+	jsonOut(w, 202, map[string]any{"event": out, "created": created, "scenario": name})
 }
 
 // Google Pub/Sub push envelope. Protect this endpoint with OIDC/IAM in production; bearer auth is retained for local parity.

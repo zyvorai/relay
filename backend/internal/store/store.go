@@ -42,6 +42,12 @@ type Store interface {
 	ListPolicies(ctx context.Context, tenant string) ([]domain.Policy, error)
 	MatchPolicy(ctx context.Context, tenant, eventType, severity string) (domain.Policy, error)
 
+	// Scenario is an admin-editable "quick simulate" event template (POST /v1/simulate/{scenario}).
+	PutScenario(ctx context.Context, s domain.Scenario) error
+	ListScenarios(ctx context.Context, tenant string) ([]domain.Scenario, error)
+	GetScenario(ctx context.Context, tenant, id string) (domain.Scenario, error)
+	DeleteScenario(ctx context.Context, tenant, id string) error
+
 	ScheduleJob(ctx context.Context, j domain.Job) error
 	// ClaimDueJobs leases due jobs. If kinds is non-empty, only those job kinds are claimed.
 	ClaimDueJobs(ctx context.Context, now time.Time, kinds []string, limit int, lease time.Duration) ([]domain.Job, error)

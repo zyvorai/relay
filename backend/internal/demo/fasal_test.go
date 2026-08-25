@@ -1,11 +1,13 @@
 package demo
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/store/memory"
 )
 
 func TestScenarioCatalogCoversFasalSurface(t *testing.T) {
@@ -65,6 +67,46 @@ func TestScenarioListMatchesOpenAPI(t *testing.T) {
 		if e.Type == "" {
 			t.Fatalf("empty type for %s", n)
 		}
+	}
+}
+
+func TestSeedScenariosPersistsEditableCatalog(t *testing.T) {
+	st := memory.New()
+	ctx := context.Background()
+	now := time.Now().UTC()
+	if err := SeedScenarios(ctx, st, "t", now); err != nil {
+		t.Fatal(err)
+	}
+	list, err := st.ListScenarios(ctx, "t")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != len(ScenarioNames()) {
+		t.Fatalf("got %d scenarios, want %d", len(list), len(ScenarioNames()))
+	}
+	for _, sc := range list {
+		if sc.Label == "" || sc.Type == "" {
+			t.Fatalf("scenario %s missing label/type: %#v", sc.ID, sc)
+		}
+	}
+	// Seeded rows are ordinary data — admin edits/deletes must stick.
+	edited := list[0]
+	edited.Label = "Edited by admin"
+	if err := st.PutScenario(ctx, edited); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.GetScenario(ctx, "t", edited.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Label != "Edited by admin" {
+		t.Fatalf("edit did not persist: %#v", got)
+	}
+	if err := st.DeleteScenario(ctx, "t", edited.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.GetScenario(ctx, "t", edited.ID); err == nil {
+		t.Fatal("expected deleted scenario to be gone")
 	}
 }
 

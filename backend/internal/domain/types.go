@@ -204,6 +204,27 @@ type Policy struct {
 	UpdatedAt              time.Time         `json:"updated_at"`
 }
 
+// Scenario is an admin-editable "quick simulate" event template, used by
+// POST /v1/simulate/{scenario} and shown as a runnable card in the console's
+// Simulator screen. Distinct from Policy: a Scenario is a sample event to
+// fire; a Policy is the reliability contract that governs how any event of
+// a given type/severity is handled once accepted.
+type Scenario struct {
+	ID          string         `json:"id"`
+	TenantID    string         `json:"tenant_id"`
+	Label       string         `json:"label"`
+	Description string         `json:"description,omitempty"`
+	Tag         string         `json:"tag,omitempty"`
+	Type        string         `json:"type"`
+	Severity    string         `json:"severity"`
+	Source      string         `json:"source,omitempty"`
+	SampleData  map[string]any `json:"sample_data,omitempty"`
+	PolicyID    string         `json:"policy_id,omitempty"`
+	Enabled     bool           `json:"enabled"`
+	CreatedAt   time.Time      `json:"created_at"`
+	UpdatedAt   time.Time      `json:"updated_at"`
+}
+
 type ProviderHealth struct {
 	ID          string    `json:"id"`
 	Type        string    `json:"type"`

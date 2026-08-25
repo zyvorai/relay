@@ -74,6 +74,9 @@ func Seed(ctx context.Context, st store.Store, svc *service.Service, tenant stri
 	if err := st.PutPolicy(ctx, advisory); err != nil {
 		return err
 	}
+	if err := SeedScenarios(ctx, st, tenant, now); err != nil {
+		return err
+	}
 
 	samples := []domain.Event{
 		{Type: "irrigation.required", Source: "Karnataka / Farm 184 / Zone A4", Severity: "critical", IdempotencyKey: "demo/irrigation/184/A4", Data: map[string]any{"recipient": "demo-device-token", "fcm_recipient": "demo-device-token", "sms_recipient": "+910000000000", "email_recipient": "operator@example.com", "recommended_action": map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"zone": "A4", "duration_minutes": 15}}, "verification_delay_seconds": 4}},
@@ -87,6 +90,43 @@ func Seed(ctx context.Context, st store.Store, svc *service.Service, tenant stri
 		e.OccurredAt = now.Add(-time.Duration((i+1)*7) * time.Minute)
 		if _, _, err := svc.AcceptEvent(ctx, e); err != nil {
 			return fmt.Errorf("seed event: %w", err)
+		}
+	}
+	return nil
+}
+
+// scenarioMeta holds the display copy for each built-in demo scenario —
+// used only to seed editable domain.Scenario rows (see SeedScenarios).
+// Runtime lookups for /v1/simulate/{scenario} go through the store, not
+// this map.
+var scenarioMeta = map[string]struct{ label, tag, description string }{
+	"irrigation-critical":    {"Critical irrigation", "HAPPY PATH", "Create a critical farm event, notify the operator, approve an idempotent action, then verify controller telemetry."},
+	"disease-critical":       {"Critical disease risk", "ALTERNATE WORKFLOW", "Exercise the same reliability contract with a different event and action intent."},
+	"fertigation-critical":   {"Critical fertigation", "ALTERNATE WORKFLOW", "FasalJet fertigation program event routed through the critical farm policy."},
+	"soil-moisture-critical": {"Soil moisture critical", "ALTERNATE WORKFLOW", "Low soil moisture triggers an irrigation action via the critical farm policy."},
+	"pump-control":           {"Pump control", "ALTERNATE WORKFLOW", "Device control event for a pump, routed through the critical farm policy."},
+	"spray-advisory":         {"Spray advisory", "ADVISORY", "Non-critical advisory notification — no action approval required."},
+	"frost-alert":            {"Frost alert", "ADVISORY", "Non-critical high-severity advisory notification."},
+	"crop-advisory":          {"Crop advisory", "ADVISORY", "Non-critical informational advisory notification."},
+	"weather-advisory":       {"Weather advisory", "ADVISORY", "Non-critical medium-severity advisory notification."},
+	"notification-failure":   {"FCM failure & retry", "PROVIDER FAILURE", "Force the initial FCM attempt to fail. The durable job is retried and can move to the DLQ if the provider never recovers."},
+	"verification-failure":   {"Action verification timeout", "PHYSICAL OUTCOME", "Execute the action but deliberately withhold verification. Relay refuses to mark the control loop successful."},
+}
+
+// SeedScenarios stores the built-in demo scenario catalog as editable
+// domain.Scenario rows (RELAY_DEMO=true only) — admins can edit or delete
+// any of these afterward via PUT/DELETE /v1/scenarios/{id}.
+func SeedScenarios(ctx context.Context, st store.Store, tenant string, now time.Time) error {
+	for _, name := range ScenarioNames() {
+		e := Scenario(name, tenant)
+		meta := scenarioMeta[name]
+		sc := domain.Scenario{
+			ID: name, TenantID: tenant, Label: meta.label, Description: meta.description, Tag: meta.tag,
+			Type: e.Type, Severity: e.Severity, Source: e.Source, SampleData: e.Data,
+			Enabled: true, CreatedAt: now, UpdatedAt: now,
+		}
+		if err := st.PutScenario(ctx, sc); err != nil {
+			return err
 		}
 	}
 	return nil

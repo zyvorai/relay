@@ -19,6 +19,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/notify"
 	"github.com/zyvorai/relay/backend/internal/service"
 	"github.com/zyvorai/relay/backend/internal/storefactory"
+	"github.com/zyvorai/relay/backend/internal/webui"
 )
 
 func main() {
@@ -82,10 +83,15 @@ func main() {
 	})
 
 	api := httpapi.New(cfg, svc, logger)
+	webUIEmbedded := false
+	if h, ok := webui.Handler(); ok {
+		api.Static = h
+		webUIEmbedded = true
+	}
 	srv := &http.Server{Addr: cfg.Addr, Handler: api.Handler(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second}
 	tlsEnabled := cfg.TLSCert != "" && cfg.TLSKey != ""
 	go func() {
-		logger.Info("Zyvor Relay listening", "addr", cfg.Addr, "demo", cfg.Demo, "user", cfg.DemoUser, "tls", tlsEnabled)
+		logger.Info("Zyvor Relay listening", "addr", cfg.Addr, "demo", cfg.Demo, "user", cfg.DemoUser, "tls", tlsEnabled, "web_ui", webUIEmbedded)
 		var err error
 		if tlsEnabled {
 			err = srv.ListenAndServeTLS(cfg.TLSCert, cfg.TLSKey)

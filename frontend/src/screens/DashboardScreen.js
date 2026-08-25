@@ -8,10 +8,15 @@ import { integrityScore, pct } from '../utils/reliability.mjs';
 
 export function DashboardScreen() {
   const { width } = useWindowDimensions();
-  const { dashboard: d, openEvent, simulate, loading, goEvents, attention } = useApp();
+  const { dashboard: d, openEvent, simulate, loading, goEvents, attention, scenarios, isAdmin, setScreen } = useApp();
   const wide = width > 1050;
   const events = d?.recent_events || [];
   const score = d ? integrityScore(d) : null;
+  const enabledScenarios = scenarios.filter((s) => s.enabled);
+  const primaryScenario = enabledScenarios[0];
+  const secondaryScenario =
+    enabledScenarios.find((s) => s.tag === 'PROVIDER FAILURE') ||
+    enabledScenarios.find((s) => s.id !== primaryScenario?.id);
 
   return (
     <ScrollView contentContainerStyle={{ padding: wide ? 28 : 18, paddingBottom: 100 }}>
@@ -43,13 +48,25 @@ export function DashboardScreen() {
             verification.
           </Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 24, flexWrap: 'wrap' }}>
-            <Button title="SIMULATE CRITICAL EVENT" onPress={() => simulate('irrigation-critical')} disabled={loading} />
-            <Button
-              title="SIMULATE PROVIDER FAILURE"
-              kind="secondary"
-              onPress={() => simulate('notification-failure')}
-              disabled={loading}
-            />
+            {primaryScenario ? (
+              <Button
+                title={`SIMULATE: ${primaryScenario.label.toUpperCase()}`}
+                onPress={() => simulate(primaryScenario.id)}
+                disabled={loading}
+              />
+            ) : isAdmin ? (
+              <Button title="SET UP YOUR FIRST EVENT TYPE" onPress={() => setScreen('onboarding')} />
+            ) : (
+              <Text style={{ color: C.muted, fontSize: 12 }}>No scenarios configured yet — ask an admin.</Text>
+            )}
+            {secondaryScenario ? (
+              <Button
+                title={`SIMULATE: ${secondaryScenario.label.toUpperCase()}`}
+                kind="secondary"
+                onPress={() => simulate(secondaryScenario.id)}
+                disabled={loading}
+              />
+            ) : null}
           </View>
         </Card>
         <Card style={{ flex: 1, minHeight: 245 }}>
