@@ -1,6 +1,8 @@
 # Verification suite plan
 
-How we prove Zyvor Relay works end-to-end — unit → API/UX → reliability matrix → edge deploy → **k3s Postgres stack**.
+How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliability matrix → Fasal scenarios → edge deploy → **k3s Postgres stack**.
+
+**Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · [NAMING.md](NAMING.md)
 
 ## Layers
 

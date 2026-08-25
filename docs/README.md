@@ -1,13 +1,17 @@
 # Docs index
 
+**Product:** Zyvor Relay · **Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · **Names:** [NAMING.md](NAMING.md)
+
 | Document | Purpose |
 |----------|---------|
+| [NAMING.md](NAMING.md) | Product vs GitHub vs k8s naming |
 | [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) | How Relay accommodates fasal.co (plan + scenarios) |
+| [FASAL_ACCOMMODATION.pdf](FASAL_ACCOMMODATION.pdf) | Same plan as PDF |
 | [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md) | Primary deployment strategy |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to run local, SSH edge, Compose, k3s |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Control loop and topologies |
 | [UX.md](UX.md) | Operator console design |
-| [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) | L0–L9 test plan |
+| [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) | L0–L10 test plan |
 | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) | Chaos evidence checklist |
 | [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) | Production hardening gates |
 | [PRODUCT_CHECKLIST.md](PRODUCT_CHECKLIST.md) | Feature completion status |

@@ -2,6 +2,8 @@
 
 The React Native / Expo console is a **reliability command center**, not an admin CRUD app. Operators prove the control loop: Accept → Notify → Ack → Act → Verify.
 
+**Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · [NAMING.md](NAMING.md)
+
 ## Product lines (always visible in tone)
 
 1. Never lose an accepted event.

@@ -1,8 +1,10 @@
-# Zyvor Relay Enterprise
+# Zyvor Relay
 
 **On-prem and edge reliability control plane** for durable events, acknowledged notifications, idempotent actions and verified outcomes.
 
 > **Never lose an accepted event. Never knowingly execute a critical side effect twice. Never call an action successful until the expected outcome is verified.**
+
+**Repository:** [github.com/zyvorai/relay](https://github.com/zyvorai/relay) (private) · **Module:** `github.com/zyvorai/relay/backend` · **Naming:** [docs/NAMING.md](docs/NAMING.md)
 
 Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kubernetes / k3s (Postgres pod + Action Gateway + Relay). Cloud Pub/Sub/FCM adapters are optional only.
 
@@ -10,17 +12,25 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 
 | Doc | Contents |
 |-----|----------|
-| [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co (events, policies, rollout) |
+| [docs/NAMING.md](docs/NAMING.md) | Product vs repo vs k8s names |
+| [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co (+ [PDF](docs/FASAL_ACCOMMODATION.pdf)) |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, failure domains |
 | [docs/UX.md](docs/UX.md) | Operator console screens and contracts |
-| [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L9 test layers |
+| [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L10 test layers |
 | [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |
 | [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md) | Production hardening gates |
 | [docs/PRODUCT_CHECKLIST.md](docs/PRODUCT_CHECKLIST.md) | Feature status |
 | [TEST_RESULTS.md](TEST_RESULTS.md) | Latest validation results |
 | [infra/gcp/README.md](infra/gcp/README.md) | Optional cloud only |
+
+## Clone
+
+```bash
+git clone git@github.com:zyvorai/relay.git
+cd relay/backend   # or your local checkout path
+```
 
 ## Deployment (primary)
 
@@ -47,6 +57,7 @@ Verified reference: `http://80.79.5.173:30808` (NodePort) · login `demo` / `dem
 - **`cmd/action-gateway`** — persist Idempotency-Key before side effects  
 - Postgres or memory store; OIDC + demo login  
 - k8s: Postgres PVC, Action Gateway, Relay, ReliabilityPolicy CRD  
+- Fasal scenario catalog + `scripts/fasal-scenarios.sh` (L10)  
 - Operator UX — [docs/UX.md](docs/UX.md)  
 - Verification suite — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
 
@@ -92,7 +103,7 @@ make deploy-edge-k8s H=HOST U=user       # L9 k3s Postgres stack + E2E
 BASE=http://HOST:30808 ./scripts/smoke.sh
 BASE=http://HOST:30808 ./scripts/reliability-matrix.sh
 BASE=http://HOST:30808 ./scripts/ux-api-matrix.sh
-BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh
+BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh   # L10 Fasal / farm scenarios
 ```
 
 ## Layout
@@ -100,14 +111,14 @@ BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh
 ```text
 backend/cmd/relay, action-gateway
 frontend/                 Expo console + preview.html
-k8s/                      namespace, postgres, gateway, relay, overlays/edge
-scripts/                  smoke, matrix, ux-api, verify-all,
+k8s/                      namespace zyvor-relay, postgres, gateway, relay, overlays/edge
+scripts/                  smoke, matrix, ux-api, fasal-scenarios, verify-all,
                           deploy-remote, deploy-k8s, deploy-edge-k8s
-docs/                     plan, deploy, architecture, UX, verification
+docs/                     naming, plan, deploy, architecture, UX, verification, Fasal
 infra/gcp/                optional cloud only
 docker-compose.yml        memory / postgres / gateway profiles
 ```
 
 ## Reliability
 
-Relay does not claim universal exactly-once across humans and radios. It provides durable acceptance, duplicate suppression, leased jobs, provider recording, ACK, durable intents, downstream idempotency, verification, and audit. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Zyvor Relay does not claim universal exactly-once across humans and radios. It provides durable acceptance, duplicate suppression, leased jobs, provider recording, ACK, durable intents, downstream idempotency, verification, and audit. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

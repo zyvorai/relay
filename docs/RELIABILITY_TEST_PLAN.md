@@ -1,7 +1,9 @@
 # Reliability test plan
 
+**Zyvor Relay** · [zyvorai/relay](https://github.com/zyvorai/relay) · [NAMING.md](NAMING.md)
+
 Automated layers: [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md)  
-(`make verify` · `make verify-remote` · `make deploy-edge-k8s`).
+(`make verify` · `make verify-remote` · `make deploy-edge-k8s` · `scripts/fasal-scenarios.sh`).
 
 Deployment model: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 

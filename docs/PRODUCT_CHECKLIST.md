@@ -2,6 +2,8 @@
 
 On-prem / edge reliability control plane. Cloud is optional.
 
+**Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · **Module:** `github.com/zyvorai/relay/backend` · [NAMING.md](NAMING.md)
+
 ## Engines
 
 | Engine | Status | Notes |

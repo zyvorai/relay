@@ -1,6 +1,8 @@
 # Reliability Evidence
 
-Fill this after chaos / failure-matrix runs. It is **operational proof**, not a contractual SLO.
+Fill this after chaos / failure-matrix runs for **Zyvor Relay**. It is **operational proof**, not a contractual SLO.
+
+**Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · [NAMING.md](NAMING.md)
 
 > Zyvor Relay does **not** claim contractual 99.99% availability. Evidence here documents what was tested and what passed.
 

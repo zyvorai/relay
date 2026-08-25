@@ -1,4 +1,6 @@
-# Deployment guide — on-prem & edge
+# Deployment guide — Zyvor Relay (on-prem & edge)
+
+**Product:** Zyvor Relay · **Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · [NAMING.md](NAMING.md)
 
 Primary paths: **local**, **edge VM (SSH)**, **Docker Compose**, **k3s full stack (Postgres + gateway + Relay)**.  
 GCP/GKE is optional only — [../infra/gcp/README.md](../infra/gcp/README.md).
@@ -33,7 +35,7 @@ make deploy-remote H=192.168.1.50 U=sus
 ./scripts/deploy-remote.sh 192.168.1.50 sus --verify-only
 ```
 
-- Installs under `~/.deployments/zyvor-relay-enterprise`
+- Installs under `~/.deployments/zyvor-relay-enterprise` (legacy path name; see [NAMING.md](NAMING.md))
 - Starts Relay on `:8080` (memory store by default)
 - Runs smoke + reliability + UX API on the host
 

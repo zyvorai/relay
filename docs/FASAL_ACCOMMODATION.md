@@ -1,11 +1,12 @@
 # Accommodating fasal.co with Zyvor Relay
 
 **Product:** Zyvor Relay — on-prem / edge reliability control plane  
+**GitHub:** [zyvorai/relay](https://github.com/zyvorai/relay) · **Naming:** [NAMING.md](NAMING.md)  
 **Customer context:** [fasal.co](https://fasal.co/) — AI + IoT precision horticulture (irrigation, fertigation, disease/pest prediction, soil moisture, mobile advisories)  
 **Audience:** Fasal product, platform, and farm-ops engineering  
 **Date:** 2026-08-25  
 
-> This document is an **accommodation and integration plan**, not a contractual SLA. Relay’s hard product lines remain: never lose an accepted event; never knowingly double-execute a critical side effect; never mark verified without evidence.
+> This document is an **accommodation and integration plan**, not a contractual SLA. Zyvor Relay’s hard product lines remain: never lose an accepted event; never knowingly double-execute a critical side effect; never mark verified without evidence.
 
 ---
 
@@ -230,10 +231,10 @@ Fill [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) after pilot chaos runs.
 
 ## 10. References
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md)  
+- [ARCHITECTURE.md](ARCHITECTURE.md) · [DEPLOYMENT.md](DEPLOYMENT.md) · [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · [NAMING.md](NAMING.md)  
 - [UX.md](UX.md) · [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md)  
 - Policies sample: `k8s/reliabilitypolicy-fasal.yaml` · `docs/fasal-critical-policy.yaml`  
-- Product: https://fasal.co/ · Relay repo: https://github.com/zyvorai/relay  
+- Product site: https://zyvor.dev/zyvor-relay · Fasal: https://fasal.co/ · Repo: https://github.com/zyvorai/relay  
 
 ---
 

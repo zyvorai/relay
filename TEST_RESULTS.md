@@ -1,5 +1,7 @@
 # Validation results
 
+**Zyvor Relay** · Repo: [zyvorai/relay](https://github.com/zyvorai/relay) · Naming: [docs/NAMING.md](docs/NAMING.md)
+
 On-prem / edge — see [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md).  
 Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) · PDF: [docs/FASAL_ACCOMMODATION.pdf](docs/FASAL_ACCOMMODATION.pdf)
 

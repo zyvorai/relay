@@ -1,6 +1,8 @@
 # On-prem & edge deployment plan
 
-Zyvor Relay targets **on-premise and edge** first. Cloud (GKE/GCP) is optional, not the default product path.
+**Zyvor Relay** targets **on-premise and edge** first. Cloud (GKE/GCP) is optional, not the default product path.
+
+**Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · [NAMING.md](NAMING.md) · Step-by-step: [DEPLOYMENT.md](DEPLOYMENT.md)
 
 ## Goals
 

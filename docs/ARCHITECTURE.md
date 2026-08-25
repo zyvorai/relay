@@ -1,5 +1,7 @@
 # Zyvor Relay architecture
 
+**Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · **Module:** `github.com/zyvorai/relay/backend` · [NAMING.md](NAMING.md)
+
 ## Reliability contract
 
 1. An event is acknowledged only after it is accepted by the Relay store.
