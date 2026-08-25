@@ -58,7 +58,11 @@ rsync -az -e "${RSYNC_SSH}" \
 ok "Synced"
 
 info "Render hostPath overlay and apply to k3s"
-"${SSH[@]}" "${REMOTE}" env REMOTE_DIR="${REMOTE_DIR}" RELAY_NODEPORT="${RELAY_NODEPORT}" bash <<'REMOTE'
+"${SSH[@]}" "${REMOTE}" env REMOTE_DIR="${REMOTE_DIR}" RELAY_NODEPORT="${RELAY_NODEPORT}" \
+  RELAY_OIDC_ISSUER="${RELAY_OIDC_ISSUER:-}" RELAY_OIDC_CLIENT_ID="${RELAY_OIDC_CLIENT_ID:-}" \
+  RELAY_OIDC_REDIRECT_URI="${RELAY_OIDC_REDIRECT_URI:-}" RELAY_OIDC_ROLE_CLAIM="${RELAY_OIDC_ROLE_CLAIM:-}" \
+  RELAY_OIDC_ADMIN_GROUPS="${RELAY_OIDC_ADMIN_GROUPS:-}" RELAY_OIDC_OPERATOR_GROUPS="${RELAY_OIDC_OPERATOR_GROUPS:-}" \
+  bash <<'REMOTE'
 set -euo pipefail
 KUBECTL="sudo k3s kubectl"
 cd "${REMOTE_DIR}"
@@ -83,6 +87,14 @@ $KUBECTL apply -f k8s/namespace.yaml
 $KUBECTL apply -f k8s/serviceaccount.yaml
 $KUBECTL apply -f k8s/configmap.yaml
 $KUBECTL apply -f k8s/secret.yaml
+# Optional enterprise OIDC (pass through from deploy host env; not secret — public PKCE client)
+if [[ -n "${RELAY_OIDC_ISSUER:-}" ]]; then
+  $KUBECTL -n zyvor-relay patch configmap relay-config --type merge -p "$(cat <<EOF
+{"data":{"RELAY_OIDC_ISSUER":"${RELAY_OIDC_ISSUER}","RELAY_OIDC_CLIENT_ID":"${RELAY_OIDC_CLIENT_ID}","RELAY_OIDC_REDIRECT_URI":"${RELAY_OIDC_REDIRECT_URI}","RELAY_OIDC_ROLE_CLAIM":"${RELAY_OIDC_ROLE_CLAIM}","RELAY_OIDC_ADMIN_GROUPS":"${RELAY_OIDC_ADMIN_GROUPS}","RELAY_OIDC_OPERATOR_GROUPS":"${RELAY_OIDC_OPERATOR_GROUPS}"}}
+EOF
+)"
+  echo "OIDC config patched into relay-config"
+fi
 $KUBECTL apply -f k8s/postgres.yaml
 # NetworkPolicy optional — skip by default on clusters with broken admission webhooks
 if [[ "${APPLY_NETPOL:-0}" == "1" ]]; then

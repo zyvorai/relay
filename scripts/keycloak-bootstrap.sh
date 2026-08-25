@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # ─────────────────────────────────────────────────────────────
-# Provision the lab Keycloak realm/client/groups/user/mapper for
+# Provision the lab Keycloak realm/client/groups/users/mapper for
 # Relay's enterprise OIDC login via the Admin REST API (idempotent —
 # safe to re-run). Avoids driving the admin console UI.
 #
@@ -16,6 +16,9 @@
 #   KEYCLOAK_CLIENT_ID        default zyvor-relay
 #   KEYCLOAK_OPERATOR_USER    default operator
 #   KEYCLOAK_OPERATOR_PASSWORD default Operator@321
+#   KEYCLOAK_ADMIN_APP_USER      default app-admin (Relay relay-admins group, distinct
+#                                 from KEYCLOAK_ADMIN_USER which logs into Keycloak itself)
+#   KEYCLOAK_ADMIN_APP_PASSWORD  default AppAdmin@321
 #   KEYCLOAK_REDIRECT_URIS    default http://localhost:8081/*,http://127.0.0.1:8081/*
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
@@ -27,6 +30,8 @@ KEYCLOAK_REALM="${KEYCLOAK_REALM:-relay-chrome}"
 KEYCLOAK_CLIENT_ID="${KEYCLOAK_CLIENT_ID:-zyvor-relay}"
 KEYCLOAK_OPERATOR_USER="${KEYCLOAK_OPERATOR_USER:-operator}"
 KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:-Operator@321}"
+KEYCLOAK_ADMIN_APP_USER="${KEYCLOAK_ADMIN_APP_USER:-app-admin}"
+KEYCLOAK_ADMIN_APP_PASSWORD="${KEYCLOAK_ADMIN_APP_PASSWORD:-AppAdmin@321}"
 IFS=',' read -r -a REDIRECT_URIS <<<"${KEYCLOAK_REDIRECT_URIS:-http://localhost:8081/*,http://127.0.0.1:8081/*}"
 
 VERIFY_ONLY=false
@@ -50,29 +55,32 @@ admin_token() {
     | json_field access_token
 }
 
+# verify_login <username> <password> <expected-group>
 verify_login() {
-  info "Password-grant token exchange for ${KEYCLOAK_OPERATOR_USER}@${KEYCLOAK_REALM}"
+  local user="$1" pass="$2" expect_group="$3"
+  info "Password-grant token exchange for ${user}@${KEYCLOAK_REALM}"
   local resp
   resp=$(curl -fsS -X POST "${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}/protocol/openid-connect/token" \
-    -d "client_id=${KEYCLOAK_CLIENT_ID}&grant_type=password&username=${KEYCLOAK_OPERATOR_USER}&password=${KEYCLOAK_OPERATOR_PASSWORD}&scope=openid") \
-    || fail "token request failed"
+    -d "client_id=${KEYCLOAK_CLIENT_ID}&grant_type=password&username=${user}&password=${pass}&scope=openid") \
+    || fail "token request failed for ${user}"
   local id_token
   id_token=$(echo "${resp}" | json_field id_token)
-  [[ -n "${id_token}" ]] || fail "no id_token in response: ${resp}"
+  [[ -n "${id_token}" ]] || fail "no id_token in response for ${user}: ${resp}"
   echo "${id_token}" | python3 -c "
 import base64, json, sys
 tok = sys.stdin.read().strip().split('.')[1]
 tok += '=' * (-len(tok) % 4)
 claims = json.loads(base64.urlsafe_b64decode(tok))
 groups = claims.get('groups', [])
-assert 'relay-operators' in groups, f'relay-operators not in groups claim: {groups}'
+assert '${expect_group}' in groups, f'${expect_group} not in groups claim: {groups}'
 print('groups claim OK:', groups)
 "
-  ok "Live IdP token exchange verified (groups claim includes relay-operators)"
+  ok "Live IdP token exchange verified for ${user} (groups claim includes ${expect_group})"
 }
 
 if $VERIFY_ONLY; then
-  verify_login
+  verify_login "${KEYCLOAK_OPERATOR_USER}" "${KEYCLOAK_OPERATOR_PASSWORD}" relay-operators
+  verify_login "${KEYCLOAK_ADMIN_APP_USER}" "${KEYCLOAK_ADMIN_APP_PASSWORD}" relay-admins
   exit 0
 fi
 
@@ -143,49 +151,55 @@ info "Ensuring groups relay-admins, relay-operators"
 ADMIN_GROUP_ID=$(ensure_group relay-admins)
 OPERATOR_GROUP_ID=$(ensure_group relay-operators)
 
-# 4. User
-info "Ensuring user ${KEYCLOAK_OPERATOR_USER}"
-USER_JSON=$(curl -fsS "${AUTH[@]}" "${REALM_BASE}/users?username=${KEYCLOAK_OPERATOR_USER}&exact=true")
-USER_ID=$(echo "${USER_JSON}" | python3 -c "import json,sys; a=json.load(sys.stdin); print(a[0]['id'] if a else '')")
-if [[ -z "${USER_ID}" ]]; then
-  curl -fsS "${AUTH[@]}" -X POST "${REALM_BASE}/users" -d "$(python3 -c "
+# 4. Users — ensure_user <username> <password> <first> <last> <group-id> <group-name>
+ensure_user() {
+  local user="$1" pass="$2" first="$3" last="$4" group_id="$5" group_name="$6"
+  info "Ensuring user ${user}"
+  local user_json user_id
+  user_json=$(curl -fsS "${AUTH[@]}" "${REALM_BASE}/users?username=${user}&exact=true")
+  user_id=$(echo "${user_json}" | python3 -c "import json,sys; a=json.load(sys.stdin); print(a[0]['id'] if a else '')")
+  if [[ -z "${user_id}" ]]; then
+    curl -fsS "${AUTH[@]}" -X POST "${REALM_BASE}/users" -d "$(python3 -c "
 import json
 print(json.dumps({
-  'username': '${KEYCLOAK_OPERATOR_USER}',
-  'email': '${KEYCLOAK_OPERATOR_USER}@relay.local',
+  'username': '${user}',
+  'email': '${user}@relay.local',
   'emailVerified': True,
   'enabled': True,
-  'firstName': 'Relay',
-  'lastName': 'Operator',
+  'firstName': '${first}',
+  'lastName': '${last}',
 }))
-")" || fail "user create failed"
-  USER_JSON=$(curl -fsS "${AUTH[@]}" "${REALM_BASE}/users?username=${KEYCLOAK_OPERATOR_USER}&exact=true")
-  USER_ID=$(echo "${USER_JSON}" | python3 -c "import json,sys; a=json.load(sys.stdin); print(a[0]['id'])")
-  ok "User ${KEYCLOAK_OPERATOR_USER} created (${USER_ID})"
-else
-  ok "User ${KEYCLOAK_OPERATOR_USER} already exists (${USER_ID})"
-  # Backfill firstName/lastName — required by this realm's User Profile config;
-  # missing values silently block password-grant login ("Account is not fully set up").
-  curl -fsS "${AUTH[@]}" -X PUT "${REALM_BASE}/users/${USER_ID}" -d "$(python3 -c "
+")" || fail "user ${user} create failed"
+    user_json=$(curl -fsS "${AUTH[@]}" "${REALM_BASE}/users?username=${user}&exact=true")
+    user_id=$(echo "${user_json}" | python3 -c "import json,sys; a=json.load(sys.stdin); print(a[0]['id'])")
+    ok "User ${user} created (${user_id})"
+  else
+    ok "User ${user} already exists (${user_id})"
+    # Backfill firstName/lastName — required by this realm's User Profile config;
+    # missing values silently block password-grant login ("Account is not fully set up").
+    curl -fsS "${AUTH[@]}" -X PUT "${REALM_BASE}/users/${user_id}" -d "$(python3 -c "
 import json
-print(json.dumps({'firstName': 'Relay', 'lastName': 'Operator'}))
-")" || fail "user profile backfill failed"
-fi
+print(json.dumps({'firstName': '${first}', 'lastName': '${last}'}))
+")" || fail "user ${user} profile backfill failed"
+  fi
 
-info "Setting password for ${KEYCLOAK_OPERATOR_USER}"
-curl -fsS "${AUTH[@]}" -X PUT "${REALM_BASE}/users/${USER_ID}/reset-password" -d "$(python3 -c "
+  curl -fsS "${AUTH[@]}" -X PUT "${REALM_BASE}/users/${user_id}/reset-password" -d "$(python3 -c "
 import json
-print(json.dumps({'type': 'password', 'value': '${KEYCLOAK_OPERATOR_PASSWORD}', 'temporary': False}))
-")" || fail "password reset failed"
-ok "Password set"
+print(json.dumps({'type': 'password', 'value': '${pass}', 'temporary': False}))
+")" || fail "password reset failed for ${user}"
+  ok "Password set for ${user}"
 
-USER_GROUPS=$(curl -fsS "${AUTH[@]}" "${REALM_BASE}/users/${USER_ID}/groups" | python3 -c "import json,sys; print(','.join(g['id'] for g in json.load(sys.stdin)))")
-if [[ ",${USER_GROUPS}," == *",${OPERATOR_GROUP_ID},"* ]]; then
-  ok "User already in relay-operators"
-else
-  curl -fsS "${AUTH[@]}" -X PUT "${REALM_BASE}/users/${USER_ID}/groups/${OPERATOR_GROUP_ID}" || fail "group join failed"
-  ok "User joined relay-operators"
-fi
+  local user_groups
+  user_groups=$(curl -fsS "${AUTH[@]}" "${REALM_BASE}/users/${user_id}/groups" | python3 -c "import json,sys; print(','.join(g['id'] for g in json.load(sys.stdin)))")
+  if [[ ",${user_groups}," == *",${group_id},"* ]]; then
+    ok "${user} already in ${group_name}"
+  else
+    curl -fsS "${AUTH[@]}" -X PUT "${REALM_BASE}/users/${user_id}/groups/${group_id}" || fail "group join failed for ${user}"
+    ok "${user} joined ${group_name}"
+  fi
+}
+ensure_user "${KEYCLOAK_OPERATOR_USER}" "${KEYCLOAK_OPERATOR_PASSWORD}" Relay Operator "${OPERATOR_GROUP_ID}" relay-operators
+ensure_user "${KEYCLOAK_ADMIN_APP_USER}" "${KEYCLOAK_ADMIN_APP_PASSWORD}" Relay Admin "${ADMIN_GROUP_ID}" relay-admins
 
 # 5. Groups claim mapper on the client's dedicated scope
 info "Ensuring groups mapper on client scope"
@@ -216,8 +230,9 @@ echo ""
 echo "  realm:    ${KEYCLOAK_REALM}"
 echo "  client:   ${KEYCLOAK_CLIENT_ID}"
 echo "  groups:   relay-admins, relay-operators"
-echo "  user:     ${KEYCLOAK_OPERATOR_USER} (relay-operators)"
+echo "  users:    ${KEYCLOAK_OPERATOR_USER} (relay-operators), ${KEYCLOAK_ADMIN_APP_USER} (relay-admins)"
 echo ""
 ok "Keycloak bootstrap complete — re-run anytime, it's idempotent"
 echo ""
-verify_login
+verify_login "${KEYCLOAK_OPERATOR_USER}" "${KEYCLOAK_OPERATOR_PASSWORD}" relay-operators
+verify_login "${KEYCLOAK_ADMIN_APP_USER}" "${KEYCLOAK_ADMIN_APP_PASSWORD}" relay-admins
