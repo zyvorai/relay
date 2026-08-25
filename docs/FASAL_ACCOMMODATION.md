@@ -6,6 +6,15 @@
 **Audience:** Fasal product, platform, and farm-ops engineering  
 **Date:** 2026-08-25  
 
+**Colorful presentation PDFs** (for customer sessions):
+
+| Deck | Path |
+|------|------|
+| Lightweight edge stack (k3s + Relay) | [presentations/fasal/Zyvor-for-Fasal-Edge-Stack.pdf](presentations/fasal/Zyvor-for-Fasal-Edge-Stack.pdf) |
+| Control loop deep dive | [presentations/fasal/Zyvor-Relay-Fasal-Control-Loop.pdf](presentations/fasal/Zyvor-Relay-Fasal-Control-Loop.pdf) |
+
+Rebuild: `make fasal-pdfs` (also copies to Desktop).
+
 > This document is an **accommodation and integration plan**, not a contractual SLA. Zyvor Relay’s hard product lines remain: never lose an accepted event; never knowingly double-execute a critical side effect; never mark verified without evidence.
 
 ---

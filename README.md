@@ -13,7 +13,8 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | Doc | Contents |
 |-----|----------|
 | [docs/NAMING.md](docs/NAMING.md) | Product vs repo vs k8s names |
-| [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co (+ [PDF](docs/FASAL_ACCOMMODATION.pdf)) |
+| [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co |
+| [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, failure domains |

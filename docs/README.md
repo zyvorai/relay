@@ -6,7 +6,8 @@
 |----------|---------|
 | [NAMING.md](NAMING.md) | Product vs GitHub vs k8s naming |
 | [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) | How Relay accommodates fasal.co (plan + scenarios) |
-| [FASAL_ACCOMMODATION.pdf](FASAL_ACCOMMODATION.pdf) | Same plan as PDF |
+| [presentations/fasal/](presentations/fasal/) | **Colorful Fasal decks** (edge stack + control loop PDFs) |
+| [FASAL_ACCOMMODATION.pdf](FASAL_ACCOMMODATION.pdf) | Alias of control-loop presentation PDF |
 | [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md) | Primary deployment strategy |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to run local, SSH edge, Compose, k3s |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Control loop and topologies |

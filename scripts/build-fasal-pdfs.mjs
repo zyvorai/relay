@@ -1,0 +1,176 @@
+#!/usr/bin/env node
+/**
+ * Build colorful Fasal presentation PDFs from HTML slide decks.
+ *
+ * Usage: node scripts/build-fasal-pdfs.mjs
+ *        make fasal-pdfs
+ *
+ * Prefers Playwright (hypersdk-web or local node_modules); falls back to Chrome --print-to-pdf.
+ */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(__dirname, '..');
+const OUT = join(ROOT, 'docs/presentations/fasal');
+const DESKTOP = join(homedir(), 'Desktop');
+
+const DECKS = [
+  {
+    html: 'edge-stack.html',
+    pdf: 'Zyvor-for-Fasal-Edge-Stack.pdf',
+    title: 'Zyvor for Fasal — Lightweight edge stack',
+  },
+  {
+    html: 'control-loop.html',
+    pdf: 'Zyvor-Relay-Fasal-Control-Loop.pdf',
+    title: 'Zyvor Relay for Fasal — Control loop',
+  },
+];
+
+const CHROME_CANDIDATES = [
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser',
+];
+
+function findChrome() {
+  for (const c of CHROME_CANDIDATES) if (existsSync(c)) return c;
+  return null;
+}
+
+function loadPlaywright() {
+  const require = createRequire(import.meta.url);
+  const candidates = [
+    join(ROOT, 'node_modules/playwright'),
+    join(homedir(), 'tt/hypersdk-web/node_modules/playwright'),
+    join(homedir(), 'tt/forge/web-ui/node_modules/playwright'),
+  ];
+  for (const p of candidates) {
+    if (existsSync(join(p, 'package.json'))) {
+      try {
+        return require(p);
+      } catch {
+        /* continue */
+      }
+    }
+  }
+  return null;
+}
+
+async function renderWithPlaywright(pw, htmlPath, pdfPath) {
+  const { chromium } = pw;
+  const browser = await chromium.launch({
+    channel: existsSync(CHROME_CANDIDATES[0]) ? 'chrome' : undefined,
+    headless: true,
+  });
+  try {
+    const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+    await page.goto(pathToFileURL(htmlPath).href, { waitUntil: 'networkidle' });
+    // One PDF page per .slide via CSS page size + break-after
+    await page.pdf({
+      path: pdfPath,
+      width: '13.333in',
+      height: '7.5in',
+      printBackground: true,
+      margin: { top: '0', right: '0', bottom: '0', left: '0' },
+      preferCSSPageSize: true,
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
+function renderWithChrome(chrome, htmlPath, pdfPath) {
+  execFileSync(
+    chrome,
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-pdf-header-footer',
+      '--print-to-pdf-no-header',
+      `--print-to-pdf=${pdfPath}`,
+      pathToFileURL(htmlPath).href,
+    ],
+    { stdio: 'inherit' },
+  );
+}
+
+async function main() {
+  mkdirSync(OUT, { recursive: true });
+  const pw = loadPlaywright();
+  const chrome = findChrome();
+  if (!pw && !chrome) {
+    console.error('ERROR: need Playwright or Google Chrome/Chromium to print PDFs');
+    process.exit(1);
+  }
+  console.log(pw ? 'Using Playwright' : `Using Chrome: ${chrome}`);
+
+  for (const deck of DECKS) {
+    const htmlPath = join(OUT, deck.html);
+    const pdfPath = join(OUT, deck.pdf);
+    if (!existsSync(htmlPath)) {
+      console.error(`Missing ${htmlPath}`);
+      process.exit(1);
+    }
+    console.log(`Printing ${deck.pdf} …`);
+    if (pw) {
+      await renderWithPlaywright(pw, htmlPath, pdfPath);
+    } else {
+      renderWithChrome(chrome, htmlPath, pdfPath);
+    }
+    if (!existsSync(pdfPath)) {
+      console.error(`Failed to write ${pdfPath}`);
+      process.exit(1);
+    }
+    const desk = join(DESKTOP, deck.pdf);
+    try {
+      copyFileSync(pdfPath, desk);
+      console.log(`  → ${pdfPath}`);
+      console.log(`  → ${desk}`);
+    } catch (err) {
+      console.warn(`  (Desktop copy skipped: ${err.message})`);
+      console.log(`  → ${pdfPath}`);
+    }
+  }
+
+  // Point legacy plain PDF name at the control-loop deck for existing links
+  const legacy = join(ROOT, 'docs/FASAL_ACCOMMODATION.pdf');
+  copyFileSync(join(OUT, 'Zyvor-Relay-Fasal-Control-Loop.pdf'), legacy);
+  console.log(`Updated docs/FASAL_ACCOMMODATION.pdf → control-loop deck`);
+
+  writeFileSync(
+    join(OUT, 'README.md'),
+    `# Fasal presentation PDFs
+
+Colorful landscape decks for fasal.co sessions.
+
+| File | Use |
+|------|-----|
+| [Zyvor-for-Fasal-Edge-Stack.pdf](Zyvor-for-Fasal-Edge-Stack.pdf) | Opening: k3s edge + Relay stack |
+| [Zyvor-Relay-Fasal-Control-Loop.pdf](Zyvor-Relay-Fasal-Control-Loop.pdf) | Deep dive: Accept→Verify + policies |
+
+Sources: \`edge-stack.html\`, \`control-loop.html\`
+
+Rebuild:
+
+\`\`\`bash
+make fasal-pdfs
+# or
+node scripts/build-fasal-pdfs.mjs
+\`\`\`
+`,
+  );
+  console.log('Done.');
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

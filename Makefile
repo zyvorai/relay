@@ -1,4 +1,4 @@
-.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix fasal-scenarios decision-backend-scenarios deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres
+.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix fasal-scenarios decision-backend-scenarios fasal-pdfs deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres
 
 test:
 	cd backend && go test ./...
@@ -19,6 +19,9 @@ fasal-scenarios:
 decision-backend-scenarios:
 	chmod +x scripts/decision-backend-scenarios.sh
 	./scripts/decision-backend-scenarios.sh
+
+fasal-pdfs:
+	node scripts/build-fasal-pdfs.mjs
 
 verify-postgres:
 	chmod +x scripts/verify-all.sh

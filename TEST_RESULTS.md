@@ -6,6 +6,15 @@ On-prem / edge — see [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md).
 Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) · PDF: [docs/FASAL_ACCOMMODATION.pdf](docs/FASAL_ACCOMMODATION.pdf)  
 Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)
 
+## Fasal colorful presentation PDFs — 2026-08-25
+
+| Deck | Pages | Location |
+|------|-------|----------|
+| Zyvor-for-Fasal-Edge-Stack.pdf | 8 | `docs/presentations/fasal/` · Desktop |
+| Zyvor-Relay-Fasal-Control-Loop.pdf | 10 | `docs/presentations/fasal/` · Desktop |
+
+Rebuild: `make fasal-pdfs`
+
 ## L11 Decision backends — 2026-08-25
 
 Host: `sus@212.8.248.187:18080` · Forge gateway `http://212.8.248.187:30631` · tenant `fasal-demo`
