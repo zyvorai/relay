@@ -167,18 +167,20 @@ build_local_linux() {
 sync_sources() {
   info "Sync → ${REMOTE}:${REMOTE_DIR}"
   run_ssh "mkdir -p '${REMOTE_DIR}'"
-  local verbose_flag=()
-  $VERBOSE && verbose_flag=(--progress)
-  run rsync -az --delete "${verbose_flag[@]}" \
-    --exclude '.git/' \
-    --exclude 'frontend/node_modules/' \
-    --exclude 'frontend/.expo/' \
-    --exclude 'backend/relay' \
-    --exclude 'backend/dist/' \
-    --exclude '.relay-postgres.pid' \
-    --exclude '*.log' \
-    -e "${RSYNC_SSH}" \
+  local -a rsync_args=(-az --delete)
+  $VERBOSE && rsync_args+=(--progress)
+  rsync_args+=(
+    --exclude '.git/'
+    --exclude 'frontend/node_modules/'
+    --exclude 'frontend/.expo/'
+    --exclude 'backend/relay'
+    --exclude 'backend/dist/'
+    --exclude '.relay-postgres.pid'
+    --exclude '*.log'
+    -e "${RSYNC_SSH}"
     "${PROJECT_DIR}/" "${REMOTE}:${REMOTE_DIR}/"
+  )
+  run rsync "${rsync_args[@]}"
   ok "Sources synced"
 }
 
