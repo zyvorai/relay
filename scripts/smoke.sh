@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
 BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}

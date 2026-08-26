@@ -1,3 +1,6 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
 // Package webui embeds the operator console's static web build (see
 // scripts/build-webui.sh) directly into the relay binary — single-binary
 // edge deploy, no separate web server or reverse proxy.

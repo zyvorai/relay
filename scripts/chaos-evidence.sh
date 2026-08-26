@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # Chaos / reliability evidence E1–E7 against a live Relay (lab).
 # Usage: BASE=http://212.8.248.187:18080 ./scripts/chaos-evidence.sh
 # Optional: RELAY_SSH=user@host RELAY_SSH_UNIT=relay  for E1 process kill

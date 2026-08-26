@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # UX / API contract matrix — covers console surfaces against a live Relay.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"

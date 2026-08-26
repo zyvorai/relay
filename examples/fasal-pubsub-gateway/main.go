@@ -1,3 +1,6 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
 // Command fasal-pubsub-gateway is an on-prem Google Pub/Sub-protocol-compatible
 // gateway in front of Zyvor Relay, for customers (Fasal) whose tooling is
 // already built against Pub/Sub semantics with no real Google Cloud project

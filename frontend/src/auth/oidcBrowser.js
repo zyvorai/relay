@@ -1,3 +1,6 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
 /** PKCE helpers for OIDC browser login (web Crypto; native falls back to paste-token). */
 
 function randomString(len = 64) {

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # Loads config/ports.yaml into env vars. Source this from another script:
 #   source "$(dirname "$0")/lib/ports.sh"
 # Every key becomes an env var default — an already-exported env var (or

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Zyvor AI Labs
 # ─────────────────────────────────────────────────────────────
 # Zyvor Relay Enterprise — Remote deploy (SSH + rsync)
 #

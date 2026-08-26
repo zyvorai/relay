@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # Fail closed for production-like Relay profiles.
 # Usage:
 #   RELAY_PROFILE=prod ./scripts/check-prod-config.sh

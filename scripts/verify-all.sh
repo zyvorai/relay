@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # Full verification orchestrator — see docs/VERIFICATION_SUITE.md
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

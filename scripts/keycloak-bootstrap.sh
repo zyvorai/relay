@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Zyvor AI Labs
 # ─────────────────────────────────────────────────────────────
 # Provision the lab Keycloak realm/client/groups/users/mapper for
 # Relay's enterprise OIDC login via the Admin REST API (idempotent —

@@ -1,3 +1,6 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
 import React, { useState } from 'react';
 import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, MOTION, R, S, SHADOW, glassNav } from '../theme';

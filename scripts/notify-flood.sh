@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # Synthetic notify flood: accept many advisories quickly; assert API stays up and backlog drains.
 # Usage: BASE=http://127.0.0.1:8080 COUNT=200 ./scripts/notify-flood.sh
 set -euo pipefail

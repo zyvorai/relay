@@ -1,3 +1,6 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
 function computeDefaultURL() {
   if (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_RELAY_API_URL) {
     return process.env.EXPO_PUBLIC_RELAY_API_URL;

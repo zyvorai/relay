@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # Decision backend matrix — native (Relay-only) and optional Forge Decision Records.
 # Usage:
 #   BASE=http://HOST:PORT ./scripts/decision-backend-scenarios.sh

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # Static-export the Expo operator console and drop it where the relay
 # binary embeds it (backend/internal/webui/dist, see webui.go). Run before
 # any relay build (deploy-remote.sh does this automatically) — without it,

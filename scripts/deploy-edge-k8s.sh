@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # Deploy full edge stack on remote k3s: Postgres pod + Action Gateway + Relay (hostPath binaries), E2E test.
 set -euo pipefail
 

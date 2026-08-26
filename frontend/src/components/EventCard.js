@@ -1,3 +1,6 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
 import React from 'react';
 import {Text, View} from 'react-native';
 import {useApp} from '../state/AppContext';

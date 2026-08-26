@@ -1,3 +1,6 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
 // Neutral-first palette, one accent color (Apple's own signature blue,
 // #0071E3 light / #2997FF dark) — no orange, no colored text anywhere.
 // `accent` == `blue` == `ctaBlue`: a single highlight color for links,

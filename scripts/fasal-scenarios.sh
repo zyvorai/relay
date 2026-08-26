@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 # Fasal.co scenario matrix — Accept → Notify → (Ack) → Act → Verify for farm events.
 # Usage: BASE=http://HOST:PORT ./scripts/fasal-scenarios.sh
 set -euo pipefail
