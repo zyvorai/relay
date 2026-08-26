@@ -11,7 +11,7 @@ import { Timeline } from '../components/Timeline';
 
 export function EventDetailScreen() {
   const { width } = useWindowDimensions();
-  const { C, selectedEvent: x, setScreen, ack, execute, loading } = useApp();
+  const { C, selectedEvent: x, setScreen, ack, execute, confirm, loading } = useApp();
   if (!x) {
     return (
       <ScrollView contentContainerStyle={{ padding: 28 }}>
@@ -69,7 +69,17 @@ export function EventDetailScreen() {
                   <Button title="APPROVE & EXECUTE" icon="play" disabled={loading} onPress={() => ack(e.id, 'approve')} />
                 ) : null}
                 {canAck ? (
-                  <Button title="REJECT" icon="x-circle" kind="danger" disabled={loading} onPress={() => ack(e.id, 'reject')} />
+                  <Button
+                    title="REJECT"
+                    icon="x-circle"
+                    kind="danger"
+                    disabled={loading}
+                    onPress={async () => {
+                      if (await confirm('Reject event?', `${e.type} will be marked failed. This cannot be undone.`)) {
+                        ack(e.id, 'reject');
+                      }
+                    }}
+                  />
                 ) : null}
                 {canAct ? (
                   <Button title="EXECUTE RECOMMENDED ACTION" icon="zap" disabled={loading} onPress={() => execute(e.id)} />

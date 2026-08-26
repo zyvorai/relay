@@ -6,7 +6,7 @@ import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-
 import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, R, S, SHADOW, glassNav } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Dot, Toast } from './UI';
+import { ConfirmDialog, Dot, Toast } from './UI';
 
 const baseNav = [
   ['dashboard', 'Overview'],
@@ -19,7 +19,24 @@ const baseNav = [
 
 export function Shell({ children }) {
   const { width } = useWindowDimensions();
-  const { C, mode, toggleTheme, screen, setScreen, session, logout, error, setError, toast, ready, live, attention, isAdmin } = useApp();
+  const {
+    C,
+    mode,
+    toggleTheme,
+    screen,
+    setScreen,
+    session,
+    logout,
+    error,
+    setError,
+    toasts,
+    confirmDialog,
+    resolveConfirm,
+    ready,
+    live,
+    attention,
+    isAdmin,
+  } = useApp();
   const wide = width >= 900;
   const [menuOpen, setMenuOpen] = useState(false);
   const active = screen === 'event-detail' ? 'events' : screen;
@@ -78,11 +95,11 @@ export function Shell({ children }) {
           {wide ? (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[1] + 2 }}>
-                <Dot tone={live === 'live' ? 'green' : live === 'poll' ? 'blue' : 'muted'} size={6} pulse={live === 'live'} />
+                <Dot tone={live === 'live' ? 'green' : live === 'poll' ? 'blue' : 'muted'} size={6} pulse={live === 'live'} label={`Live status: ${liveLabel}`} />
                 <Text style={{ color: C.muted2, fontSize: 10, fontWeight: '800' }}>{liveLabel}</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[2] }}>
-                <Dot tone={health.tone} />
+                <Dot tone={health.tone} label={`System health: ${health.label}`} />
                 <Text style={{ color: C.muted, fontSize: 10, fontWeight: '800' }}>{health.label}</Text>
               </View>
             </>
@@ -137,7 +154,8 @@ export function Shell({ children }) {
 
       <View style={{ flex: 1 }}>{children}</View>
       </View>
-      <Toast toast={toast} />
+      <Toast toasts={toasts} />
+      <ConfirmDialog dialog={confirmDialog} onConfirm={() => resolveConfirm(true)} onCancel={() => resolveConfirm(false)} />
     </SafeAreaView>
   );
 }
@@ -212,6 +230,8 @@ function ThemeToggle({ C, mode, onPress }) {
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
+      accessibilityRole="button"
+      accessibilityLabel={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       style={{
         width: 34,
         height: 34,
@@ -235,6 +255,9 @@ function AccountMenu({ C, session, logout }) {
     <View>
       <Pressable
         onPress={() => setOpen((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={`Account menu for ${session?.name || 'Operator'}`}
+        accessibilityState={{ expanded: open }}
         style={{
           flexDirection: 'row',
           alignItems: 'center',
@@ -278,7 +301,13 @@ function AccountMenu({ C, session, logout }) {
 
 function HamburgerButton({ C, open, onPress }) {
   return (
-    <Pressable onPress={onPress} style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={open ? 'Close menu' : 'Open menu'}
+      accessibilityState={{ expanded: open }}
+      style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center', gap: 4 }}
+    >
       {[0, 1, 2].map((i) => (
         <View
           key={i}

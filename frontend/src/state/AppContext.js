@@ -35,10 +35,37 @@ function restoreSession() {
   return { ...stored.user, token: stored.token };
 }
 
+// URL <-> screen mapping for reactive history sync (web only). `/events/:id`
+// is handled separately since it carries data (the event id), not just a
+// screen name.
+const SCREEN_PATHS = {
+  dashboard: '/',
+  events: '/events',
+  dlq: '/dlq',
+  policies: '/policies',
+  providers: '/providers',
+  simulator: '/simulator',
+  onboarding: '/onboarding',
+};
+const PATH_SCREENS = Object.fromEntries(Object.entries(SCREEN_PATHS).map(([k, v]) => [v, k]));
+
+function initialScreenFromLocation() {
+  if (typeof window === 'undefined') return 'dashboard';
+  const path = window.location.pathname;
+  if (/^\/events\/.+/.test(path)) return 'events'; // placeholder until the deep-linked event loads
+  return PATH_SCREENS[path] || 'dashboard';
+}
+
+function initialDeepLinkEventId() {
+  if (typeof window === 'undefined') return null;
+  const m = window.location.pathname.match(/^\/events\/(.+)$/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
 export function AppProvider({ children }) {
   const [session, setSession] = useState(restoreSession);
   const [mode, setMode] = useState(initialThemeMode);
-  const [screen, setScreen] = useState('dashboard');
+  const [screen, setScreen] = useState(initialScreenFromLocation);
   const [eventFilter, setEventFilter] = useState('all');
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [dashboard, setDashboard] = useState(null);
@@ -48,12 +75,34 @@ export function AppProvider({ children }) {
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [toast, setToast] = useState(null);
+  const [toasts, setToasts] = useState([]);
   // Transient confirmation feedback (Toast in UI.js), distinct from `error`
-  // above (persistent, dismiss-required). A fresh id each call re-triggers
-  // the toast's auto-dismiss timer even if the same message repeats.
+  // above (persistent, dismiss-required). Each call appends rather than
+  // replaces, so two actions fired in quick succession both stay readable;
+  // each entry removes only itself after its own timer.
   const showToast = useCallback((message, tone = 'green') => {
-    setToast({ message, tone, id: `${Date.now()}-${Math.random()}` });
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts((list) => [...list, { message, tone, id }]);
+    setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 2800);
+  }, []);
+
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const confirmResolveRef = useRef(null);
+  // Promise-based confirm step for destructive actions: `if (!(await
+  // confirm('Reject event?', '...'))) return;`. Only one confirmation can be
+  // pending at a time — a second call while one is open resolves the first
+  // as cancelled rather than stacking dialogs.
+  const confirm = useCallback((title, message) => {
+    confirmResolveRef.current?.(false);
+    return new Promise((resolve) => {
+      confirmResolveRef.current = resolve;
+      setConfirmDialog({ title, message });
+    });
+  }, []);
+  const resolveConfirm = useCallback((result) => {
+    confirmResolveRef.current?.(result);
+    confirmResolveRef.current = null;
+    setConfirmDialog(null);
   }, []);
   const [ready, setReady] = useState({ status: 'unknown' });
   const [live, setLive] = useState('off');
@@ -355,6 +404,47 @@ export function AppProvider({ children }) {
     setScreen('events');
   }, []);
 
+  // Resolve a direct /events/:id deep link once signed in. Runs once per
+  // sign-in (not on every session change) so it doesn't re-fire and reopen
+  // the same event after the user has since navigated elsewhere.
+  const deepLinkEventId = useRef(initialDeepLinkEventId()).current;
+  const deepLinkConsumed = useRef(false);
+  useEffect(() => {
+    if (!deepLinkEventId || !session || deepLinkConsumed.current) return;
+    deepLinkConsumed.current = true;
+    openEvent(deepLinkEventId);
+  }, [session, deepLinkEventId, openEvent]);
+
+  // Push the URL to match the current screen (web only). Runs after the
+  // deep-link effect above resolves selectedEvent, so a direct /events/:id
+  // load is preserved rather than overwritten with /events on first paint.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !session) return;
+    const path =
+      screen === 'event-detail' && selectedEvent?.event?.id
+        ? `/events/${selectedEvent.event.id}`
+        : SCREEN_PATHS[screen] || '/';
+    if (window.location.pathname !== path) {
+      window.history.pushState({ screen }, '', path);
+    }
+  }, [screen, selectedEvent, session]);
+
+  // Browser back/forward: parse the new path back into screen/selectedEvent.
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const onPopState = () => {
+      const path = window.location.pathname;
+      const m = path.match(/^\/events\/(.+)$/);
+      if (m) {
+        openEvent(decodeURIComponent(m[1]));
+        return;
+      }
+      setScreen(PATH_SCREENS[path] || 'dashboard');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [openEvent]);
+
   useEffect(() => {
     api.oidcConfig().then(setOidc).catch(() => setOidc(null));
     pingReady();
@@ -457,8 +547,11 @@ export function AppProvider({ children }) {
       loading,
       error,
       setError,
-      toast,
+      toasts,
       showToast,
+      confirmDialog,
+      confirm,
+      resolveConfirm,
       ready,
       live,
       oidc,
@@ -498,7 +591,8 @@ export function AppProvider({ children }) {
       providers,
       loading,
       error,
-      toast,
+      toasts,
+      confirmDialog,
       ready,
       live,
       oidc,

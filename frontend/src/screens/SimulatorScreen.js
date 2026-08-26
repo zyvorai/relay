@@ -9,7 +9,7 @@ import { Button, Card, Field, SectionTitle, tagColor } from '../components/UI';
 
 export function SimulatorScreen() {
   const { width } = useWindowDimensions();
-  const { C, scenarios, simulate, createEvent, putScenario, deleteScenario, isAdmin, loading } = useApp();
+  const { C, scenarios, simulate, createEvent, putScenario, deleteScenario, confirm, isAdmin, loading } = useApp();
   const cols = width > 1000 ? 2 : 1;
   const [type, setType] = useState('crop.advisory');
   const [severity, setSeverity] = useState('info');
@@ -77,7 +77,11 @@ export function SimulatorScreen() {
                       kind="danger"
                       compact
                       disabled={loading}
-                      onPress={() => deleteScenario(s.id)}
+                      onPress={async () => {
+                        if (await confirm('Delete scenario?', `"${s.label}" will be removed permanently.`)) {
+                          deleteScenario(s.id);
+                        }
+                      }}
                     />
                   ) : null}
                 </View>

@@ -17,6 +17,7 @@ function tones(C) {
     lavender: { fg: C.lavender, bg: C.lavenderSoft },
     sage: { fg: C.sage, bg: C.sageSoft },
     mistBlue: { fg: C.mistBlue, bg: C.mistBlueSoft },
+    deepBlue: { fg: C.deepBlue, bg: C.deepBlueSoft },
     muted: { fg: C.muted, bg: C.panel3 },
   };
 }
@@ -68,7 +69,12 @@ export function Badge({ state, label }) {
   );
 }
 
-export function Dot({ tone = 'green', size = 8, pulse = false }) {
+// `label` makes this a meaningful status indicator to screen readers (e.g.
+// Shell's live/health dots, where it's the only visual signal). Omit it for
+// purely decorative uses (e.g. inside Metric, where adjacent text already
+// says the same thing) — those are hidden from the accessibility tree
+// instead of announced as an unlabeled shape.
+export function Dot({ tone = 'green', size = 8, pulse = false, label }) {
   const { C } = useApp();
   const t = tones(C)[tone] || tones(C).green;
   const [beatOn, setBeatOn] = useState(false);
@@ -88,10 +94,14 @@ export function Dot({ tone = 'green', size = 8, pulse = false }) {
     shadowOpacity: 0.7,
     shadowRadius: 6,
   };
+  const a11yProps = label
+    ? { accessibilityLabel: label, accessibilityRole: 'text' }
+    : { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' };
 
-  if (!pulse) return <View style={dotStyle} />;
+  if (!pulse) return <View style={dotStyle} {...a11yProps} />;
   return (
     <View
+      {...a11yProps}
       style={{
         ...dotStyle,
         opacity: beatOn ? 0.45 : 1,
@@ -165,23 +175,35 @@ export function SectionTitle({ eyebrow, title, right }) {
   );
 }
 
-export function Button({ title, onPress, kind = 'primary', disabled = false, compact = false, icon }) {
+export function Button({ title, onPress, kind = 'primary', tone = 'mistBlue', disabled = false, compact = false, icon }) {
   const { C } = useApp();
   const [hover, setHover] = useState(false);
-  const cfg =
-    kind === 'danger'
-      ? { bg: C.redSoft, fg: C.red, border: C.red + '55', hoverBorder: C.red }
-      : kind === 'secondary'
-        ? { bg: C.panel2, fg: C.text, border: C.line, hoverBorder: C.muted }
-        : { bg: C.ctaBlue, fg: '#FFFFFF', border: C.ctaBlue, hoverBorder: C.ctaBlue };
+  let cfg;
+  if (kind === 'danger') {
+    cfg = { bg: C.redSoft, fg: C.red, border: C.red + '55', hoverBorder: C.red, hoverBg: C.redSoft };
+  } else if (kind === 'secondary') {
+    const t = tones(C)[tone] || tones(C).mistBlue;
+    cfg = { bg: t.bg, fg: t.fg, border: t.fg + '44', hoverBorder: t.fg, hoverBg: t.bg };
+  } else {
+    cfg = {
+      bg: C.ctaBlue,
+      fg: '#FFFFFF',
+      border: C.ctaBlue,
+      hoverBorder: C.accentDeep,
+      hoverBg: C.accentDeep,
+    };
+  }
   return (
     <Pressable
       disabled={disabled}
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled }}
       style={({ pressed }) => ({
-        backgroundColor: cfg.bg,
+        backgroundColor: hover && !disabled && cfg.hoverBg ? cfg.hoverBg : cfg.bg,
         borderColor: hover && !disabled ? cfg.hoverBorder : cfg.border,
         borderWidth: 1,
         borderRadius: R.pill,
@@ -304,24 +326,13 @@ export function SkeletonCard({ style }) {
 
 // Transient confirmation feedback (approve, trigger scenario, replay/resolve
 // a DLQ job) — distinct from the persistent, dismiss-required error banner
-// in Shell.js. `toast` is `{ message, tone, id }`; a fresh `id` each call
-// (see AppContext.showToast) re-triggers the auto-dismiss timer even if the
-// message text repeats.
-export function Toast({ toast }) {
+// in Shell.js. `toasts` is an array of `{ message, tone, id }`; each entry
+// stacks above the previous ones and dismisses itself independently, so two
+// actions fired in quick succession are both readable instead of the second
+// silently clobbering the first.
+export function Toast({ toasts }) {
   const { C } = useApp();
-  const [visible, setVisible] = useState(false);
-  const [current, setCurrent] = useState(null);
-
-  useEffect(() => {
-    if (!toast) return undefined;
-    setCurrent(toast);
-    setVisible(true);
-    const id = setTimeout(() => setVisible(false), 2800);
-    return () => clearTimeout(id);
-  }, [toast]);
-
-  if (!current) return null;
-  const t = tones(C)[current.tone] || tones(C).green;
+  const list = toasts || [];
   return (
     <View
       pointerEvents="none"
@@ -332,6 +343,28 @@ export function Toast({ toast }) {
         right: 0,
         alignItems: 'center',
         zIndex: 30,
+        gap: S[2],
+      }}
+      accessibilityRole="alert"
+    >
+      {list.map((t) => (
+        <ToastEntry key={t.id} toast={t} />
+      ))}
+    </View>
+  );
+}
+
+function ToastEntry({ toast }) {
+  const { C } = useApp();
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setVisible(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const t = tones(C)[toast.tone] || tones(C).green;
+  return (
+    <View
+      style={{
         opacity: visible ? 1 : 0,
         transform: [{ translateY: visible ? 0 : 8 }],
         ...MOTION.base,
@@ -348,7 +381,53 @@ export function Toast({ toast }) {
           ...SHADOW.e2,
         }}
       >
-        <Text style={{ color: t.fg, fontSize: 12, fontWeight: '700' }}>{current.message}</Text>
+        <Text style={{ color: t.fg, fontSize: 12, fontWeight: '700' }}>{toast.message}</Text>
+      </View>
+    </View>
+  );
+}
+
+// Promise-based confirm step for destructive/irreversible actions (Reject,
+// Delete scenario, Resolve DLQ) — `dialog` is `{ title, message }` or null;
+// see AppContext.confirm() for the resolver plumbing. Confirm defaults to
+// kind="danger" since every current caller is a destructive action.
+export function ConfirmDialog({ dialog, onConfirm, onCancel }) {
+  const { C } = useApp();
+  if (!dialog) return null;
+  return (
+    <View
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: '#00000066',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 40,
+        padding: S[4],
+      }}
+    >
+      <View
+        style={{
+          width: '100%',
+          maxWidth: 420,
+          backgroundColor: C.panel,
+          borderWidth: 1,
+          borderColor: C.line,
+          borderRadius: R.xl,
+          padding: S[5],
+          ...SHADOW.e3,
+        }}
+        accessibilityRole="alert"
+      >
+        <Text style={{ color: C.text, fontSize: 17, fontWeight: '800', fontFamily: FONT.display }}>{dialog.title}</Text>
+        <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19, marginTop: S[2] }}>{dialog.message}</Text>
+        <View style={{ flexDirection: 'row', gap: S[2] + 2, marginTop: S[4] + 2, justifyContent: 'flex-end' }}>
+          <Button title="CANCEL" kind="secondary" compact onPress={onCancel} />
+          <Button title="CONFIRM" kind="danger" compact onPress={onConfirm} />
+        </View>
       </View>
     </View>
   );
@@ -362,8 +441,8 @@ export function Toggle({ label, value, onValueChange }) {
       <Switch
         value={!!value}
         onValueChange={onValueChange}
-        trackColor={{ false: C.panel3, true: C.greenSoft }}
-        thumbColor={value ? C.green : C.muted2}
+        trackColor={{ false: C.panel3, true: C.accentTint }}
+        thumbColor={value ? C.accent : C.muted2}
       />
     </View>
   );

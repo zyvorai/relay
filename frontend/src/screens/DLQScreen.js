@@ -9,9 +9,10 @@ import { Badge, Button, Card, Empty, SectionTitle } from '../components/UI';
 
 export function DLQScreen() {
   const { width } = useWindowDimensions();
-  const { C, api, setError, showToast } = useApp();
+  const { C, api, setError, showToast, confirm } = useApp();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [busyId, setBusyId] = useState(null);
   const wide = width > 900;
 
   const load = useCallback(async () => {
@@ -31,21 +32,28 @@ export function DLQScreen() {
   }, [load]);
 
   const replay = async (id) => {
+    setBusyId(id);
     try {
       await api.replayDLQ(id);
       await load();
       showToast?.('Job queued for replay', 'blue');
     } catch (e) {
       setError?.(String(e.message || e));
+    } finally {
+      setBusyId(null);
     }
   };
   const resolve = async (id) => {
+    if (!(await confirm('Resolve job?', 'This drops it from the dead letter queue without retrying.'))) return;
+    setBusyId(id);
     try {
       await api.resolveDLQ(id);
       await load();
       showToast?.('Job resolved', 'green');
     } catch (e) {
       setError?.(String(e.message || e));
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -78,8 +86,21 @@ export function DLQScreen() {
                 <Badge state="failed" label="DLQ" />
               </View>
               <View style={{ flexDirection: 'row', gap: S[2] + 2, marginTop: S[3] + 2 }}>
-                <Button title="REPLAY" icon="refresh-cw" compact onPress={() => replay(j.id)} />
-                <Button title="RESOLVE" icon="check" kind="secondary" compact onPress={() => resolve(j.id)} />
+                <Button
+                  title="REPLAY"
+                  icon="refresh-cw"
+                  compact
+                  disabled={busyId === j.id}
+                  onPress={() => replay(j.id)}
+                />
+                <Button
+                  title="RESOLVE"
+                  icon="check"
+                  kind="secondary"
+                  compact
+                  disabled={busyId === j.id}
+                  onPress={() => resolve(j.id)}
+                />
               </View>
             </Card>
           ))}
