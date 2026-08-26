@@ -24,3 +24,8 @@ POSTGRES_PORT: 5432
 # docker-compose relay-postgres profile — host-published port (container
 # still listens on RELAY_PORT internally; this is the host-side mapping)
 RELAY_POSTGRES_COMPOSE_PORT: 8081
+
+# examples/fasal-pubsub-gateway — Pub/Sub gRPC and Action Gateway HTTP ports
+# (docker-compose "fasal-pubsub" profile)
+FASAL_PUBSUB_GRPC_PORT: 7051
+FASAL_PUBSUB_HTTP_PORT: 7080

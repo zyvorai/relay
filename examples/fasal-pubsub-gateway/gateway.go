@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -187,7 +190,12 @@ func eventFromMessage(topic string, m *pubsubpb.PubsubMessage) RelayEvent {
 	attrs := m.GetAttributes()
 	idempotencyKey := attrs["idempotency_key"]
 	if idempotencyKey == "" {
-		idempotencyKey = m.GetMessageId()
+		// No caller-supplied key: derive a stable one from the message content
+		// (not the Pub/Sub message ID, which is fresh on every retry) so a
+		// retried publish of the same logical message dedupes at Relay instead
+		// of silently creating a duplicate event.
+		h := sha256.Sum256([]byte(topic + "|" + attrs["source"] + "|" + attrs["severity"] + "|" + string(m.GetData())))
+		idempotencyKey = "auto/" + hex.EncodeToString(h[:16])
 	}
 	return RelayEvent{
 		Type:           topic,
@@ -289,4 +297,94 @@ func (g *Gateway) ModifyAckDeadline(_ context.Context, req *pubsubpb.ModifyAckDe
 		p.deadline = time.Now().Add(time.Duration(req.GetAckDeadlineSeconds()) * time.Second)
 	}
 	return &emptypb.Empty{}, nil
+}
+
+// StreamingPull is what real Pub/Sub client libraries use by default for
+// subscribing (unlike unary Pull, which they only use if explicitly
+// configured). It reuses Acknowledge/ModifyAckDeadline for anything the
+// client sends back, and subscriptionQueue.pull for delivery — no duplicated
+// queue-mutation logic.
+func (g *Gateway) StreamingPull(stream pubsubpb.Subscriber_StreamingPullServer) error {
+	first, err := stream.Recv()
+	if err != nil {
+		return err
+	}
+	subName := first.GetSubscription()
+	if subName == "" {
+		return status.Error(codes.InvalidArgument, "first StreamingPullRequest must set subscription")
+	}
+	g.mu.Lock()
+	q, ok := g.subscriptions[subName]
+	g.mu.Unlock()
+	if !ok {
+		return status.Errorf(codes.NotFound, "subscription %s not found", subName)
+	}
+	if err := g.applyStreamingPullRequest(stream.Context(), subName, first); err != nil {
+		return err
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		for {
+			req, err := stream.Recv()
+			if err != nil {
+				if err != io.EOF {
+					select {
+					case errCh <- err:
+					default:
+					}
+				}
+				return
+			}
+			if err := g.applyStreamingPullRequest(stream.Context(), subName, req); err != nil {
+				select {
+				case errCh <- err:
+				default:
+				}
+				return
+			}
+		}
+	}()
+
+	ticker := time.NewTicker(200 * time.Millisecond)
+	defer ticker.Stop()
+	ctx := stream.Context()
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case err := <-errCh:
+			return err
+		case <-ticker.C:
+			msgs := q.pull(g, 10)
+			if len(msgs) == 0 {
+				continue
+			}
+			if err := stream.Send(&pubsubpb.StreamingPullResponse{ReceivedMessages: msgs}); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+// applyStreamingPullRequest handles the ack/modify-deadline fields a
+// StreamingPullRequest can carry after the first one, by delegating to the
+// same Acknowledge/ModifyAckDeadline RPCs the unary surface uses.
+func (g *Gateway) applyStreamingPullRequest(ctx context.Context, subName string, req *pubsubpb.StreamingPullRequest) error {
+	if ids := req.GetAckIds(); len(ids) > 0 {
+		if _, err := g.Acknowledge(ctx, &pubsubpb.AcknowledgeRequest{Subscription: subName, AckIds: ids}); err != nil {
+			return err
+		}
+	}
+	ackIDs := req.GetModifyDeadlineAckIds()
+	secs := req.GetModifyDeadlineSeconds()
+	if len(ackIDs) != len(secs) {
+		return status.Error(codes.InvalidArgument, "modify_deadline_ack_ids/modify_deadline_seconds length mismatch")
+	}
+	for i, id := range ackIDs {
+		if _, err := g.ModifyAckDeadline(ctx, &pubsubpb.ModifyAckDeadlineRequest{Subscription: subName, AckIds: []string{id}, AckDeadlineSeconds: secs[i]}); err != nil {
+			return err
+		}
+	}
+	return nil
 }

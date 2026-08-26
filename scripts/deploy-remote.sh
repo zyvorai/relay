@@ -9,6 +9,11 @@
 #   --quick --build-local   Cross-compile linux/amd64 locally, sync sources + binary
 #   --verify-only      Smoke + reliability + UX API matrix against an existing deploy
 #   --uninstall        Stop process and remove remote deploy dir
+#   --prod             Gate on scripts/check-prod-config.sh before touching the
+#                       remote at all, and pass RELAY_DEMO/RELAY_STORAGE/
+#                       DATABASE_URL/RELAY_ACTION_TARGETS/RELAY_VERIFY_PROBE_URL
+#                       through as-set instead of forcing demo/mock defaults.
+#                       Without --prod, behavior is unchanged (demo/PoV profile).
 #
 # Auth: SSH keys (BatchMode). Prefer: ssh-copy-id sus@host
 #
@@ -34,10 +39,11 @@ BUILD_LOCAL=false
 DRY_RUN=false
 VERBOSE=false
 SKIP_WEBUI=false
+PROD_MODE=false
 POSITIONAL=()
 
 usage() {
-  sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -51,6 +57,7 @@ while [ $# -gt 0 ]; do
     --skip-verify)    SKIP_VERIFY=true; shift ;;
     --build-local)    BUILD_LOCAL=true; shift ;;
     --skip-webui)     SKIP_WEBUI=true; shift ;;
+    --prod)           PROD_MODE=true; shift ;;
     --dry-run)        DRY_RUN=true; shift ;;
     -v|--verbose)     VERBOSE=true; shift ;;
     *)
@@ -124,8 +131,26 @@ print_banner() {
   echo "${C_BOLD}${C_INFO}  ║${C_RST}  🔧 Zyvor Relay Enterprise remote deploy  ${C_DIM}v${VERSION}${C_RST}"
   echo "${C_BOLD}${C_INFO}  ║${C_RST}  🛰️  ${REMOTE}  ·  port ${RELAY_PORT}"
   $DRY_RUN && echo "${C_BOLD}${C_INFO}  ║${C_RST}  👻  DRY-RUN"
+  $PROD_MODE && echo "${C_BOLD}${C_INFO}  ║${C_RST}  🔒  --prod"
   echo "${C_BOLD}${C_INFO}  ╚══════════════════════════════════════════════════════════╝${C_RST}"
   echo ""
+}
+
+# Gates on scripts/check-prod-config.sh, entirely locally, before we ever SSH
+# to the target. Without --prod this is a no-op reminder — deploy-remote.sh's
+# default profile is demo/PoV (see start_and_verify_remote), matching how
+# docs/FASAL_ACCOMMODATION.md's Week-0 rollout uses this script today.
+check_prod_config() {
+  if ! $PROD_MODE; then
+    warn "Demo/PoV profile — pass --prod to gate production config (scripts/check-prod-config.sh)"
+    return 0
+  fi
+  local scheme="https"
+  [[ "${RELAY_TLS:-true}" == "true" ]] || scheme="http"
+  export RELAY_PUBLIC_BASE_URL="${RELAY_PUBLIC_BASE_URL:-${scheme}://${TARGET_HOST}:${RELAY_PORT}}"
+  info "Gating production config (scripts/check-prod-config.sh)"
+  RELAY_PROFILE=prod "${SCRIPT_DIR}/check-prod-config.sh" || fail "production config gate failed — see above"
+  ok "Production config gate passed"
 }
 
 preflight() {
@@ -236,6 +261,10 @@ start_and_verify_remote() {
     RELAY_OIDC_ISSUER="${RELAY_OIDC_ISSUER:-}" RELAY_OIDC_CLIENT_ID="${RELAY_OIDC_CLIENT_ID:-}" \
     RELAY_OIDC_REDIRECT_URI="${RELAY_OIDC_REDIRECT_URI:-}" RELAY_OIDC_ROLE_CLAIM="${RELAY_OIDC_ROLE_CLAIM:-}" \
     RELAY_OIDC_ADMIN_GROUPS="${RELAY_OIDC_ADMIN_GROUPS:-}" RELAY_OIDC_OPERATOR_GROUPS="${RELAY_OIDC_OPERATOR_GROUPS:-}" \
+    PROD_MODE="$PROD_MODE" RELAY_DEMO="${RELAY_DEMO:-}" RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-}" \
+    RELAY_STORAGE="${RELAY_STORAGE:-}" DATABASE_URL="${DATABASE_URL:-}" \
+    RELAY_ACTION_TARGETS="${RELAY_ACTION_TARGETS:-}" RELAY_VERIFY_PROBE_URL="${RELAY_VERIFY_PROBE_URL:-}" \
+    RELAY_PUBLIC_BASE_URL="${RELAY_PUBLIC_BASE_URL:-}" \
     bash <<'REMOTE'
 set -euo pipefail
 cd "${REMOTE_DIR}"
@@ -251,14 +280,24 @@ fi
 pkill -f "${REMOTE_DIR}/bin/relay" 2>/dev/null || true
 sleep 1
 
-export RELAY_DEMO=true
-export RELAY_DEMO_USER=demo
-export RELAY_DEMO_PASSWORD=demo
+if [[ "${PROD_MODE:-false}" == "true" ]]; then
+  # check-prod-config.sh already gated these locally before we ever SSHed —
+  # respect what the caller set instead of overwriting with demo/mock values.
+  export RELAY_DEMO="${RELAY_DEMO:-false}"
+  export RELAY_STORAGE="${RELAY_STORAGE:-postgres}"
+  [[ -n "${DATABASE_URL:-}" ]] && export DATABASE_URL
+  [[ -n "${RELAY_ACTION_TARGETS:-}" ]] && export RELAY_ACTION_TARGETS
+  [[ -n "${RELAY_VERIFY_PROBE_URL:-}" ]] && export RELAY_VERIFY_PROBE_URL
+else
+  export RELAY_DEMO=true
+  export RELAY_DEMO_USER=demo
+  export RELAY_DEMO_PASSWORD=demo
+  export RELAY_STORAGE=memory
+  export RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller'
+fi
 export RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-remote-demo-change-me}"
-export RELAY_STORAGE=memory
 export RELAY_ADDR=":${RELAY_PORT}"
 export RELAY_TENANT=fasal-demo
-export RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller'
 
 # TLS — native in the binary (RELAY_TLS_CERT/RELAY_TLS_KEY), no reverse proxy.
 # Self-signed and reused across redeploys, same pattern as zeus-os's deploy-remote.sh.
@@ -281,7 +320,7 @@ if [[ "${RELAY_TLS}" == "true" ]]; then
   SCHEME="https"
   CURL_TLS_OPT=(-k)
 fi
-export RELAY_PUBLIC_BASE_URL="${SCHEME}://127.0.0.1:${RELAY_PORT}"
+export RELAY_PUBLIC_BASE_URL="${RELAY_PUBLIC_BASE_URL:-${SCHEME}://127.0.0.1:${RELAY_PORT}}"
 # Optional Forge Decision Records (pass through from deploy host env)
 if [[ -n "${RELAY_FORGE_BASE_URL:-}" ]]; then
   export RELAY_FORGE_BASE_URL
@@ -364,6 +403,7 @@ print_summary() {
 
 main() {
   print_banner
+  check_prod_config
   trap cleanup_ssh_master EXIT
   resolve_remote_dir
   preflight

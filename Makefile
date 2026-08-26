@@ -1,4 +1,4 @@
-.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix fasal-scenarios decision-backend-scenarios fasal-pdfs notify-flood deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres
+.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix fasal-scenarios decision-backend-scenarios fasal-pdfs notify-flood deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres compose-fasal-pubsub
 
 test:
 	cd backend && go test ./...
@@ -80,6 +80,10 @@ compose-up:
 
 compose-postgres:
 	docker compose --profile postgres up -d --build postgres relay-postgres
+
+# On-prem Pub/Sub-compatible gateway for Fasal. See docs/FASAL_PUBSUB_GATEWAY.md
+compose-fasal-pubsub:
+	docker compose --profile fasal-pubsub up -d --build relay fasal-pubsub-gateway
 
 backend:
 	cd backend && go run ./cmd/relay

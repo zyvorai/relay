@@ -56,6 +56,10 @@ func main() {
 	httpAddr := env("GATEWAY_HTTP_ADDR", ":7080")
 	actionsTopic := env("FASAL_ACTIONS_TOPIC", "farm-actions")
 	actionsSub := env("FASAL_ACTIONS_SUBSCRIPTION", "farm-actions-sub")
+	auth := gatewayAuth{token: env("GATEWAY_AUTH_TOKEN", "")}
+	if auth.token == "" {
+		log.Print("GATEWAY_AUTH_TOKEN not set — gRPC/HTTP surfaces are unauthenticated; do not expose beyond a trusted network")
+	}
 
 	gw := newGateway(&relayClient{baseURL: relayBase, token: relayToken, http: &http.Client{Timeout: 10 * time.Second}})
 
@@ -87,7 +91,10 @@ func main() {
 	mux.HandleFunc("POST /v1/actions", ag.handle)
 	mux.HandleFunc("POST /v1/projects/{project}/topics/{topicVerb}", gw.httpPublish)
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(
+		grpc.UnaryInterceptor(auth.unaryInterceptor),
+		grpc.StreamInterceptor(auth.streamInterceptor),
+	)
 	pubsubpb.RegisterPublisherServer(grpcServer, gw)
 	pubsubpb.RegisterSubscriberServer(grpcServer, gw)
 
@@ -101,5 +108,5 @@ func main() {
 	}()
 
 	log.Printf("fasal-pubsub-gateway http listening on %s (relay=%s)", httpAddr, relayBase)
-	log.Fatal(http.ListenAndServe(httpAddr, mux))
+	log.Fatal(http.ListenAndServe(httpAddr, auth.httpMiddleware(mux)))
 }

@@ -52,6 +52,58 @@ func TestPublishMapsToRelayEvent(t *testing.T) {
 	}
 }
 
+func TestPublishRetryWithoutIdempotencyKeyDedupes(t *testing.T) {
+	var keys []string
+	relaySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var e RelayEvent
+		_ = json.NewDecoder(r.Body).Decode(&e)
+		keys = append(keys, e.IdempotencyKey)
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	t.Cleanup(relaySrv.Close)
+
+	gw := newGateway(&relayClient{baseURL: relaySrv.URL, http: relaySrv.Client()})
+	topic := topicName("fasal-onprem", "irrigation.required")
+	gw.registerTopic(topic)
+
+	publish := func() {
+		_, err := gw.Publish(context.Background(), &pubsubpb.PublishRequest{
+			Topic: topic,
+			Messages: []*pubsubpb.PubsubMessage{{
+				Data:       []byte(`{"zone":"A4"}`),
+				Attributes: map[string]string{"severity": "critical", "source": "fasal/Farm184/A4"},
+			}},
+		})
+		if err != nil {
+			t.Fatalf("Publish: %v", err)
+		}
+	}
+	publish()
+	publish() // simulates a client retry of the identical logical message
+
+	if len(keys) != 2 {
+		t.Fatalf("want 2 relay calls, got %d", len(keys))
+	}
+	if keys[0] != keys[1] {
+		t.Fatalf("retried publish of identical content got different idempotency keys: %q vs %q — dedup broken", keys[0], keys[1])
+	}
+
+	// A different payload must NOT collapse onto the same key.
+	_, err := gw.Publish(context.Background(), &pubsubpb.PublishRequest{
+		Topic: topic,
+		Messages: []*pubsubpb.PubsubMessage{{
+			Data:       []byte(`{"zone":"B1"}`),
+			Attributes: map[string]string{"severity": "critical", "source": "fasal/Farm184/A4"},
+		}},
+	})
+	if err != nil {
+		t.Fatalf("Publish: %v", err)
+	}
+	if keys[2] == keys[0] {
+		t.Fatalf("distinct message content produced the same idempotency key %q", keys[0])
+	}
+}
+
 func TestPublishSurfacesRelayError(t *testing.T) {
 	relaySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"boom"}`, http.StatusUnauthorized)

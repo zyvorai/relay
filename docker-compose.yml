@@ -83,5 +83,25 @@ services:
       - "${ACTION_GATEWAY_PORT:-8090}:8090"
     restart: unless-stopped
 
+  # With fasal-pubsub profile, point Relay at the gateway:
+  #   RELAY_ACTION_TARGETS=farm-controller=http://fasal-pubsub-gateway:7080/v1/actions
+  # See docs/FASAL_PUBSUB_GATEWAY.md.
+  fasal-pubsub-gateway:
+    profiles: ["fasal-pubsub"]
+    build:
+      context: ./examples/fasal-pubsub-gateway
+    depends_on:
+      - relay
+    environment:
+      RELAY_BASE_URL: http://relay:8080
+      RELAY_AUTH_TOKEN: demo-token
+      GATEWAY_AUTH_TOKEN: local-demo-only
+      GATEWAY_GRPC_ADDR: :7051
+      GATEWAY_HTTP_ADDR: :7080
+    ports:
+      - "${FASAL_PUBSUB_GRPC_PORT:-7051}:7051"
+      - "${FASAL_PUBSUB_HTTP_PORT:-7080}:7080"
+    restart: unless-stopped
+
 volumes:
   postgres_data:
