@@ -39,7 +39,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Private Kubernetes helpers (`deploy-k8s.sh`) | Done |
 | Postgres + memory stores | Done |
 | OpenAPI | Done |
-| Operator console (complete UX) | Done — `docs/UX.md` |
+| Operator console (complete UX) | Done — Apple.com blue + iPhone 17 palette — [UX.md](UX.md) |
 | Verification suite L0–L11 | Done — `docs/VERIFICATION_SUITE.md` |
 | Decision backend scenarios (native + Forge) | Done — `scripts/decision-backend-scenarios.sh` |
 | Docs: on-prem/edge plan | Done — `docs/ON_PREM_EDGE_PLAN.md` |

@@ -83,7 +83,7 @@ Same loop with memory store (or LAN Postgres) and optional co-located Action Gat
 
 ## Operator console
 
-React Native / Expo command center — [UX.md](UX.md). Live `/readyz`; SSE `/v1/stream` with poll fallback. The compiled web build is embedded into the Relay binary itself (`backend/internal/webui/`, `go:embed dist/`) and served at `/` — there is no separately hosted frontend to deploy or keep in sync.
+React Native / Expo command center — [UX.md](UX.md) (Apple.com blue primary CTAs, iPhone 17 finish secondary buttons). Live `/readyz`; SSE `/v1/stream` with poll fallback. The compiled web build is embedded into the Relay binary itself (`backend/internal/webui/`, `go:embed dist/`) and served at `/` — there is no separately hosted frontend to deploy or keep in sync.
 
 ## Verification
 

@@ -1,6 +1,6 @@
 # Fasal presentation PDFs
 
-Colorful landscape decks for fasal.co sessions.
+Colorful landscape decks for fasal.co sessions (teal/coral deck theme — **not** the operator console palette; see [UX.md](../../UX.md) for console colors).
 
 | File | Use |
 |------|-----|

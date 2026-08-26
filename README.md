@@ -30,7 +30,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, **async multi-queue notify** |
-| [docs/UX.md](docs/UX.md) | Operator console screens and contracts |
+| [docs/UX.md](docs/UX.md) | Operator console — Apple.com blue + iPhone 17 palette, screens, buttons |
 | [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L11 test layers |
 | [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |
 | [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md) | Production hardening gates |
@@ -77,7 +77,7 @@ Verified reference lab: `http://212.8.248.187:18080` (SSH memory) · Forge gatew
 - Fasal Pub/Sub gateway catalog (all 10 event types) + `scripts/fasal-pubsub-catalog-smoke.sh` (L12)  
 - Decision backend scenarios + `scripts/decision-backend-scenarios.sh` (L11)  
 - Notify flood regression + `scripts/notify-flood.sh`  
-- **Embedded operator console** — Expo web build is compiled into the Go binary (`backend/internal/webui/`, `go:embed dist/`) and served at `/`; no separate static host, CDN, or reverse proxy needed. Build it with `scripts/build-webui.sh` before deploying (`deploy-remote.sh` does this automatically)  
+- **Embedded operator console** — Expo web build compiled into the Go binary (`backend/internal/webui/`, `go:embed dist/`), served at `/`. Visual system: Apple.com blue primary CTAs + iPhone 17 finish tints for secondary buttons — [docs/UX.md](docs/UX.md). Build with `scripts/build-webui.sh` before deploy (`deploy-remote.sh` runs this automatically)  
 - Operator UX — [docs/UX.md](docs/UX.md)  
 - Verification suite — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
 
@@ -135,7 +135,7 @@ BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh   # L10 Fasal / farm scenari
 ```text
 backend/cmd/relay, action-gateway
 backend/internal/webui/   go:embed dist/ — built frontend, served at / (see build-webui.sh)
-frontend/                 Expo console + preview.html
+frontend/                 Expo console; theme in src/theme.js; static mock preview.html
 config/ports.yaml         Single source of truth for default ports
 k8s/                      namespace zyvor-relay, postgres, gateway, relay, overlays/edge
 scripts/                  smoke, matrix, ux-api, fasal-scenarios, verify-all,

@@ -5,55 +5,57 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Zyvor Relay — complete UX preview</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#05070A;color:#F4F7F8;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:22px 28px;border-bottom:1px solid #212A34;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-header b{font-size:15px;letter-spacing:.3px}header span{color:#8B98A5;font-size:12px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;padding:16px 28px;border-bottom:1px solid #212A34}
-.tab{border:1px solid #212A34;background:#0D1117;color:#8B98A5;padding:10px 14px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer}
-.tab.on{background:#72F5A7;color:#000;border-color:#72F5A7}
+*{box-sizing:border-box}body{margin:0;background:#F5F5F7;color:#1D1D1F;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 28px;border-bottom:1px solid #D2D2D7;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:#FFFFFF}
+header b{font-size:15px;letter-spacing:.3px}header span{color:#6E6E73;font-size:12px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;padding:16px 28px;border-bottom:1px solid #D2D2D7;background:#FFFFFF}
+.tab{border:1px solid #D2D2D7;background:#FFFFFF;color:#6E6E73;padding:10px 14px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer}
+.tab.on{background:#0071E3;color:#FFFFFF;border-color:#0071E3}
 .stage{padding:28px;max-width:1280px}
-.frame{height:820px;border:1px solid #212A34;border-radius:18px;overflow:hidden;display:flex;background:#070A0D}
-.side{width:220px;background:#080C10;border-right:1px solid #212A34;padding:18px;display:flex;flex-direction:column}
-.brand{display:flex;align-items:center;gap:10px}.mark{width:34px;height:34px;border-radius:10px;background:#72F5A7;color:#000;display:grid;place-items:center;font-weight:900}
-.brand small{display:block;color:#5D6975;font-size:8px;letter-spacing:1px;margin-top:2px}
+.frame{height:820px;border:1px solid #D2D2D7;border-radius:18px;overflow:hidden;display:flex;background:#FFFFFF}
+.side{width:220px;background:#F5F5F7;border-right:1px solid #D2D2D7;padding:18px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px}.mark{width:34px;height:34px;border-radius:10px;background:#0071E3;color:#FFFFFF;display:grid;place-items:center;font-weight:900}
+.brand small{display:block;color:#86868B;font-size:8px;letter-spacing:1px;margin-top:2px}
 .nav{margin-top:36px;display:grid;gap:7px;flex:1}
-.nav div{height:46px;border-radius:12px;padding:0 12px;display:flex;align-items:center;gap:11px;color:#8B98A5;font-size:12px;font-weight:700}
-.nav .active{background:#151D26;border:1px solid #212A34;color:#fff}
-.nav i{font-style:normal;color:#5D6975;font-size:9px}.nav .active i{color:#72F5A7}
-.badge{margin-left:auto;background:#342A12;color:#F6C85F;border:1px solid #F6C85F55;border-radius:99px;font-size:9px;padding:3px 7px}
-.user{border-top:1px solid #212A34;padding-top:16px;font-size:11px}.user span{display:block;color:#5D6975;font-size:9px;margin-top:3px}
+.nav div{height:46px;border-radius:12px;padding:0 12px;display:flex;align-items:center;gap:11px;color:#6E6E73;font-size:12px;font-weight:700}
+.nav .active{background:#E8F1FD;border:1px solid #0071E344;color:#0071E3}
+.nav i{font-style:normal;color:#86868B;font-size:9px}.nav .active i{color:#0071E3}
+.badge{margin-left:auto;background:#FFF6E6;color:#8A5A00;border:1px solid #8A5A0055;border-radius:99px;font-size:9px;padding:3px 7px}
+.user{border-top:1px solid #D2D2D7;padding-top:16px;font-size:11px}.user span{display:block;color:#86868B;font-size:9px;margin-top:3px}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
-.top{height:60px;border-bottom:1px solid #212A34;display:flex;align-items:center;justify-content:space-between;padding:0 28px;color:#8B98A5;font-size:11px;font-weight:800;letter-spacing:.8px}
-.dot{width:7px;height:7px;border-radius:50%;background:#72F5A7;box-shadow:0 0 12px #72F5A7;display:inline-block}
+.top{height:60px;border-bottom:1px solid #D2D2D7;display:flex;align-items:center;justify-content:space-between;padding:0 28px;color:#6E6E73;font-size:11px;font-weight:800;letter-spacing:.8px;background:#FFFFFF}
+.dot{width:7px;height:7px;border-radius:50%;background:#0F7B4F;box-shadow:0 0 12px #0F7B4F55;display:inline-block}
 .content{padding:28px;overflow:auto;flex:1}
-.card{background:#0D1117;border:1px solid #212A34;border-radius:22px;padding:18px}
+.card{background:#FFFFFF;border:1px solid #D2D2D7;border-radius:22px;padding:18px}
 .hero{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
-.hero .a{min-height:220px;padding:24px;background:#0A1510}
-.eyebrow{font-size:10px;font-weight:900;letter-spacing:1.3px;color:#72F5A7}
+.hero .a{min-height:220px;padding:24px;background:#1D1D1F;color:#F5F5F7}
+.eyebrow{font-size:10px;font-weight:900;letter-spacing:1.3px;color:#0071E3}
 h1{font-size:34px;line-height:1.05;letter-spacing:-1.4px;margin:22px 0 10px;max-width:620px}
-.muted{color:#8B98A5}.btn{display:inline-block;padding:12px 16px;border-radius:12px;background:#72F5A7;color:#000;font-size:11px;font-weight:900;margin-right:8px;margin-top:18px}
-.btn.sec{background:#151D26;color:#fff;border:1px solid #212A34}
+.muted{color:#6E6E73}.btn{display:inline-block;padding:12px 16px;border-radius:999px;background:#0071E3;color:#FFFFFF;font-size:11px;font-weight:900;margin-right:8px;margin-top:18px;border:1px solid #0071E3;cursor:pointer}
+.btn:hover{background:#0058B0;border-color:#0058B0}
+.btn.sec{background:#E4EEF5;color:#5B8FB9;border:1px solid #5B8FB944}
+.btn.sec:hover{border-color:#5B8FB9}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
-.metric label{display:block;color:#8B98A5;font-size:10px;font-weight:800;letter-spacing:.8px}
-.metric strong{display:block;font-size:28px;margin-top:8px}
-.attn{margin-top:18px;background:#342A12;border:1px solid #F6C85F44;border-radius:18px;padding:16px 18px}
-.attn b{color:#F6C85F}
+.metric label{display:block;color:#6E6E73;font-size:10px;font-weight:800;letter-spacing:.8px}
+.metric strong{display:block;font-size:28px;margin-top:8px;color:#1D1D1F}
+.attn{margin-top:18px;background:#FFF6E6;border:1px solid #8A5A0044;border-radius:18px;padding:16px 18px}
+.attn b{color:#8A5A00}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.chip{padding:8px 12px;border-radius:99px;border:1px solid #212A34;background:#0D1117;color:#8B98A5;font-size:11px;font-weight:800}
-.chip.on{background:#72F5A7;color:#000;border-color:#72F5A7}
+.chip{padding:8px 12px;border-radius:99px;border:1px solid #D2D2D7;background:#FFFFFF;color:#6E6E73;font-size:11px;font-weight:800;cursor:pointer}
+.chip.on{background:#0071E3;color:#FFFFFF;border-color:#0071E3}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.event{padding:15px}.event b{font-size:14px}.src{font-size:11px;color:#8B98A5;margin-top:4px}
-.pill{font-size:9px;font-weight:900;padding:5px 8px;border-radius:99px;background:#342A12;color:#F6C85F;border:1px solid #F6C85F44}
-.pill.g{background:#123424;color:#72F5A7;border-color:#72F5A744}
-.flow{display:flex;align-items:center;margin-top:15px;gap:4px}.flow span{width:7px;height:7px;border-radius:50%;background:#72F5A7}.flow i{height:2px;background:#72F5A7;flex:1}.flow .off{background:#212A34}
+.event{padding:15px}.event b{font-size:14px;color:#1D1D1F}.src{font-size:11px;color:#6E6E73;margin-top:4px}
+.pill{font-size:9px;font-weight:900;padding:5px 8px;border-radius:99px;background:#FFF6E6;color:#8A5A00;border:1px solid #8A5A0044}
+.pill.g{background:#EAF6EF;color:#0F7B4F;border-color:#0F7B4F44}
+.flow{display:flex;align-items:center;margin-top:15px;gap:4px}.flow span{width:7px;height:7px;border-radius:50%;background:#0F7B4F}.flow i{height:2px;background:#0F7B4F;flex:1}.flow .off{background:#D2D2D7}
 .login{display:grid;grid-template-columns:1.1fr 1fr;height:100%}
-.login-hero{background:#08110D;padding:48px;border-right:1px solid #212A34}
-.login-form{display:grid;place-items:center;padding:28px}
-.panel{width:100%;max-width:420px;background:#0D1117;border:1px solid #212A34;border-radius:28px;padding:26px}
-input{width:100%;height:44px;border-radius:12px;border:1px solid #212A34;background:#111820;color:#fff;padding:0 12px;margin-top:6px;margin-bottom:12px}
-.panel label{font-size:10px;font-weight:900;letter-spacing:1px;color:#8B98A5}
+.login-hero{background:#1D1D1F;padding:48px;border-right:1px solid #D2D2D7;color:#F5F5F7}
+.login-form{display:grid;place-items:center;padding:28px;background:#F5F5F7}
+.panel{width:100%;max-width:420px;background:#FFFFFF;border:1px solid #D2D2D7;border-radius:28px;padding:26px}
+input{width:100%;height:44px;border-radius:12px;border:1px solid #D2D2D7;background:#F5F5F7;color:#1D1D1F;padding:0 12px;margin-top:6px;margin-bottom:12px}
+.panel label{font-size:10px;font-weight:900;letter-spacing:1px;color:#86868B}
 .hidden{display:none}
-.note{margin-top:16px;color:#5D6975;font-size:12px;line-height:1.5}
+.note{margin-top:16px;color:#86868B;font-size:12px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -101,7 +103,7 @@ input{width:100%;height:44px;border-radius:12px;border:1px solid #212A34;backgro
     <main class="main"><div class="top"><span>RELIABILITY COMMAND CENTER</span><span><span class="dot"></span> LIVE · SYSTEM READY</span></div>
       <div class="content">
         <div class="hero"><div class="card a"><div class="eyebrow">● CONTROL LOOP NEEDS ATTENTION</div><h1>Reliability you can prove, not just hope for.</h1><p class="muted">Relay follows every event from durable acceptance through verification.</p><div class="btn">SIMULATE CRITICAL EVENT</div><div class="btn sec">SIMULATE PROVIDER FAILURE</div></div>
-        <div class="card"><div class="eyebrow" style="color:#8B98A5">CONTROL LOOP INTEGRITY</div><div style="font-size:54px;font-weight:900;letter-spacing:-3px;margin-top:12px">99.1<span style="font-size:22px;color:#72F5A7">%</span></div><p class="muted">Accepted · DLQ · verified outcomes</p></div></div>
+        <div class="card"><div class="eyebrow" style="color:#6E6E73">CONTROL LOOP INTEGRITY</div><div style="font-size:54px;font-weight:900;letter-spacing:-3px;margin-top:12px;color:#1D1D1F">99.1<span style="font-size:22px;color:#0F7B4F">%</span></div><p class="muted">Accepted · DLQ · verified outcomes</p></div></div>
         <div class="attn"><b>NEEDS ATTENTION</b> — 7 awaiting ACK · 2 escalated · 0 DLQ &nbsp; <span class="btn sec" style="margin:0;padding:8px 12px">OPEN ACK QUEUE</span></div>
         <div class="metrics"><div class="card metric"><label>ACCEPTED</label><strong>18,429</strong></div><div class="card metric"><label>AWAITING ACK</label><strong>7</strong></div><div class="card metric"><label>VERIFIED</label><strong>4,812</strong></div><div class="card metric"><label>DLQ</label><strong>0</strong></div></div>
       </div>
@@ -136,7 +138,7 @@ input{width:100%;height:44px;border-radius:12px;border:1px solid #212A34;backgro
         <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:18px">
           <div class="card" style="padding:24px"><div class="eyebrow">EVENT · evt_184</div><h1 style="font-size:30px;margin:10px 0">irrigation.required</h1><p class="muted">fasal-controller</p>
             <div class="flow" style="margin:24px 0"><span></span><i></i><span></span><i></i><span></span><i class="off"></i><span class="off"></span><i class="off"></i><span class="off"></span></div>
-            <div class="btn sec">ACKNOWLEDGE</div><div class="btn">APPROVE &amp; EXECUTE</div><div class="btn sec" style="background:#3A171D;color:#FF6B78;border-color:#FF6B7855">REJECT</div>
+            <div class="btn sec">ACKNOWLEDGE</div><div class="btn">APPROVE &amp; EXECUTE</div><div class="btn sec" style="background:#FDECEA;color:#B3261E;border-color:#B3261E55">REJECT</div>
           </div>
           <div>
             <div class="card"><div class="eyebrow">EVIDENCE</div><p style="margin:10px 0 0;font-size:12px">Severity · Policy · Correlation · Idempotency</p></div>
@@ -168,9 +170,9 @@ input{width:100%;height:44px;border-radius:12px;border:1px solid #212A34;backgro
     <main class="main"><div class="top"><span>PROVIDERS</span><span><span class="dot"></span> READY</span></div>
       <div class="content"><div class="eyebrow">DEPENDENCY BOUNDARY</div><h2>Provider health</h2>
         <div class="card" style="margin-top:16px">
-          <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #212A34"><span>google-pubsub · event_bus</span><span style="color:#72F5A7;font-weight:900;font-size:11px">HEALTHY</span></div>
-          <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #212A34"><span>firebase-fcm · push</span><span style="color:#72F5A7;font-weight:900;font-size:11px">HEALTHY</span></div>
-          <div style="display:flex;justify-content:space-between;padding:12px 0"><span>sms-fallback · notification</span><span style="color:#F6C85F;font-weight:900;font-size:11px">UNCONFIGURED</span></div>
+          <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #D2D2D7"><span>google-pubsub · event_bus</span><span style="color:#0F7B4F;font-weight:900;font-size:11px">HEALTHY</span></div>
+          <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #D2D2D7"><span>firebase-fcm · push</span><span style="color:#0F7B4F;font-weight:900;font-size:11px">HEALTHY</span></div>
+          <div style="display:flex;justify-content:space-between;padding:12px 0"><span>sms-fallback · notification</span><span style="color:#8A5A00;font-weight:900;font-size:11px">UNCONFIGURED</span></div>
         </div>
       </div>
     </main>

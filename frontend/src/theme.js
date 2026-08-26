@@ -15,11 +15,11 @@ if (typeof document !== 'undefined' && !document.getElementById('zyvor-keyframes
   document.head.appendChild(style);
 }
 
-// Neutral-first palette, one accent color (Apple's own signature blue,
-// #0071E3 light / #2997FF dark) — no orange, no colored text anywhere.
-// `accent` == `blue` == `ctaBlue`: a single highlight color for links,
-// eyebrows, active states, and primary buttons, matching apple.com's
-// mono-accent system rather than zyvor.dev's orange brand accent.
+// Neutral-first palette with Apple.com blue for primary actions and iPhone 17
+// finish tints for secondary buttons and decorative tags.
+// Primary: `accent` == `blue` == `ctaBlue` (#0071E3 light / #2997FF dark).
+// Secondary buttons: mistBlue / lavender / sage soft backgrounds.
+// Semantic green / amber / red unchanged — see docs/UX.md.
 
 // Same key shape in both palettes — components read C.<key> without caring
 // which mode is active; only the values differ.
@@ -33,10 +33,12 @@ export const LIGHT = {
   red: '#B3261E', redSoft: '#FDECEA',
   blue: '#0071E3', blueSoft: '#EAF2FE', cyan: '#0891B2',
   dark: '#2D2D2F', darkDeep: '#1D1D1F',
+  heroText: '#F5F5F7', heroMuted: '#A1A1A6',
   white: '#FFFFFF', black: '#000000',
-  lavender: '#8F76B5', lavenderSoft: '#F1EAF8',
-  sage: '#788C55', sageSoft: '#EEF3E4',
-  mistBlue: '#4E7AB5', mistBlueSoft: '#E9F1FA',
+  lavender: '#9B87C7', lavenderSoft: '#F0EAF8',
+  sage: '#6B7F4A', sageSoft: '#EEF3E4',
+  mistBlue: '#5B8FB9', mistBlueSoft: '#E4EEF5',
+  deepBlue: '#1B3A5C', deepBlueSoft: '#E6EDF5',
 };
 
 export const DARK = {
@@ -49,10 +51,12 @@ export const DARK = {
   red: '#FCA5A5', redSoft: 'rgba(239,68,68,.14)',
   blue: '#2997FF', blueSoft: 'rgba(41,151,255,.16)', cyan: '#67E8F9',
   dark: '#2D2D2F', darkDeep: '#000000',
+  heroText: '#F5F5F7', heroMuted: '#A1A1A6',
   white: '#FFFFFF', black: '#000000',
   lavender: '#C4AEE0', lavenderSoft: 'rgba(196,174,224,.16)',
   sage: '#B7CB94', sageSoft: 'rgba(183,203,148,.16)',
   mistBlue: '#8FB6E3', mistBlueSoft: 'rgba(143,182,227,.16)',
+  deepBlue: '#6B9FD4', deepBlueSoft: 'rgba(107,159,212,.16)',
 };
 
 export const R = { sm: 6, md: 12, lg: 20, xl: 24, xxl: 28, pill: 100, card: 10 };

@@ -17,7 +17,7 @@ Honest posture for sales and engineering. This is **not** a contractual SLO.
 - [x] Action Gateway Idempotency-Key  
 - [x] Native + optional Forge decision backends  
 - [x] `deploy-remote` / `deploy-edge-k8s` · Fasal scenario matrix  
-- [x] Operator console + OpenAPI  
+- [x] Operator console + OpenAPI — palette in [UX.md](UX.md)  
 
 ## Production Ready (required before “customer release”)
 

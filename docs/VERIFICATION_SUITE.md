@@ -11,7 +11,7 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 | **L0 Lint/build** | `go vet`, `go build` relay + action-gateway | Compiles cleanly |
 | **L1 Unit** | `go test ./...` | Control-loop, auth, gateway, action idempotency, reject/terminal races |
 | **L2 Postgres** | `go test -tags postgres ./...` | Durable store, outbox, duplicate counter |
-| **L3 Frontend** | `cd frontend && npm test` | UX helpers (tones, filters, integrity) |
+| **L3 Frontend** | `cd frontend && npm test` | UX helpers (tones, tagColor, filters, integrity); theme tokens in `src/theme.js` — [UX.md](UX.md) |
 | **L4 Manifests** | k8s YAML parse / `deploy-k8s.sh validate` | Manifests valid |
 | **L5 Smoke** | `scripts/smoke.sh` | Happy path → verified + duplicate suppress |
 | **L6 Reliability** | `scripts/reliability-matrix.sh` | Idempotency×100, notify fail, verify fail, disease-critical |
@@ -49,6 +49,8 @@ After chaos / multi-zone / provider-outage runs, fill [RELIABILITY_EVIDENCE.md](
 3. **Never verified without evidence** — L1/L6/L9 verification-failure scenario  
 
 ## UX surfaces → API checks (L7)
+
+Visual design (Apple.com blue + iPhone 17 palette, button kinds) is specified in [UX.md](UX.md) and validated manually after deploy; L7 covers API contracts only.
 
 | Console surface | API assertions |
 |-----------------|----------------|

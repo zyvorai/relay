@@ -19,7 +19,12 @@ Host: `sus@175.110.122.71:18080` (native TLS, self-signed cert reused across red
 | Onboarding flow + admin-editable Policies/Scenarios (`PUT`/`DELETE`), Fasal set as editable seed data | **PASS** |
 | Top navbar (sidebar removed), light/dark theme toggle, Apple.com neutral palette (no orange) | **PASS** |
 | Frosted-glass nav (`backdrop-filter: saturate(1.8) blur(20px)`, apple.com nav recipe) overlaying scroll content | **PASS** |
-| iPhone-17-inspired accent tones (lavender/sage/mistBlue) on scenario tags + policy match chips | **PASS** |
+| Primary buttons: Apple.com blue (`#0071E3` / `#2997FF`) with `accentDeep` hover | **PASS** |
+| Secondary buttons: iPhone 17 finish tints (default Mist Blue soft; optional lavender/sage via `tone`) | **PASS** |
+| iPhone-17 finish tones on scenario tags + policy match chips; `deepBlue` for Pro-line accents | **PASS** |
+| Login hero uses `heroText`/`heroMuted` tokens (no hardcoded hex) | **PASS** |
+| Toggle + field focus use accent blue (not green) | **PASS** |
+| `frontend/preview.html` static mock aligned with live palette | **PASS** |
 | Card hover lift, live-status pulse dot (CSS transition, not RN `Animated` — see [docs/UX.md](docs/UX.md)) | **PASS** |
 | `go build`/`go vet`/`go test` after each change | **PASS** |
 | smoke / reliability-matrix / UX API matrix after each redeploy | **PASS** |

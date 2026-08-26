@@ -51,11 +51,11 @@ export function LoginScreen() {
                 shadowOffset: { width: 0, height: 2 },
               }}
             >
-              <Text style={{ fontWeight: '800', fontSize: 16, color: '#FFFFFF', fontFamily: FONT.display }}>R</Text>
+              <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 16, fontFamily: FONT.display }}>R</Text>
             </View>
             <View>
-              <Text style={{ color: '#F8FAFC', fontWeight: '700', fontSize: 16, letterSpacing: 0.3, fontFamily: FONT.display }}>ZYVOR RELAY</Text>
-              <Text style={{ color: '#9FB3C8', fontSize: 10, letterSpacing: 1 }}>RELIABILITY CONTROL PLANE</Text>
+              <Text style={{ color: C.heroText, fontWeight: '700', fontSize: 16, letterSpacing: 0.3, fontFamily: FONT.display }}>ZYVOR RELAY</Text>
+              <Text style={{ color: C.heroMuted, fontSize: 10, letterSpacing: 1 }}>RELIABILITY CONTROL PLANE</Text>
             </View>
           </View>
           <View style={{ maxWidth: 650, marginVertical: S[6] }}>
@@ -70,12 +70,12 @@ export function LoginScreen() {
                 lineHeight: wide ? 56 : 39,
                 marginTop: S[3] + 1,
                 fontFamily: FONT.display,
-                ...gradientText(C.accent, C.mistBlue, '#F8FAFC'),
+                ...gradientText(C.accent, C.mistBlue, C.heroText),
               }}
             >
               Know the event survived. Know the action happened.
             </Text>
-            <Text style={{ color: '#9FB3C8', fontSize: 15, lineHeight: 23, maxWidth: 560, marginTop: S[4] + 2 }}>
+            <Text style={{ color: C.heroMuted, fontSize: 15, lineHeight: 23, maxWidth: 560, marginTop: S[4] + 2 }}>
               Durable events, acknowledged notifications, idempotent actions and verifiable outcomes.
             </Text>
           </View>
@@ -86,10 +86,10 @@ export function LoginScreen() {
               ['100%', 'audit trace'],
             ].map(([v, l]) => (
               <View key={l}>
-                <Text style={{ color: '#F8FAFC', fontSize: 20, fontWeight: '800', fontFamily: FONT.display }}>{v}</Text>
+                <Text style={{ color: C.heroText, fontSize: 20, fontWeight: '800', fontFamily: FONT.display }}>{v}</Text>
                 <Text
                   style={{
-                    color: '#9FB3C8',
+                    color: C.heroMuted,
                     fontSize: 10,
                     marginTop: 3,
                     textTransform: 'uppercase',

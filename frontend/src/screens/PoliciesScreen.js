@@ -211,12 +211,12 @@ function Step({ n, title, body }) {
           width: 27,
           height: 27,
           borderRadius: 8,
-          backgroundColor: C.greenSoft,
+          backgroundColor: C.mistBlueSoft,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Text style={{ color: C.green, fontSize: 9, fontWeight: '900' }}>{n}</Text>
+        <Text style={{ color: C.mistBlue, fontSize: 9, fontWeight: '900' }}>{n}</Text>
       </View>
       <View>
         <Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>{title}</Text>

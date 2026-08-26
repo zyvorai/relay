@@ -28,22 +28,46 @@ The React Native / Expo console is a **reliability command center** that operato
 
 ## Visual language
 
-Light/dark toggle (`ThemeToggle` in the header, persisted via `localStorage`), tokens in `frontend/src/theme.js`:
+Light/dark toggle (`ThemeToggle` in the header, persisted via `localStorage`), tokens in `frontend/src/theme.js`. Static mock aligned with the live app: `frontend/preview.html`.
+
+### Palette
 
 | Token | Light | Dark | Meaning |
 |-------|-------|------|---------|
-| `accent` / `ctaBlue` | `#0071E3` | `#2997FF` | Sole action/CTA color — apple.com's own blue, not a brand orange |
-| `green` | success | success | Verified, healthy |
-| `amber` | attention | attention | ACK backlog, escalated |
-| `red` | broken | broken | Failed, DLQ |
-| `lavender` / `sage` / `mistBlue` | decorative | decorative | iPhone-17-inspired accents for **non-semantic** variety only — scenario category tags, policy match chips. Never used for actions or event/DLQ state, so they never compete with green/amber/red's meaning. |
+| `accent` / `ctaBlue` / `blue` | `#0071E3` | `#2997FF` | Primary actions, links, eyebrows, active nav, filter chips |
+| `accentDeep` | `#0058B0` | `#0071E3` | Primary button hover (Apple.com darken-on-hover) |
+| `accentTint` | `#E8F1FD` | `rgba(41,151,255,.16)` | Active nav background, toggle track when on |
+| `heroText` / `heroMuted` | `#F5F5F7` / `#A1A1A6` | same | Login hero panel copy on `darkDeep` |
+| `green` | `#0F7B4F` | `#6EE7B7` | Success — verified, healthy |
+| `amber` | `#8A5A00` | `#FBBF24` | Attention — ACK backlog, escalated |
+| `red` | `#B3261E` | `#FCA5A5` | Broken — failed, DLQ, danger buttons |
+| `mistBlue` / `mistBlueSoft` | `#5B8FB9` / `#E4EEF5` | `#8FB6E3` / `rgba(143,182,227,.16)` | iPhone 17 Mist Blue — default secondary button tint |
+| `lavender` / `lavenderSoft` | `#9B87C7` / `#F0EAF8` | `#C4AEE0` / `rgba(196,174,224,.16)` | iPhone 17 Lavender — optional secondary `tone`, tags |
+| `sage` / `sageSoft` | `#6B7F4A` / `#EEF3E4` | `#B7CB94` / `rgba(183,203,148,.16)` | iPhone 17 Sage — optional secondary `tone`, tags |
+| `deepBlue` / `deepBlueSoft` | `#1B3A5C` / `#E6EDF5` | `#6B9FD4` / `rgba(107,159,212,.16)` | iPhone 17 Pro Deep Blue — gradients/tags only |
 
-Neutral-first palette (Apple.com-derived: `#F5F5F7`/`#1D1D1F` family) with Archivo (display) + Inter (body) self-hosted webfonts. No orange anywhere. Preserve this system; do not invent a second brand language.
+Neutral surfaces follow Apple.com grays (`#F5F5F7`, `#1D1D1F`, `#D2D2D7`, `#6E6E73`). Archivo (display) + Inter (body) self-hosted webfonts. **No orange anywhere** in the console — preserve this system; do not invent a second brand language.
+
+### Buttons (`components/UI.js` → `Button`)
+
+| `kind` | Appearance | Use |
+|--------|------------|-----|
+| `primary` (default) | Filled `ctaBlue`, white label; hover → `accentDeep` | ENTER RELAY, APPROVE & EXECUTE, RUN SCENARIO |
+| `secondary` | Soft iPhone finish tint (default `mistBlue`); optional `tone="lavender"` \| `"sage"` | BACK, REFRESH, EDIT, OIDC secondary |
+| `danger` | Soft red fill + red label | REJECT |
+
+Finish tones (`lavender` / `sage` / `mistBlue`) are also used for **non-semantic** variety on scenario category tags and policy MATCH chips (`tagColor()`). They must never replace green/amber/red event-state semantics.
+
+### Other chrome
+
+- **Toggle** (`Toggle`): active track `accentTint`, thumb `accent` (not green).
+- **Fields**: focus ring `accent`.
+- **Nav links**: active label `accent`, background `accentTint`.
 
 ## Screen contracts
 
 ### Login
-- Brand-first left/hero panel with product lines.
+- Brand-first left/hero panel with product lines (`heroText` / `heroMuted` on `darkDeep`; headline gradient `accent` → `mistBlue`).
 - Sign-in card: username/password, demo hint, connection URL (defaults to `EXPO_PUBLIC_RELAY_API_URL` or localhost).
 - For k3s edge stack use `http://<host>:30808`; for SSH memory deploy use `https://<host>:8080` (or whatever `RELAY_PORT` was set to) — TLS is native/self-signed by default, see [DEPLOYMENT.md](DEPLOYMENT.md).
 - When OIDC is enabled server-side, show “OIDC available” (token exchange UI when IdP is wired).
@@ -136,4 +160,4 @@ Neutral-first palette (Apple.com-derived: `#F5F5F7`/`#1D1D1F` family) with Archi
 
 ## Preview
 
-Static multi-screen catalog: `frontend/preview.html`.
+Static multi-screen catalog mirroring the token table above: `frontend/preview.html` (open in a browser; no backend required).
