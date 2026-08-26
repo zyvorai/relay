@@ -65,6 +65,7 @@ export function SimulatorScreen() {
                 <View style={{ marginTop: 18, flexDirection: 'row', gap: 8 }}>
                   <Button
                     title="RUN SCENARIO"
+                    icon="play"
                     compact
                     disabled={loading || !s.enabled}
                     onPress={() => simulate(s.id)}
@@ -72,6 +73,7 @@ export function SimulatorScreen() {
                   {isAdmin ? (
                     <Button
                       title="DELETE"
+                      icon="trash-2"
                       kind="danger"
                       compact
                       disabled={loading}

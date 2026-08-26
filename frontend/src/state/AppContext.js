@@ -48,6 +48,13 @@ export function AppProvider({ children }) {
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [toast, setToast] = useState(null);
+  // Transient confirmation feedback (Toast in UI.js), distinct from `error`
+  // above (persistent, dismiss-required). A fresh id each call re-triggers
+  // the toast's auto-dismiss timer even if the same message repeats.
+  const showToast = useCallback((message, tone = 'green') => {
+    setToast({ message, tone, id: `${Date.now()}-${Math.random()}` });
+  }, []);
   const [ready, setReady] = useState({ status: 'unknown' });
   const [live, setLive] = useState('off');
   const [oidc, setOidc] = useState(null);
@@ -228,6 +235,10 @@ export function AppProvider({ children }) {
         await api.ack(id, decision, n);
         await refresh();
         await openEvent(id);
+        showToast(
+          decision === 'approve' ? 'Approved — action executing' : decision === 'reject' ? 'Rejected' : 'Acknowledged',
+          decision === 'reject' ? 'red' : 'green',
+        );
       } catch (e) {
         setError(e.message);
       } finally {
@@ -244,6 +255,7 @@ export function AppProvider({ children }) {
         await api.action(id);
         await refresh();
         await openEvent(id);
+        showToast('Action executed', 'green');
       } catch (e) {
         setError(e.message);
       } finally {
@@ -260,6 +272,7 @@ export function AppProvider({ children }) {
         const x = await api.simulate(name);
         await refresh();
         if (x?.event?.id) await openEvent(x.event.id);
+        showToast(`Scenario triggered: ${name}`, 'blue');
         return x;
       } catch (e) {
         setError(e.message);
@@ -444,6 +457,8 @@ export function AppProvider({ children }) {
       loading,
       error,
       setError,
+      toast,
+      showToast,
       ready,
       live,
       oidc,
@@ -483,6 +498,7 @@ export function AppProvider({ children }) {
       providers,
       loading,
       error,
+      toast,
       ready,
       live,
       oidc,

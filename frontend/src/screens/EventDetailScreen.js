@@ -59,19 +59,20 @@ export function EventDetailScreen() {
                 {canAck ? (
                   <Button
                     title="ACKNOWLEDGE"
+                    icon="check-circle"
                     kind="secondary"
                     disabled={loading}
                     onPress={() => ack(e.id, 'acknowledge')}
                   />
                 ) : null}
                 {canAck ? (
-                  <Button title="APPROVE & EXECUTE" disabled={loading} onPress={() => ack(e.id, 'approve')} />
+                  <Button title="APPROVE & EXECUTE" icon="play" disabled={loading} onPress={() => ack(e.id, 'approve')} />
                 ) : null}
                 {canAck ? (
-                  <Button title="REJECT" kind="danger" disabled={loading} onPress={() => ack(e.id, 'reject')} />
+                  <Button title="REJECT" icon="x-circle" kind="danger" disabled={loading} onPress={() => ack(e.id, 'reject')} />
                 ) : null}
                 {canAct ? (
-                  <Button title="EXECUTE RECOMMENDED ACTION" disabled={loading} onPress={() => execute(e.id)} />
+                  <Button title="EXECUTE RECOMMENDED ACTION" icon="zap" disabled={loading} onPress={() => execute(e.id)} />
                 ) : null}
               </View>
             )}

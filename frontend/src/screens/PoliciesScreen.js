@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { S } from '../theme';
+import { S, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, Field, SectionTitle, Toggle, tagColor } from '../components/UI';
 
@@ -42,9 +42,9 @@ export function PoliciesScreen() {
 
       {policies.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
-          {policies.map((p) => (
+          {policies.map((p, i) => (
             <View key={p.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
-              <Card>
+              <Card style={staggerIn(i)}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>{p.name}</Text>

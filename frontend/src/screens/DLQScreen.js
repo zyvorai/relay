@@ -9,7 +9,7 @@ import { Badge, Button, Card, Empty, SectionTitle } from '../components/UI';
 
 export function DLQScreen() {
   const { width } = useWindowDimensions();
-  const { C, api, setError } = useApp();
+  const { C, api, setError, showToast } = useApp();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const wide = width > 900;
@@ -34,6 +34,7 @@ export function DLQScreen() {
     try {
       await api.replayDLQ(id);
       await load();
+      showToast?.('Job queued for replay', 'blue');
     } catch (e) {
       setError?.(String(e.message || e));
     }
@@ -42,6 +43,7 @@ export function DLQScreen() {
     try {
       await api.resolveDLQ(id);
       await load();
+      showToast?.('Job resolved', 'green');
     } catch (e) {
       setError?.(String(e.message || e));
     }
@@ -76,8 +78,8 @@ export function DLQScreen() {
                 <Badge state="failed" label="DLQ" />
               </View>
               <View style={{ flexDirection: 'row', gap: S[2] + 2, marginTop: S[3] + 2 }}>
-                <Button title="REPLAY" compact onPress={() => replay(j.id)} />
-                <Button title="RESOLVE" kind="secondary" compact onPress={() => resolve(j.id)} />
+                <Button title="REPLAY" icon="refresh-cw" compact onPress={() => replay(j.id)} />
+                <Button title="RESOLVE" icon="check" kind="secondary" compact onPress={() => resolve(j.id)} />
               </View>
             </Card>
           ))}

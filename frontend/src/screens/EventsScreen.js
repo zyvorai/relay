@@ -3,10 +3,10 @@
 
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { MOTION, S } from '../theme';
+import { MOTION, S, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
-import { Empty, SectionTitle } from '../components/UI';
+import { Empty, SectionTitle, SkeletonCard } from '../components/UI';
 import { filterEvents } from '../utils/reliability.mjs';
 
 const FILTERS = [
@@ -21,7 +21,7 @@ const FILTERS = [
 
 export function EventsScreen() {
   const { width } = useWindowDimensions();
-  const { C, events, openEvent, eventFilter, setEventFilter, live } = useApp();
+  const { C, events, openEvent, eventFilter, setEventFilter, live, loading } = useApp();
   const [q, setQ] = useState('');
   const [focused, setFocused] = useState(false);
   const shown = useMemo(() => filterEvents(events, eventFilter, q), [events, eventFilter, q]);
@@ -63,11 +63,19 @@ export function EventsScreen() {
           <FilterChip key={id} active={eventFilter === id} label={label} onPress={() => setEventFilter(id)} />
         ))}
       </View>
-      {shown.length ? (
+      {loading && !shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
-          {shown.map((e) => (
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <View key={i} style={{ width: `${100 / cols}%`, padding: 6 }}>
+              <SkeletonCard style={staggerIn(i)} />
+            </View>
+          ))}
+        </View>
+      ) : shown.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
+          {shown.map((e, i) => (
             <View key={e.id} style={{ width: `${100 / cols}%`, padding: 6 }}>
-              <EventCard event={e} onPress={() => openEvent(e.id)} />
+              <EventCard event={e} onPress={() => openEvent(e.id)} style={staggerIn(i)} />
             </View>
           ))}
         </View>

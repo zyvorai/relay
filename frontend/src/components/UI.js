@@ -3,7 +3,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
-import { FONT, MOTION, R, S, SHADOW } from '../theme';
+import { Feather } from '@expo/vector-icons';
+import { FONT, MOTION, R, S, SHADOW, skeletonShimmer } from '../theme';
 import { useApp } from '../state/AppContext';
 import { humanState, stateTone } from '../utils/reliability.mjs';
 
@@ -164,7 +165,7 @@ export function SectionTitle({ eyebrow, title, right }) {
   );
 }
 
-export function Button({ title, onPress, kind = 'primary', disabled = false, compact = false }) {
+export function Button({ title, onPress, kind = 'primary', disabled = false, compact = false, icon }) {
   const { C } = useApp();
   const [hover, setHover] = useState(false);
   const cfg =
@@ -188,21 +189,24 @@ export function Button({ title, onPress, kind = 'primary', disabled = false, com
         paddingVertical: compact ? S[2] + 1 : S[3],
         opacity: disabled ? 0.45 : pressed ? 0.82 : hover ? 0.92 : 1,
         transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
+        flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
+        gap: S[1] + 3,
         ...MOTION.fast,
       })}
     >
+      {icon ? <Feather name={icon} size={compact ? 13 : 14} color={cfg.fg} /> : null}
       <Text style={{ color: cfg.fg, fontSize: compact ? 12 : 13, fontWeight: '700', letterSpacing: 0.2, fontFamily: FONT.body }}>{title}</Text>
     </Pressable>
   );
 }
 
-export function Metric({ label, value, sub, tone = 'green' }) {
+export function Metric({ label, value, sub, tone = 'green', style }) {
   const { C } = useApp();
   const t = tones(C)[tone] || tones(C).green;
   return (
-    <Card style={{ flex: 1, minWidth: 150 }}>
+    <Card style={[{ flex: 1, minWidth: 150 }, style]}>
       <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8 }}>
         {label}
       </Text>
@@ -264,6 +268,88 @@ export function Field({ label, value, onChangeText, placeholder, multiline = fal
           ...MOTION.fast,
         }}
       />
+    </View>
+  );
+}
+
+export function Skeleton({ width = '100%', height = 14, radius = R.sm - 2, style }) {
+  const { C } = useApp();
+  return <View style={[{ width, height, borderRadius: radius }, skeletonShimmer(C), style]} />;
+}
+
+export function SkeletonText({ lines = 1, width = '100%' }) {
+  return (
+    <View style={{ gap: S[2] }}>
+      {Array.from({ length: lines }).map((_, i) => (
+        <Skeleton key={i} height={12} width={lines > 1 && i === lines - 1 ? '60%' : width} />
+      ))}
+    </View>
+  );
+}
+
+// Matches Card's shape/radius/padding exactly so it's a drop-in placeholder
+// while a screen's first data fetch is in flight.
+export function SkeletonCard({ style }) {
+  const { C } = useApp();
+  return (
+    <View style={[{ backgroundColor: C.panel, borderWidth: 1, borderColor: C.line, borderRadius: R.lg, padding: S[5] - 2, ...SHADOW.e1 }, style]}>
+      <Skeleton width={90} height={10} radius={4} />
+      <View style={{ height: S[3] }} />
+      <Skeleton width="65%" height={22} radius={4} />
+      <View style={{ height: S[3] }} />
+      <Skeleton width="40%" height={10} radius={4} />
+    </View>
+  );
+}
+
+// Transient confirmation feedback (approve, trigger scenario, replay/resolve
+// a DLQ job) — distinct from the persistent, dismiss-required error banner
+// in Shell.js. `toast` is `{ message, tone, id }`; a fresh `id` each call
+// (see AppContext.showToast) re-triggers the auto-dismiss timer even if the
+// message text repeats.
+export function Toast({ toast }) {
+  const { C } = useApp();
+  const [visible, setVisible] = useState(false);
+  const [current, setCurrent] = useState(null);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    setCurrent(toast);
+    setVisible(true);
+    const id = setTimeout(() => setVisible(false), 2800);
+    return () => clearTimeout(id);
+  }, [toast]);
+
+  if (!current) return null;
+  const t = tones(C)[current.tone] || tones(C).green;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: 'fixed',
+        bottom: S[5],
+        left: 0,
+        right: 0,
+        alignItems: 'center',
+        zIndex: 30,
+        opacity: visible ? 1 : 0,
+        transform: [{ translateY: visible ? 0 : 8 }],
+        ...MOTION.base,
+      }}
+    >
+      <View
+        style={{
+          backgroundColor: t.bg,
+          borderWidth: 1,
+          borderColor: t.fg + '33',
+          borderRadius: R.pill,
+          paddingHorizontal: S[4],
+          paddingVertical: S[2] + 2,
+          ...SHADOW.e2,
+        }}
+      >
+        <Text style={{ color: t.fg, fontSize: 12, fontWeight: '700' }}>{current.message}</Text>
+      </View>
     </View>
   );
 }

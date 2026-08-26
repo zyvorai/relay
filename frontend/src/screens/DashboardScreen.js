@@ -3,9 +3,9 @@
 
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S } from '../theme';
+import { FONT, S, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Dot, Empty, Metric, SectionTitle } from '../components/UI';
+import { Badge, Button, Card, Dot, Empty, Metric, SectionTitle, SkeletonCard } from '../components/UI';
 import { EventCard } from '../components/EventCard';
 import { integrityScore, pct } from '../utils/reliability.mjs';
 
@@ -125,20 +125,28 @@ export function DashboardScreen() {
       ) : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 18 }}>
-        <Metric label="Accepted events" value={d?.accepted_events ?? '—'} sub="durably tracked" />
-        <Metric
-          label="Awaiting ACK"
-          value={d?.awaiting_ack ?? '—'}
-          sub="operator attention"
-          tone={(d?.awaiting_ack || 0) > 0 ? 'amber' : 'green'}
-        />
-        <Metric label="Verified actions" value={d?.verified_actions ?? '—'} sub="closed loop" />
-        <Metric
-          label="DLQ"
-          value={d?.dlq ?? '—'}
-          sub={(d?.dlq || 0) ? 'investigate' : 'clear'}
-          tone={(d?.dlq || 0) ? 'red' : 'green'}
-        />
+        {d == null ? (
+          [0, 1, 2, 3].map((i) => <SkeletonCard key={i} style={[{ flex: 1, minWidth: 150 }, staggerIn(i)]} />)
+        ) : (
+          <>
+            <Metric label="Accepted events" value={d?.accepted_events ?? '—'} sub="durably tracked" style={staggerIn(0)} />
+            <Metric
+              label="Awaiting ACK"
+              value={d?.awaiting_ack ?? '—'}
+              sub="operator attention"
+              tone={(d?.awaiting_ack || 0) > 0 ? 'amber' : 'green'}
+              style={staggerIn(1)}
+            />
+            <Metric label="Verified actions" value={d?.verified_actions ?? '—'} sub="closed loop" style={staggerIn(2)} />
+            <Metric
+              label="DLQ"
+              value={d?.dlq ?? '—'}
+              sub={(d?.dlq || 0) ? 'investigate' : 'clear'}
+              tone={(d?.dlq || 0) ? 'red' : 'green'}
+              style={staggerIn(3)}
+            />
+          </>
+        )}
       </View>
 
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: 18, marginTop: 24 }}>
@@ -148,10 +156,16 @@ export function DashboardScreen() {
             title="Recent reliability events"
             right={<Text style={{ color: C.muted, fontSize: 11 }}>{d?.active_events || 0} active</Text>}
           />
-          {events.length ? (
+          {d == null ? (
             <View style={{ gap: 10 }}>
-              {events.map((e) => (
-                <EventCard key={e.id} event={e} onPress={() => openEvent(e.id)} />
+              {[0, 1, 2].map((i) => (
+                <SkeletonCard key={i} style={staggerIn(i)} />
+              ))}
+            </View>
+          ) : events.length ? (
+            <View style={{ gap: 10 }}>
+              {events.map((e, i) => (
+                <EventCard key={e.id} event={e} onPress={() => openEvent(e.id)} style={staggerIn(i)} />
               ))}
             </View>
           ) : (

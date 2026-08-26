@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, MOTION, R, S, SHADOW } from '../theme';
+import { FONT, MOTION, R, S, SHADOW, gradientText } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Dot, Field } from '../components/UI';
 
@@ -64,13 +64,13 @@ export function LoginScreen() {
             </Text>
             <Text
               style={{
-                color: '#F8FAFC',
                 fontSize: wide ? 52 : 34,
                 fontWeight: '700',
                 letterSpacing: -2,
                 lineHeight: wide ? 56 : 39,
                 marginTop: S[3] + 1,
                 fontFamily: FONT.display,
+                ...gradientText(C.accent, C.mistBlue, '#F8FAFC'),
               }}
             >
               Know the event survived. Know the action happened.

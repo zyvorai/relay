@@ -3,9 +3,10 @@
 
 import React, { useState } from 'react';
 import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, R, S, SHADOW, glassNav } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Dot } from './UI';
+import { Dot, Toast } from './UI';
 
 const baseNav = [
   ['dashboard', 'Overview'],
@@ -18,7 +19,7 @@ const baseNav = [
 
 export function Shell({ children }) {
   const { width } = useWindowDimensions();
-  const { C, mode, toggleTheme, screen, setScreen, session, logout, error, setError, ready, live, attention, isAdmin } = useApp();
+  const { C, mode, toggleTheme, screen, setScreen, session, logout, error, setError, toast, ready, live, attention, isAdmin } = useApp();
   const wide = width >= 900;
   const [menuOpen, setMenuOpen] = useState(false);
   const active = screen === 'event-detail' ? 'events' : screen;
@@ -136,6 +137,7 @@ export function Shell({ children }) {
 
       <View style={{ flex: 1 }}>{children}</View>
       </View>
+      <Toast toast={toast} />
     </SafeAreaView>
   );
 }
@@ -222,7 +224,7 @@ function ThemeToggle({ C, mode, onPress }) {
         ...MOTION.fast,
       }}
     >
-      <Text style={{ fontSize: 15 }}>{mode === 'dark' ? '☾' : '☀'}</Text>
+      <Feather name={mode === 'dark' ? 'moon' : 'sun'} size={16} color={C.text} />
     </Pressable>
   );
 }

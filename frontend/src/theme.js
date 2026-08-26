@@ -1,6 +1,20 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
+// react-native-web style objects can reference a CSS animation by name but
+// can't declare its @keyframes — inject the two this app uses (staggerIn,
+// the skeleton shimmer) into the document once, on web only. No-op on
+// native and in any environment without a DOM.
+if (typeof document !== 'undefined' && !document.getElementById('zyvor-keyframes')) {
+  const style = document.createElement('style');
+  style.id = 'zyvor-keyframes';
+  style.textContent = `
+    @keyframes zyvor-fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes zyvor-shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  `;
+  document.head.appendChild(style);
+}
+
 // Neutral-first palette, one accent color (Apple's own signature blue,
 // #0071E3 light / #2997FF dark) — no orange, no colored text anywhere.
 // `accent` == `blue` == `ctaBlue`: a single highlight color for links,
@@ -75,3 +89,66 @@ export function glassNav(C) {
 // Self-hosted webfonts (frontend/assets/fonts/, loaded via expo-font in
 // App.js) — Archivo for display/headings, Inter for body.
 export const FONT = { display: 'Archivo', body: 'Inter' };
+
+// True only on web with the OS/browser's reduce-motion setting on. Native
+// has no equivalent signal and no CSS-keyframe animation to suppress, so it
+// always reads false there.
+export function prefersReducedMotion() {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+// Staggered fade-up entrance for cards rendered in a list/grid — a plain CSS
+// keyframe animation smuggled through react-native-web's style pass-through,
+// same trick as glassNav's backdropFilter and MOTION's transitionProperty:
+// real CSS on web, silently ignored (renders in its final state) on native.
+// Respects prefers-reduced-motion by skipping the animation entirely.
+export function staggerIn(index = 0) {
+  if (prefersReducedMotion()) return {};
+  return {
+    animationName: 'zyvor-fade-up',
+    animationDuration: '360ms',
+    animationTimingFunction: 'cubic-bezier(.4,0,.2,1)',
+    animationFillMode: 'backwards',
+    animationDelay: `${Math.min(index, 12) * 50}ms`,
+  };
+}
+
+// Shimmer sweep for Skeleton placeholders — a moving highlight band over a
+// flat base color. Web-only (see staggerIn); native renders the flat base
+// color with no motion, which still reads fine as a placeholder.
+export function skeletonShimmer(C) {
+  const base = {
+    backgroundColor: C.panel3,
+    overflow: 'hidden',
+  };
+  if (prefersReducedMotion()) return base;
+  return {
+    ...base,
+    backgroundImage: `linear-gradient(90deg, ${C.panel3} 25%, ${C.panel2} 50%, ${C.panel3} 75%)`,
+    backgroundSize: '200% 100%',
+    animationName: 'zyvor-shimmer',
+    animationDuration: '1.6s',
+    animationTimingFunction: 'linear',
+    animationIterationCount: 'infinite',
+  };
+}
+
+// Two-tone gradient-clipped headline text — web-only (background-clip: text
+// has no native equivalent). `fallback` is the plain color used everywhere
+// else (native, and any non-DOM environment) — required, not optional,
+// since setting color:'transparent' without a working backgroundClip would
+// make the text invisible rather than gracefully degrade.
+export function gradientText(from, to, fallback) {
+  if (typeof document === 'undefined') return { color: fallback };
+  return {
+    backgroundImage: `linear-gradient(90deg, ${from}, ${to})`,
+    backgroundClip: 'text',
+    WebkitBackgroundClip: 'text',
+    color: 'transparent',
+  };
+}
