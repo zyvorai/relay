@@ -83,8 +83,11 @@ services:
       - "${ACTION_GATEWAY_PORT:-8090}:8090"
     restart: unless-stopped
 
-  # With fasal-pubsub profile, point Relay at the gateway:
-  #   RELAY_ACTION_TARGETS=farm-controller=http://fasal-pubsub-gateway:7080/v1/actions
+  # With fasal-pubsub profile, point Relay at the gateway. The gateway's
+  # GATEWAY_AUTH_TOKEN below requires Basic auth on /v1/actions (Relay sends
+  # no Authorization header of its own; net/http supplies Basic auth
+  # automatically for URL userinfo) — the username can be anything:
+  #   RELAY_ACTION_TARGETS=farm-controller=http://gateway:local-demo-only@fasal-pubsub-gateway:7080/v1/actions
   # See docs/FASAL_PUBSUB_GATEWAY.md.
   fasal-pubsub-gateway:
     profiles: ["fasal-pubsub"]

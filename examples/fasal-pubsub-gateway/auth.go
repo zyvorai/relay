@@ -11,25 +11,42 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// gatewayAuth checks a shared-secret bearer token on both the HTTP and gRPC
-// surfaces. An empty token disables the check (matches this gateway's
-// GATEWAY_AUTH_TOKEN being optional for local dev/tests) — main.go logs a
-// startup warning in that case.
+// gatewayAuth checks a shared secret on both the HTTP and gRPC surfaces. An
+// empty token disables the check (matches this gateway's GATEWAY_AUTH_TOKEN
+// being optional for local dev/tests) — main.go logs a startup warning in
+// that case.
 type gatewayAuth struct {
 	token string
 }
 
+// HTTP accepts either a Bearer token or HTTP Basic auth with the token as the
+// password (any username). Basic auth matters specifically for POST
+// /v1/actions: Relay's own Action Gateway caller (backend/internal/action's
+// HTTPExecutor) sends no Authorization header at all and has no config for
+// one — but net/http automatically sends Basic auth for userinfo embedded in
+// a target URL, so RELAY_ACTION_TARGETS=farm-controller=http://gateway:<token>@host:7080/v1/actions
+// authenticates with zero changes to Relay. See docs/FASAL_PUBSUB_GATEWAY.md.
 func (a gatewayAuth) httpMiddleware(next http.Handler) http.Handler {
 	if a.token == "" {
 		return next
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/healthz" || bearerMatches(r.Header.Get("Authorization"), a.token) {
+		if r.URL.Path == "/healthz" || httpAuthMatches(r, a.token) {
 			next.ServeHTTP(w, r)
 			return
 		}
 		http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
 	})
+}
+
+func httpAuthMatches(r *http.Request, token string) bool {
+	if bearerMatches(r.Header.Get("Authorization"), token) {
+		return true
+	}
+	if _, pass, ok := r.BasicAuth(); ok {
+		return pass == token
+	}
+	return false
 }
 
 func (a gatewayAuth) unaryInterceptor(ctx context.Context, req any, _ *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {

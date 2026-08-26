@@ -13,11 +13,13 @@ Relay already supports real GCP Pub/Sub (`backend/internal/bus/bus.go`'s `GCPPub
 Relay's own API has no topics/subscriptions — it's event-lifecycle-shaped (`POST /v1/events`, the Action Gateway contract). So this gateway defines the Pub/Sub-facing contract itself, rather than reverse-engineering Fasal's internal message schema:
 
 - **Topic name is the Relay event type.** Publish to a topic literally named `irrigation.required`, `disease.risk.critical`, etc. — the fixed catalog from [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) §4.1/§4.2.
-- **Message attributes/data map onto [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) §5 Step A's event schema:** attribute `severity` -> event severity, attribute `source` -> event source, attribute `idempotency_key` -> event idempotency key (falls back to the Pub/Sub message ID if absent), message `data` (JSON) -> event `data`.
+- **Message attributes/data map onto [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) §5 Step A's event schema:** attribute `severity` -> event severity, attribute `source` -> event source, attribute `idempotency_key` -> event idempotency key (falls back to a hash of the message content, not the Pub/Sub message ID, so a retried publish of the same logical message still dedupes at Relay), message `data` (JSON) -> event `data`.
 
 ## Inbound: Fasal publishes -> Relay events
 
 Publish via gRPC (`Publisher.Publish`, port `:7051` by default) or REST (`POST /v1/projects/{project}/topics/{topic}:publish`, port `:7080`) — standard Pub/Sub client libraries work against either without code changes beyond pointing at this gateway's address instead of `pubsub.googleapis.com`. Each publish becomes `POST {RELAY_BASE_URL}/v1/events`.
+
+Subscribing supports both `Subscriber.Pull` and `Subscriber.StreamingPull` — real Pub/Sub client libraries default to `StreamingPull`, so this matters for actually being a drop-in rather than requiring Fasal's consumer to be specially configured for unary pull.
 
 ## Outbound: Relay actions -> Fasal pulls
 
@@ -28,6 +30,16 @@ RELAY_ACTION_TARGETS=farm-controller=http://<gateway-host>:7080/v1/actions
 ```
 
 Each action is durably enqueued onto a Pub/Sub subscription (`farm-actions-sub` by default) and the gateway returns 2xx immediately — matching the Action Gateway contract's own model that a 2xx means "durably accepted," not "physically executed." Fasal's on-prem consumer (FasalJet or otherwise) pulls and acks it with the standard Pub/Sub client library. **Verification is unaffected** — it stays Relay's existing telemetry-probe step (`RELAY_VERIFY_PROBE_URL` / `data.verification_probe`), independent of this gateway.
+
+## Auth
+
+Set `GATEWAY_AUTH_TOKEN` to require a shared secret on both surfaces (unset = open, with a startup warning). gRPC and the REST publish route check `Authorization: Bearer <token>`. `POST /v1/actions` also accepts HTTP Basic auth with the token as the password (any username) — this is not optional: Relay's own Action Gateway caller (`backend/internal/action`'s `HTTPExecutor`) sends no `Authorization` header and has no config to add one, but `net/http` sends Basic auth automatically for userinfo embedded in a target URL, so this is the only way Relay itself can authenticate to this endpoint:
+
+```bash
+RELAY_ACTION_TARGETS=farm-controller=http://gateway:<GATEWAY_AUTH_TOKEN>@<gateway-host>:7080/v1/actions
+```
+
+Fasal's Pub/Sub client (gRPC surface) needs its own way to attach a Bearer token — how depends on how their client is configured (e.g. `PUBSUB_EMULATOR_HOST`-style unauthenticated redirection sends nothing at all; a custom `TokenSource`/`PerRPCCredentials` can send one). That's a Fasal-side integration detail, not something this gateway can guarantee — leave `GATEWAY_AUTH_TOKEN` unset and rely on network-level trust if their client can't be configured to send one.
 
 ## Open item
 

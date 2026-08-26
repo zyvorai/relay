@@ -40,6 +40,38 @@ func TestHTTPMiddlewareRequiresToken(t *testing.T) {
 	}
 }
 
+func TestHTTPMiddlewareAcceptsBasicAuthPassword(t *testing.T) {
+	// Mirrors Relay's own Action Gateway caller: net/http sends Basic auth
+	// automatically for URL userinfo, with no Authorization header set
+	// explicitly and no support for adding one — this is the only auth this
+	// specific caller can ever produce.
+	auth := gatewayAuth{token: "secret"}
+	wrapped := auth.httpMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+
+	cases := []struct {
+		name       string
+		user, pass string
+		want       int
+	}{
+		{"correct password, any username", "gateway", "secret", http.StatusOK},
+		{"wrong password", "gateway", "nope", http.StatusUnauthorized},
+		{"empty username still checked on password", "", "secret", http.StatusOK},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/v1/actions", nil)
+			req.SetBasicAuth(c.user, c.pass)
+			rec := httptest.NewRecorder()
+			wrapped.ServeHTTP(rec, req)
+			if rec.Code != c.want {
+				t.Fatalf("status = %d, want %d", rec.Code, c.want)
+			}
+		})
+	}
+}
+
 func TestHTTPMiddlewareHealthzAlwaysOpen(t *testing.T) {
 	auth := gatewayAuth{token: "secret"}
 	wrapped := auth.httpMiddleware(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
