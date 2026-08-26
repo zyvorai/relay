@@ -107,8 +107,8 @@ COUNT=50 BASE=http://127.0.0.1:8080 ./scripts/notify-flood.sh
 
 ```bash
 RELAY_PORT=18080 ./scripts/deploy-remote.sh 212.8.248.187 sus --quick --build-local
-BASE=http://212.8.248.187:18080 ./scripts/chaos-evidence.sh
-BASE=http://212.8.248.187:18080 ./scripts/fasal-scenarios.sh
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chaos-evidence.sh
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/fasal-scenarios.sh
 ```
 
 ## Fasal colorful presentation PDFs — 2026-08-25
@@ -122,7 +122,7 @@ Rebuild: `make fasal-pdfs`
 
 ## L11 Decision backends — 2026-08-25
 
-Host: `sus@212.8.248.187:18080` · Forge gateway `http://212.8.248.187:30631` · tenant `fasal-demo`
+Host: `sus@212.8.248.187:18080` · Forge gateway `http://212.8.248.187:30631` · Relay `https://212.8.248.187:18080` · tenant `fasal-demo`
 
 | Case | Result |
 |------|--------|
@@ -136,7 +136,7 @@ RELAY_FORGE_BASE_URL=http://127.0.0.1:30631 \
 RELAY_FORGE_API_KEY=<forge-api-gateway-secret> \
   ./scripts/deploy-remote.sh 212.8.248.187 sus --quick --build-local
 
-BASE=http://212.8.248.187:18080 \
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 \
 FORGE_BASE=http://212.8.248.187:30631 \
 FORGE_API_KEY=<same> \
   ./scripts/decision-backend-scenarios.sh
@@ -156,7 +156,7 @@ Host: `sus@212.8.248.187:18080` · tenant `fasal-demo`
 | spray / frost / crop / weather advisories | PASS → notifying |
 
 ```bash
-BASE=http://212.8.248.187:18080 ./scripts/fasal-scenarios.sh
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/fasal-scenarios.sh
 ```
 
 ## Deploy smoke on 212 — 2026-08-25

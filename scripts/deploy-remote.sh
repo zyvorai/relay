@@ -97,6 +97,12 @@ info() { echo "${C_INFO}  💡 $*${C_RST}"; }
 warn() { echo "${C_WARN}  ⚠️  $*${C_RST}"; }
 dry()  { echo "${C_DIM}  👻 $*${C_RST}"; }
 
+# Remote deploys always terminate TLS with a self-signed cert (no plain HTTP).
+if [[ "${RELAY_TLS:-true}" != "true" ]]; then
+  fail "RELAY_TLS=false is not supported — remote deploy is HTTPS-only (self-signed cert)"
+fi
+export RELAY_TLS=true
+
 run() {
   if $DRY_RUN; then
     dry "$*"
@@ -147,7 +153,6 @@ check_prod_config() {
     return 0
   fi
   local scheme="https"
-  [[ "${RELAY_TLS:-true}" == "true" ]] || scheme="http"
   export RELAY_PUBLIC_BASE_URL="${RELAY_PUBLIC_BASE_URL:-${scheme}://${TARGET_HOST}:${RELAY_PORT}}"
   info "Gating production config (scripts/check-prod-config.sh)"
   RELAY_PROFILE=prod "${SCRIPT_DIR}/check-prod-config.sh" || fail "production config gate failed — see above"
@@ -300,27 +305,22 @@ export RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-remote-demo-change-me}"
 export RELAY_ADDR=":${RELAY_PORT}"
 export RELAY_TENANT=fasal-demo
 
-# TLS — native in the binary (RELAY_TLS_CERT/RELAY_TLS_KEY), no reverse proxy.
-# Self-signed and reused across redeploys, same pattern as zeus-os's deploy-remote.sh.
-SCHEME="http"
-CURL_TLS_OPT=()
-if [[ "${RELAY_TLS}" == "true" ]]; then
-  mkdir -p .run/tls
-  if [[ ! -f .run/tls/cert.pem || ! -f .run/tls/key.pem ]]; then
-    openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes \
-      -keyout .run/tls/key.pem -out .run/tls/cert.pem \
-      -subj "/CN=${TARGET_HOST}/O=Zyvor Relay" \
-      -addext "subjectAltName=DNS:${TARGET_HOST},IP:${TARGET_HOST}" \
-      2>&1 | grep -v '^writing\|^Generating' || true
-    echo "Generated self-signed TLS cert (.run/tls/cert.pem, 3650d)"
-  else
-    echo "Reusing existing TLS cert (.run/tls/cert.pem)"
-  fi
-  export RELAY_TLS_CERT="${REMOTE_DIR}/.run/tls/cert.pem"
-  export RELAY_TLS_KEY="${REMOTE_DIR}/.run/tls/key.pem"
-  SCHEME="https"
-  CURL_TLS_OPT=(-k)
+# TLS — always on for remote deploy (self-signed, reused across redeploys).
+SCHEME="https"
+CURL_TLS_OPT=(-k)
+mkdir -p .run/tls
+if [[ ! -f .run/tls/cert.pem || ! -f .run/tls/key.pem ]]; then
+  openssl req -x509 -newkey rsa:2048 -sha256 -days 3650 -nodes \
+    -keyout .run/tls/key.pem -out .run/tls/cert.pem \
+    -subj "/CN=${TARGET_HOST}/O=Zyvor Relay" \
+    -addext "subjectAltName=DNS:${TARGET_HOST},IP:${TARGET_HOST}" \
+    2>&1 | grep -v '^writing\|^Generating' || true
+  echo "Generated self-signed TLS cert (.run/tls/cert.pem, 3650d)"
+else
+  echo "Reusing existing TLS cert (.run/tls/cert.pem)"
 fi
+export RELAY_TLS_CERT="${REMOTE_DIR}/.run/tls/cert.pem"
+export RELAY_TLS_KEY="${REMOTE_DIR}/.run/tls/key.pem"
 export RELAY_PUBLIC_BASE_URL="${RELAY_PUBLIC_BASE_URL:-${SCHEME}://127.0.0.1:${RELAY_PORT}}"
 # Optional Forge Decision Records (pass through from deploy host env)
 if [[ -n "${RELAY_FORGE_BASE_URL:-}" ]]; then
@@ -359,7 +359,7 @@ fi
 
 chmod +x scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh 2>/dev/null || true
 export BASE="${SCHEME}://127.0.0.1:${RELAY_PORT}"
-[[ "${RELAY_TLS}" == "true" ]] && export RELAY_TLS_INSECURE=1
+export RELAY_TLS_INSECURE=1
 ./scripts/smoke.sh
 ./scripts/reliability-matrix.sh
 ./scripts/ux-api-matrix.sh
@@ -391,14 +391,13 @@ print_summary() {
   echo "${C_OK}${C_BOLD}  ║${C_RST}  🎉  Deploy complete — ${REMOTE}              ${C_OK}${C_BOLD}║${C_RST}"
   echo "${C_OK}${C_BOLD}  ╚══════════════════════════════════════════════════════════╝${C_RST}"
   echo ""
-  local scheme="http" curl_k=""
-  if [[ "${RELAY_TLS:-true}" == "true" ]]; then scheme="https"; curl_k="-k "; fi
+  local scheme="https" curl_k="-k "
   echo "  📁  Remote     ${REMOTE_DIR}"
   echo "  🔗  ssh ${REMOTE}"
   echo "  🌐  curl ${curl_k}${scheme}://${TARGET_HOST}:${RELAY_PORT}/healthz"
   echo "  🩺  ssh ${REMOTE} \"BASE=${scheme}://127.0.0.1:${RELAY_PORT} RELAY_TLS_INSECURE=1 ${REMOTE_DIR}/scripts/smoke.sh\""
   echo "  🔐  Login: demo / demo"
-  [[ "${scheme}" == "https" ]] && echo "  🔏  Self-signed cert — browsers/curl need -k or an imported CA"
+  echo "  🔏  Self-signed cert — browsers/curl need -k or an imported CA"
   echo ""
 }
 

@@ -13,7 +13,7 @@ Fill this after chaos / failure-matrix runs for **Zyvor Relay**. It is **operati
 | Date (UTC) | 2026-08-25T10:53:45Z |
 | Environment | edge VM (SSH deploy) |
 | Build / commit | `3370ea2` (customer-release readiness) |
-| Relay base URL | http://212.8.248.187:18080 |
+| Relay base URL | https://212.8.248.187:18080 (self-signed TLS) |
 | Storage | memory |
 | Tester | Auto (customer-release readiness pass) |
 
@@ -33,7 +33,7 @@ Fill this after chaos / failure-matrix runs for **Zyvor Relay**. It is **operati
 | E10 | Notify provider outage + circuit open | — | | **k3s follow-up** / unit circuit tests cover breaker |
 
 ```bash
-BASE=http://212.8.248.187:18080 ./scripts/chaos-evidence.sh
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chaos-evidence.sh
 # Hard E1 when supervised: RELAY_SSH=sus@212.8.248.187 BASE=… ./scripts/chaos-evidence.sh
 ```
 

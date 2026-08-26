@@ -205,7 +205,7 @@ After action, Relay’s verify stage should read Fasal telemetry (flow meter, so
 Remote example:
 
 ```bash
-BASE=http://212.8.248.187:18080 ./scripts/fasal-scenarios.sh
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/fasal-scenarios.sh
 ```
 
 Redeploy after scenario catalog changes:

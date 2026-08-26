@@ -34,8 +34,9 @@ Async notify / multi-queue: [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue
 COUNT=200 BASE=http://127.0.0.1:8080 ./scripts/notify-flood.sh
 
 # L11 on lab 212 (Forge co-located)
-BASE=http://212.8.248.187:18080 \
+BASE=https://212.8.248.187:18080 \
 FORGE_BASE=http://212.8.248.187:30631 \
+RELAY_TLS_INSECURE=1 \
 FORGE_API_KEY=<from forge-api-gateway-secret> \
   ./scripts/decision-backend-scenarios.sh
 ```

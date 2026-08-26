@@ -55,7 +55,7 @@ cd relay/backend   # or your local checkout path
 | Docker | `docker compose up -d --build relay` |
 | **k3s full stack** (Postgres + gateway + Relay) | `make deploy-edge-k8s H=HOST U=user` |
 
-Verified reference lab: `http://212.8.248.187:18080` (SSH memory) · Forge gateway `:30631` · login `demo` / `demo`.
+Verified reference lab: `https://212.8.248.187:18080` (SSH memory, self-signed TLS) · Forge gateway `:30631` · login `demo` / `demo`.
 
 ## What is implemented
 
@@ -94,7 +94,7 @@ make verify
 ### Edge VM (single binary)
 
 TLS is native in the binary (self-signed cert, generated and reused automatically —
-no reverse proxy). Pass `RELAY_TLS=false` to serve plain HTTP instead.
+no reverse proxy). Remote deploy is **HTTPS-only**; plain HTTP is not supported.
 
 ```bash
 make deploy-remote H=192.168.1.50 U=sus

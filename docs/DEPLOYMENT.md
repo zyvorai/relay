@@ -48,10 +48,10 @@ make deploy-remote H=192.168.1.50 U=sus
   the full web console at `/`, not just the JSON API. Run `scripts/build-webui.sh` manually if you need
   to refresh the embedded console without a full redeploy. Visual tokens: [UX.md](UX.md).
 - Starts Relay on `:8080` (memory store by default)
-- **HTTPS by default** — the binary terminates TLS natively (`RELAY_TLS_CERT`/`RELAY_TLS_KEY`,
-  see `backend/cmd/relay/main.go`), no reverse proxy. `deploy-remote.sh` generates a
-  self-signed cert under `.run/tls/` on first deploy and reuses it on redeploys; pass
-  `RELAY_TLS=false` for plain HTTP instead. Self-signed means `curl -k` / browser warning
+- **HTTPS only** — remote deploy always terminates TLS with a self-signed cert
+  (`RELAY_TLS_CERT`/`RELAY_TLS_KEY`, see `backend/cmd/relay/main.go`), no reverse proxy.
+  `deploy-remote.sh` generates a cert under `.run/tls/` on first deploy and reuses it;
+  plain HTTP is not supported on remote deploy. Use `curl -k` / accept the browser warning
   unless you import the cert.
 - Runs smoke + reliability + UX API on the host
 
