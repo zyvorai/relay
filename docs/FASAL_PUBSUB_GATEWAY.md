@@ -1,0 +1,44 @@
+# Fasal Pub/Sub gateway (on-prem)
+
+**Customer context:** [fasal.co](https://fasal.co/) tooling is built against Google Pub/Sub semantics (topics/subscriptions/publish/pull/ack), but the deployment is **on-prem/edge — no real Google Cloud project involved** (see [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md), "Edge / low-connectivity farms — no public-cloud control plane required"). This gateway gives Fasal's Pub/Sub client code a local endpoint that speaks the real protocol, translating both directions onto Relay's actual API.
+
+Stub/reference implementation: [examples/fasal-pubsub-gateway](../examples/fasal-pubsub-gateway).
+
+## Why not a real GCP Pub/Sub topic?
+
+Relay already supports real GCP Pub/Sub (`backend/internal/bus/bus.go`'s `GCPPubSub` outbound publisher, `POST /v1/gcp/pubsub/push` inbound receiver) — but that path assumes an actual Google Cloud project sits in the middle. On-prem/edge sites have no such thing, so this gateway implements the Pub/Sub gRPC/REST protocol itself (`cloud.google.com/go/pubsub/v2/apiv1/pubsubpb`'s generated `PublisherServer`/`SubscriberServer` interfaces), backed by Relay's real API instead of Google's.
+
+## Wire contract
+
+Relay's own API has no topics/subscriptions — it's event-lifecycle-shaped (`POST /v1/events`, the Action Gateway contract). So this gateway defines the Pub/Sub-facing contract itself, rather than reverse-engineering Fasal's internal message schema:
+
+- **Topic name is the Relay event type.** Publish to a topic literally named `irrigation.required`, `disease.risk.critical`, etc. — the fixed catalog from [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) §4.1/§4.2.
+- **Message attributes/data map onto [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) §5 Step A's event schema:** attribute `severity` -> event severity, attribute `source` -> event source, attribute `idempotency_key` -> event idempotency key (falls back to the Pub/Sub message ID if absent), message `data` (JSON) -> event `data`.
+
+## Inbound: Fasal publishes -> Relay events
+
+Publish via gRPC (`Publisher.Publish`, port `:7051` by default) or REST (`POST /v1/projects/{project}/topics/{topic}:publish`, port `:7080`) — standard Pub/Sub client libraries work against either without code changes beyond pointing at this gateway's address instead of `pubsub.googleapis.com`. Each publish becomes `POST {RELAY_BASE_URL}/v1/events`.
+
+## Outbound: Relay actions -> Fasal pulls
+
+The same binary implements the [Action Gateway contract](ACTION_GATEWAY_CONTRACT.md) (`POST /v1/actions` + `Idempotency-Key`). Point Relay at it:
+
+```bash
+RELAY_ACTION_TARGETS=farm-controller=http://<gateway-host>:7080/v1/actions
+```
+
+Each action is durably enqueued onto a Pub/Sub subscription (`farm-actions-sub` by default) and the gateway returns 2xx immediately — matching the Action Gateway contract's own model that a 2xx means "durably accepted," not "physically executed." Fasal's on-prem consumer (FasalJet or otherwise) pulls and acks it with the standard Pub/Sub client library. **Verification is unaffected** — it stays Relay's existing telemetry-probe step (`RELAY_VERIFY_PROBE_URL` / `data.verification_probe`), independent of this gateway.
+
+## Open item
+
+The exact schema Fasal's *own* publishing code produces is not yet confirmed against this contract — the mapping in `examples/fasal-pubsub-gateway/gateway.go`'s `eventFromMessage` is intentionally isolated to one function so it's a one-place edit once that's confirmed with Fasal.
+
+## Rollout
+
+Fits into the existing [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) §7 rollout as an alternative to Step A/B's direct `POST /v1/events` + Action Gateway wiring, for sites where Fasal's tooling is Pub/Sub-native rather than calling Relay's REST API directly.
+
+## Tests
+
+```bash
+cd examples/fasal-pubsub-gateway && go test ./...
+```

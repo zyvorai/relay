@@ -24,6 +24,8 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [k8s/ha/](k8s/ha/) | Optional CloudNativePG / Patroni-class HA example |
 | [examples/alertmanager-webhook](examples/alertmanager-webhook) | Alertmanager/OnCall → Relay Accept |
 | [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co |
+| [docs/FASAL_PUBSUB_GATEWAY.md](docs/FASAL_PUBSUB_GATEWAY.md) | On-prem Pub/Sub-compatible gateway for Fasal (no public cloud) |
+| [examples/fasal-pubsub-gateway](examples/fasal-pubsub-gateway) | Pub/Sub gRPC/REST gateway backed by Relay's real API |
 | [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |

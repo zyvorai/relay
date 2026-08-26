@@ -154,6 +154,8 @@ From irrigation/disease/advisory services, `POST /v1/events` with:
 
 Use a **stable idempotency key** per farm/zone/window so retries never create duplicate work.
 
+**On-prem alternative (Pub/Sub-native tooling, no public cloud):** if Fasal's services are already built against Google Pub/Sub client libraries rather than calling Relay's REST API directly, both Step A and Step B can instead go through [examples/fasal-pubsub-gateway](../examples/fasal-pubsub-gateway) — a local Pub/Sub-protocol-compatible endpoint that translates onto this same `POST /v1/events` / Action Gateway contract underneath. See [FASAL_PUBSUB_GATEWAY.md](FASAL_PUBSUB_GATEWAY.md).
+
 ### Step B — Wire Action Gateway to FasalJet
 
 Point `RELAY_ACTION_TARGETS` at an adapter that:

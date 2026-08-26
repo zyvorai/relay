@@ -9,6 +9,7 @@ backend/dist/
 
 backend/relay
 backend/action-gateway
+examples/fasal-pubsub-gateway/fasal-pubsub-gateway
 
 # go:embed placeholder — real web console build output stays gitignored
 # (see scripts/build-webui.sh), but the embed needs this dir non-empty.
