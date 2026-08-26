@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT, MOTION, R, S, SHADOW, skeletonShimmer } from '../theme';
+import { FONT, MOTION, R, S, SHADOW, glassSection, hairline, skeletonShimmer } from '../theme';
 import { useApp } from '../state/AppContext';
 import { humanState, stateTone } from '../utils/reliability.mjs';
 
@@ -55,14 +55,12 @@ export function Badge({ state, label }) {
         alignSelf: 'flex-start',
         paddingHorizontal: S[3] - 1,
         paddingVertical: S[1] + 1,
-        borderRadius: R.pill,
-        backgroundColor: t.bg,
-        borderWidth: 1,
-        borderColor: t.fg + '33',
+        borderRadius: R.sm,
+        backgroundColor: C.panel2,
         ...MOTION.fast,
       }}
     >
-      <Text style={{ color: t.fg, fontSize: 11, fontWeight: '800', letterSpacing: 0.3 }}>
+      <Text style={{ color: t.fg, fontSize: 11, fontWeight: '700', letterSpacing: 0.2 }}>
         {label || humanState(state)}
       </Text>
     </View>
@@ -115,21 +113,21 @@ export function Dot({ tone = 'green', size = 8, pulse = false, label }) {
 }
 
 export function Card({ children, style, onPress, elevated = false }) {
-  const { C } = useApp();
+  const { C, mode } = useApp();
   const [hover, setHover] = useState(false);
   const interactive = !!onPress;
   const body = (
     <View
       style={[
         {
-          backgroundColor: C.panel,
           borderWidth: 1,
-          borderColor: interactive && hover ? C.accent + '55' : C.line,
+          borderColor: interactive && hover ? C.accent + '55' : hairline(C, mode),
           borderRadius: R.lg,
           padding: S[5] - 2,
-          ...(interactive && hover ? (elevated ? SHADOW.e3 : SHADOW.e2) : elevated ? SHADOW.e2 : SHADOW.e1),
-          transform: interactive && hover ? [{ scale: 1.012 }] : [{ scale: 1 }],
-          ...MOTION.base,
+          ...(elevated ? glassSection(C, mode === 'dark') : { backgroundColor: C.glassBg }),
+          ...(interactive && hover ? SHADOW.e2 : elevated ? (mode === 'dark' ? SHADOW.cardDark : SHADOW.card) : SHADOW.e1),
+          transform: interactive && hover ? [{ translateY: -1 }] : [{ translateY: 0 }],
+          ...MOTION.theatre,
         },
         style,
       ]}
@@ -175,15 +173,38 @@ export function SectionTitle({ eyebrow, title, right }) {
   );
 }
 
-export function Button({ title, onPress, kind = 'primary', tone = 'mistBlue', disabled = false, compact = false, icon }) {
+export function Button({ title, onPress, kind = 'primary', tone, disabled = false, compact = false, icon }) {
   const { C } = useApp();
   const [hover, setHover] = useState(false);
   let cfg;
   if (kind === 'danger') {
     cfg = { bg: C.redSoft, fg: C.red, border: C.red + '55', hoverBorder: C.red, hoverBg: C.redSoft };
+  } else if (kind === 'ghost') {
+    cfg = {
+      bg: hover ? C.navHover : 'transparent',
+      fg: C.muted,
+      border: 'transparent',
+      hoverBorder: 'transparent',
+      hoverBg: C.navHover,
+      radius: R.sm,
+    };
+  } else if (kind === 'secondary' && tone && tones(C)[tone]) {
+    const t = tones(C)[tone];
+    cfg = {
+      bg: hover ? t.bg : t.bg,
+      fg: t.fg,
+      border: t.fg + '55',
+      hoverBorder: t.fg,
+      hoverBg: t.bg,
+    };
   } else if (kind === 'secondary') {
-    const t = tones(C)[tone] || tones(C).mistBlue;
-    cfg = { bg: t.bg, fg: t.fg, border: t.fg + '44', hoverBorder: t.fg, hoverBg: t.bg };
+    cfg = {
+      bg: hover ? C.accentTint : 'transparent',
+      fg: C.accent,
+      border: C.accent,
+      hoverBorder: C.accent,
+      hoverBg: C.accentTint,
+    };
   } else {
     cfg = {
       bg: C.ctaBlue,
@@ -193,6 +214,7 @@ export function Button({ title, onPress, kind = 'primary', tone = 'mistBlue', di
       hoverBg: C.accentDeep,
     };
   }
+  const radius = cfg.radius ?? R.pill;
   return (
     <Pressable
       disabled={disabled}
@@ -205,11 +227,11 @@ export function Button({ title, onPress, kind = 'primary', tone = 'mistBlue', di
       style={({ pressed }) => ({
         backgroundColor: hover && !disabled && cfg.hoverBg ? cfg.hoverBg : cfg.bg,
         borderColor: hover && !disabled ? cfg.hoverBorder : cfg.border,
-        borderWidth: 1,
-        borderRadius: R.pill,
+        borderWidth: kind === 'ghost' ? 0 : 1,
+        borderRadius: radius,
         paddingHorizontal: compact ? S[4] : S[5],
         paddingVertical: compact ? S[2] + 1 : S[3],
-        opacity: disabled ? 0.45 : pressed ? 0.82 : hover ? 0.92 : 1,
+        opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
         transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
         flexDirection: 'row',
         alignItems: 'center',
@@ -278,7 +300,7 @@ export function Field({ label, value, onChangeText, placeholder, multiline = fal
         multiline={multiline}
         style={{
           minHeight: multiline ? 72 : 44,
-          borderRadius: R.md - 4,
+          borderRadius: R.md,
           borderWidth: 1,
           borderColor: focused ? C.accent : C.line,
           backgroundColor: C.panel2,

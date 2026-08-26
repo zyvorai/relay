@@ -3,7 +3,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { MOTION, S, staggerIn } from '../theme';
+import { MOTION, R, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
 import { Empty, SectionTitle, SkeletonCard } from '../components/UI';
@@ -60,14 +60,14 @@ export function EventsScreen() {
       />
       <View style={{ flexDirection: 'row', gap: S[2], flexWrap: 'wrap', marginBottom: S[4] + 2 }}>
         {FILTERS.map(([id, label]) => (
-          <FilterChip key={id} active={eventFilter === id} label={label} onPress={() => setEventFilter(id)} />
+          <FilterChip key={id} id={id} active={eventFilter === id} label={label} onPress={() => setEventFilter(id)} />
         ))}
       </View>
       {loading && !shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <View key={i} style={{ width: `${100 / cols}%`, padding: 6 }}>
-              <SkeletonCard style={staggerIn(i)} />
+              <SkeletonCard />
             </View>
           ))}
         </View>
@@ -75,7 +75,7 @@ export function EventsScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
           {shown.map((e, i) => (
             <View key={e.id} style={{ width: `${100 / cols}%`, padding: 6 }}>
-              <EventCard event={e} onPress={() => openEvent(e.id)} style={staggerIn(i)} />
+              <EventCard event={e} onPress={() => openEvent(e.id)} />
             </View>
           ))}
         </View>
@@ -93,9 +93,13 @@ export function EventsScreen() {
   );
 }
 
-function FilterChip({ active, label, onPress }) {
+function FilterChip({ id, active, label, onPress }) {
   const { C } = useApp();
   const [hover, setHover] = useState(false);
+  const isAttention = id === 'attention';
+  const fg = active && isAttention ? C.amber : active ? C.accent : C.muted;
+  const bg = active && isAttention ? C.amberSoft : active ? C.accentTint : hover ? C.navHover : 'transparent';
+  const border = active && isAttention ? C.amber + '55' : active ? C.accent + '44' : 'transparent';
   return (
     <Pressable
       onPress={onPress}
@@ -104,14 +108,14 @@ function FilterChip({ active, label, onPress }) {
       style={{
         paddingHorizontal: S[3],
         paddingVertical: S[2],
-        borderRadius: 99,
-        backgroundColor: active ? C.accent : hover ? C.panel3 : C.panel,
-        borderWidth: 1,
-        borderColor: active ? C.accent : C.line,
+        borderRadius: R.pill,
+        backgroundColor: bg,
+        borderWidth: active ? 1 : 0,
+        borderColor: border,
         ...MOTION.fast,
       }}
     >
-      <Text style={{ color: active ? '#FFFFFF' : C.muted, fontWeight: '800', fontSize: 11 }}>{label.toUpperCase()}</Text>
+      <Text style={{ color: fg, fontWeight: '700', fontSize: 11, letterSpacing: 0.3 }}>{label.toUpperCase()}</Text>
     </Pressable>
   );
 }
