@@ -55,6 +55,54 @@ func TestPublishMapsToRelayEvent(t *testing.T) {
 	}
 }
 
+// TestPublishAllCatalogEventTypes proves every entry in the fixed Fasal
+// catalog (docs/FASAL_ACCOMMODATION.md #4.1/#4.2 in tt/relay, mirrored in
+// fasalCatalog) maps correctly — not just the one representative type
+// (irrigation.required) every other test/live check exercises. Publish
+// doesn't gate on catalog membership, so this also covers topics outside
+// the fixed list behaving the same way.
+func TestPublishAllCatalogEventTypes(t *testing.T) {
+	for _, eventType := range fasalCatalog {
+		t.Run(eventType, func(t *testing.T) {
+			var captured RelayEvent
+			relaySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = json.NewDecoder(r.Body).Decode(&captured)
+				w.WriteHeader(http.StatusAccepted)
+			}))
+			t.Cleanup(relaySrv.Close)
+
+			gw := newGateway(&relayClient{baseURL: relaySrv.URL, http: relaySrv.Client()})
+			topic := topicName("fasal-onprem", eventType)
+			gw.registerTopic(topic)
+
+			idempotencyKey := "fasal/" + eventType + "/184/A4/1"
+			_, err := gw.Publish(context.Background(), &pubsubpb.PublishRequest{
+				Topic: topic,
+				Messages: []*pubsubpb.PubsubMessage{{
+					Data:       []byte(`{"zone":"A4"}`),
+					Attributes: map[string]string{"severity": "critical", "source": "fasal/Farm184/A4", "idempotency_key": idempotencyKey},
+				}},
+			})
+			if err != nil {
+				t.Fatalf("Publish: %v", err)
+			}
+
+			if captured.Type != eventType {
+				t.Errorf("Type = %q, want %q", captured.Type, eventType)
+			}
+			if captured.Severity != "critical" {
+				t.Errorf("Severity = %q, want critical", captured.Severity)
+			}
+			if captured.IdempotencyKey != idempotencyKey {
+				t.Errorf("IdempotencyKey = %q, want %q", captured.IdempotencyKey, idempotencyKey)
+			}
+			if captured.Data["zone"] != "A4" {
+				t.Errorf("Data[zone] = %v, want A4", captured.Data["zone"])
+			}
+		})
+	}
+}
+
 func TestPublishRetryWithoutIdempotencyKeyDedupes(t *testing.T) {
 	var keys []string
 	relaySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
