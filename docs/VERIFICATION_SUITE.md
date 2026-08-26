@@ -21,6 +21,7 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 | **L9 k3s stack** | `make deploy-edge-k8s H=… U=…` | Postgres pod + gateway + Relay NodePort E2E |
 | **L10 Fasal scenarios** | `scripts/fasal-scenarios.sh` | Irrigation/disease/fertigation/soil/pump + advisories + escalate + fail paths |
 | **L11 Decision backends** | `scripts/decision-backend-scenarios.sh` | Native approve→act; optional Forge Decision Record → human freeze → act / reject |
+| **L12 Fasal Pub/Sub gateway** | `scripts/fasal-pubsub-catalog-smoke.sh` | All 10 catalog event types (not just irrigation.required) through `examples/fasal-pubsub-gateway`: 5 critical → `pol_critical_farm` → correct action command executed via the gateway; 5 advisory → `pol_advisory`, notify-only |
 
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
 k3s durable path: `make deploy-edge-k8s`.  

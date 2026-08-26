@@ -54,3 +54,9 @@ Fits into the existing [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) §7 roll
 ```bash
 cd examples/fasal-pubsub-gateway && go test ./...
 ```
+
+`TestPublishAllCatalogEventTypes` covers all 10 catalog entries, not just `irrigation.required`. For a real end-to-end check against a running Relay + gateway pair (L12 in [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md)):
+
+```bash
+BASE=http://127.0.0.1:8080 GATEWAY=http://127.0.0.1:7080 ./scripts/fasal-pubsub-catalog-smoke.sh
+```

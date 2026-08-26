@@ -74,6 +74,7 @@ Verified reference lab: `http://212.8.248.187:18080` (SSH memory) · Forge gatew
 - Postgres or memory store; OIDC + demo login  
 - k8s: Postgres PVC, Action Gateway, Relay, ReliabilityPolicy CRD  
 - Fasal scenario catalog + `scripts/fasal-scenarios.sh` (L10)  
+- Fasal Pub/Sub gateway catalog (all 10 event types) + `scripts/fasal-pubsub-catalog-smoke.sh` (L12)  
 - Decision backend scenarios + `scripts/decision-backend-scenarios.sh` (L11)  
 - Notify flood regression + `scripts/notify-flood.sh`  
 - **Embedded operator console** — Expo web build is compiled into the Go binary (`backend/internal/webui/`, `go:embed dist/`) and served at `/`; no separate static host, CDN, or reverse proxy needed. Build it with `scripts/build-webui.sh` before deploying (`deploy-remote.sh` does this automatically)  
@@ -149,3 +150,7 @@ docker-compose.yml        memory / postgres / gateway profiles (ports from confi
 ## Reliability
 
 Zyvor Relay does not claim universal exactly-once across humans and radios. It provides durable acceptance, duplicate suppression, leased jobs, provider recording, ACK, durable intents, downstream idempotency, verification, and audit. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## License
+
+[Apache-2.0](LICENSE) · Copyright 2026 Zyvor AI Labs
