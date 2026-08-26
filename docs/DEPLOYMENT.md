@@ -43,6 +43,10 @@ make deploy-remote H=192.168.1.50 U=sus
 ```
 
 - Installs under `~/.deployments/zyvor-relay-enterprise` (legacy path name; see [NAMING.md](NAMING.md))
+- **Builds and embeds the operator console first** — `deploy-remote.sh` runs `scripts/build-webui.sh`
+  (Expo web export into `backend/internal/webui/dist/`) before syncing, so the deployed binary serves
+  the full web console at `/`, not just the JSON API. Run `scripts/build-webui.sh` manually if you need
+  to refresh the embedded console without a full redeploy.
 - Starts Relay on `:8080` (memory store by default)
 - **HTTPS by default** — the binary terminates TLS natively (`RELAY_TLS_CERT`/`RELAY_TLS_KEY`,
   see `backend/cmd/relay/main.go`), no reverse proxy. `deploy-remote.sh` generates a

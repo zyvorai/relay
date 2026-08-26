@@ -7,6 +7,25 @@ Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) 
 Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)  
 Customer release: [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) — **PoV Ready: yes · Production Ready: no**
 
+## Web console: HTTPS + Apple.com/iPhone-17 redesign — 2026-08-26
+
+Host: `sus@175.110.122.71:18080` (native TLS, self-signed cert reused across redeploys).
+
+| Deliverable | Result |
+|-------------|--------|
+| Native TLS on edge deploy (`RELAY_TLS_CERT`/`RELAY_TLS_KEY`, no reverse proxy) | **PASS** |
+| Embedded web console (`go:embed dist/`) served at `/`, not API-only | **PASS** |
+| Session persists across page refresh (`sessionStorage.js`) | **PASS** |
+| Onboarding flow + admin-editable Policies/Scenarios (`PUT`/`DELETE`), Fasal set as editable seed data | **PASS** |
+| Top navbar (sidebar removed), light/dark theme toggle, Apple.com neutral palette (no orange) | **PASS** |
+| Frosted-glass nav (`backdrop-filter: saturate(1.8) blur(20px)`, apple.com nav recipe) overlaying scroll content | **PASS** |
+| iPhone-17-inspired accent tones (lavender/sage/mistBlue) on scenario tags + policy match chips | **PASS** |
+| Card hover lift, live-status pulse dot (CSS transition, not RN `Animated` — see [docs/UX.md](docs/UX.md)) | **PASS** |
+| `go build`/`go vet`/`go test` after each change | **PASS** |
+| smoke / reliability-matrix / UX API matrix after each redeploy | **PASS** |
+
+Verified live via Chrome against `https://175.110.122.71:18080` in both light and dark mode after every deploy, including mobile hamburger-nav layout.
+
 ## Live Keycloak OIDC + remote deploy — 2026-08-25
 
 Realm provisioned via `scripts/keycloak-bootstrap.sh` (Admin REST API, idempotent) against

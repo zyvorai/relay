@@ -74,6 +74,7 @@ Verified reference lab: `http://212.8.248.187:18080` (SSH memory) · Forge gatew
 - Fasal scenario catalog + `scripts/fasal-scenarios.sh` (L10)  
 - Decision backend scenarios + `scripts/decision-backend-scenarios.sh` (L11)  
 - Notify flood regression + `scripts/notify-flood.sh`  
+- **Embedded operator console** — Expo web build is compiled into the Go binary (`backend/internal/webui/`, `go:embed dist/`) and served at `/`; no separate static host, CDN, or reverse proxy needed. Build it with `scripts/build-webui.sh` before deploying (`deploy-remote.sh` does this automatically)  
 - Operator UX — [docs/UX.md](docs/UX.md)  
 - Verification suite — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
 
@@ -95,6 +96,7 @@ no reverse proxy). Pass `RELAY_TLS=false` to serve plain HTTP instead.
 ```bash
 make deploy-remote H=192.168.1.50 U=sus
 curl -k https://192.168.1.50:8080/healthz
+# open https://192.168.1.50:8080/ in a browser for the operator console (embedded in the binary)
 ```
 
 ### k3s full stack (Postgres pod wired)
@@ -129,10 +131,12 @@ BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh   # L10 Fasal / farm scenari
 
 ```text
 backend/cmd/relay, action-gateway
+backend/internal/webui/   go:embed dist/ — built frontend, served at / (see build-webui.sh)
 frontend/                 Expo console + preview.html
 config/ports.yaml         Single source of truth for default ports
 k8s/                      namespace zyvor-relay, postgres, gateway, relay, overlays/edge
 scripts/                  smoke, matrix, ux-api, fasal-scenarios, verify-all,
+                          build-webui (compiles frontend into backend/internal/webui/dist),
                           deploy-remote, deploy-k8s, deploy-edge-k8s
                           lib/ports.sh — loads config/ports.yaml (env vars still win)
 docs/                     naming, plan, deploy, architecture, UX, verification, Fasal
