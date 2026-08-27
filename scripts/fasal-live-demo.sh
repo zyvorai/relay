@@ -21,6 +21,13 @@ PROJECT="${PROJECT:-fasal-onprem}"
 USER="${RELAY_DEMO_USER:-demo}"
 PASS="${RELAY_DEMO_PASSWORD:-demo}"
 CONSOLE_URL="${CONSOLE_URL:-$BASE}"
+# When lab gateway auth is on: export GATEWAY_AUTH_TOKEN=$(cat /tmp/lab-gateway.token)
+GW_AUTH=()
+if [[ -n "${GATEWAY_AUTH_TOKEN:-}" ]]; then
+  GW_AUTH=(-H "Authorization: Bearer ${GATEWAY_AUTH_TOKEN}")
+elif [[ -f /tmp/lab-gateway.token ]]; then
+  GW_AUTH=(-H "Authorization: Bearer $(tr -d '\n' </tmp/lab-gateway.token)")
+fi
 
 CURL=(curl -fsS)
 if [[ "${RELAY_TLS_INSECURE:-}" == "1" || "$BASE" == https://* ]]; then
@@ -53,6 +60,7 @@ publish() {
   data=$(printf '%s' "$data_json" | base64 | tr -d '\n')
   "${CURL[@]}" -X POST "$GATEWAY/v1/projects/$PROJECT/topics/${topic}:publish" \
     -H 'content-type: application/json' \
+    "${GW_AUTH[@]}" \
     -d "{\"messages\":[{\"data\":\"$data\",\"attributes\":{\"severity\":\"$severity\",\"source\":\"fasal-live-demo\",\"idempotency_key\":\"$key\"}}]}" \
     >/dev/null
 }

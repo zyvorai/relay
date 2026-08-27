@@ -31,6 +31,11 @@ export KEYCLOAK_ISSUER="${KEYCLOAK_ISSUER:-http://auth.212.8.248.187.nip.io:3059
 export KEYCLOAK_OPERATOR_USER="${KEYCLOAK_OPERATOR_USER:-app-admin}"
 export KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:-AppAdmin@321}"
 export EXPECT_OIDC_ENABLED=1
+if [[ -z "${GATEWAY_AUTH_TOKEN:-}" && -f /tmp/lab-gateway.token ]]; then
+  export GATEWAY_AUTH_TOKEN
+  GATEWAY_AUTH_TOKEN="$(tr -d '\n' </tmp/lab-gateway.token)"
+  export GATEWAY_AUTH_TOKEN
+fi
 
 PASS=0
 FAIL=0

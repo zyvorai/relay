@@ -12,10 +12,9 @@
 #   BASE=http://127.0.0.1:8080 GATEWAY=http://127.0.0.1:7080 \
 #     ./scripts/fasal-pubsub-catalog-smoke.sh
 #
-# Requires: Relay running at BASE with RELAY_ACTION_TARGETS pointed at
-# GATEWAY's /v1/actions, and examples/fasal-pubsub-gateway running at
-# GATEWAY with RELAY_BASE_URL pointed at BASE (same setup as this repo's
-# other live gateway checks).
+# Requires: Relay at BASE; fasal-pubsub-gateway at GATEWAY (set GATEWAY_AUTH_TOKEN
+# when lab auth is enabled); RELAY_ACTION_TARGETS → fasaljet-adapter (:18091) or
+# gateway /v1/actions. Provider IDs: fjstub_* (adapter) or fpg_* (gateway).
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
 source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
@@ -25,6 +24,13 @@ PROJECT=${PROJECT:-fasal-onprem}
 USER=${RELAY_DEMO_USER:-demo}
 PASS=${RELAY_DEMO_PASSWORD:-demo}
 FAILED=0
+
+GW_AUTH=()
+if [[ -n "${GATEWAY_AUTH_TOKEN:-}" ]]; then
+  GW_AUTH=(-H "Authorization: Bearer ${GATEWAY_AUTH_TOKEN}")
+elif [[ -f /tmp/lab-gateway.token ]]; then
+  GW_AUTH=(-H "Authorization: Bearer $(tr -d '\n' </tmp/lab-gateway.token)")
+fi
 
 pass() { echo "  ✅ $1"; }
 fail_soft() { echo "  ❌ $1" >&2; FAILED=$((FAILED + 1)); }
@@ -77,6 +83,7 @@ for entry in "${CATALOG[@]}"; do
 
   code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$GATEWAY/v1/projects/$PROJECT/topics/$event_type:publish" \
     -H 'content-type: application/json' \
+    "${GW_AUTH[@]}" \
     -d "{\"messages\":[{\"data\":\"$data\",\"attributes\":{\"severity\":\"$severity\",\"source\":\"catalog-smoke\",\"idempotency_key\":\"$key\"}}]}")
   if [[ "$code" != "200" ]]; then
     fail_soft "publish returned $code"
@@ -123,8 +130,8 @@ if actions:
       fail_soft "action command=$got_command, want $command"
     elif [[ "$got_state" != "executed" ]]; then
       fail_soft "action state=$got_state, want executed"
-    elif [[ "$got_provider" != fpg_* ]]; then
-      fail_soft "action provider_id=$got_provider, want fpg_* (didn't reach the gateway)"
+    elif [[ "$got_provider" != fpg_* && "$got_provider" != fjstub_* ]]; then
+      fail_soft "action provider_id=$got_provider, want fpg_* or fjstub_*"
     else
       pass "critical, policy=pol_critical_farm, action=$got_command executed via $got_provider"
     fi

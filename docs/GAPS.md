@@ -26,6 +26,15 @@ Customer-owned only (they configure via Settings + their IT):
 | Zyvor lab `212` | Mailpit SMTP + SMS webhook + FCM stub — `scripts/lab-notify-deploy.sh` |
 | Customer production | Real vendor endpoints in Settings / env |
 
+## Lab Act / Verify / gateway (done without customer secrets)
+
+| Piece | Lab |
+|-------|-----|
+| Act target | fasaljet-adapter stub `:18091` — `scripts/lab-fasaljet-deploy.sh` |
+| Verify probe | `http://127.0.0.1:18091/v1/telemetry/A4` — `scripts/lab-wire-act-verify.sh` |
+| Gateway auth | `GATEWAY_AUTH_TOKEN` in `/tmp/lab-gateway.token` |
+| Live FasalJet API | Still customer Week-2 (`FASALJET_MODE=live`) |
+
 ## Out of claim
 
 Contractual SLAs · Jet credentials in this repo · HA Postgres as default · AgentOps

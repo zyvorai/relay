@@ -86,8 +86,9 @@ AgentOps is **out of the main path** (optional 30s teaser only if asked).
 | Surface | URL / endpoint | Auth |
 |---------|----------------|------|
 | Relay operator console | https://212.8.248.187:18080/ | OIDC (`app-admin` / `operator`) — self-signed TLS |
-| Pub/Sub REST + Action Gateway | http://212.8.248.187:18083/ | open for PoV |
-| Pub/Sub gRPC | `212.8.248.187:17051` | plaintext / emulator-style |
+| Pub/Sub REST + Action Gateway | http://212.8.248.187:18083/ | `GATEWAY_AUTH_TOKEN` (`/tmp/lab-gateway.token`) |
+| Pub/Sub gRPC | `212.8.248.187:17051` | same shared secret metadata |
+| fasaljet-adapter (Act + telemetry) | http://212.8.248.187:18091/ | stub mode (live needs customer keys) |
 | Mailpit | http://212.8.248.187:18025/ | lab email capture (escalation) |
 | relay-edge (farm domain) | http://212.8.248.187:18086/ | seasons, sites/zones, devices, contacts, probes |
 | Relay health | `curl -k https://212.8.248.187:18080/healthz` | — |
@@ -105,8 +106,9 @@ AgentOps is **out of the main path** (optional 30s teaser only if asked).
 |-------|----------|
 | Relay (postgres-tagged) | `~/.deployments/zyvor-relay-enterprise` · `:18080` · `RELAY_STORAGE=postgres` |
 | Postgres 16 | podman container `fasal-demo-pg` · host port `15432` |
-| Pub/Sub gateway | `~/.deployments/fasal-demo/bin/fasal-pubsub-gateway` · HTTP `:18083` · gRPC `:17051` · `RELAY_TLS_INSECURE=1` |
-| relay-edge | `~/.deployments/relay-edge` · `:18086` · seasons/sites/zones/devices → gateway → Relay |
+| Pub/Sub gateway | `~/.deployments/fasal-demo/bin/fasal-pubsub-gateway` · HTTP `:18083` · gRPC `:17051` · `GATEWAY_AUTH_TOKEN` + `RELAY_TLS_INSECURE=1` |
+| fasaljet-adapter | `~/.deployments/fasaljet-adapter` · `:18091` · stub Act/Verify |
+| relay-edge | `~/.deployments/zyvor-relay-edge` · `:18086` · seasons/sites/zones/devices → gateway → Relay |
 
 Gateway implementation on this lab: Go `examples/fasal-pubsub-gateway` (same Fasal wire contract as Rust `relay-pubsub` with `RELAY_BACKEND=relay-events`).
 

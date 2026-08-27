@@ -74,9 +74,10 @@ Technical PDF (ports, contracts, SQL, redeploy): [Zyvor-Relay-Fasal-Demo-Technic
 | Surface | URL | Auth |
 |---------|-----|------|
 | Relay console | https://212.8.248.187:18080/ | OIDC (`app-admin` / `operator`) — self-signed TLS |
-| Pub/Sub REST | http://212.8.248.187:18083/ | open for PoV (no gateway token) |
+| Pub/Sub REST | http://212.8.248.187:18083/ | `GATEWAY_AUTH_TOKEN` (see `/tmp/lab-gateway.token`) |
 | Pub/Sub gRPC | `212.8.248.187:17051` | plaintext emulator-style |
 | Mailpit (email) | http://212.8.248.187:18025/ | lab SMTP capture |
+| fasaljet-adapter | http://212.8.248.187:18091/ | stub Act + telemetry (Week-2 live needs customer keys) |
 | relay-edge (farm domain) | http://212.8.248.187:18086/ | seasons, sites/zones, devices, contacts, probes |
 | Health Relay | `curl -k https://212.8.248.187:18080/healthz` | — |
 | Health gateway | `curl http://212.8.248.187:18083/healthz` | — |
