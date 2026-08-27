@@ -63,7 +63,35 @@ export DATABASE_URL='postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable
 # Apply backend/migrations/001–004, then restart bin/relay
 ```
 
-Login: `demo` / `demo` when `RELAY_DEMO=true`. For production set `RELAY_DEMO=false` and configure OIDC.
+Login: `demo` / `demo` when `RELAY_DEMO=true`. For production / lab prod set `RELAY_DEMO=false` and configure OIDC (`scripts/lib/auth.sh` for automation).
+
+**Zyvor reference lab (production posture):**
+
+```bash
+# Notify stack (Mailpit SMTP + SMS/FCM catcher)
+./scripts/lab-notify-deploy.sh
+
+# Prod-profile deploy with OIDC + live notify (see config/lab-fasal-demo.env.example)
+RELAY_PORT=18080 BUILD_TAGS=postgres \
+  RELAY_DEMO=false RELAY_STORAGE=postgres \
+  DATABASE_URL='postgres://relay:relay@127.0.0.1:15432/relay?sslmode=disable' \
+  RELAY_PUBLIC_BASE_URL='https://212.8.248.187:18080' \
+  RELAY_VERIFY_PROBE_URL='http://127.0.0.1:18083/healthz' \
+  RELAY_ACTION_TARGETS='farm-controller=http://127.0.0.1:18083/v1/actions' \
+  RELAY_OIDC_ISSUER='http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome' \
+  RELAY_OIDC_CLIENT_ID=zyvor-relay \
+  RELAY_OIDC_REDIRECT_URI='https://212.8.248.187:18080/' \
+  RELAY_OIDC_ADMIN_GROUPS=relay-admins RELAY_OIDC_OPERATOR_GROUPS=relay-operators \
+  SMTP_ADDR=127.0.0.1:1025 SMTP_FROM=relay@lab.local \
+  SMS_WEBHOOK_URL=http://127.0.0.1:18084/sms \
+  FIREBASE_PROJECT_ID=lab-fasal FCM_BASE_URL=http://127.0.0.1:18084 \
+  GOOGLE_TOKEN_URL=http://127.0.0.1:18084/token \
+  ./scripts/deploy-remote.sh 212.8.248.187 sus --quick --build-local --prod
+
+./scripts/lab-prod-all.sh   # full verification PASS=10 target
+```
+
+Console: `https://212.8.248.187:18080` (OIDC `app-admin` / `operator`) · Mailpit UI `http://212.8.248.187:18025`.
 
 **Production config gate** (fail closed):
 
@@ -96,6 +124,18 @@ Release posture: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · full P0/P1 checkl
 | `RELAY_OIDC_ADMIN_GROUPS` / `RELAY_OIDC_OPERATOR_GROUPS` | Comma-separated group names (**required** for prod) |
 
 API: `GET /v1/auth/oidc/config` · `POST /v1/auth/oidc/callback` (code + PKCE) · `POST /v1/auth/oidc/exchange` (paste ID token). Fixture JWKS unit tests cover verify without a live IdP.
+
+### Live notify (demo=false)
+
+| Env | Purpose |
+|-----|---------|
+| `SMTP_ADDR` / `SMTP_FROM` | Email channel (lab: Mailpit `127.0.0.1:1025`) |
+| `SMS_WEBHOOK_URL` | SMS webhook POST (lab: `http://127.0.0.1:18084/sms`) |
+| `FIREBASE_PROJECT_ID` | FCM project id |
+| `FCM_BASE_URL` | Optional — override Google FCM host for lab stub (`http://127.0.0.1:18084`) |
+| `GOOGLE_TOKEN_URL` | Optional — token metadata URL for lab stub |
+
+Deploy helpers: `scripts/lab-notify-deploy.sh` · evidence: [TEST_RESULTS.md](../TEST_RESULTS.md).
 
 ### Verification probe (production)
 

@@ -71,6 +71,7 @@ Fasal sensors / Main Unit / models
 | Tier | When | How |
 |------|------|-----|
 | Laptop PoV | Sales / engineering demo | `go run ./cmd/relay` · demo/demo |
+| Zyvor lab `212` | Partner / Fasal live | OIDC · Postgres · Pub/Sub `:18083` · Mailpit notify · `lab-prod-all.sh` |
 | Edge VM | Single farm / pack-house | `make deploy-remote H=… U=…` |
 | Docker | Appliance image | `docker compose up` |
 | k3s | Multi-plot / regional edge | `make deploy-edge-k8s` · Postgres + Action Gateway |

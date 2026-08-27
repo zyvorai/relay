@@ -24,9 +24,11 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 | **L12 Fasal Pub/Sub gateway** | `scripts/fasal-pubsub-catalog-smoke.sh` | All 10 catalog event types through a Pub/Sub gateway ([examples/fasal-pubsub-gateway](../examples/fasal-pubsub-gateway) or OSS [relay-pubsub](https://github.com/zyvorai/relay-pubsub)): 5 critical → `pol_critical_farm` → action executed; 5 advisory → notify-only |
 | **L13 Chrome UI** | `scripts/chrome-ui-test.sh` | Headless Chrome: login, all routes, Settings save, Run scenario → Ack / Approve & execute / Reject+CONFIRM, deep-link `/events/:id`, manual intake, filters, all scenario cards, mobile viewport, zero page errors |
 | **Lab prod all** | `scripts/lab-prod-all.sh` | Remote 212 lab: OIDC auth, smoke→chaos→catalog→Chrome→export Settings prod gate→pg_dump |
+| **Lab notify** | `scripts/lab-notify-deploy.sh` | Mailpit SMTP + SMS/FCM catcher for live escalation fcm→sms→email |
 
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
-Lab production posture: `scripts/lab-prod-all.sh` (requires Keycloak on lab + `scripts/lib/auth.sh`).  
+Lab production posture: `scripts/lab-prod-all.sh` (requires Keycloak on lab + `scripts/lib/auth.sh`; notify via `lab-notify-deploy.sh`).  
+Latest lab sign-off: [TEST_RESULTS.md](../TEST_RESULTS.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).  
 Browser console: L13 (requires Google Chrome/Chromium + Node).  
 k3s durable path: `make deploy-edge-k8s`.  
 Fasal customer accommodation: [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).  
@@ -34,6 +36,10 @@ Decision backends (native vs Forge): [ARCHITECTURE.md](ARCHITECTURE.md#approval-
 Async notify / multi-queue: [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume).
 
 ```bash
+# Full Zyvor lab (OIDC + live notify)
+./scripts/lab-notify-deploy.sh
+./scripts/lab-prod-all.sh
+
 # Notify volume (accept latency + drain)
 COUNT=200 BASE=http://127.0.0.1:8080 ./scripts/notify-flood.sh
 

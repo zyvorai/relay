@@ -1,12 +1,12 @@
 # Customer deployment checklist — Zyvor Relay
 
-**Posture:** PoV Ready **Yes** · Production Ready **No** until every **P0** below is green.
+**Posture:** PoV Ready **Yes** · Lab Production Posture **Yes** (Zyvor `212` lab) · Customer Production Ready **No** until every **P0** below is green **on the customer site**.
 
 **Remote handoff:** Zyvor does not need an on-site visit for Relay configuration — admins use console **Settings**.  
-Guide: [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) · Full UX knobs: [UX_SETTINGS.md](UX_SETTINGS.md)
+Guide: [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) · Full UX knobs: [UX_SETTINGS.md](UX_SETTINGS.md) · Honesty: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md)
 
 This is the actionable path from [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).  
-Do **not** tell a customer the product is production-deployed until P0 is complete and evidence is signed.
+Do **not** tell a customer the product is production-deployed until P0 is complete and evidence is signed **on their edge**.
 
 ## Minimum pilot sequence
 
@@ -20,7 +20,15 @@ PoV lab green
   → single-farm pilot
 ```
 
-Gate script (fail closed):
+Zyvor reference lab (already green):
+
+```bash
+./scripts/lab-notify-deploy.sh    # Mailpit + SMS/FCM catcher
+./scripts/lab-prod-all.sh         # PASS=10 FAIL=0 target
+# template: config/lab-fasal-demo.env.example
+```
+
+Gate script for a **customer** env (fail closed):
 
 ```bash
 # Fill config/customer.env.example → /etc/zyvor-relay/customer.env

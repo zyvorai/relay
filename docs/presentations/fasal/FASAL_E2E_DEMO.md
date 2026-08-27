@@ -25,7 +25,7 @@ RELAY_TLS_INSECURE=1 \
 ./scripts/fasal-live-demo.sh
 ```
 
-Then open https://212.8.248.187:18080/ (`demo` / `demo`), approve irrigation, pull `farm-actions-sub`, run the printed SQL against Postgres, close on https://zyvor.dev/zyvor-relay.
+Then open https://212.8.248.187:18080/ (OIDC — `app-admin` / `operator`), approve irrigation, pull `farm-actions-sub`, run the printed SQL against Postgres, close on https://zyvor.dev/zyvor-relay.
 
 Full operator steps: [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) · OpenDocument: [Zyvor-Relay-Fasal-E2E-Demo.odt](Zyvor-Relay-Fasal-E2E-Demo.odt).
 
@@ -80,11 +80,13 @@ AgentOps is **out of the main path** (optional 30s teaser only if asked).
 
 | Surface | URL / endpoint | Auth |
 |---------|----------------|------|
-| Relay operator console | https://212.8.248.187:18080/ | `demo` / `demo` (accept self-signed TLS) |
+| Relay operator console | https://212.8.248.187:18080/ | OIDC (`app-admin` / `operator`) — self-signed TLS |
 | Pub/Sub REST + Action Gateway | http://212.8.248.187:18083/ | open for PoV |
 | Pub/Sub gRPC | `212.8.248.187:17051` | plaintext / emulator-style |
+| Mailpit | http://212.8.248.187:18025/ | lab email capture (escalation) |
 | Relay health | `curl -k https://212.8.248.187:18080/healthz` | — |
 | Gateway health | `curl http://212.8.248.187:18083/healthz` | — |
+| Lab suite | `./scripts/lab-prod-all.sh` | PASS=10 |
 | Postgres | host `127.0.0.1:15432` (SSH + podman) | user/db `relay` / password `relay` |
 
 **Project resource names:** `projects/fasal-onprem/topics/<event-type>`  
@@ -155,7 +157,7 @@ List topics / publish `irrigation.required`. Message: **zero Fasal app rewrite b
 
 ### 6–12 min — Relay console control loop
 
-1. Open https://212.8.248.187:18080/ → login `demo` / `demo`  
+1. Open https://212.8.248.187:18080/ → OIDC Sign in (`app-admin` / `operator`)  
 2. Overview → event moves toward `awaiting_ack`  
 3. Approve in UI  
 4. Pull actions:
@@ -261,7 +263,7 @@ Postgres: podman `fasal-demo-pg` with migrations from `backend/migrations/*.sql`
 - Stub / mock verify on PoV unless Week-2 FasalJet live credentials are wired  
 - Exact schema of Fasal’s production publishers is confirmed at integration time (mapping isolated in one gateway function)  
 - Lab gateway is unauthenticated by design for the PoV network — production needs tokens + network policy  
-- This is PoV Ready, not a contractual SLA  
+- This is PoV Ready + lab production posture, not a contractual SLA · Customer Production Ready needs their CA/creds — [CUSTOMER_RELEASE.md](../../CUSTOMER_RELEASE.md)
 
 ---
 

@@ -10,7 +10,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 |--------|--------|-------|
 | Relay Event | Done | Durable accept, idempotency, audit, DLQ |
 | Relay Flow | Done | Accept→Notify→Ack→Act→Verify; workflow façade |
-| Relay Notify | Done | Mocks default; **async multi-queue** + per-channel jobs; SMTP/SMS/WhatsApp/Slack/Teams; optional FCM |
+| Relay Notify | Done | Mocks in demo; **async multi-queue** + per-channel jobs; SMTP/SMS/WhatsApp/Slack/Teams; FCM (`FCM_BASE_URL` for lab stub) |
 | Relay Action | Done | Idempotent intents + on-prem `cmd/action-gateway` |
 | Relay Verify | Done | Never `verified` without evidence |
 | Relay Audit | Done | Immutable timeline |
@@ -44,6 +44,8 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Remote customer handoff (no site visit) | Done — [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) |
 | Atlas storage integration (optional) | Done — [ATLAS_STORAGE.md](ATLAS_STORAGE.md) |
 | Chrome UI regression (L13) | Done — `scripts/chrome-ui-test.sh` |
+| Lab prod orchestrator | Done — `scripts/lab-prod-all.sh` + `scripts/lib/auth.sh` (OIDC) |
+| Lab live notify stack | Done — `scripts/lab-notify-deploy.sh` (Mailpit + catcher) |
 | Verification suite L0–L13 | Done — [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) |
 | Decision backend scenarios (native + Forge) | Done — `scripts/decision-backend-scenarios.sh` |
 | Docs: on-prem/edge plan | Done — `docs/ON_PREM_EDGE_PLAN.md` |
@@ -55,7 +57,8 @@ On-prem / edge reliability control plane. Cloud is optional.
 
 | Posture | Status |
 |---------|--------|
-| **PoV Ready** | **Yes** — mock/stub adapters, demo login, L0–L11 lab green |
-| **Production Ready** | **No** until [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) gates pass |
+| **PoV Ready** | **Yes** — mock/stub adapters, demo login, L0–L13 lab green |
+| **Lab Production Posture** | **Yes** — Zyvor `212` lab; [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [TEST_RESULTS.md](../TEST_RESULTS.md) |
+| **Customer Production Ready** | **No** until site P0 + signed evidence — [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) |
 
-Site-level chaos and HA Postgres remain hardening gates — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).
+Site-level chaos and HA Postgres remain customer hardening gates — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).

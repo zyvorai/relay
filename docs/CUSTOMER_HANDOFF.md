@@ -11,6 +11,8 @@
 | Scenarios / DLQ / control loop | Console |
 | Prod config gate | `scripts/check-prod-config.sh` · `scripts/customer-ready.sh` |
 | Export Settings → env | `GET /v1/settings/env` · `scripts/export-settings-env.sh` |
+| OIDC-aware lab scripts | `scripts/lib/auth.sh` · `scripts/lab-prod-all.sh` |
+| Lab live notify stack | `scripts/lab-notify-deploy.sh` (Mailpit + SMS/FCM catcher) |
 | FasalJet adapter | `examples/fasaljet-adapter` + [FASALJET_WEEK2.md](FASALJET_WEEK2.md) |
 | Atlas PVC/backup (optional) | [ATLAS_STORAGE.md](ATLAS_STORAGE.md) |
 | Evidence blank | [RELIABILITY_EVIDENCE_TEMPLATE.md](RELIABILITY_EVIDENCE_TEMPLATE.md) |
@@ -24,11 +26,11 @@
 2. Apply migrations 001–006
 3. Boot Relay with bootstrap env (enough to open console once)
 4. Admin logs in (demo once, then Settings → OIDC + demo=false → restart if needed)
-5. Settings: action targets, verify probe, notify, JWT
+5. Settings: action targets, verify probe, notify (real SMTP/SMS/FCM), JWT
 6. Export: ./scripts/export-settings-env.sh → check-prod-config.sh
 7. FasalJet/API credentials (customer-owned) → adapter live mode
 8. Chaos evidence + backup drill on their schedule
-9. Sign evidence sheet — Production Ready for that site
+9. Sign evidence sheet — Customer Production Ready for that site
 ```
 
 ## What Zyvor still cannot do from a laptop
@@ -36,9 +38,9 @@
 These require **customer-owned** secrets / network / IdP — not missing product code:
 
 - Their OIDC client registration + group names  
-- Their TLS certificates  
+- Their TLS certificates (real CA)  
 - Their FasalJet / farm API keys  
-- Their SMTP/SMS/FCM accounts  
+- Their SMTP/SMS/FCM vendor accounts  
 - Running chaos on their edge and signing the evidence sheet  
 
 Hand them [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) + this doc. Engineering travel is optional support, not a blocker.
@@ -50,6 +52,8 @@ Hand them [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) + this doc. Engineering trave
 go test ./internal/...
 # rebuild embedded console after UI changes:
 ./scripts/build-webui.sh
+# Zyvor reference lab (OIDC + notify):
+./scripts/lab-prod-all.sh
 # optional browser regression (Chrome required):
 RELAY_TLS_INSECURE=1 BASE=https://YOUR_HOST:18080 ./scripts/chrome-ui-test.sh
 ```

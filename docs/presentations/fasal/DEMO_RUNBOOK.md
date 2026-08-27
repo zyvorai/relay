@@ -33,7 +33,7 @@ The script publishes irrigation + disease, prints event IDs, re-publishes for du
 
 ### 3. Show it live (~20 min)
 
-1. **Console:** https://212.8.248.187:18080/ → login `demo` / `demo` (accept self-signed cert).
+1. **Console:** https://212.8.248.187:18080/ → **OIDC Sign in** (Keycloak users `app-admin` / `operator`; accept self-signed cert). Demo login is disabled on the lab (`RELAY_DEMO=false`).
 2. Find the irrigation event → **Approve**.
 3. **Pull actions:**
 
@@ -72,11 +72,13 @@ Technical PDF (ports, contracts, SQL, redeploy): [Zyvor-Relay-Fasal-Demo-Technic
 
 | Surface | URL | Auth |
 |---------|-----|------|
-| Relay console | https://212.8.248.187:18080/ | `demo` / `demo` (accept self-signed TLS) |
+| Relay console | https://212.8.248.187:18080/ | OIDC (`app-admin` / `operator`) — self-signed TLS |
 | Pub/Sub REST | http://212.8.248.187:18083/ | open for PoV (no gateway token) |
 | Pub/Sub gRPC | `212.8.248.187:17051` | plaintext emulator-style |
+| Mailpit (email) | http://212.8.248.187:18025/ | lab SMTP capture |
 | Health Relay | `curl -k https://212.8.248.187:18080/healthz` | — |
 | Health gateway | `curl http://212.8.248.187:18083/healthz` | — |
+| Full lab suite | `./scripts/lab-prod-all.sh` | PASS=10 target |
 | Postgres | `127.0.0.1:15432` on host (SSH / podman) | `relay` / `relay` / db `relay` |
 
 Gateway binary on this lab: Go [`examples/fasal-pubsub-gateway`](../../../examples/fasal-pubsub-gateway) (same Fasal wire contract as Rust `relay-pubsub` `relay-events` backend). `RELAY_TLS_INSECURE=1` for the self-signed Relay cert.
@@ -115,7 +117,7 @@ Publish `irrigation.required` (script does this). Message: **zero app rewrite be
 
 ### 6–12 — Relay console
 
-1. Open https://212.8.248.187:18080/ → login `demo`/`demo`
+1. Open https://212.8.248.187:18080/ → OIDC Sign in (`app-admin` or `operator`)
 2. Overview → event `awaiting_ack`
 3. Approve in UI
 4. Pull action queue:

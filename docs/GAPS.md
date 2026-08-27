@@ -1,6 +1,8 @@
 # Remaining gaps
 
 **Repo engineering for self-serve / remote customer config: complete.**  
+**Zyvor reference lab production posture: signed off** — [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [TEST_RESULTS.md](../TEST_RESULTS.md).
+
 See [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md).
 
 ## Not missing product code
@@ -10,11 +12,19 @@ Customer-owned only (they configure via Settings + their IT):
 | Item | Owner |
 |------|--------|
 | OIDC client + groups | Customer IdP admin |
-| Trusted TLS certs | Customer PKI / cert-manager |
+| Trusted TLS certs (real CA) | Customer PKI / cert-manager |
 | FasalJet / farm API keys | Customer |
-| SMTP/SMS/FCM accounts | Customer |
-| Chaos evidence sign-off on their edge | Customer ops |
+| Production SMTP/SMS/FCM vendor accounts | Customer (lab uses Mailpit + catcher stubs) |
+| Chaos evidence sign-off on **their** edge | Customer ops |
 | Atlas cluster (optional PVC) | Customer storage team |
+
+## Lab vs customer notify
+
+| Env | Notify |
+|-----|--------|
+| PoV (`RELAY_DEMO=true`) | In-process mocks |
+| Zyvor lab `212` | Mailpit SMTP + SMS webhook + FCM stub — `scripts/lab-notify-deploy.sh` |
+| Customer production | Real vendor endpoints in Settings / env |
 
 ## Out of claim
 

@@ -5,18 +5,19 @@ Master deploy checklist: [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md).
 
 | Week | Goal | Exit criteria |
 |------|------|---------------|
-| **0** | PoV lab | Demo login, mock/stub act, L0–L11 / Fasal scenarios green |
+| **0** | PoV + Zyvor lab prod posture | Demo PoV **or** Zyvor `212` lab (`lab-prod-all` PASS=10: OIDC, Postgres, live notify, chaos) |
 | **1** | Live event map | 2–3 real Fasal event types accepted with policies |
 | **2** | Live Act + Verify | FasalJet staging + telemetry probe |
-| **3** | Identity + evidence | OIDC/RBAC, DLQ runbook, filled evidence for one farm |
+| **3** | Identity + evidence | Customer OIDC/RBAC, DLQ runbook, filled evidence for one farm |
 
 ---
 
-## Week 0 — PoV (already shippable)
+## Week 0 — PoV / Zyvor lab (already shippable)
 
-- Edge VM or k3s with demo auth; mock notify / stub Action Gateway OK
-- Run: `scripts/fasal-scenarios.sh`, optional `scripts/fasal-live-demo.sh`
-- Language: **PoV / pilot lab**, not production
+- Laptop: demo auth; mock notify / stub Action Gateway OK  
+- Zyvor reference lab (`212.8.248.187`): OIDC, Postgres, Pub/Sub gateway, Mailpit notify — `./scripts/lab-prod-all.sh`  
+- Run: `scripts/fasal-scenarios.sh`, optional `scripts/fasal-live-demo.sh`  
+- Language: **PoV / pilot lab**; Customer Production Ready still needs their CA + Jet creds — [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md)
 
 ---
 

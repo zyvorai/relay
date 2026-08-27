@@ -12,9 +12,10 @@ Fill this after chaos / failure-matrix runs for **Zyvor Relay**. It is **operati
 |-------|-------|
 | Date (UTC) | 2026-08-27T16:03:51Z |
 | Environment | lab edge VM `sus@212.8.248.187` (Postgres + OIDC prod posture) |
-| Build / commit | `de59c04` + lab-prod-all follow-up |
+| Build / commit | `238a36b` (lab-prod-all PASS=10 + live notify) |
 | Relay base URL | https://212.8.248.187:18080 (self-signed TLS) |
 | Storage | postgres (`:15432`) |
+| Notify | Mailpit SMTP + SMS/FCM catcher (`lab-notify-deploy.sh`) |
 | Tester | Auto (`scripts/chaos-evidence.sh` / `scripts/lab-prod-all.sh`) |
 
 ## Scenarios

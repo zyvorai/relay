@@ -16,13 +16,16 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/NAMING.md](docs/NAMING.md) | Product vs repo vs k8s names |
 | [docs/COMPARISON.md](docs/COMPARISON.md) | Vs OnCall / Temporal / IoT — what Relay owns |
 | [docs/brand/](docs/brand/) | Zyvor logos (PNG / WebP / favicon SVG) |
-| [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) | PoV Ready vs Production Ready honesty |
+| [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) | PoV Ready · Lab Production Posture · Customer Production Ready |
 | [docs/CUSTOMER_DEPLOY.md](docs/CUSTOMER_DEPLOY.md) | Customer deploy P0/P1 checklist + pilot sequence |
 | [docs/CUSTOMER_HANDOFF.md](docs/CUSTOMER_HANDOFF.md) | Remote-only customer handoff (no site visit for config) |
 | [docs/GAPS.md](docs/GAPS.md) | Remaining customer-owned secrets only |
 | [docs/UX_SETTINGS.md](docs/UX_SETTINGS.md) | All configs editable via admin Settings |
 | [docs/ATLAS_STORAGE.md](docs/ATLAS_STORAGE.md) | Atlas storage control plane — Postgres PVC + backups |
 | [config/customer.env.example](config/customer.env.example) | Production env template (OIDC, TLS, probe, live act) |
+| [config/lab-fasal-demo.env.example](config/lab-fasal-demo.env.example) | Zyvor `212` lab env (OIDC + Mailpit notify) |
+| [scripts/lab-prod-all.sh](scripts/lab-prod-all.sh) | Full lab verification (OIDC auth → Chrome → prod gate) |
+| [scripts/lab-notify-deploy.sh](scripts/lab-notify-deploy.sh) | Lab Mailpit + SMS/FCM catcher |
 | [docs/FASAL_PILOT_WEEKS.md](docs/FASAL_PILOT_WEEKS.md) | Fasal Week 1–3 pilot exit criteria |
 | [docs/RELIABILITY_EVIDENCE_TEMPLATE.md](docs/RELIABILITY_EVIDENCE_TEMPLATE.md) | Blank E1–E7 evidence sheet for a customer site |
 | [docs/runbooks/DLQ.md](docs/runbooks/DLQ.md) | Operator DLQ inspect / replay / resolve |
@@ -71,7 +74,7 @@ cd relay/backend   # or your local checkout path
 | Docker | `docker compose up -d --build relay` |
 | **k3s full stack** (Postgres + gateway + Relay) | `make deploy-edge-k8s H=HOST U=user` |
 
-Verified reference lab: `https://212.8.248.187:18080` (SSH memory, self-signed TLS) · Forge gateway `:30631` · login `demo` / `demo`.
+Verified reference lab: `https://212.8.248.187:18080` (Postgres, self-signed TLS, **OIDC**, live notify) · Pub/Sub gateway `:18083` · Mailpit UI `:18025` · Keycloak `auth.212.8.248.187.nip.io:30591` · `./scripts/lab-prod-all.sh` (**PASS=10**).
 
 ## What is implemented
 
@@ -83,11 +86,11 @@ Verified reference lab: `https://212.8.248.187:18080` (SSH memory, self-signed T
 - State machine: Accept → Notify → Ack → Act → Verify (`escalated` / `failed` / `awaiting_decision`)  
 - **Optional Forge Decision Records** — policy `decision_backend: forge`; AI recommends, human freezes/attests; native path remains default  
 - Terminal states protected from worker race (reject stays `failed`)  
-- Notify: mocks by default; SMTP, SMS/WhatsApp, Slack, Teams webhooks  
+- Notify: mocks when `RELAY_DEMO=true`; live SMTP/SMS/WhatsApp/Slack/Teams/FCM when demo=false (lab: Mailpit + catcher)  
 - Bus: in-process mock by default  
 - Helm chart (edge defaults): `deploy/helm/zyvor-relay/` (kustomize / `deploy-edge-k8s` remains primary)  
 - **`cmd/action-gateway`** — persist Idempotency-Key before side effects  
-- Postgres or memory store; OIDC + demo login  
+- Postgres or memory store; OIDC (required for lab/customer prod) + optional demo login  
 - k8s: Postgres PVC, Action Gateway, Relay, ReliabilityPolicy CRD  
 - Fasal scenario catalog + `scripts/fasal-scenarios.sh` (L10)  
 - Fasal Pub/Sub gateway catalog (all 10 event types) + `scripts/fasal-pubsub-catalog-smoke.sh` (L12)  
