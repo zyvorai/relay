@@ -91,7 +91,7 @@ RELAY_PORT=18080 BUILD_TAGS=postgres \
 ./scripts/lab-prod-all.sh   # full verification PASS=10 target
 ```
 
-Console: `https://212.8.248.187:18080` (OIDC `app-admin` / `operator`) · Mailpit UI `http://212.8.248.187:18025` · relay-edge seasons `http://212.8.248.187:18086` (sibling [relay-edge](https://github.com/zyvorai/relay-edge)).
+Console: `https://212.8.248.187:18080` (OIDC `app-admin` / `operator`) · Mailpit UI `http://212.8.248.187:18025` · relay-edge farm domain `http://212.8.248.187:18086` (sibling [relay-edge](https://github.com/zyvorai/relay-edge): seasons/sites/zones/devices/contacts/probes).
 
 **Production config gate** (fail closed):
 

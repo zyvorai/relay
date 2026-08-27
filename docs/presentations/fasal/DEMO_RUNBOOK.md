@@ -14,7 +14,7 @@ AgentOps (`:18090` elsewhere) is **not** in this path unless they ask.
 ```bash
 curl -sk https://212.8.248.187:18080/healthz
 curl -s  http://212.8.248.187:18083/healthz
-curl -s  http://212.8.248.187:18086/healthz   # relay-edge seasons
+curl -s  http://212.8.248.187:18086/healthz   # relay-edge (seasons/sites/zones/devices/…)
 ```
 
 All three should return ok.
@@ -77,7 +77,7 @@ Technical PDF (ports, contracts, SQL, redeploy): [Zyvor-Relay-Fasal-Demo-Technic
 | Pub/Sub REST | http://212.8.248.187:18083/ | open for PoV (no gateway token) |
 | Pub/Sub gRPC | `212.8.248.187:17051` | plaintext emulator-style |
 | Mailpit (email) | http://212.8.248.187:18025/ | lab SMTP capture |
-| relay-edge (seasons) | http://212.8.248.187:18086/ | open PoV API |
+| relay-edge (farm domain) | http://212.8.248.187:18086/ | seasons, sites/zones, devices, contacts, probes |
 | Health Relay | `curl -k https://212.8.248.187:18080/healthz` | — |
 | Health gateway | `curl http://212.8.248.187:18083/healthz` | — |
 | Health edge | `curl http://212.8.248.187:18086/healthz` | — |
@@ -88,16 +88,16 @@ Gateway binary on this lab: Go [`examples/fasal-pubsub-gateway`](../../../exampl
 
 Project resource names: `projects/fasal-onprem/topics/<event-type>`.
 
-## Optional — season-aware publish (relay-edge)
+## Optional — farm-domain publish (relay-edge)
 
-Seasons live in **relay-edge** (`~/.deployments/relay-edge` on the lab). Relay stays control-loop-only; edge stamps `season_id` / `crop` / `site` on every publish.
+**relay-edge** (`~/.deployments/relay-edge`, [github.com/zyvorai/relay-edge](https://github.com/zyvorai/relay-edge)) owns seasons, sites/zones, devices, contacts, telemetry probes, and growth stages. Relay stays control-loop-only; edge stamps `season_id` / `site_id` / `zone` / `fasal_device_id` / recipients / `verification_probe` on every publish.
 
 ```bash
 # From sibling repo github.com/zyvorai/relay-edge (or /path/to/tt/relay-edge)
 EDGE=http://212.8.248.187:18086 ./scripts/smoke.sh
 ```
 
-Creates a season → open → `crop.advisory` + `irrigation.required` via gateway → events appear in Relay with `season_id` in the payload.
+Creates site → zone (+ probe) → contact + routing → device → season → open → stage → advisory → `irrigation.required` via gateway. Relay events show stamped IDs in the payload.
 
 Redeploy:
 
