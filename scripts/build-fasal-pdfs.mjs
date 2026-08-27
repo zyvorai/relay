@@ -30,6 +30,11 @@ const DECKS = [
     pdf: 'Zyvor-Relay-Fasal-Control-Loop.pdf',
     title: 'Zyvor Relay for Fasal — Control loop',
   },
+  {
+    html: 'demo-explained.html',
+    pdf: 'Zyvor-Relay-Fasal-Demo-Explained.pdf',
+    title: 'Zyvor Relay for Fasal — Plain-language demo guide',
+  },
 ];
 
 const CHROME_CANDIDATES = [
@@ -153,10 +158,13 @@ Colorful landscape decks for fasal.co sessions.
 
 | File | Use |
 |------|-----|
+| [Zyvor-Relay-Fasal-Demo-Explained.pdf](Zyvor-Relay-Fasal-Demo-Explained.pdf) | **Non-tech guide** — what Relay does, how we simulate, talk track |
 | [Zyvor-for-Fasal-Edge-Stack.pdf](Zyvor-for-Fasal-Edge-Stack.pdf) | Opening: k3s edge + Relay stack |
 | [Zyvor-Relay-Fasal-Control-Loop.pdf](Zyvor-Relay-Fasal-Control-Loop.pdf) | Deep dive: Accept→Verify + policies |
+| [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) | How to run the live lab |
+| [Zyvor-Relay-Fasal-E2E-Demo.odt](Zyvor-Relay-Fasal-E2E-Demo.odt) | OpenDocument brief |
 
-Sources: \`edge-stack.html\`, \`control-loop.html\`
+Sources: \`demo-explained.html\`, \`edge-stack.html\`, \`control-loop.html\`
 
 Rebuild:
 

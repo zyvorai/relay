@@ -62,7 +62,8 @@ BASE=https://212.8.248.187:18080 GATEWAY=http://212.8.248.187:18083 RELAY_TLS_IN
   ./scripts/fasal-pubsub-catalog-smoke.sh
 ```
 
-OpenDocument brief (same story): [Zyvor-Relay-Fasal-E2E-Demo.odt](Zyvor-Relay-Fasal-E2E-Demo.odt).
+OpenDocument brief (same story): [Zyvor-Relay-Fasal-E2E-Demo.odt](Zyvor-Relay-Fasal-E2E-Demo.odt).  
+Non-tech PDF with diagrams: [Zyvor-Relay-Fasal-Demo-Explained.pdf](Zyvor-Relay-Fasal-Demo-Explained.pdf).
 
 ---
 
