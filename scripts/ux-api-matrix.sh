@@ -4,6 +4,7 @@
 # UX / API contract matrix — covers console surfaces against a live Relay.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
+source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
 BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
 USER=${RELAY_DEMO_USER:-demo}
 PASS=${RELAY_DEMO_PASSWORD:-demo}
@@ -19,9 +20,7 @@ echo "[oidc config shape]"
 curl -fsS "$BASE/v1/auth/oidc/config" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert "enabled" in d, d'
 
 echo "[login]"
-LOGIN=$(curl -fsS -X POST "$BASE/v1/auth/login" -H 'content-type: application/json' -d "{\"username\":\"$USER\",\"password\":\"$PASS\"}")
-TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' <<<"$LOGIN")
-AUTH=(-H "Authorization: Bearer $TOKEN")
+relay_auth_setup
 
 echo "[dashboard fields]"
 curl -fsS "$BASE/v1/dashboard" "${AUTH[@]}" | python3 -c '
@@ -105,16 +104,27 @@ done
 [[ "$RST" == "failed" ]] || { echo "expected failed after reject, got $RST" >&2; exit 1; }
 echo "reject → failed ok"
 
+wait_state() {
+  local eid=$1 want=$2 secs=${3:-25}
+  local st=""
+  for _ in $(seq 1 "$secs"); do
+    sleep 1
+    st=$(curl -fsS "$BASE/v1/events/$eid" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+    case ",$want," in *",$st,"*) echo "$st"; return 0 ;; esac
+  done
+  echo "$st"
+  return 1
+}
+
 echo "[simulate disease opens verified path]"
 SIM=$(curl -fsS -X POST "$BASE/v1/simulate/disease-critical" "${AUTH[@]}")
 DID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
-sleep 2
+wait_state "$DID" "awaiting_ack,notifying,accepted,escalated" 15 >/dev/null || true
 curl -fsS -X POST "$BASE/v1/events/$DID/ack" "${AUTH[@]}" -H 'content-type: application/json' \
   -d '{"decision":"approve","note":"ux"}' >/dev/null
-sleep 5
-DST=$(curl -fsS "$BASE/v1/events/$DID" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
-case "$DST" in verified|verifying|action_executed|action_pending|acknowledged) echo "disease state: $DST" ;; *)
-  echo "unexpected disease state: $DST" >&2; exit 1 ;;
-esac
+if ! DST=$(wait_state "$DID" "verified,verifying,action_executed,action_pending,acknowledged" 25); then
+  echo "unexpected disease state: $DST" >&2; exit 1
+fi
+echo "disease state: $DST"
 
 echo "PASS: UX API matrix"

@@ -23,8 +23,10 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 | **L11 Decision backends** | `scripts/decision-backend-scenarios.sh` | Native approve→act; optional Forge Decision Record → human freeze → act / reject |
 | **L12 Fasal Pub/Sub gateway** | `scripts/fasal-pubsub-catalog-smoke.sh` | All 10 catalog event types through a Pub/Sub gateway ([examples/fasal-pubsub-gateway](../examples/fasal-pubsub-gateway) or OSS [relay-pubsub](https://github.com/zyvorai/relay-pubsub)): 5 critical → `pol_critical_farm` → action executed; 5 advisory → notify-only |
 | **L13 Chrome UI** | `scripts/chrome-ui-test.sh` | Headless Chrome: login, all routes, Settings save, Run scenario → Ack / Approve & execute / Reject+CONFIRM, deep-link `/events/:id`, manual intake, filters, all scenario cards, mobile viewport, zero page errors |
+| **Lab prod all** | `scripts/lab-prod-all.sh` | Remote 212 lab: OIDC auth, smoke→chaos→catalog→Chrome→export Settings prod gate→pg_dump |
 
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
+Lab production posture: `scripts/lab-prod-all.sh` (requires Keycloak on lab + `scripts/lib/auth.sh`).  
 Browser console: L13 (requires Google Chrome/Chromium + Node).  
 k3s durable path: `make deploy-edge-k8s`.  
 Fasal customer accommodation: [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).  

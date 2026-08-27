@@ -18,6 +18,7 @@
 # other live gateway checks).
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
+source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
 BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
 GATEWAY=${GATEWAY:-http://127.0.0.1:7080}
 PROJECT=${PROJECT:-fasal-onprem}
@@ -31,9 +32,7 @@ fail_soft() { echo "  ❌ $1" >&2; FAILED=$((FAILED + 1)); }
 echo "== Fasal Pub/Sub gateway catalog smoke — gateway=$GATEWAY relay=$BASE =="
 curl -fsS "$BASE/healthz" >/dev/null
 curl -fsS "$GATEWAY/healthz" >/dev/null
-LOGIN=$(curl -fsS -X POST "$BASE/v1/auth/login" -H 'content-type: application/json' -d "{\"username\":\"$USER\",\"password\":\"$PASS\"}")
-TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' <<<"$LOGIN")
-AUTH=(-H "Authorization: Bearer $TOKEN")
+relay_auth_setup
 
 # event_type:command (command empty => advisory, notify-only, no action expected)
 CATALOG=(

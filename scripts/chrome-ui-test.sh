@@ -10,6 +10,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEPS="$ROOT/scripts/.chrome-ui-deps"
+source "$ROOT/scripts/lib/ports.sh"
+source "$ROOT/scripts/lib/auth.sh"
 BASE="${BASE:-https://127.0.0.1:8080}"
 
 if [[ ! -d "$DEPS/node_modules/puppeteer-core" ]]; then
@@ -20,6 +22,8 @@ fi
 
 export NODE_PATH="$DEPS/node_modules${NODE_PATH:+:$NODE_PATH}"
 export BASE
+relay_auth_setup
+export RELAY_AUTH_TOKEN
 export CHROME_UI_OUT="${CHROME_UI_OUT:-$ROOT/.chrome-ui-out}"
 
 exec node "$ROOT/scripts/chrome-ui-test.mjs" "$@"

@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
+source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
 BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
 USER=${RELAY_DEMO_USER:-demo}
 PASS=${RELAY_DEMO_PASSWORD:-demo}
@@ -11,9 +12,7 @@ echo "[1/6] health"
 curl -fsS "$BASE/healthz" >/dev/null
 
 echo "[2/6] login"
-LOGIN=$(curl -fsS -X POST "$BASE/v1/auth/login" -H 'content-type: application/json' -d "{\"username\":\"$USER\",\"password\":\"$PASS\"}")
-TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' <<<"$LOGIN")
-AUTH=(-H "Authorization: Bearer $TOKEN")
+relay_auth_setup
 
 echo "[3/6] simulate critical event"
 SIM=$(curl -fsS -X POST "$BASE/v1/simulate/irrigation-critical" "${AUTH[@]}")

@@ -7,6 +7,7 @@
 # Writes markdown rows to stdout; fill docs/RELIABILITY_EVIDENCE.md from the run.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
+source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
 BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
 USER=${RELAY_DEMO_USER:-demo}
 PASS=${RELAY_DEMO_PASSWORD:-demo}
@@ -22,9 +23,7 @@ echo "== chaos evidence @ $BASE commit=$COMMIT utc=$TS =="
 
 curl -fsS "$BASE/healthz" >/dev/null
 curl -fsS "$BASE/readyz" >/dev/null
-LOGIN=$(curl -fsS -X POST "$BASE/v1/auth/login" -H 'content-type: application/json' -d "{\"username\":\"$USER\",\"password\":\"$PASS\"}")
-TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' <<<"$LOGIN")
-AUTH=(-H "Authorization: Bearer $TOKEN")
+relay_auth_setup
 
 wait_state() {
   local eid=$1 want=$2 secs=${3:-25} st=""

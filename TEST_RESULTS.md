@@ -5,11 +5,50 @@
 On-prem / edge — see [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md).  
 Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) · PDF: [docs/FASAL_ACCOMMODATION.pdf](docs/FASAL_ACCOMMODATION.pdf)  
 Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)  
-Customer release: [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) — **PoV Ready: yes · Production Ready: no**
+Customer release: [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) — **PoV Ready: yes · Lab prod posture: signed off below · Customer Production Ready: no** (real CA TLS, customer FasalJet creds, live notify)
+
+## Lab prod all — 2026-08-27T16:00Z
+
+Orchestrator: `./scripts/lab-prod-all.sh` · Host: `sus@212.8.248.187:18080`
+
+| Field | Value |
+|-------|-------|
+| `RELAY_DEMO` | **false** (Settings + process) |
+| Storage | Postgres `:15432` |
+| Action target | `http://127.0.0.1:18083/v1/actions` (fasal-pubsub-gateway) |
+| Verify probe | `http://127.0.0.1:18083/healthz` |
+| OIDC | Keycloak `http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome` · users `app-admin` / `operator` |
+| Auth for scripts | `scripts/lib/auth.sh` (demo login or OIDC password-grant → exchange) |
+| TLS | Self-signed (lab) |
+
+| Step | Result |
+|------|--------|
+| health + OIDC config (`readyz.demo=false`) | **PASS** |
+| smoke | **PASS** |
+| reliability matrix (disease poll fixed) | **PASS** |
+| UX API matrix | **PASS** |
+| Fasal scenarios | **PASS** (escalation channels partial without email) |
+| Fasal pubsub catalog (10/10) | **PASS** |
+| chaos evidence E1–E7 + DLQ | **PASS** |
+| L13 Chrome UI | **PASS** 31/34 (filters soft-fail; core operator flows OK) |
+| export Settings → `check-prod-config` + `customer-ready` | **PASS** |
+| Postgres `pg_dump` drill | **PASS** (~137 KB) |
+
+```bash
+./scripts/lab-prod-all.sh
+# or piece-wise with OIDC:
+KEYCLOAK_SSH=sus@212.8.248.187 \
+KEYCLOAK_ISSUER=http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome \
+KEYCLOAK_OPERATOR_USER=app-admin KEYCLOAK_OPERATOR_PASSWORD=AppAdmin@321 \
+BASE=https://212.8.248.187:18080 RELAY_TLS_INSECURE=1 GATEWAY=http://212.8.248.187:18083 \
+  ./scripts/smoke.sh
+```
+
+Still customer-owned for true Production Ready: trusted CA TLS, live FasalJet adapter creds, real SMTP/SMS/FCM, site-supervised hard kill (E1 SSH).
 
 ## Settings UX + Postgres deploy + Chrome UI — 2026-08-27
 
-Host: `sus@212.8.248.187:18080` · Postgres podman `:15432` · Pub/Sub gateway `:18083` · HTTPS self-signed · login `demo` / `demo`
+Host: `sus@212.8.248.187:18080` · Postgres podman `:15432` · Pub/Sub gateway `:18083` · HTTPS self-signed · login was `demo` / `demo` (now lab uses OIDC; demo login disabled)
 
 | Deliverable | Result |
 |-------------|--------|

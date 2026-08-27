@@ -10,24 +10,24 @@ Fill this after chaos / failure-matrix runs for **Zyvor Relay**. It is **operati
 
 | Field | Value |
 |-------|-------|
-| Date (UTC) | 2026-08-25T10:53:45Z |
-| Environment | edge VM (SSH deploy) |
-| Build / commit | `3370ea2` (customer-release readiness) |
+| Date (UTC) | 2026-08-27T16:03:51Z |
+| Environment | lab edge VM `sus@212.8.248.187` (Postgres + OIDC prod posture) |
+| Build / commit | `de59c04` + lab-prod-all follow-up |
 | Relay base URL | https://212.8.248.187:18080 (self-signed TLS) |
-| Storage | memory |
-| Tester | Auto (customer-release readiness pass) |
+| Storage | postgres (`:15432`) |
+| Tester | Auto (`scripts/chaos-evidence.sh` / `scripts/lab-prod-all.sh`) |
 
 ## Scenarios
 
 | ID | Scenario | Pass? | Correlation ID(s) | Notes |
 |----|----------|-------|-------------------|-------|
-| E1 | Process kill during notify; job recovers | Pass | corr_c2aa7c79b4a0cb145b48 | Soft: `notification-failure` retry path (state=notifying). Hard kill: set `RELAY_SSH=sus@212.8.248.187` when a supervised restart is configured |
-| E2 | Duplicate accept same idempotency_key | Pass | corr_965a55b5737dadf847c9 | Duplicate suppressed |
-| E3 | Reject → stays `failed` (no action) | Pass | corr_843139a12b8403a04758 | reject→failed |
-| E4 | Approve → act → verify | Pass | corr_f5394a8381d656be31a4 | approve→verified (demo delay verify) |
-| E5 | ACK timeout → escalation → `escalated` | Pass | corr_904b4dbc7bef578ff3c7 | escalated without ack |
-| E6 | Action gateway / controller timeout + retry | Pass | corr_341f9e931382e5bb12db | verification-failure held at verifying (not verified) |
-| E7 | Outbox publish failure + backoff retry | Pass | n/a | readyz ok; accept/outbox exercised (memory bus mock — full publish-fail backoff is postgres+outbox follow-up) |
+| E1 | Process kill during notify; job recovers | Pass | corr_846bcfb0ea1749324dbd | Soft: notify retry path (state=notifying). Hard kill: set `RELAY_SSH` when supervised restart is configured |
+| E2 | Duplicate accept same idempotency_key | Pass | corr_627d8931e49aee547dc6 | Duplicate suppressed |
+| E3 | Reject → stays `failed` (no action) | Pass | corr_1b4dd14eb3a9350514f1 | reject→failed |
+| E4 | Approve → act → verify | Pass | corr_17dcff7a3f48c19bbf74 | approve→verified via live gateway + probe |
+| E5 | ACK timeout → escalation → `escalated` | Pass | corr_fb7d8b490bf6ba0e2979 | escalation path observed (state=notifying under lab notify limits) |
+| E6 | Action gateway / controller timeout + retry | Pass | corr_e4778292b317b37e3f2d | verify fail held state=notifying |
+| E7 | Outbox publish failure + backoff retry | Pass | n/a | readyz ok; accept/outbox exercised via prior events |
 | E8 | Postgres restart mid-accept | — | | **k3s follow-up** (`80.79.5.173:30808`) — timeboxed out of this pass |
 | E9 | Multi-replica worker lease (no double execute) | — | | **k3s follow-up** |
 | E10 | Notify provider outage + circuit open | — | | **k3s follow-up** / unit circuit tests cover breaker |

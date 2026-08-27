@@ -7,12 +7,14 @@
 //
 //   BASE=https://212.8.248.187:18080 ./scripts/chrome-ui-test.sh
 
-import puppeteer from 'puppeteer-core';
+import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const puppeteer = require(path.join(__dirname, '.chrome-ui-deps/node_modules/puppeteer-core'));
 const BASE = process.env.BASE || 'https://127.0.0.1:8080';
 const OUT = process.env.CHROME_UI_OUT || path.join(__dirname, '../.chrome-ui-out');
 const CHROME =
@@ -84,6 +86,29 @@ async function login(page) {
     () => /Events|Policies|Simulator/i.test(document.body.innerText) && !/Sign in/i.test(document.body.innerText),
   );
   if (already) return 'restored';
+
+  const preset = process.env.RELAY_AUTH_TOKEN;
+  if (preset) {
+    const apiBase = BASE.replace(/\/$/, '');
+    await page.evaluate(
+      (tok, apiURL) => {
+        localStorage.setItem(
+          'relay_session_v1',
+          JSON.stringify({
+            token: tok,
+            user: { name: 'operator', role: 'admin', username: 'operator' },
+            apiURL,
+          }),
+        );
+      },
+      preset,
+      apiBase,
+    );
+    await page.reload({ waitUntil: 'networkidle2' });
+    await page.waitForFunction(() => /Overview|Events|Policies/i.test(document.body.innerText), { timeout: 25000 });
+    return 'oidc-token';
+  }
+
   await page.evaluate(() => {
     [...document.querySelectorAll('button')].find((b) => /Fill demo/i.test(b.textContent))?.click();
   });
@@ -186,14 +211,16 @@ if (!CHROME || !fs.existsSync(CHROME)) {
   }
   await sleep(3000);
 
-  const token = await page.evaluate(async (base) => {
-    const r = await fetch(base + '/v1/auth/login', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ username: 'demo', password: 'demo' }),
-    });
-    return (await r.json()).token;
-  }, BASE);
+  const token =
+    process.env.RELAY_AUTH_TOKEN ||
+    (await page.evaluate(async (base) => {
+      const r = await fetch(base + '/v1/auth/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: 'demo', password: 'demo' }),
+      });
+      return (await r.json()).token;
+    }, BASE));
   const eid = await page.evaluate(async (base, token) => {
     const r = await fetch(base + '/v1/simulate/frost-alert', {
       method: 'POST',
