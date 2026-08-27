@@ -281,6 +281,9 @@ start_and_verify_remote() {
     RELAY_STORAGE="${RELAY_STORAGE:-}" DATABASE_URL="${DATABASE_URL:-}" \
     RELAY_ACTION_TARGETS="${RELAY_ACTION_TARGETS:-}" RELAY_VERIFY_PROBE_URL="${RELAY_VERIFY_PROBE_URL:-}" \
     RELAY_PUBLIC_BASE_URL="${RELAY_PUBLIC_BASE_URL:-}" \
+    SMTP_ADDR="${SMTP_ADDR:-}" SMTP_FROM="${SMTP_FROM:-}" SMTP_USER="${SMTP_USER:-}" SMTP_PASSWORD="${SMTP_PASSWORD:-}" \
+    SMS_WEBHOOK_URL="${SMS_WEBHOOK_URL:-}" WHATSAPP_WEBHOOK_URL="${WHATSAPP_WEBHOOK_URL:-}" \
+    FIREBASE_PROJECT_ID="${FIREBASE_PROJECT_ID:-}" FCM_BASE_URL="${FCM_BASE_URL:-}" GOOGLE_TOKEN_URL="${GOOGLE_TOKEN_URL:-}" \
     bash <<'REMOTE'
 set -euo pipefail
 cd "${REMOTE_DIR}"
@@ -356,6 +359,16 @@ if [[ -n "${RELAY_OIDC_ISSUER:-}" ]]; then
   export RELAY_OIDC_ADMIN_GROUPS="${RELAY_OIDC_ADMIN_GROUPS:-}"
   export RELAY_OIDC_OPERATOR_GROUPS="${RELAY_OIDC_OPERATOR_GROUPS:-}"
 fi
+# Optional live notify (lab Mailpit / SMS webhook / FCM stub or real Firebase)
+[[ -n "${SMTP_ADDR:-}" ]] && export SMTP_ADDR
+[[ -n "${SMTP_FROM:-}" ]] && export SMTP_FROM
+[[ -n "${SMTP_USER:-}" ]] && export SMTP_USER
+[[ -n "${SMTP_PASSWORD:-}" ]] && export SMTP_PASSWORD
+[[ -n "${SMS_WEBHOOK_URL:-}" ]] && export SMS_WEBHOOK_URL
+[[ -n "${WHATSAPP_WEBHOOK_URL:-}" ]] && export WHATSAPP_WEBHOOK_URL
+[[ -n "${FIREBASE_PROJECT_ID:-}" ]] && export FIREBASE_PROJECT_ID
+[[ -n "${FCM_BASE_URL:-}" ]] && export FCM_BASE_URL
+[[ -n "${GOOGLE_TOKEN_URL:-}" ]] && export GOOGLE_TOKEN_URL
 
 nohup "${REMOTE_DIR}/bin/relay" > .run/relay.log 2>&1 &
 echo $! > .run/relay.pid

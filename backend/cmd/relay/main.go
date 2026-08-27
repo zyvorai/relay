@@ -57,7 +57,11 @@ func main() {
 		router.Add(notify.NewMock("teams"))
 		router.Add(notify.NewMock("ntfy"))
 	} else {
-		fcmP = &notify.FCMProvider{ProjectID: cfg.FirebaseProjectID}
+		tokenURL := os.Getenv("GOOGLE_TOKEN_URL")
+		fcmP = &notify.FCMProvider{
+			ProjectID: cfg.FirebaseProjectID,
+			Tokens:    notify.TokenSource{MetadataURL: tokenURL},
+		}
 		smsWH = notify.NewWebhook("sms", "sms-webhook", cfg.SMSWebhookURL)
 		waWH = notify.NewWebhook("whatsapp", "whatsapp-webhook", cfg.WhatsAppWebhookURL)
 		smtpP = &notify.SMTPProvider{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom, User: cfg.SMTPUser, Password: cfg.SMTPPassword}

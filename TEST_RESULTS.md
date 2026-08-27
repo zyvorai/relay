@@ -44,7 +44,23 @@ BASE=https://212.8.248.187:18080 RELAY_TLS_INSECURE=1 GATEWAY=http://212.8.248.1
   ./scripts/smoke.sh
 ```
 
-Still customer-owned for true Production Ready: trusted CA TLS, live FasalJet adapter creds, real SMTP/SMS/FCM, site-supervised hard kill (E1 SSH).
+Still customer-owned for true Production Ready: trusted CA TLS, live FasalJet adapter creds, real Firebase/SMS vendor accounts (lab uses Mailpit + notify catcher stubs — see below).
+
+### Lab notify stack (SMTP/SMS/FCM) — 2026-08-27
+
+| Component | Endpoint | Role |
+|-----------|----------|------|
+| Mailpit | SMTP `:1025` · UI `:18025` | Live SMTP email |
+| lab-notify-catcher | `:18084` `/sms` + FCM stub | SMS webhook + lab FCM |
+| Relay providers | fcm/sms/email = **healthy** | Settings + process env |
+
+```bash
+./scripts/lab-notify-deploy.sh                 # Mailpit + catcher
+# then redeploy Relay with SMTP_*/SMS_*/FIREBASE_*/FCM_BASE_URL/GOOGLE_TOKEN_URL
+# (see config/lab-fasal-demo.env.example)
+```
+
+Verified: escalation **fcm → sms → email** (Mailpit received CRITICAL mail; catcher inbox saw fcm+sms); `fasal-scenarios.sh` **PASS** including full escalation channels.
 
 ## Settings UX + Postgres deploy + Chrome UI — 2026-08-27
 

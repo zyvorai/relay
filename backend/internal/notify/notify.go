@@ -163,7 +163,12 @@ func (p *FCMProvider) Send(ctx context.Context, n domain.NotificationAttempt) (R
 	}
 	payload := map[string]any{"message": map[string]any{"token": n.Recipient, "notification": map[string]string{"title": title, "body": body}, "data": data, "android": map[string]any{"priority": "high"}}}
 	b, _ := json.Marshal(payload)
-	u := fmt.Sprintf("https://fcm.googleapis.com/v1/projects/%s/messages:send", p.ProjectID)
+	// FCM_BASE_URL overrides Google for lab/test (e.g. http://127.0.0.1:18084).
+	base := strings.TrimRight(os.Getenv("FCM_BASE_URL"), "/")
+	if base == "" {
+		base = "https://fcm.googleapis.com"
+	}
+	u := fmt.Sprintf("%s/v1/projects/%s/messages:send", base, p.ProjectID)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(b))
 	req.Header.Set("Authorization", "Bearer "+tok)
 	req.Header.Set("Content-Type", "application/json")
