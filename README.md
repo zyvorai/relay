@@ -33,6 +33,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/presentations/fasal/DEMO_RUNBOOK.md](docs/presentations/fasal/DEMO_RUNBOOK.md) | Fasal live demo → zyvor.dev (Pub/Sub + SQL) |
 | [docs/presentations/fasal/Zyvor-Relay-Fasal-E2E-Demo.odt](docs/presentations/fasal/Zyvor-Relay-Fasal-E2E-Demo.odt) | OpenDocument brief of the Fasal E2E demo lab |
 | [docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Explained.pdf](docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Explained.pdf) | Non-tech PDF: what Relay does, simulation diagrams, talk track |
+| [docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Technical.pdf](docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Technical.pdf) | Technical PDF: topology, wire contract, state machine, SQL, redeploy |
 | [agentops/](agentops/) | Adjacent AgentOps POC (event→incident→agent→approval); separate binary |
 | [docs/UX.md](docs/UX.md) | Operator console — Apple.com blue + iPhone 17 palette, screens, buttons |
 | [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L11 test layers |

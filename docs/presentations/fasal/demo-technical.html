@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Zyvor Relay for Fasal — Technical demo architecture</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+    background: #0c1222;
+    color: #e8edf7;
+  }
+  .slide {
+    width: 960px;
+    height: 540px;
+    padding: 40px 48px;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    background:
+      radial-gradient(ellipse 80% 60% at 100% 0%, rgba(0, 229, 255, 0.10), transparent 55%),
+      radial-gradient(ellipse 70% 50% at 0% 100%, rgba(139, 92, 246, 0.12), transparent 50%),
+      linear-gradient(145deg, #0c1222 0%, #121a2e 55%, #0a1628 100%);
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #00E5FF;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-size: 34px;
+    line-height: 1.15;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+    max-width: 22ch;
+  }
+  h2 {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  .lede {
+    font-size: 15px;
+    line-height: 1.45;
+    color: #b8c4d9;
+    max-width: 48ch;
+  }
+  .brand {
+    position: absolute;
+    top: 24px;
+    right: 48px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #00E5FF;
+  }
+  .brand span { color: #8B5CF6; }
+  .foot {
+    position: absolute;
+    bottom: 22px;
+    left: 48px;
+    right: 48px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #6b7a94;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 14px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 12px 14px;
+    border-radius: 4px;
+  }
+  .card h3 {
+    font-size: 13px;
+    color: #00E5FF;
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+  .card p, .card li {
+    font-size: 12px;
+    line-height: 1.35;
+    color: #a8b6cc;
+  }
+  .card ul { margin-left: 14px; margin-top: 4px; }
+  code, .mono {
+    font-family: "JetBrains Mono", "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    color: #c4b5fd;
+  }
+  .mono.block {
+    display: block;
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid rgba(139,92,246,0.35);
+    color: #d1d5db;
+    white-space: pre;
+    line-height: 1.4;
+    overflow: hidden;
+  }
+  table.spec {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  table.spec th {
+    text-align: left;
+    color: #00E5FF;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(0,229,255,0.35);
+    font-weight: 600;
+  }
+  table.spec td {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: #c5d0e2;
+    vertical-align: top;
+  }
+  table.spec td.mono { color: #c4b5fd; font-family: Menlo, monospace; font-size: 11px; }
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .flow .node {
+    padding: 8px 10px;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.35);
+    font-size: 11px;
+    font-weight: 600;
+    color: #a5f3fc;
+    border-radius: 3px;
+  }
+  .flow .node.v {
+    background: rgba(139,92,246,0.12);
+    border-color: rgba(139,92,246,0.4);
+    color: #ddd6fe;
+  }
+  .flow .arrow { color: #5a6b86; font-size: 14px; }
+  .tag {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 5px 10px;
+    border: 1px solid rgba(0,229,255,0.4);
+    color: #00E5FF;
+    font-size: 11px;
+  }
+  svg.arch { width: 100%; height: 300px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Technical architecture · fasal.co live lab</p>
+  <h1>End-to-end demo — systems view</h1>
+  <p class="lede">Pub/Sub compatibility gateway → Relay control plane (Postgres) → Action Gateway queue → SQL ledger. Lab host <span class="mono">212.8.248.187</span>.</p>
+  <div class="tag">Companion to plain-language Demo-Explained.pdf</div>
+  <div class="foot"><span>Zyvor AI Labs · Engineering</span><span>1 / 10</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Topology</p>
+  <h2>Lab stack on 212.8.248.187</h2>
+  <svg class="arch" viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg">
+    <rect x="20" y="30" width="140" height="70" rx="6" fill="rgba(0,229,255,0.12)" stroke="#00E5FF"/>
+    <text x="90" y="58" text-anchor="middle" fill="#a5f3fc" font-size="12" font-weight="700">Laptop / CI</text>
+    <text x="90" y="78" text-anchor="middle" fill="#94a3b8" font-size="10">fasal-live-demo.sh</text>
+
+    <path d="M160 65 L200 65" stroke="#64748b" stroke-width="2"/>
+    <polygon points="200,60 210,65 200,70" fill="#64748b"/>
+
+    <rect x="210" y="20" width="200" height="90" rx="6" fill="rgba(139,92,246,0.14)" stroke="#8B5CF6"/>
+    <text x="310" y="48" text-anchor="middle" fill="#ddd6fe" font-size="12" font-weight="700">fasal-pubsub-gateway</text>
+    <text x="310" y="68" text-anchor="middle" fill="#94a3b8" font-size="10">HTTP :18083 · gRPC :17051</text>
+    <text x="310" y="86" text-anchor="middle" fill="#94a3b8" font-size="10">+ POST /v1/actions</text>
+
+    <path d="M410 65 L450 65" stroke="#64748b" stroke-width="2"/>
+    <polygon points="450,60 460,65 450,70" fill="#64748b"/>
+
+    <rect x="460" y="20" width="200" height="90" rx="6" fill="rgba(0,229,255,0.12)" stroke="#00E5FF"/>
+    <text x="560" y="48" text-anchor="middle" fill="#a5f3fc" font-size="12" font-weight="700">Zyvor Relay</text>
+    <text x="560" y="68" text-anchor="middle" fill="#94a3b8" font-size="10">TLS :18080 · BUILD_TAGS=postgres</text>
+    <text x="560" y="86" text-anchor="middle" fill="#94a3b8" font-size="10">RELAY_STORAGE=postgres</text>
+
+    <path d="M560 110 L560 145" stroke="#64748b" stroke-width="2"/>
+    <polygon points="555,145 560,155 565,145" fill="#64748b"/>
+
+    <rect x="460" y="160" width="200" height="70" rx="6" fill="rgba(255,255,255,0.05)" stroke="#64748b"/>
+    <text x="560" y="190" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">Postgres :15432</text>
+    <text x="560" y="210" text-anchor="middle" fill="#94a3b8" font-size="10">podman fasal-demo-pg · relay/relay</text>
+
+    <path d="M560 65 L700 65" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>
+    <path d="M700 65 L700 200 L660 200" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="740" y="55" fill="#94a3b8" font-size="10">ACTION_TARGETS</text>
+    <text x="740" y="70" fill="#c4b5fd" font-size="10">→ :18083/v1/actions</text>
+
+    <rect x="700" y="160" width="160" height="70" rx="6" fill="rgba(139,92,246,0.12)" stroke="#8B5CF6"/>
+    <text x="780" y="190" text-anchor="middle" fill="#ddd6fe" font-size="11" font-weight="700">farm-actions-sub</text>
+    <text x="780" y="210" text-anchor="middle" fill="#94a3b8" font-size="10">pull / StreamingPull</text>
+  </svg>
+  <div class="foot"><span>Process / port map</span><span>2 / 10</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Endpoints</p>
+  <h2>Surface matrix</h2>
+  <table class="spec">
+    <tr><th>Component</th><th>Endpoint</th><th>Notes</th></tr>
+    <tr><td>Relay console + API</td><td class="mono">https://212.8.248.187:18080/</td><td>Self-signed TLS · demo/demo · RELAY_TLS_INSECURE=1 clients</td></tr>
+    <tr><td>Pub/Sub REST</td><td class="mono">http://…:18083/v1/projects/fasal-onprem/…</td><td>google.pubsub.v1-compatible REST</td></tr>
+    <tr><td>Pub/Sub gRPC</td><td class="mono">212.8.248.187:17051</td><td>Publisher / Subscriber (plaintext PoV)</td></tr>
+    <tr><td>Action Gateway</td><td class="mono">POST :18083/v1/actions</td><td>Idempotency-Key · farm-controller target</td></tr>
+    <tr><td>Postgres</td><td class="mono">127.0.0.1:15432</td><td>relay / relay · migrations 001–005</td></tr>
+  </table>
+  <div class="mono block" style="margin-top:14px">RELAY_ACTION_TARGETS=farm-controller=http://127.0.0.1:18083/v1/actions
+RELAY_BASE_URL=https://127.0.0.1:18080  RELAY_AUTH_TOKEN=demo-token  RELAY_TLS_INSECURE=1</div>
+  <div class="foot"><span>Auth: gateway open on PoV LAN; production needs tokens + NetworkPolicy</span><span>3 / 10</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Inbound wire contract</p>
+  <h2>Pub/Sub publish → Relay event</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>Mapping</h3>
+      <ul>
+        <li>Topic name = Relay <span class="mono">event.type</span></li>
+        <li>attr <span class="mono">severity</span> → event severity</li>
+        <li>attr <span class="mono">source</span> → event source</li>
+        <li>attr <span class="mono">idempotency_key</span> → dedupe key</li>
+        <li>message data (JSON) → <span class="mono">event.data</span></li>
+      </ul>
+      <p style="margin-top:8px">Fallback key = hash(topic+source+severity+data), not Pub/Sub message ID.</p>
+    </div>
+    <div class="card">
+      <h3>Catalog (topic = type)</h3>
+      <p><strong style="color:#a5f3fc">Action-gated:</strong></p>
+      <p class="mono">irrigation.required → irrigation.start<br/>
+soil.moisture.critical → irrigation.start<br/>
+fertigation.required → fertigation.start<br/>
+disease.risk.critical → inspection.create<br/>
+device.control.required → pump.start</p>
+      <p style="margin-top:8px"><strong style="color:#ddd6fe">Notify-only:</strong></p>
+      <p class="mono">crop|weather|spray|frost|pest advisories</p>
+    </div>
+  </div>
+  <div class="foot"><span>docs/FASAL_PUBSUB_GATEWAY.md · FASAL_ACCOMMODATION.md §4</span><span>4 / 10</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Control loop</p>
+  <h2>State machine (critical path)</h2>
+  <div class="flow">
+    <div class="node">accepted</div><div class="arrow">→</div>
+    <div class="node">notifying</div><div class="arrow">→</div>
+    <div class="node">awaiting_ack</div><div class="arrow">→</div>
+    <div class="node v">acked / approved</div><div class="arrow">→</div>
+    <div class="node">action_pending</div><div class="arrow">→</div>
+    <div class="node">action_executed</div><div class="arrow">→</div>
+    <div class="node v">verifying</div><div class="arrow">→</div>
+    <div class="node">verified</div>
+  </div>
+  <div class="grid-3" style="margin-top:20px">
+    <div class="card">
+      <h3>Workers</h3>
+      <p>Async jobs: publish_event, notify_*, ack_timeout / escalate, execute_action, verify. Outbox + SKIP LOCKED leasing.</p>
+    </div>
+    <div class="card">
+      <h3>Exactly-once action</h3>
+      <p><span class="mono">relay_actions.idempotency_key</span> UNIQUE(tenant, key). Retries return same provider_id.</p>
+    </div>
+    <div class="card">
+      <h3>PoV verify</h3>
+      <p>Delay auto-verify unless <span class="mono">verification_probe</span> / <span class="mono">RELAY_VERIFY_PROBE_URL</span>. Production must probe telemetry.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Policies: pol_critical_farm · pol_advisory</span><span>5 / 10</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Outbound</p>
+  <h2>Relay → Action Gateway → pull consumer</h2>
+  <div class="grid-2">
+    <div>
+      <div class="card">
+        <h3>Relay side</h3>
+        <p class="mono">POST {gateway}/v1/actions<br/>
+Header: Idempotency-Key<br/>
+Body: target, command, payload, event_id</p>
+        <p style="margin-top:8px">2xx = durably accepted, not physically executed.</p>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <h3>Gateway side</h3>
+        <p>Enqueue on topic <span class="mono">farm-actions</span> / sub <span class="mono">farm-actions-sub</span>. Consumer Pull / StreamingPull + Ack. Nack via ModifyAckDeadline(0); DLQ after max attempts (memory inner store).</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Pull example</h3>
+      <div class="mono block">POST /v1/projects/fasal-onprem/
+  subscriptions/farm-actions-sub:pull
+{"maxMessages":5}
+
+# response receivedMessages[].
+#   message.data (b64 JSON command)
+#   ackId → :acknowledge</div>
+    </div>
+  </div>
+  <div class="foot"><span>docs/ACTION_GATEWAY_CONTRACT.md</span><span>6 / 10</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Persistence</p>
+  <h2>Postgres ledger (SQL evidence)</h2>
+  <table class="spec">
+    <tr><th>Table</th><th>Role in demo</th></tr>
+    <tr><td class="mono">relay_events</td><td>Lifecycle + UNIQUE(tenant, idempotency_key) dedupe</td></tr>
+    <tr><td class="mono">relay_acks</td><td>Human approve/reject</td></tr>
+    <tr><td class="mono">relay_actions</td><td>Idempotent command + provider_id (fpg_…)</td></tr>
+    <tr><td class="mono">relay_verifications</td><td>Evidence / observed_at</td></tr>
+    <tr><td class="mono">relay_notifications</td><td>Channel attempts (fcm/sms/email escalation)</td></tr>
+    <tr><td class="mono">relay_counters</td><td>duplicate_suppressed</td></tr>
+    <tr><td class="mono">relay_jobs / outbox</td><td>Async work + delivery</td></tr>
+  </table>
+  <div class="mono block">SELECT id,type,state,idempotency_key FROM relay_events ORDER BY accepted_at DESC LIMIT 5;
+SELECT event_id,command,state,provider_id FROM relay_actions ORDER BY created_at DESC LIMIT 5;
+SELECT name,value FROM relay_counters WHERE name='duplicate_suppressed';</div>
+  <div class="foot"><span>podman exec -it fasal-demo-pg psql -U relay -d relay</span><span>7 / 10</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Simulation drivers</p>
+  <h2>What each script proves</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h3>fasal-live-demo.sh</h3>
+      <p>Health → publish irrigation + disease via REST → print event IDs → duplicate republish → emit SQL with live keys.</p>
+    </div>
+    <div class="card">
+      <h3>fasal-scenarios.sh</h3>
+      <p>Simulator matrix: escalate, critical paths, advisories, failure cases against live Relay policies.</p>
+    </div>
+    <div class="card">
+      <h3>fasal-pubsub-catalog-smoke.sh</h3>
+      <p>All 10 catalog topics through gateway → policy match → action provider_id on critical five.</p>
+    </div>
+  </div>
+  <div class="mono block" style="margin-top:16px">BASE=https://212.8.248.187:18080 \
+GATEWAY=http://212.8.248.187:18083 \
+RELAY_TLS_INSECURE=1 \
+./scripts/fasal-live-demo.sh</div>
+  <div class="foot"><span>Verified PASS 2026-08-27</span><span>8 / 10</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Implementation notes</p>
+  <h2>Code paths &amp; boundaries</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>In this lab</h3>
+      <ul>
+        <li>Go <span class="mono">examples/fasal-pubsub-gateway</span> (same contract as Rust relay-pubsub <span class="mono">relay-events</span>)</li>
+        <li><span class="mono">RELAY_TLS_INSECURE</span> for self-signed Relay</li>
+        <li>Postgres via podman; Relay <span class="mono">-tags postgres</span></li>
+        <li>Mock / delay verify (PoV)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Not in this pass</h3>
+      <ul>
+        <li>Live FasalJet credentials (Week-2 path)</li>
+        <li>Confirmed production Fasal publish schema (single mapping fn)</li>
+        <li>OIDC / gateway mTLS</li>
+        <li>AgentOps (separate binary; optional teaser only)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>PoV Ready ≠ Production Ready — see CUSTOMER_RELEASE.md</span><span>9 / 10</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="brand">Zyvor <span>Relay</span></div>
+  <p class="eyebrow">Redeploy</p>
+  <h2>Bring the lab back up</h2>
+  <div class="mono block"># Postgres (once)
+podman start fasal-demo-pg   # :15432
+
+# Relay
+BUILD_TAGS=postgres RELAY_PORT=18080 RELAY_STORAGE=postgres \
+  DATABASE_URL='postgres://relay:relay@127.0.0.1:15432/relay?sslmode=disable' \
+  RELAY_ACTION_TARGETS='farm-controller=http://127.0.0.1:18083/v1/actions' \
+  ./scripts/deploy-remote.sh 212.8.248.187 sus --quick
+
+# Gateway (on host)
+RELAY_BASE_URL=https://127.0.0.1:18080 RELAY_AUTH_TOKEN=demo-token \
+RELAY_TLS_INSECURE=1 GATEWAY_HTTP_ADDR=0.0.0.0:18083 GATEWAY_GRPC_ADDR=0.0.0.0:17051 \
+  ./fasal-pubsub-gateway</div>
+  <p class="lede" style="margin-top:16px">CTA after technical deep-dive: <span class="mono" style="color:#00E5FF">https://zyvor.dev/zyvor-relay</span> · 1-week edge PoV.</p>
+  <div class="foot"><span>DEMO_RUNBOOK.md · FASAL_E2E_DEMO.md</span><span>10 / 10</span></div>
+</section>
+
+</body>
+</html>
