@@ -23,10 +23,14 @@ sleep 2
 echo "[4/6] approve"
 curl -fsS -X POST "$BASE/v1/events/$EVENT/ack" "${AUTH[@]}" -H 'content-type: application/json' -d '{"decision":"approve","note":"smoke test"}' >/dev/null
 
-sleep 5
 echo "[5/6] verify state"
-DETAIL=$(curl -fsS "$BASE/v1/events/$EVENT" "${AUTH[@]}")
-STATE=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])' <<<"$DETAIL")
+STATE=""
+for _ in $(seq 1 45); do
+  DETAIL=$(curl -fsS "$BASE/v1/events/$EVENT" "${AUTH[@]}")
+  STATE=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])' <<<"$DETAIL")
+  [[ "$STATE" == "verified" ]] && break
+  sleep 1
+done
 if [[ "$STATE" != "verified" ]]; then echo "expected verified, got $STATE" >&2; exit 1; fi
 
 echo "[6/6] duplicate suppression"
