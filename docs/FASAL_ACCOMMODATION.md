@@ -53,8 +53,8 @@ Relay’s Accept → Notify → Ack → Act → Verify loop maps directly onto F
 ## 3. Architecture fit
 
 ```
-Fasal sensors / Main Unit / models
-        │  (events)
+Fasal sensors / Main Unit / models / season calendar (relay-edge)
+        │  (events; edge stamps season_id / crop / site)
         ▼
  Zyvor Relay (edge or regional)
    Accept → Outbox → Notify (FCM/SMS/email)
@@ -65,6 +65,8 @@ Fasal sensors / Main Unit / models
         ▼
  Operator console + Prometheus + DLQ
 ```
+
+Growing seasons belong in **relay-edge** (lab `:18086`), not in Relay’s control loop. See sibling repo `github.com/zyvorai/relay-edge`.
 
 **Deployment options for Fasal sites**
 

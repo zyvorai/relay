@@ -52,11 +52,12 @@ Fasal keeps agronomy + automation IP. Zyvor proves Accept → Notify → Ack →
 ## 2. What we show (story arc)
 
 ```
-Fasal publisher (Pub/Sub SDK / REST)
-        │
-        ▼
+relay-edge seasons (:18086)     Fasal publisher (Pub/Sub SDK / REST)
+        │  open/close + farm events              │
+        └──────────────────┬─────────────────────┘
+                           ▼
  Pub/Sub compatibility gateway  (:18083 / :17051)
-        │  POST /v1/events
+        │  POST /v1/events  (payload includes season_id when from edge)
         ▼
  Zyvor Relay console + API  (:18080 TLS)
         │
@@ -69,6 +70,8 @@ Fasal publisher (Pub/Sub SDK / REST)
         ▼
  farm-actions-sub  ← FasalJet / pull worker acks
 ```
+
+Season calendar companion: sibling repo **relay-edge** (lab `:18086`). Relay does not store seasons; edge stamps `season_id` / `crop` / `site` before publish.
 
 Conversion close: leave them on **https://zyvor.dev/zyvor-relay** with a 1-week edge PoV offer.
 
@@ -84,8 +87,10 @@ AgentOps is **out of the main path** (optional 30s teaser only if asked).
 | Pub/Sub REST + Action Gateway | http://212.8.248.187:18083/ | open for PoV |
 | Pub/Sub gRPC | `212.8.248.187:17051` | plaintext / emulator-style |
 | Mailpit | http://212.8.248.187:18025/ | lab email capture (escalation) |
+| relay-edge (seasons) | http://212.8.248.187:18086/ | season CRUD + publish into gateway |
 | Relay health | `curl -k https://212.8.248.187:18080/healthz` | — |
 | Gateway health | `curl http://212.8.248.187:18083/healthz` | — |
+| Edge health | `curl http://212.8.248.187:18086/healthz` | — |
 | Lab suite | `./scripts/lab-prod-all.sh` | PASS=10 |
 | Postgres | host `127.0.0.1:15432` (SSH + podman) | user/db `relay` / password `relay` |
 
@@ -99,6 +104,7 @@ AgentOps is **out of the main path** (optional 30s teaser only if asked).
 | Relay (postgres-tagged) | `~/.deployments/zyvor-relay-enterprise` · `:18080` · `RELAY_STORAGE=postgres` |
 | Postgres 16 | podman container `fasal-demo-pg` · host port `15432` |
 | Pub/Sub gateway | `~/.deployments/fasal-demo/bin/fasal-pubsub-gateway` · HTTP `:18083` · gRPC `:17051` · `RELAY_TLS_INSECURE=1` |
+| relay-edge | `~/.deployments/relay-edge` · `:18086` · seasons → gateway → Relay |
 
 Gateway implementation on this lab: Go `examples/fasal-pubsub-gateway` (same Fasal wire contract as Rust `relay-pubsub` with `RELAY_BACKEND=relay-events`).
 

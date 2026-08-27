@@ -14,9 +14,10 @@ AgentOps (`:18090` elsewhere) is **not** in this path unless they ask.
 ```bash
 curl -sk https://212.8.248.187:18080/healthz
 curl -s  http://212.8.248.187:18083/healthz
+curl -s  http://212.8.248.187:18086/healthz   # relay-edge seasons
 ```
 
-Both should return ok.
+All three should return ok.
 
 ### 2. Drive events from your laptop
 
@@ -76,14 +77,35 @@ Technical PDF (ports, contracts, SQL, redeploy): [Zyvor-Relay-Fasal-Demo-Technic
 | Pub/Sub REST | http://212.8.248.187:18083/ | open for PoV (no gateway token) |
 | Pub/Sub gRPC | `212.8.248.187:17051` | plaintext emulator-style |
 | Mailpit (email) | http://212.8.248.187:18025/ | lab SMTP capture |
+| relay-edge (seasons) | http://212.8.248.187:18086/ | open PoV API |
 | Health Relay | `curl -k https://212.8.248.187:18080/healthz` | — |
 | Health gateway | `curl http://212.8.248.187:18083/healthz` | — |
+| Health edge | `curl http://212.8.248.187:18086/healthz` | — |
 | Full lab suite | `./scripts/lab-prod-all.sh` | PASS=10 target |
 | Postgres | `127.0.0.1:15432` on host (SSH / podman) | `relay` / `relay` / db `relay` |
 
 Gateway binary on this lab: Go [`examples/fasal-pubsub-gateway`](../../../examples/fasal-pubsub-gateway) (same Fasal wire contract as Rust `relay-pubsub` `relay-events` backend). `RELAY_TLS_INSECURE=1` for the self-signed Relay cert.
 
 Project resource names: `projects/fasal-onprem/topics/<event-type>`.
+
+## Optional — season-aware publish (relay-edge)
+
+Seasons live in **relay-edge** (`~/.deployments/relay-edge` on the lab). Relay stays control-loop-only; edge stamps `season_id` / `crop` / `site` on every publish.
+
+```bash
+# From sibling repo github.com/zyvorai/relay-edge (or /path/to/tt/relay-edge)
+EDGE=http://212.8.248.187:18086 ./scripts/smoke.sh
+```
+
+Creates a season → open → `crop.advisory` + `irrigation.required` via gateway → events appear in Relay with `season_id` in the payload.
+
+Redeploy:
+
+```bash
+cd /path/to/relay-edge
+# Optional: RELAY_AUTH_TOKEN from Relay scripts/lib/auth.sh
+./scripts/deploy-remote.sh 212.8.248.187 sus
+```
 
 ## One-command driver
 

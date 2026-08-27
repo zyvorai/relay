@@ -38,6 +38,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co |
 | [docs/FASAL_PUBSUB_GATEWAY.md](docs/FASAL_PUBSUB_GATEWAY.md) | On-prem Pub/Sub-compatible gateway for Fasal (no public cloud) |
 | [github.com/zyvorai/relay-pubsub](https://github.com/zyvorai/relay-pubsub) | **OSS** Google Pub/Sub gateway → Relay (`relay-events` backend) |
+| [github.com/zyvorai/relay-edge](https://github.com/zyvorai/relay-edge) | **OSS** season / site companion — stamps `season_id` into Relay events |
 | [examples/fasal-pubsub-gateway](examples/fasal-pubsub-gateway) | Go reference gateway (same wire contract as relay-pubsub) |
 | [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
