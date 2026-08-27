@@ -22,8 +22,10 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 | **L10 Fasal scenarios** | `scripts/fasal-scenarios.sh` | Irrigation/disease/fertigation/soil/pump + advisories + escalate + fail paths |
 | **L11 Decision backends** | `scripts/decision-backend-scenarios.sh` | Native approve→act; optional Forge Decision Record → human freeze → act / reject |
 | **L12 Fasal Pub/Sub gateway** | `scripts/fasal-pubsub-catalog-smoke.sh` | All 10 catalog event types (not just irrigation.required) through `examples/fasal-pubsub-gateway`: 5 critical → `pol_critical_farm` → correct action command executed via the gateway; 5 advisory → `pol_advisory`, notify-only |
+| **L13 Chrome UI** | `scripts/chrome-ui-test.sh` | Headless Chrome: login, all routes, Settings save, Run scenario → Ack / Approve & execute / Reject+CONFIRM, deep-link `/events/:id`, manual intake, filters, all scenario cards, mobile viewport, zero page errors |
 
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
+Browser console: L13 (requires Google Chrome/Chromium + Node).  
 k3s durable path: `make deploy-edge-k8s`.  
 Fasal customer accommodation: [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).  
 Decision backends (native vs Forge): [ARCHITECTURE.md](ARCHITECTURE.md#approval-backends-native-vs-forge).  
@@ -63,6 +65,22 @@ Visual design (Apple.com blue + iPhone 17 palette, button kinds) is specified in
 | Policies / Providers | list endpoints |
 | Reject | `decision=reject` → `failed` (polled; terminal protected) |
 | Simulator intake | `POST /v1/events` + duplicate |
+| Settings | `GET/PUT /v1/settings`, Save & apply, export env (`GET /v1/settings/env`) |
+
+## L13 Chrome UI (operator console)
+
+Runs against the **embedded** web console (same origin as API). Uses real button labels:
+
+- Simulator: **Run scenario** (not `Run`)
+- Event detail: **Acknowledge**, **Approve & execute**, **Reject** → confirm dialog **CONFIRM**
+- Events filters: **Awaiting Ack** (not `Awaiting`)
+- Deep link: load `/events/:id` with session in `localStorage` — do not full-page navigate away before session restores
+
+```bash
+# Lab HTTPS (self-signed)
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chrome-ui-test.sh
+# Artifacts: .chrome-ui-out/results.json
+```
 
 ## Reference environments
 

@@ -4,6 +4,9 @@
 
 | Document | Purpose |
 |----------|---------|
+| [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) | Remote-only customer config (no Zyvor site visit) |
+| [UX_SETTINGS.md](UX_SETTINGS.md) | All operator-facing knobs via admin Settings |
+| [GAPS.md](GAPS.md) | Customer-owned secrets only — repo engineering complete |
 | [COMPARISON.md](COMPARISON.md) | Relay vs OnCall / Temporal / IoT open-source neighbors |
 | [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) | PoV vs Production release posture |
 | [brand/](brand/) | Downloadable Zyvor logos (PNG / WebP / SVG favicon) |

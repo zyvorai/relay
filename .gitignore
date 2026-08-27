@@ -18,3 +18,7 @@ agentops/data/
 !backend/internal/webui/dist/
 backend/internal/webui/dist/*
 !backend/internal/webui/dist/.gitkeep
+
+# L13 Chrome UI test artifacts / local puppeteer-core install
+.chrome-ui-out/
+scripts/.chrome-ui-deps/

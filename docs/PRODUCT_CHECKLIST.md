@@ -40,7 +40,11 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Postgres + memory stores | Done |
 | OpenAPI | Done |
 | Operator console (complete UX) | Done — Apple.com blue + iPhone 17 palette — [UX.md](UX.md) |
-| Verification suite L0–L11 | Done — `docs/VERIFICATION_SUITE.md` |
+| Admin **Settings** (full config UX) | Done — [UX_SETTINGS.md](UX_SETTINGS.md) · migration `006_settings.sql` |
+| Remote customer handoff (no site visit) | Done — [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) |
+| Atlas storage integration (optional) | Done — [ATLAS_STORAGE.md](ATLAS_STORAGE.md) |
+| Chrome UI regression (L13) | Done — `scripts/chrome-ui-test.sh` |
+| Verification suite L0–L13 | Done — [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) |
 | Decision backend scenarios (native + Forge) | Done — `scripts/decision-backend-scenarios.sh` |
 | Docs: on-prem/edge plan | Done — `docs/ON_PREM_EDGE_PLAN.md` |
 | GCP/GKE Terraform | Optional only — `infra/gcp/` |

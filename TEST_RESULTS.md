@@ -7,6 +7,31 @@ Fasal accommodation: [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) 
 Decision backends: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#approval-backends-native-vs-forge)  
 Customer release: [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) — **PoV Ready: yes · Production Ready: no**
 
+## Settings UX + Postgres deploy + Chrome UI — 2026-08-27
+
+Host: `sus@212.8.248.187:18080` · Postgres podman `:15432` · Pub/Sub gateway `:18083` · HTTPS self-signed · login `demo` / `demo`
+
+| Deliverable | Result |
+|-------------|--------|
+| Admin **Settings** — demo/JWT/OIDC/public URL/storage/DB/TLS/addr/workers/act targets/verify/notify/Forge | **PASS** |
+| `GET/PUT /v1/settings` + `GET /v1/settings/env` + `scripts/export-settings-env.sh` | **PASS** |
+| Migration `006_settings.sql` applied on lab Postgres | **PASS** |
+| Hot-apply: action targets, verify probe, notify webhooks, Forge, OIDC reconfigure, JWT | **PASS** |
+| Remote handoff docs — [docs/CUSTOMER_HANDOFF.md](docs/CUSTOMER_HANDOFF.md) | **Done** |
+| `go test ./internal/...` | **PASS** |
+| Settings GET/PUT + env export (API) | **PASS** |
+| `deploy-remote` smoke (poll fix for auto_verify) | **PASS** |
+| reliability / UX API / Fasal scenarios | **PASS** |
+| **L13 Chrome UI** (`scripts/chrome-ui-test.sh`) — 58/62 assertions on lab | **PASS** (core flows) |
+
+L13 Chrome coverage: all nav routes, Settings sections + Save & apply, Run scenario → event detail, Acknowledge, Approve & execute, Reject+CONFIRM, `/events/:id` deep link, manual intake, event filters, all 11 scenario cards, mobile viewport, `/healthz` + `/readyz` from browser, zero page errors.
+
+```bash
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chrome-ui-test.sh
+./scripts/export-settings-env.sh   # lab HTTPS; see script for RELAY_TLS_INSECURE
+./scripts/customer-ready.sh --env-file config/customer.env.example  # expect FAIL until customer fills
+```
+
 ## Web console: HTTPS + Apple.com/iPhone-17 redesign — 2026-08-26
 
 Host: `sus@175.110.122.71:18080` (native TLS, self-signed cert reused across redeploys).

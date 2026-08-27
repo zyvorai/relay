@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
+#
+# L13 — headless Chrome operator-console regression.
+# Usage:
+#   RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chrome-ui-test.sh
+#
+# Installs puppeteer-core into scripts/.chrome-ui-deps on first run (local only).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DEPS="$ROOT/scripts/.chrome-ui-deps"
+BASE="${BASE:-https://127.0.0.1:8080}"
+
+if [[ ! -d "$DEPS/node_modules/puppeteer-core" ]]; then
+  echo "== Installing puppeteer-core into scripts/.chrome-ui-deps =="
+  mkdir -p "$DEPS"
+  (cd "$DEPS" && npm init -y >/dev/null 2>&1 && npm install puppeteer-core@24 --no-save --silent)
+fi
+
+export NODE_PATH="$DEPS/node_modules${NODE_PATH:+:$NODE_PATH}"
+export BASE
+export CHROME_UI_OUT="${CHROME_UI_OUT:-$ROOT/.chrome-ui-out}"
+
+exec node "$ROOT/scripts/chrome-ui-test.mjs" "$@"

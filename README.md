@@ -46,7 +46,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Technical.pdf](docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Technical.pdf) | Technical PDF: topology, wire contract, state machine, SQL, redeploy |
 | [agentops/](agentops/) | Adjacent AgentOps POC (event→incident→agent→approval); separate binary |
 | [docs/UX.md](docs/UX.md) | Operator console — Apple.com blue + iPhone 17 palette, screens, buttons |
-| [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L11 test layers |
+| [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L13 test layers |
 | [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |
 | [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md) | Production hardening gates |
 | [docs/PRODUCT_CHECKLIST.md](docs/PRODUCT_CHECKLIST.md) | Feature status |
@@ -92,7 +92,7 @@ Verified reference lab: `https://212.8.248.187:18080` (SSH memory, self-signed T
 - Fasal Pub/Sub gateway catalog (all 10 event types) + `scripts/fasal-pubsub-catalog-smoke.sh` (L12)  
 - Decision backend scenarios + `scripts/decision-backend-scenarios.sh` (L11)  
 - Notify flood regression + `scripts/notify-flood.sh`  
-- **Embedded operator console** — Expo web build compiled into the Go binary (`backend/internal/webui/`, `go:embed dist/`), served at `/`. Visual system: Apple.com blue primary CTAs + iPhone 17 finish tints for secondary buttons — [docs/UX.md](docs/UX.md). Build with `scripts/build-webui.sh` before deploy (`deploy-remote.sh` runs this automatically)  
+- **Embedded operator console** — Expo web build compiled into the Go binary (`backend/internal/webui/`, `go:embed dist/`), served at `/`. Admin **Settings** edits full tenant config ([docs/UX_SETTINGS.md](docs/UX_SETTINGS.md)). Visual system: Apple.com blue primary CTAs + iPhone 17 finish tints for secondary buttons — [docs/UX.md](docs/UX.md). Build with `scripts/build-webui.sh` before deploy (`deploy-remote.sh` runs this automatically)  
 - Operator UX — [docs/UX.md](docs/UX.md)  
 - Verification suite — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
 
@@ -143,6 +143,7 @@ BASE=http://HOST:30808 ./scripts/smoke.sh
 BASE=http://HOST:30808 ./scripts/reliability-matrix.sh
 BASE=http://HOST:30808 ./scripts/ux-api-matrix.sh
 BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh   # L10 Fasal / farm scenarios
+RELAY_TLS_INSECURE=1 BASE=https://HOST:18080 ./scripts/chrome-ui-test.sh   # L13 Chrome UI
 ```
 
 ## Layout
@@ -154,6 +155,7 @@ frontend/                 Expo console; theme in src/theme.js; static mock previ
 config/ports.yaml         Single source of truth for default ports
 k8s/                      namespace zyvor-relay, postgres, gateway, relay, overlays/edge
 scripts/                  smoke, matrix, ux-api, fasal-scenarios, verify-all,
+                          chrome-ui-test (L13 headless Chrome console),
                           build-webui (compiles frontend into backend/internal/webui/dist),
                           deploy-remote, deploy-k8s, deploy-edge-k8s
                           lib/ports.sh — loads config/ports.yaml (env vars still win)

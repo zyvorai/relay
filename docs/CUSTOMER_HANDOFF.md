@@ -50,4 +50,6 @@ Hand them [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) + this doc. Engineering trave
 go test ./internal/...
 # rebuild embedded console after UI changes:
 ./scripts/build-webui.sh
+# optional browser regression (Chrome required):
+RELAY_TLS_INSECURE=1 BASE=https://YOUR_HOST:18080 ./scripts/chrome-ui-test.sh
 ```
