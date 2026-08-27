@@ -43,8 +43,13 @@ STATE=$(curl -fsS "$BASE/v1/events/$VF_EVENT" "${AUTH[@]}" | python3 -c 'import 
 echo "[notification failure scenario creates retry path]"
 SIM=$(curl -fsS -X POST "$BASE/v1/simulate/notification-failure" "${AUTH[@]}")
 FCM_EVENT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
-sleep 3
-STATE=$(curl -fsS "$BASE/v1/events/$FCM_EVENT" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+# Live notify can leave the event in accepted briefly before the first channel attempt.
+STATE=""
+for _ in $(seq 1 20); do
+  sleep 0.5
+  STATE=$(curl -fsS "$BASE/v1/events/$FCM_EVENT" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
+  case "$STATE" in notifying|awaiting_ack|escalated|failed) break ;; esac
+done
 case "$STATE" in
   notifying|awaiting_ack|escalated|failed) echo "notification failure state: $STATE" ;;
   *) echo "unexpected notification failure state: $STATE" >&2; exit 1 ;;

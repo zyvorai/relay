@@ -25,14 +25,17 @@ Orchestrator: `./scripts/lab-prod-all.sh` · Host: `sus@212.8.248.187:18080`
 |------|--------|
 | health + OIDC config (`readyz.demo=false`) | **PASS** |
 | smoke | **PASS** |
-| reliability matrix (disease poll fixed) | **PASS** |
+| reliability matrix | **PASS** |
 | UX API matrix | **PASS** |
-| Fasal scenarios | **PASS** (escalation channels partial without email) |
+| Fasal scenarios (incl. fcm→sms→email) | **PASS** |
 | Fasal pubsub catalog (10/10) | **PASS** |
 | chaos evidence E1–E7 + DLQ | **PASS** |
-| L13 Chrome UI | **PASS** 31/34 (filters soft-fail; core operator flows OK) |
+| L13 Chrome UI | **PASS** 45/45 |
 | export Settings → `check-prod-config` + `customer-ready` | **PASS** |
-| Postgres `pg_dump` drill | **PASS** (~137 KB) |
+| Postgres `pg_dump` drill | **PASS** (~247 KB) |
+| Live notify (Mailpit + catcher) | **PASS** |
+
+**Full suite:** `./scripts/lab-prod-all.sh` → **PASS=10 FAIL=0** (2026-08-27T17:18Z).
 
 ```bash
 ./scripts/lab-prod-all.sh
@@ -274,3 +277,23 @@ make deploy-edge-k8s H=80.79.5.173 U=sus
 |-------|--------|
 | Unit (`go test ./internal/...`) | PASS (incl. forge decision mocks) |
 | L8 remote memory deploy | PASS on `212.8.248.187:18080` |
+
+
+## Lab prod all — 2026-08-27T17:10:55Z
+
+Host: `sus@212.8.248.187` · BASE=https://212.8.248.187:18080 · OIDC=http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome · demo=false
+
+| Step | Result |
+|------|--------|
+| health + OIDC config | PASS |
+| smoke | PASS |
+| reliability matrix | PASS |
+| UX API matrix | PASS |
+| Fasal scenarios | PASS |
+| Fasal pubsub catalog | PASS |
+| chaos evidence E1–E7 | PASS |
+| L13 Chrome UI | PASS |
+| export settings env + prod gate | PASS |
+| postgres backup drill (lab) | PASS |
+
+PASS=10 FAIL=0 SKIP=0

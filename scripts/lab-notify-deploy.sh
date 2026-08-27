@@ -31,11 +31,14 @@ fi
 echo "mailpit: $(podman ps --filter name=lab-mailpit --format '{{.Status}}')"
 
 # Notify catcher — :18084
-pkill -f 'lab-notify-catcher.py' 2>/dev/null || true
-sleep 1
-nohup python3 ./lab-notify-catcher.py > .run/catcher.log 2>&1 &
-echo $! > .run/catcher.pid
-sleep 1
+mkdir -p .run
+if ! curl -fsS --max-time 1 http://127.0.0.1:18084/healthz >/dev/null 2>&1; then
+  pkill -f 'lab-notify-catcher.py' 2>/dev/null || true
+  sleep 1
+  nohup python3 ./lab-notify-catcher.py > .run/catcher.log 2>&1 &
+  echo $! > .run/catcher.pid
+  sleep 1
+fi
 curl -fsS http://127.0.0.1:18084/healthz
 echo
 curl -fsS http://127.0.0.1:18025/api/v1/info >/dev/null && echo "mailpit UI ok on :18025"
