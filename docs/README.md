@@ -18,11 +18,12 @@
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to run local, SSH edge, Compose, k3s |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Control loop, topologies, async multi-queue workers |
 | [UX.md](UX.md) | Operator console — Apple.com blue primary CTAs, iPhone 17 finish secondary buttons, screen contracts |
-| [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) | L0–L10 test plan |
+| [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) | L0–L13 test plan |
 | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) | Chaos evidence checklist |
 | [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) | Production hardening gates |
 | [PRODUCT_CHECKLIST.md](PRODUCT_CHECKLIST.md) | Feature completion status |
 | [../TEST_RESULTS.md](../TEST_RESULTS.md) | Latest pass/fail record |
+| [FASAL_PUBSUB_GATEWAY.md](FASAL_PUBSUB_GATEWAY.md) | On-prem Pub/Sub gateway (OSS: [relay-pubsub](https://github.com/zyvorai/relay-pubsub)) |
 | [../infra/gcp/README.md](../infra/gcp/README.md) | Optional cloud (not default) |
 | [../README.md](../README.md) | Project overview |
 

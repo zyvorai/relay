@@ -2,7 +2,9 @@
 
 **Customer context:** [fasal.co](https://fasal.co/) tooling is built against Google Pub/Sub semantics (topics/subscriptions/publish/pull/ack), but the deployment is **on-prem/edge — no real Google Cloud project involved** (see [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md), "Edge / low-connectivity farms — no public-cloud control plane required"). This gateway gives Fasal's Pub/Sub client code a local endpoint that speaks the real protocol, translating both directions onto Relay's actual API.
 
-Stub/reference implementation: [examples/fasal-pubsub-gateway](../examples/fasal-pubsub-gateway).
+**Production OSS gateway:** [github.com/zyvorai/relay-pubsub](https://github.com/zyvorai/relay-pubsub) (Rust) — full Google Pub/Sub gRPC/REST compatibility, `relay-events` backend, DLQ/seek/StreamingPull, Helm/systemd/k3s deploy, and CI. Same wire contract as the in-repo Go reference below.
+
+Stub/reference implementation (Go, minimal surface): [examples/fasal-pubsub-gateway](../examples/fasal-pubsub-gateway).
 
 ## Why not a real GCP Pub/Sub topic?
 
