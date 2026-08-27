@@ -31,6 +31,8 @@ Full operator steps: [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) · OpenDocument: [Zyvor-
 
 ---
 
+## 1. Why this demo exists
+
 Fasal already turns field telemetry into actionable insights (irrigate, fertigate, spray, disease risk) and can drive FasalJet controllers. Their tooling often speaks **Google Pub/Sub** semantics (topics / subscriptions / publish / pull / ack), but farms need **on-prem / edge** — not a public GCP control plane.
 
 Failures that hurt:
