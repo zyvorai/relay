@@ -30,6 +30,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, **async multi-queue notify** |
+| [docs/presentations/relay/Zyvor-Relay-Architecture.pdf](docs/presentations/relay/Zyvor-Relay-Architecture.pdf) | Full product & architecture PDF (laws, loop, topology, deploy) |
 | [docs/presentations/fasal/DEMO_RUNBOOK.md](docs/presentations/fasal/DEMO_RUNBOOK.md) | Fasal live demo → zyvor.dev (Pub/Sub + SQL) |
 | [docs/presentations/fasal/Zyvor-Relay-Fasal-E2E-Demo.odt](docs/presentations/fasal/Zyvor-Relay-Fasal-E2E-Demo.odt) | OpenDocument brief of the Fasal E2E demo lab |
 | [docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Explained.pdf](docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Explained.pdf) | Non-tech PDF: what Relay does, simulation diagrams, talk track |

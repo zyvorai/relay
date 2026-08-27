@@ -16,29 +16,39 @@ import { createRequire } from 'node:module';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
-const OUT = join(ROOT, 'docs/presentations/fasal');
+const PRESENTATIONS = join(ROOT, 'docs/presentations');
 const DESKTOP = join(homedir(), 'Desktop');
 
 const DECKS = [
   {
+    folder: 'fasal',
     html: 'edge-stack.html',
     pdf: 'Zyvor-for-Fasal-Edge-Stack.pdf',
     title: 'Zyvor for Fasal — Lightweight edge stack',
   },
   {
+    folder: 'fasal',
     html: 'control-loop.html',
     pdf: 'Zyvor-Relay-Fasal-Control-Loop.pdf',
     title: 'Zyvor Relay for Fasal — Control loop',
   },
   {
+    folder: 'fasal',
     html: 'demo-explained.html',
     pdf: 'Zyvor-Relay-Fasal-Demo-Explained.pdf',
     title: 'Zyvor Relay for Fasal — Plain-language demo guide',
   },
   {
+    folder: 'fasal',
     html: 'demo-technical.html',
     pdf: 'Zyvor-Relay-Fasal-Demo-Technical.pdf',
     title: 'Zyvor Relay for Fasal — Technical demo architecture',
+  },
+  {
+    folder: 'relay',
+    html: 'architecture.html',
+    pdf: 'Zyvor-Relay-Architecture.pdf',
+    title: 'Zyvor Relay — Product & architecture',
   },
 ];
 
@@ -113,7 +123,6 @@ function renderWithChrome(chrome, htmlPath, pdfPath) {
 }
 
 async function main() {
-  mkdirSync(OUT, { recursive: true });
   const pw = loadPlaywright();
   const chrome = findChrome();
   if (!pw && !chrome) {
@@ -123,8 +132,10 @@ async function main() {
   console.log(pw ? 'Using Playwright' : `Using Chrome: ${chrome}`);
 
   for (const deck of DECKS) {
-    const htmlPath = join(OUT, deck.html);
-    const pdfPath = join(OUT, deck.pdf);
+    const outDir = join(PRESENTATIONS, deck.folder);
+    mkdirSync(outDir, { recursive: true });
+    const htmlPath = join(outDir, deck.html);
+    const pdfPath = join(outDir, deck.pdf);
     if (!existsSync(htmlPath)) {
       console.error(`Missing ${htmlPath}`);
       process.exit(1);
@@ -152,11 +163,11 @@ async function main() {
 
   // Point legacy plain PDF name at the control-loop deck for existing links
   const legacy = join(ROOT, 'docs/FASAL_ACCOMMODATION.pdf');
-  copyFileSync(join(OUT, 'Zyvor-Relay-Fasal-Control-Loop.pdf'), legacy);
+  copyFileSync(join(PRESENTATIONS, 'fasal', 'Zyvor-Relay-Fasal-Control-Loop.pdf'), legacy);
   console.log(`Updated docs/FASAL_ACCOMMODATION.pdf → control-loop deck`);
 
   writeFileSync(
-    join(OUT, 'README.md'),
+    join(PRESENTATIONS, 'fasal', 'README.md'),
     `# Fasal presentation PDFs
 
 Colorful landscape decks for fasal.co sessions.
@@ -170,6 +181,8 @@ Colorful landscape decks for fasal.co sessions.
 | [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) | How to run the live lab |
 | [Zyvor-Relay-Fasal-E2E-Demo.odt](Zyvor-Relay-Fasal-E2E-Demo.odt) | OpenDocument brief |
 
+Also see product architecture: [../relay/Zyvor-Relay-Architecture.pdf](../relay/Zyvor-Relay-Architecture.pdf)
+
 Sources: \`demo-explained.html\`, \`demo-technical.html\`, \`edge-stack.html\`, \`control-loop.html\`
 
 Rebuild:
@@ -179,6 +192,20 @@ make fasal-pdfs
 # or
 node scripts/build-fasal-pdfs.mjs
 \`\`\`
+`,
+  );
+
+  writeFileSync(
+    join(PRESENTATIONS, 'relay', 'README.md'),
+    `# Zyvor Relay presentations
+
+| File | Use |
+|------|-----|
+| [Zyvor-Relay-Architecture.pdf](Zyvor-Relay-Architecture.pdf) | **Full product & architecture** — laws, loop, topology, workers, Postgres, Action Gateway, console, deploy, verification |
+
+Source: \`architecture.html\`
+
+Rebuild: \`make fasal-pdfs\` (builds all presentation PDFs) or \`node scripts/build-fasal-pdfs.mjs\`
 `,
   );
   console.log('Done.');

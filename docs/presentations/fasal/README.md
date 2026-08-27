@@ -11,6 +11,8 @@ Colorful landscape decks for fasal.co sessions.
 | [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) | How to run the live lab |
 | [Zyvor-Relay-Fasal-E2E-Demo.odt](Zyvor-Relay-Fasal-E2E-Demo.odt) | OpenDocument brief |
 
+Also see product architecture: [../relay/Zyvor-Relay-Architecture.pdf](../relay/Zyvor-Relay-Architecture.pdf)
+
 Sources: `demo-explained.html`, `demo-technical.html`, `edge-stack.html`, `control-loop.html`
 
 Rebuild:
