@@ -18,6 +18,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/brand/](docs/brand/) | Zyvor logos (PNG / WebP / favicon SVG) |
 | [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) | PoV Ready vs Production Ready honesty |
 | [docs/CUSTOMER_DEPLOY.md](docs/CUSTOMER_DEPLOY.md) | Customer deploy P0/P1 checklist + pilot sequence |
+| [docs/ATLAS_STORAGE.md](docs/ATLAS_STORAGE.md) | Atlas storage control plane — Postgres PVC + backups |
 | [config/customer.env.example](config/customer.env.example) | Production env template (OIDC, TLS, probe, live act) |
 | [docs/FASAL_PILOT_WEEKS.md](docs/FASAL_PILOT_WEEKS.md) | Fasal Week 1–3 pilot exit criteria |
 | [docs/RELIABILITY_EVIDENCE_TEMPLATE.md](docs/RELIABILITY_EVIDENCE_TEMPLATE.md) | Blank E1–E7 evidence sheet for a customer site |

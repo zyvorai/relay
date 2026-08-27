@@ -33,7 +33,7 @@ Honest posture for sales and engineering. This is **not** a contractual SLO.
 | Paging upstream | [examples/alertmanager-webhook](../examples/alertmanager-webhook) |
 | Prometheus alerts | [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml) (incl. notify backlog) |
 | Chaos evidence E1–E7 + DLQ | Blank: [RELIABILITY_EVIDENCE_TEMPLATE.md](RELIABILITY_EVIDENCE_TEMPLATE.md) · lab ref: [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) · `scripts/chaos-evidence.sh` · [runbooks/DLQ.md](runbooks/DLQ.md) |
-| HA Postgres / PVC backup | Optional [k8s/ha/](../k8s/ha/); default edge stays single PVC · drill `scripts/postgres-pvc-backup-example.sh` |
+| HA Postgres / PVC backup | Optional [k8s/ha/](../k8s/ha/); default edge stays single PVC · drill `scripts/postgres-pvc-backup-example.sh` · optional Atlas: [ATLAS_STORAGE.md](ATLAS_STORAGE.md) |
 | Operational SLIs | [OPERATIONAL_SLO.md](OPERATIONAL_SLO.md) — ops targets only, **not** contractual |
 
 Notify volume tuning: [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume) · `scripts/notify-flood.sh`.  

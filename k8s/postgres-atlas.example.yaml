@@ -1,0 +1,61 @@
+# Postgres on an Atlas-managed PVC (claim already created by
+# scripts/atlas-provision-relay-storage.sh → POST /api/atlas/v1/volumes).
+#
+# Do NOT apply the standalone PVC from k8s/postgres.yaml when using this file —
+# Atlas owns claim name postgres-data (override via ATLAS_VOLUME_NAME).
+#
+# See docs/ATLAS_STORAGE.md
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: zyvor-relay
+  labels: {app: postgres}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: postgres}
+  strategy: {type: Recreate}
+  template:
+    metadata:
+      labels: {app: postgres}
+    spec:
+      securityContext:
+        fsGroup: 999
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: pg, containerPort: 5432}
+          env:
+            - {name: POSTGRES_USER, value: relay}
+            - {name: POSTGRES_PASSWORD, value: relay}
+            - {name: POSTGRES_DB, value: relay}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d}
+          readinessProbe:
+            exec: {command: ["pg_isready", "-U", "relay", "-d", "relay"]}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: {cpu: "100m", memory: "256Mi"}
+            limits: {cpu: "1", memory: "1Gi"}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: postgres-data}
+        - name: init
+          configMap:
+            name: postgres-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: zyvor-relay
+spec:
+  selector: {app: postgres}
+  ports:
+    - {name: pg, port: 5432, targetPort: pg}

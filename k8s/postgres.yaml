@@ -1,3 +1,6 @@
+# Default edge PVC (cluster StorageClass). For Atlas-managed Ceph RBD, skip this
+# claim and use scripts/atlas-provision-relay-storage.sh + k8s/postgres-atlas.example.yaml
+# — see docs/ATLAS_STORAGE.md.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

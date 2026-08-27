@@ -93,6 +93,7 @@ Gate script (fail closed):
 ### Postgres backup
 
 - [ ] Drill [scripts/postgres-pvc-backup-example.sh](../scripts/postgres-pvc-backup-example.sh) (or site backup tool)
+- [ ] Optional Atlas volume protection: [ATLAS_STORAGE.md](ATLAS_STORAGE.md) · `scripts/atlas-provision-relay-storage.sh` · `--atlas` backup
 - [ ] Document RPO/RTO for that farm/region
 
 ---
@@ -137,3 +138,4 @@ See [FASAL_PILOT_WEEKS.md](FASAL_PILOT_WEEKS.md):
 | [scripts/customer-ready.sh](../scripts/customer-ready.sh) | Gate + remaining checklist printout |
 | [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) | Domain integration |
 | [runbooks/DLQ.md](runbooks/DLQ.md) | Operator DLQ procedure |
+| [ATLAS_STORAGE.md](ATLAS_STORAGE.md) | Optional Atlas PVC + volume backups for Postgres |
