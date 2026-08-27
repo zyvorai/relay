@@ -1,0 +1,74 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
+package service
+
+import (
+	"context"
+	"testing"
+
+	"github.com/zyvorai/relay/backend/internal/action"
+	"github.com/zyvorai/relay/backend/internal/bus"
+	"github.com/zyvorai/relay/backend/internal/config"
+	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/notify"
+	"github.com/zyvorai/relay/backend/internal/store/memory"
+)
+
+func TestSettingsPutAndApply(t *testing.T) {
+	st := memory.New()
+	httpExec := &action.HTTPExecutor{Targets: map[string]string{"farm-controller": "mock://farm-controller"}}
+	sms := notify.NewWebhook("sms", "sms-webhook", "")
+	smtp := &notify.SMTPProvider{}
+	router := notify.NewRouter(notify.NewMock("fcm"))
+	svc := New(st, router, bus.MockPublisher{}, action.NewIdempotent(httpExec), "t")
+	ctl := &SettingsController{
+		Store: st, Cfg: config.Config{Tenant: "t", ActionTargets: map[string]string{"farm-controller": "mock://x"}},
+		Service: svc, TenantID: "t",
+		Hooks: RuntimeHooks{HTTPExec: httpExec, SMS: sms, SMTP: smtp},
+	}
+	ctx := context.Background()
+	_, err := ctl.Put(ctx, domain.TenantSettings{
+		ActionTargets:  map[string]string{"farm-controller": "http://127.0.0.1:8090/v1/actions"},
+		VerifyProbeURL: "http://probe/health",
+		SMSWebhookURL:  "http://sms.example/hook",
+		SMTPAddr:       "smtp.example:587",
+		SMTPFrom:       "relay@example",
+		SMTPPassword:   "secret",
+	}, "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if svc.VerifyProbeURL != "http://probe/health" {
+		t.Fatalf("probe=%q", svc.VerifyProbeURL)
+	}
+	if sms.Health(ctx).State != "healthy" {
+		t.Fatalf("sms not healthy")
+	}
+	if smtp.Addr != "smtp.example:587" {
+		t.Fatalf("smtp=%q", smtp.Addr)
+	}
+	got, err := ctl.Get(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Editable.SMTPPassword != "" {
+		t.Fatal("password must be masked")
+	}
+	if !got.Secrets["smtp_password"] {
+		t.Fatal("smtp_password should be set")
+	}
+	// Empty password on PUT keeps previous
+	_, err = ctl.Put(ctx, domain.TenantSettings{
+		ActionTargets: map[string]string{"farm-controller": "http://127.0.0.1:8090/v1/actions"},
+		SMTPAddr:      "smtp.example:587",
+		SMTPFrom:      "relay@example",
+	}, "admin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, _ := st.GetTenantSettings(ctx, "t")
+	if stored.SMTPPassword != "secret" {
+		t.Fatalf("password not preserved: %q", stored.SMTPPassword)
+	}
+}

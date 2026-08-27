@@ -1,0 +1,236 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
+import React, { useEffect, useState } from 'react';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { FONT, S } from '../theme';
+import { useApp } from '../state/AppContext';
+import { Button, Card, Empty, Field, Toggle } from '../components/UI';
+import { PageHeader, PanelLabel } from '../components/PageHeader';
+
+function targetsToText(m) {
+  if (!m || typeof m !== 'object') return '';
+  return Object.entries(m)
+    .map(([k, v]) => `${k}=${v}`)
+    .join(',\n');
+}
+function textToTargets(s) {
+  const out = {};
+  String(s || '')
+    .split(/[,\n]/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .forEach((p) => {
+      const i = p.indexOf('=');
+      if (i > 0) out[p.slice(0, i).trim()] = p.slice(i + 1).trim();
+    });
+  return out;
+}
+
+const SECRET_KEYS = ['smtp_password', 'forge_api_key', 'jwt_secret', 'database_url', 'demo_password', 'oidc_client_secret'];
+
+export function SettingsScreen() {
+  const { width } = useWindowDimensions();
+  const { C, isAdmin, api, loading, setError, showToast, refresh } = useApp();
+  const [data, setData] = useState(null);
+  const [form, setForm] = useState({});
+  const [targetsText, setTargetsText] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    try {
+      const res = await api.settings();
+      setData(res);
+      const e = res.editable || {};
+      const cleared = { ...e };
+      SECRET_KEYS.forEach((k) => {
+        cleared[k] = '';
+      });
+      setForm(cleared);
+      setTargetsText(targetsToText(e.action_targets));
+    } catch (err) {
+      setError(err.message || String(err));
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  if (!isAdmin) {
+    return (
+      <ScrollView contentContainerStyle={{ padding: 24 }}>
+        <Empty title="Admin only" body="All configuration requires an admin role." />
+      </ScrollView>
+    );
+  }
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const secrets = data?.secrets_set || {};
+  const boot = data?.bootstrap || {};
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      const body = {
+        ...form,
+        demo: !!form.demo,
+        notify_workers: parseInt(form.notify_workers, 10) || 0,
+        escalate_workers: parseInt(form.escalate_workers, 10) || 0,
+        action_workers: parseInt(form.action_workers, 10) || 0,
+        outbox_workers: parseInt(form.outbox_workers, 10) || 0,
+        job_batch_size: parseInt(form.job_batch_size, 10) || 0,
+        action_targets: textToTargets(targetsText),
+      };
+      const res = await api.putSettings(body);
+      setData(res);
+      const e = res.editable || {};
+      const cleared = { ...e };
+      SECRET_KEYS.forEach((k) => {
+        cleared[k] = '';
+      });
+      setForm(cleared);
+      setTargetsText(targetsToText(e.action_targets));
+      const needRestart = (res.restart_required || []).length;
+      showToast(needRestart ? 'Saved — restart Relay for storage/TLS/workers/demo mode' : 'Settings saved and applied', needRestart ? 'amber' : 'green');
+      refresh?.();
+    } catch (err) {
+      setError(err.message || String(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 120 }}>
+      <PageHeader
+        eyebrow="All configuration"
+        title="Settings"
+        sub="Every Relay config is editable here. Act/notify/verify/OIDC/JWT apply live. Storage, TLS paths, listen addr, workers, and demo provider mode need a process restart after save."
+        right={<Button title={saving || loading ? 'Saving…' : 'Save & apply'} kind="primary" compact onPress={save} disabled={saving} />}
+      />
+
+      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+        <PanelLabel>Status</PanelLabel>
+        <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, fontFamily: FONT.mono }}>
+          source={data?.source || '—'} · process_demo={String(boot.process_demo)} · process_storage={String(boot.process_storage)} ·
+          oidc_live={String(boot.oidc_live)}
+        </Text>
+        <Text style={{ color: C.muted, fontSize: 12, marginTop: 8, lineHeight: 18 }}>{boot.note}</Text>
+        {(data?.restart_required || []).length ? (
+          <Text style={{ color: C.amber || C.accent, fontSize: 11, marginTop: 8, fontFamily: FONT.mono }}>
+            restart_required: {(data.restart_required || []).join(', ')}
+          </Text>
+        ) : null}
+      </Card>
+
+      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+        <PanelLabel>Identity & access</PanelLabel>
+        <Toggle label="Demo mode (mock notify providers — restart to rebuild providers)" value={!!form.demo} onValueChange={(v) => set('demo', v)} />
+        <Field label="Demo user" value={form.demo_user || ''} onChangeText={(v) => set('demo_user', v)} />
+        <Field
+          label="Demo password"
+          value={form.demo_password || ''}
+          onChangeText={(v) => set('demo_password', v)}
+          placeholder={secrets.demo_password ? '(unchanged)' : ''}
+          secure
+        />
+        <Field
+          label="JWT secret (≥24 chars in production)"
+          value={form.jwt_secret || ''}
+          onChangeText={(v) => set('jwt_secret', v)}
+          placeholder={secrets.jwt_secret ? '(unchanged)' : ''}
+          secure
+        />
+        <Field label="Public base URL (https://…)" value={form.public_base_url || ''} onChangeText={(v) => set('public_base_url', v)} />
+        <Field label="OIDC issuer" value={form.oidc_issuer || ''} onChangeText={(v) => set('oidc_issuer', v)} />
+        <Field label="OIDC client ID" value={form.oidc_client_id || ''} onChangeText={(v) => set('oidc_client_id', v)} />
+        <Field
+          label="OIDC client secret"
+          value={form.oidc_client_secret || ''}
+          onChangeText={(v) => set('oidc_client_secret', v)}
+          placeholder={secrets.oidc_client_secret ? '(unchanged)' : ''}
+          secure
+        />
+        <Field label="OIDC redirect URI" value={form.oidc_redirect_uri || ''} onChangeText={(v) => set('oidc_redirect_uri', v)} />
+        <Field label="OIDC scopes" value={form.oidc_scopes || ''} onChangeText={(v) => set('oidc_scopes', v)} placeholder="openid profile email" />
+        <Field label="OIDC role claim" value={form.oidc_role_claim || ''} onChangeText={(v) => set('oidc_role_claim', v)} placeholder="groups" />
+        <Field label="OIDC admin groups (CSV)" value={form.oidc_admin_groups || ''} onChangeText={(v) => set('oidc_admin_groups', v)} />
+        <Field label="OIDC operator groups (CSV)" value={form.oidc_operator_groups || ''} onChangeText={(v) => set('oidc_operator_groups', v)} />
+      </Card>
+
+      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+        <PanelLabel>Process / storage (restart after change)</PanelLabel>
+        <Field label="Listen addr" value={form.addr || ''} onChangeText={(v) => set('addr', v)} placeholder=":8080" />
+        <Field label="Storage (memory|postgres)" value={form.storage || ''} onChangeText={(v) => set('storage', v)} />
+        <Field
+          label="Database URL"
+          value={form.database_url || ''}
+          onChangeText={(v) => set('database_url', v)}
+          placeholder={secrets.database_url ? '(unchanged)' : 'postgres://…'}
+          secure
+        />
+        <Field label="TLS cert path" value={form.tls_cert || ''} onChangeText={(v) => set('tls_cert', v)} />
+        <Field label="TLS key path" value={form.tls_key || ''} onChangeText={(v) => set('tls_key', v)} />
+        <Field label="Notify workers" value={String(form.notify_workers ?? '')} onChangeText={(v) => set('notify_workers', v)} />
+        <Field label="Escalate workers" value={String(form.escalate_workers ?? '')} onChangeText={(v) => set('escalate_workers', v)} />
+        <Field label="Action workers" value={String(form.action_workers ?? '')} onChangeText={(v) => set('action_workers', v)} />
+        <Field label="Outbox workers" value={String(form.outbox_workers ?? '')} onChangeText={(v) => set('outbox_workers', v)} />
+        <Field label="Job batch size" value={String(form.job_batch_size ?? '')} onChangeText={(v) => set('job_batch_size', v)} />
+        <Field label="Worker interval" value={form.worker_interval || ''} onChangeText={(v) => set('worker_interval', v)} placeholder="750ms" />
+        <Field label="GCP project ID" value={form.gcp_project_id || ''} onChangeText={(v) => set('gcp_project_id', v)} />
+        <Field label="Pub/Sub topic" value={form.pubsub_topic || ''} onChangeText={(v) => set('pubsub_topic', v)} />
+      </Card>
+
+      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+        <PanelLabel>Act · Verify (live)</PanelLabel>
+        <Field
+          label="Action targets (name=url)"
+          value={targetsText}
+          onChangeText={setTargetsText}
+          multiline
+          placeholder="farm-controller=http://action-gateway:8090/v1/actions"
+        />
+        <Field
+          label="Default verify probe URL"
+          value={form.verify_probe_url || ''}
+          onChangeText={(v) => set('verify_probe_url', v)}
+        />
+      </Card>
+
+      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+        <PanelLabel>Notify (live when not using mock providers)</PanelLabel>
+        <Field label="SMTP addr" value={form.smtp_addr || ''} onChangeText={(v) => set('smtp_addr', v)} />
+        <Field label="SMTP from" value={form.smtp_from || ''} onChangeText={(v) => set('smtp_from', v)} />
+        <Field label="SMTP user" value={form.smtp_user || ''} onChangeText={(v) => set('smtp_user', v)} />
+        <Field
+          label="SMTP password"
+          value={form.smtp_password || ''}
+          onChangeText={(v) => set('smtp_password', v)}
+          placeholder={secrets.smtp_password ? '(unchanged)' : ''}
+          secure
+        />
+        <Field label="SMS webhook URL" value={form.sms_webhook_url || ''} onChangeText={(v) => set('sms_webhook_url', v)} />
+        <Field label="WhatsApp webhook URL" value={form.whatsapp_webhook_url || ''} onChangeText={(v) => set('whatsapp_webhook_url', v)} />
+        <Field label="Slack webhook URL" value={form.slack_webhook_url || ''} onChangeText={(v) => set('slack_webhook_url', v)} />
+        <Field label="Teams webhook URL" value={form.teams_webhook_url || ''} onChangeText={(v) => set('teams_webhook_url', v)} />
+        <Field label="Ntfy base URL" value={form.ntfy_url || ''} onChangeText={(v) => set('ntfy_url', v)} />
+        <Field label="Firebase project ID" value={form.firebase_project_id || ''} onChangeText={(v) => set('firebase_project_id', v)} />
+      </Card>
+
+      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+        <PanelLabel>Forge (live)</PanelLabel>
+        <Field label="Forge base URL" value={form.forge_base_url || ''} onChangeText={(v) => set('forge_base_url', v)} />
+        <Field
+          label="Forge API key"
+          value={form.forge_api_key || ''}
+          onChangeText={(v) => set('forge_api_key', v)}
+          placeholder={secrets.forge_api_key ? '(unchanged)' : ''}
+          secure
+        />
+      </Card>
+
+      <Button title={saving ? 'Saving…' : 'Save & apply'} kind="primary" onPress={save} disabled={saving} />
+    </ScrollView>
+  );
+}

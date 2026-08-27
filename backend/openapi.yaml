@@ -137,6 +137,19 @@ paths:
   /v1/providers:
     get:
       responses: {'200': {description: Provider health (FCM/SMS/email/WhatsApp/webhook/Slack/Teams/PubSub)}}
+  /v1/settings:
+    get:
+      summary: Admin tenant settings (full config UX)
+      responses: {'200': {description: editable + secrets_set + restart_required}}
+    put:
+      summary: Save and hot-apply tenant settings
+      responses: {'200': {description: Updated settings}}
+  /v1/settings/env:
+    get:
+      summary: Export settings as env file for check-prod-config.sh
+      parameters:
+        - {in: query, name: secrets, schema: {type: string, enum: ['0', '1']}, description: Include secrets when 1}
+      responses: {'200': {description: text/plain env lines}}
   /v1/dlq:
     get:
       summary: List dead-lettered jobs

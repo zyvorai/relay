@@ -30,7 +30,7 @@ The React Native / Expo console is a **reliability command center** that operato
 |--------|-----------|-----|
 | **Sidebar** (260px / 64px collapsed) | `Sidebar.js` | Brand, tenant, NAVIGATE, CONTROL LOOP, ATTENTION, LIVE footer; chevron or `[`/`]` collapses to icons-only |
 | **TopBar** (64px frosted) | `TopBar.js` | ⌘K search, theme toggle, account |
-| **Subnav** (underline tabs) | `SubnavTabs` in TopBar | Overview · Events · DLQ · Policies · Providers · Simulator · (+ Onboarding if admin) |
+| **Subnav** (underline tabs) | `SubnavTabs` in TopBar | Overview · Events · DLQ · Policies · Providers · Simulator · (+ Settings · Onboarding if admin) |
 | **Mobile nav strip** | `MobileNavStrip` in Sidebar | Horizontal chips when viewport &lt; 1000px |
 | **Main** | screen content | Scrollable workspace |
 
@@ -101,7 +101,17 @@ Static mock: `frontend/preview.html` (keep aligned when tokens change).
 
 ### Providers
 - List with type, success rate, healthy / unconfigured / unhealthy.
-- Copy reinforces: providers are replaceable; Relay owns the loop.
+- Copy reinforces: providers are replaceable; Relay owns the loop. **Endpoints are edited under Settings.**
+
+### Settings (admin)
+- Nav: **Settings** · `/settings` · `GET/PUT /v1/settings` — **full config surface** ([UX_SETTINGS.md](UX_SETTINGS.md))
+- Identity: demo, JWT, public URL, OIDC (issuer/client/secret/redirect/groups) — hot-applied
+- Process: storage, database URL, TLS paths, addr, workers — saved; **restart** to take effect
+- Act/verify/notify/Forge — hot-applied
+- Secrets are write-only; blank keeps previous value
+
+### Policies
+- Admin form includes escalations (`channel:seconds`), decision backend, verification TTL, max attempts
 
 ### Simulator
 - **Admin-editable scenario library**, not a fixed catalog: each scenario is an event template (label, event type, severity, tag, description, sample payload) stored via `PUT /v1/scenarios` / deleted via `DELETE /v1/scenarios/{id}`. The Fasal set (irrigation-critical, disease-critical, fertigation-critical, …) ships as **editable demo seed data**, not a hardcoded assumption — see [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) for the seed rationale.

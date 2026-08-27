@@ -2,7 +2,10 @@
 
 **Posture:** PoV Ready **Yes** · Production Ready **No** until every **P0** below is green.
 
-This is the actionable path from the gap analysis in [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).  
+**Remote handoff:** Zyvor does not need an on-site visit for Relay configuration — admins use console **Settings**.  
+Guide: [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) · Full UX knobs: [UX_SETTINGS.md](UX_SETTINGS.md)
+
+This is the actionable path from [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).  
 Do **not** tell a customer the product is production-deployed until P0 is complete and evidence is signed.
 
 ## Minimum pilot sequence
@@ -56,16 +59,22 @@ Gate script (fail closed):
 
 ### 5. Telemetry verification
 
-- [ ] `RELAY_VERIFY_PROBE_URL` set (prod gate requires it)
+- [ ] `RELAY_VERIFY_PROBE_URL` set (prod gate / **Settings → Verify**) 
 - [ ] Critical events carry `data.verification_probe` when site-specific
 - [ ] Delay-only auto-verify **disabled** for customer claim (no demo delay)
 
 ### 6. Live controller adapter
 
-- [ ] `RELAY_ACTION_TARGETS` has **no** `mock://`
+- [ ] Action targets have **no** `mock://` (env or **Settings → Act**)
 - [ ] Points at Action Gateway or [examples/fasaljet-adapter](../examples/fasaljet-adapter) with `FASALJET_MODE=live`
 - [ ] Duplicate `Idempotency-Key` does not double-actuate (staging smoke)
 - [ ] Follow [FASALJET_WEEK2.md](FASALJET_WEEK2.md) for credentials (customer-owned)
+
+### 7. Console Settings (admin)
+
+- [ ] Migration `006_settings.sql` applied
+- [ ] Admin can open **Settings** and save act/notify/verify without redeploy
+- [ ] Remaining gaps: [GAPS.md](GAPS.md)
 
 ---
 
@@ -73,7 +82,7 @@ Gate script (fail closed):
 
 ### Real notify
 
-- [ ] SMTP and/or SMS/WhatsApp/FCM/Slack configured (not mocks)
+- [ ] SMTP and/or SMS/WhatsApp/FCM/Slack configured (Settings or env — not mocks)
 - [ ] Escalation path tested (ACK timeout → next channel)
 
 ### Observability

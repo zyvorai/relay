@@ -125,6 +125,12 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   const [channels, setChannels] = useState(csv(policy?.initial_channels) || 'fcm');
   const [ackRequired, setAckRequired] = useState(policy?.ack_required ?? true);
   const [ackTimeout, setAckTimeout] = useState(String(policy?.ack_timeout_seconds ?? 300));
+  const [escalations, setEscalations] = useState(
+    (policy?.escalations || []).map((e) => `${e.channel}:${e.after_seconds}`).join(', ') || '',
+  );
+  const [decisionBackend, setDecisionBackend] = useState(policy?.decision_backend || 'native');
+  const [verifyTTL, setVerifyTTL] = useState(String(policy?.verification_ttl_seconds ?? 60));
+  const [maxAttempts, setMaxAttempts] = useState(String(policy?.max_attempts ?? 5));
   const [requireApproval, setRequireApproval] = useState(policy?.require_approval ?? false);
   const [verifyAction, setVerifyAction] = useState(policy?.verify_action ?? false);
   const [enabled, setEnabled] = useState(policy?.enabled ?? true);
@@ -138,6 +144,12 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
           .replace(/(^-|-$)/g, '')
       : policy.id;
     if (!policyId || !name.trim() || !parseCsv(eventTypes).length) return;
+    const esc = parseCsv(escalations)
+      .map((x) => {
+        const [channel, after] = x.split(':');
+        return { channel: (channel || '').trim(), after_seconds: parseInt(after, 10) || 0 };
+      })
+      .filter((e) => e.channel);
     putPolicy({
       ...policy,
       id: policyId,
@@ -148,11 +160,12 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       initial_channels: parseCsv(channels),
       ack_required: ackRequired,
       ack_timeout_seconds: parseInt(ackTimeout, 10) || 0,
-      escalations: policy?.escalations || [],
+      escalations: esc,
+      decision_backend: decisionBackend.trim() || 'native',
       require_approval: requireApproval,
       verify_action: verifyAction,
-      verification_ttl_seconds: policy?.verification_ttl_seconds || 60,
-      max_attempts: policy?.max_attempts || 5,
+      verification_ttl_seconds: parseInt(verifyTTL, 10) || 60,
+      max_attempts: parseInt(maxAttempts, 10) || 5,
       enabled,
     }).then(() => onSaved?.());
   };
@@ -170,6 +183,15 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       <Field label="INITIAL CHANNELS (comma-separated)" value={channels} onChangeText={setChannels} />
       <Toggle label="ACK required" value={ackRequired} onValueChange={setAckRequired} />
       <Field label="ACK TIMEOUT (seconds)" value={ackTimeout} onChangeText={setAckTimeout} />
+      <Field
+        label="ESCALATIONS (channel:seconds CSV)"
+        value={escalations}
+        onChangeText={setEscalations}
+        placeholder="sms:300, email:900"
+      />
+      <Field label="DECISION BACKEND (native|forge)" value={decisionBackend} onChangeText={setDecisionBackend} />
+      <Field label="VERIFICATION TTL (seconds)" value={verifyTTL} onChangeText={setVerifyTTL} />
+      <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} />
       <Toggle label="Require human approval before acting" value={requireApproval} onValueChange={setRequireApproval} />
       <Toggle label="Verify action outcome" value={verifyAction} onValueChange={setVerifyAction} />
       <Toggle label="Enabled" value={enabled} onValueChange={setEnabled} />

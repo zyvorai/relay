@@ -52,13 +52,30 @@ func (m *Mock) Execute(_ context.Context, a domain.ActionIntent) (Result, error)
 }
 
 type HTTPExecutor struct {
+	mu      sync.RWMutex
 	Targets map[string]string
 	Client  *http.Client
 }
 
 func (h *HTTPExecutor) Name() string { return "http-action-gateway" }
+
+// SetTargets replaces action target map (admin settings UX). Copies input.
+func (h *HTTPExecutor) SetTargets(t map[string]string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	next := map[string]string{}
+	for k, v := range t {
+		if k != "" && v != "" {
+			next[k] = v
+		}
+	}
+	h.Targets = next
+}
+
 func (h *HTTPExecutor) Execute(ctx context.Context, a domain.ActionIntent) (Result, error) {
+	h.mu.RLock()
 	u := h.Targets[a.Target]
+	h.mu.RUnlock()
 	if u == "" {
 		return Result{State: "failed"}, fmt.Errorf("unknown action target %q", a.Target)
 	}

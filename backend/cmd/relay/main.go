@@ -14,9 +14,11 @@ import (
 	"time"
 
 	"github.com/zyvorai/relay/backend/internal/action"
+	"github.com/zyvorai/relay/backend/internal/auth"
 	"github.com/zyvorai/relay/backend/internal/bus"
 	"github.com/zyvorai/relay/backend/internal/config"
 	"github.com/zyvorai/relay/backend/internal/demo"
+	"github.com/zyvorai/relay/backend/internal/domain"
 	"github.com/zyvorai/relay/backend/internal/forge"
 	"github.com/zyvorai/relay/backend/internal/httpapi"
 	"github.com/zyvorai/relay/backend/internal/notify"
@@ -39,6 +41,12 @@ func main() {
 	defer closeStore()
 
 	router := notify.NewRouter()
+	var smsWH, waWH *notify.WebhookProvider
+	var smtpP *notify.SMTPProvider
+	var slackP *notify.SlackProvider
+	var teamsP *notify.TeamsProvider
+	var ntfyP *notify.NtfyProvider
+	var fcmP *notify.FCMProvider
 	if cfg.Demo {
 		router.Add(notify.NewMock("fcm"))
 		router.Add(notify.NewMock("sms"))
@@ -49,22 +57,28 @@ func main() {
 		router.Add(notify.NewMock("teams"))
 		router.Add(notify.NewMock("ntfy"))
 	} else {
-		router.Add(&notify.FCMProvider{ProjectID: cfg.FirebaseProjectID})
-		router.Add(notify.NewWebhook("sms", "sms-webhook", cfg.SMSWebhookURL))
-		router.Add(notify.NewWebhook("whatsapp", "whatsapp-webhook", cfg.WhatsAppWebhookURL))
-		router.Add(&notify.SMTPProvider{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom, User: cfg.SMTPUser, Password: cfg.SMTPPassword})
-		router.Add(&notify.SlackProvider{WebhookURL: cfg.SlackWebhookURL})
-		router.Add(&notify.TeamsProvider{WebhookURL: cfg.TeamsWebhookURL})
-		if cfg.NtfyURL != "" {
-			router.Add(&notify.NtfyProvider{BaseURL: cfg.NtfyURL})
-		}
+		fcmP = &notify.FCMProvider{ProjectID: cfg.FirebaseProjectID}
+		smsWH = notify.NewWebhook("sms", "sms-webhook", cfg.SMSWebhookURL)
+		waWH = notify.NewWebhook("whatsapp", "whatsapp-webhook", cfg.WhatsAppWebhookURL)
+		smtpP = &notify.SMTPProvider{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom, User: cfg.SMTPUser, Password: cfg.SMTPPassword}
+		slackP = &notify.SlackProvider{WebhookURL: cfg.SlackWebhookURL}
+		teamsP = &notify.TeamsProvider{WebhookURL: cfg.TeamsWebhookURL}
+		router.Add(fcmP)
+		router.Add(smsWH)
+		router.Add(waWH)
+		router.Add(smtpP)
+		router.Add(slackP)
+		router.Add(teamsP)
+		ntfyP = &notify.NtfyProvider{BaseURL: cfg.NtfyURL}
+		router.Add(ntfyP)
 	}
 	var notifier notify.Sender = notify.NewGuarded(router, 5, 30*time.Second)
 	var publisher bus.Publisher = bus.MockPublisher{}
 	if !cfg.Demo && cfg.GCPProjectID != "" {
 		publisher = &bus.GCPPubSub{ProjectID: cfg.GCPProjectID}
 	}
-	executor := action.NewGuarded(action.NewIdempotent(&action.HTTPExecutor{Targets: cfg.ActionTargets}), 5, 30*time.Second)
+	httpExec := &action.HTTPExecutor{Targets: cfg.ActionTargets}
+	executor := action.NewGuarded(action.NewIdempotent(httpExec), 5, 30*time.Second)
 	svc := service.New(st, notifier, publisher, executor, cfg.PubSubTopic)
 	svc.Log = logger
 	svc.VerifyProbeURL = cfg.VerifyProbeURL
@@ -72,6 +86,51 @@ func main() {
 		svc.Decisions = forge.NewClient(cfg.ForgeBaseURL, cfg.ForgeAPIKey)
 		logger.Info("Forge Decision Records enabled", "base_url", cfg.ForgeBaseURL)
 	}
+
+	settings := &service.SettingsController{
+		Store: st, Cfg: cfg, Service: svc, TenantID: cfg.Tenant,
+		Hooks: service.RuntimeHooks{
+			HTTPExec: httpExec, SMS: smsWH, WhatsApp: waWH, SMTP: smtpP,
+			Slack: slackP, Teams: teamsP, Ntfy: ntfyP, FCM: fcmP,
+		},
+	}
+	api := httpapi.New(cfg, svc, logger)
+	api.Settings = settings
+	settings.OnIdentity = func(st domain.TenantSettings) {
+		if st.JWTSecret != "" {
+			api.Auth.Secret = []byte(st.JWTSecret)
+		}
+		api.Cfg.Demo = st.Demo
+		if st.DemoUser != "" {
+			api.Cfg.DemoUser = st.DemoUser
+		}
+		if st.DemoPassword != "" {
+			api.Cfg.DemoPassword = st.DemoPassword
+		}
+		if st.PublicBaseURL != "" {
+			api.Cfg.PublicBaseURL = st.PublicBaseURL
+		}
+		api.Cfg.OIDCIssuer = st.OIDCIssuer
+		api.Cfg.OIDCClientID = st.OIDCClientID
+		api.Cfg.OIDCClientSecret = st.OIDCClientSecret
+		api.Cfg.OIDCRedirectURI = st.OIDCRedirectURI
+		api.Cfg.OIDCScopes = st.OIDCScopes
+		api.Cfg.OIDCRoleClaim = st.OIDCRoleClaim
+		api.Cfg.OIDCAdminGroups = st.OIDCAdminGroups
+		api.Cfg.OIDCOperatorGroups = st.OIDCOperatorGroups
+		if api.OIDC != nil {
+			api.OIDC.Reconfigure(auth.OIDCConfig{
+				Issuer: st.OIDCIssuer, ClientID: st.OIDCClientID, ClientSecret: st.OIDCClientSecret,
+				RedirectURI: st.OIDCRedirectURI, Scopes: st.OIDCScopes, RoleClaim: st.OIDCRoleClaim,
+				AdminGroups: auth.ParseCSVGroups(st.OIDCAdminGroups), OperatorGroups: auth.ParseCSVGroups(st.OIDCOperatorGroups),
+				Tenant: cfg.Tenant,
+			})
+		}
+	}
+	if err := settings.LoadAndApply(ctx); err != nil {
+		logger.Warn("settings load failed; using env defaults", "error", err)
+	}
+
 	if cfg.Demo {
 		if err := demo.Seed(ctx, st, svc, cfg.Tenant); err != nil {
 			logger.Error("seed failed", "error", err)
@@ -79,13 +138,15 @@ func main() {
 		}
 	}
 	go svc.RunWorkerPools(ctx, service.WorkerPools{
-		Interval: cfg.WorkerInterval,
-		NotifyWorkers: cfg.NotifyWorkers, EscalateWorkers: cfg.EscalateWorkers,
-		ActionWorkers: cfg.ActionWorkers, OutboxWorkers: cfg.OutboxWorkers,
-		BatchSize: cfg.JobBatchSize, Lease: 30 * time.Second,
+		Interval:        cfg.WorkerInterval,
+		NotifyWorkers:   cfg.NotifyWorkers,
+		EscalateWorkers: cfg.EscalateWorkers,
+		ActionWorkers:   cfg.ActionWorkers,
+		OutboxWorkers:   cfg.OutboxWorkers,
+		BatchSize:       cfg.JobBatchSize,
+		Lease:           30 * time.Second,
 	})
 
-	api := httpapi.New(cfg, svc, logger)
 	webUIEmbedded := false
 	if h, ok := webui.Handler(); ok {
 		api.Static = h
@@ -102,12 +163,12 @@ func main() {
 			err = srv.ListenAndServe()
 		}
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Error("http failed", "error", err)
+			logger.Error("server stopped", "error", err)
 			os.Exit(1)
 		}
 	}()
 	<-ctx.Done()
-	shutdown, cc := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cc()
+	shutdown, cancelShutdown := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancelShutdown()
 	_ = srv.Shutdown(shutdown)
 }

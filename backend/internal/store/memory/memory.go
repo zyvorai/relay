@@ -28,6 +28,7 @@ type Store struct {
 	verifications    map[string][]domain.Verification
 	policies         map[string]domain.Policy
 	scenarios        map[string]domain.Scenario
+	settings         map[string]domain.TenantSettings
 	jobs             map[string]domain.Job
 	duplicate        map[string]int
 	outbox           map[string]domain.OutboxMessage
@@ -41,7 +42,8 @@ func New() *Store {
 	return &Store{
 		events: map[string]domain.Event{}, eventIdem: map[string]string{}, audits: map[string][]domain.AuditEntry{}, acks: map[string]domain.Ack{},
 		notifications: map[string]domain.NotificationAttempt{}, notificationIdem: map[string]string{}, actions: map[string]domain.ActionIntent{}, actionIdem: map[string]string{},
-		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, scenarios: map[string]domain.Scenario{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
+		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, scenarios: map[string]domain.Scenario{},
+		settings: map[string]domain.TenantSettings{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
 		outbox: map[string]domain.OutboxMessage{}, inbox: map[string]struct{}{},
 	}
 }
@@ -342,6 +344,21 @@ func (s *Store) DeleteScenario(_ context.Context, t, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.scenarios, k(t, id))
+	return nil
+}
+func (s *Store) GetTenantSettings(_ context.Context, tenant string) (domain.TenantSettings, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	st, ok := s.settings[tenant]
+	if !ok {
+		return domain.TenantSettings{}, store.ErrNotFound
+	}
+	return st, nil
+}
+func (s *Store) PutTenantSettings(_ context.Context, st domain.TenantSettings) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.settings[st.TenantID] = st
 	return nil
 }
 func (s *Store) ScheduleJob(_ context.Context, j domain.Job) error {

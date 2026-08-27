@@ -64,6 +64,25 @@ func (o *OIDC) Enabled() bool {
 	return o.cfg.Issuer != "" && o.cfg.ClientID != ""
 }
 
+// Reconfigure replaces OIDC settings and clears cached discovery/JWKS (admin Settings UX).
+func (o *OIDC) Reconfigure(cfg OIDCConfig) {
+	if cfg.RoleClaim == "" {
+		cfg.RoleClaim = "groups"
+	}
+	if cfg.Scopes == "" {
+		cfg.Scopes = "openid profile email"
+	}
+	if cfg.HTTP == nil {
+		cfg.HTTP = http.DefaultClient
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.cfg = cfg
+	o.keys = map[string]*rsa.PublicKey{}
+	o.meta = oidcMeta{}
+	o.loaded = time.Time{}
+}
+
 func (o *OIDC) Config() map[string]any {
 	if !o.Enabled() {
 		return map[string]any{"enabled": false}

@@ -44,6 +44,7 @@ const SCREEN_PATHS = {
   policies: '/policies',
   providers: '/providers',
   simulator: '/simulator',
+  settings: '/settings',
   onboarding: '/onboarding',
 };
 const PATH_SCREENS = Object.fromEntries(Object.entries(SCREEN_PATHS).map(([k, v]) => [v, k]));

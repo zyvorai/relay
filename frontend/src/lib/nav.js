@@ -10,7 +10,10 @@ export const SUBNAV_ITEMS = [
   { id: 'simulator', label: 'Simulator' },
 ];
 
-export const ADMIN_SUBNAV = { id: 'onboarding', label: 'Onboarding' };
+export const ADMIN_SUBNAV_ITEMS = [
+  { id: 'settings', label: 'Settings' },
+  { id: 'onboarding', label: 'Onboarding' },
+];
 
 export const CONTROL_LOOP_STAGES = [
   { id: 'accept', label: 'Accept', filter: 'all', icon: 'inbox' },
@@ -26,7 +29,7 @@ export const ATTENTION_RAIL_ITEMS = [
 ];
 
 export function getSubnavItems(isAdmin) {
-  return isAdmin ? [...SUBNAV_ITEMS, ADMIN_SUBNAV] : SUBNAV_ITEMS;
+  return isAdmin ? [...SUBNAV_ITEMS, ...ADMIN_SUBNAV_ITEMS] : SUBNAV_ITEMS;
 }
 
 export function getCommandPaletteItems({ isAdmin, go, goEvents }) {

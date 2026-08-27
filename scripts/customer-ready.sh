@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Run production config gate + print remaining customer-deploy checklist.
+# Config can be completed remotely via admin Settings (docs/CUSTOMER_HANDOFF.md).
 # Usage:
 #   ./scripts/customer-ready.sh --env-file /etc/zyvor-relay/customer.env
 set -euo pipefail
@@ -27,26 +28,24 @@ else
 fi
 
 echo
-echo "== 2/2 Remaining manual gates (docs/CUSTOMER_DEPLOY.md) =="
+echo "== 2/2 Remaining customer-owned gates (remote via Settings + their IdP/certs) =="
 cat <<'EOF'
-P0 checklist (must be checked on-site):
-  [ ] OIDC login works in the console (admin + operator groups)
-  [ ] Real TLS cert trusted by operators (not self-signed lab)
-  [ ] Live Action Gateway / FasalJet staging smoke (idempotent retry)
-  [ ] Verify probe returns real soil/flow/valve evidence
+Repo engineering is complete for self-serve config (docs/CUSTOMER_HANDOFF.md).
 
-P1 checklist:
-  [ ] Real notify providers (SMTP/SMS/FCM/…) — not mocks
-  [ ] Prometheus rules loaded (k8s/prometheus-rules.yaml)
-  [ ] RELIABILITY_EVIDENCE_TEMPLATE.md filled for this site (E1–E7)
-  [ ] Postgres backup drill documented (RPO/RTO)
+P0 — customer / partner performs (no Zyvor site visit required for Relay knobs):
+  [ ] Settings: RELAY_DEMO=false + strong JWT
+  [ ] Settings: OIDC issuer/client/redirect/groups — SSO works for admin+operator
+  [ ] Trusted TLS (Settings paths + restart, or ingress)
+  [ ] Settings: live Action Gateway / FasalJet (no mock://) + verify probe
+  [ ] Migration 006_settings.sql applied; Settings save works
 
-P2 / Fasal weeks:
-  [ ] Week-1 live event type mapping
-  [ ] Week-2 FasalJet live + probe (docs/FASALJET_WEEK2.md)
-  [ ] Week-3 DLQ runbook drill (docs/runbooks/DLQ.md)
-  [ ] Gateway auth token + network policy if using Pub/Sub gateway
+P1:
+  [ ] Real notify endpoints in Settings
+  [ ] Prometheus rules + chaos evidence E1–E7 + Postgres/Atlas backup drill
 
-Do not claim Production Ready until P0 is complete and evidence is signed.
-Full checklist: docs/CUSTOMER_DEPLOY.md
+Export Settings → env for the gate:
+  TOKEN=… BASE=https://… ./scripts/export-settings-env.sh -o /tmp/relay.env --secrets
+  ./scripts/check-prod-config.sh --env-file /tmp/relay.env
+
+Full checklist: docs/CUSTOMER_DEPLOY.md · handoff: docs/CUSTOMER_HANDOFF.md
 EOF

@@ -24,11 +24,12 @@ import (
 )
 
 type Server struct {
-	Cfg     config.Config
-	Service *service.Service
-	Auth    auth.Manager
-	OIDC    *auth.OIDC
-	Logger  *slog.Logger
+	Cfg      config.Config
+	Service  *service.Service
+	Settings *service.SettingsController
+	Auth     auth.Manager
+	OIDC     *auth.OIDC
+	Logger   *slog.Logger
 	// Static, when set, serves the embedded web console for any request
 	// that doesn't match a /v1/*, /healthz, /readyz, or /metrics route.
 	Static http.Handler
@@ -77,6 +78,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /v1/scenarios/{id}", s.authn(auth.Require(http.HandlerFunc(s.putScenario), auth.PermWritePolicies)))
 	mux.Handle("DELETE /v1/scenarios/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteScenario), auth.PermWritePolicies)))
 	mux.Handle("GET /v1/providers", s.authn(auth.Require(http.HandlerFunc(s.providers), auth.PermReadEvents)))
+	mux.Handle("GET /v1/settings", s.authn(auth.Require(http.HandlerFunc(s.getSettings), auth.PermReadPolicies)))
+	mux.Handle("GET /v1/settings/env", s.authn(auth.Require(http.HandlerFunc(s.getSettingsEnv), auth.PermWritePolicies)))
+	mux.Handle("PUT /v1/settings", s.authn(auth.Require(http.HandlerFunc(s.putSettings), auth.PermWritePolicies)))
 	mux.Handle("GET /v1/dlq", s.authn(auth.Require(http.HandlerFunc(s.listDLQ), auth.PermReadEvents)))
 	mux.Handle("POST /v1/dlq/{id}/replay", s.authn(auth.Require(http.HandlerFunc(s.replayDLQ), auth.PermWriteEvents)))
 	mux.Handle("POST /v1/dlq/{id}/resolve", s.authn(auth.Require(http.HandlerFunc(s.resolveDLQ), auth.PermWriteEvents)))
@@ -481,6 +485,50 @@ func (s *Server) providers(w http.ResponseWriter, r *http.Request) {
 	x := s.Service.Notify.Health(r.Context())
 	x = append(x, s.Service.Bus.Health(r.Context()))
 	jsonOut(w, 200, map[string]any{"items": x})
+}
+func (s *Server) getSettings(w http.ResponseWriter, r *http.Request) {
+	if s.Settings == nil {
+		jsonOut(w, 503, map[string]any{"error": "settings unavailable"})
+		return
+	}
+	out, err := s.Settings.Get(r.Context())
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, out)
+}
+func (s *Server) getSettingsEnv(w http.ResponseWriter, r *http.Request) {
+	if s.Settings == nil {
+		jsonOut(w, 503, map[string]any{"error": "settings unavailable"})
+		return
+	}
+	include := r.URL.Query().Get("secrets") == "1"
+	body, err := s.Settings.EnvFile(r.Context(), include)
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(200)
+	_, _ = w.Write([]byte(body))
+}
+func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
+	if s.Settings == nil {
+		jsonOut(w, 503, map[string]any{"error": "settings unavailable"})
+		return
+	}
+	var in domain.TenantSettings
+	if err := decode(r, &in); err != nil {
+		jsonOut(w, 400, map[string]any{"error": err.Error()})
+		return
+	}
+	out, err := s.Settings.Put(r.Context(), in, actor(r))
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, out)
 }
 func (s *Server) scenarios(w http.ResponseWriter, r *http.Request) {
 	x, err := s.Service.Store.ListScenarios(r.Context(), tenant(r))

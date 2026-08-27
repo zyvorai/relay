@@ -1,0 +1,53 @@
+# Customer handoff — remote-only (no Zyvor site visit)
+
+**Goal:** Customer / partner ops configures production Relay entirely over HTTPS console + their own IdP/certs/adapters. Zyvor does not need to travel for config.
+
+## What ships complete in this repo
+
+| Capability | Where |
+|------------|--------|
+| Full config UX | Admin **Settings** — [UX_SETTINGS.md](UX_SETTINGS.md) |
+| Policies + escalations | Policies screen |
+| Scenarios / DLQ / control loop | Console |
+| Prod config gate | `scripts/check-prod-config.sh` · `scripts/customer-ready.sh` |
+| Export Settings → env | `GET /v1/settings/env` · `scripts/export-settings-env.sh` |
+| FasalJet adapter | `examples/fasaljet-adapter` + [FASALJET_WEEK2.md](FASALJET_WEEK2.md) |
+| Atlas PVC/backup (optional) | [ATLAS_STORAGE.md](ATLAS_STORAGE.md) |
+| Evidence blank | [RELIABILITY_EVIDENCE_TEMPLATE.md](RELIABILITY_EVIDENCE_TEMPLATE.md) |
+| DLQ runbook | [runbooks/DLQ.md](runbooks/DLQ.md) |
+| Pilot weeks | [FASAL_PILOT_WEEKS.md](FASAL_PILOT_WEEKS.md) |
+
+## Remote sequence (customer performs)
+
+```text
+1. Edge/k3s/VM install (their IT) — postgres + TLS cert from their CA
+2. Apply migrations 001–006
+3. Boot Relay with bootstrap env (enough to open console once)
+4. Admin logs in (demo once, then Settings → OIDC + demo=false → restart if needed)
+5. Settings: action targets, verify probe, notify, JWT
+6. Export: ./scripts/export-settings-env.sh → check-prod-config.sh
+7. FasalJet/API credentials (customer-owned) → adapter live mode
+8. Chaos evidence + backup drill on their schedule
+9. Sign evidence sheet — Production Ready for that site
+```
+
+## What Zyvor still cannot do from a laptop
+
+These require **customer-owned** secrets / network / IdP — not missing product code:
+
+- Their OIDC client registration + group names  
+- Their TLS certificates  
+- Their FasalJet / farm API keys  
+- Their SMTP/SMS/FCM accounts  
+- Running chaos on their edge and signing the evidence sheet  
+
+Hand them [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) + this doc. Engineering travel is optional support, not a blocker.
+
+## Verify package before handoff
+
+```bash
+./scripts/customer-ready.sh --env-file config/customer.env.example  # expect FAIL until filled
+go test ./internal/...
+# rebuild embedded console after UI changes:
+./scripts/build-webui.sh
+```

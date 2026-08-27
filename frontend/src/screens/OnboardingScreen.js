@@ -58,10 +58,11 @@ export function OnboardingScreen() {
         {policyDone && scenarioDone ? (
           <Card elevated>
             <Text style={{ color: C.accent, fontSize: 14, fontWeight: '900' }}>You're set up.</Text>
-            <Text style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>
-              Head to the Simulator to run your new scenario, or Policies to add more event types.
+            <Text style={{ color: C.muted, fontSize: 12, marginTop: 6, lineHeight: 18 }}>
+              Next: open Settings to configure OIDC, action targets, verify probe, and notify channels remotely — no on-site visit required for Relay config.
             </Text>
-            <View style={{ marginTop: 14, flexDirection: 'row', gap: 10 }}>
+            <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              <PressableLink label="Go to Settings" onPress={() => setScreen('settings')} />
               <PressableLink label="Go to Simulator" onPress={() => setScreen('simulator')} />
               <PressableLink label="Go to Dashboard" onPress={() => setScreen('dashboard')} />
             </View>

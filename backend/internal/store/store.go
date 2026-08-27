@@ -51,6 +51,10 @@ type Store interface {
 	GetScenario(ctx context.Context, tenant, id string) (domain.Scenario, error)
 	DeleteScenario(ctx context.Context, tenant, id string) error
 
+	// Tenant runtime settings (admin UX). Missing row → ErrNotFound.
+	GetTenantSettings(ctx context.Context, tenant string) (domain.TenantSettings, error)
+	PutTenantSettings(ctx context.Context, s domain.TenantSettings) error
+
 	ScheduleJob(ctx context.Context, j domain.Job) error
 	// ClaimDueJobs leases due jobs. If kinds is non-empty, only those job kinds are claimed.
 	ClaimDueJobs(ctx context.Context, now time.Time, kinds []string, limit int, lease time.Duration) ([]domain.Job, error)

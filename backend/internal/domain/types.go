@@ -238,6 +238,71 @@ type ProviderHealth struct {
 	CheckedAt   time.Time `json:"checked_at"`
 }
 
+// TenantSettings is the admin UX configuration document (all operator-facing knobs).
+// Secrets are write-only on GET. Some fields require process restart (see SettingsResponse.RestartRequired).
+type TenantSettings struct {
+	TenantID string `json:"tenant_id"`
+
+	// Identity / process
+	Demo               bool   `json:"demo"`
+	DemoUser           string `json:"demo_user,omitempty"`
+	DemoPassword       string `json:"demo_password,omitempty"` // write-only
+	JWTSecret          string `json:"jwt_secret,omitempty"`    // write-only; restart recommended
+	PublicBaseURL      string `json:"public_base_url,omitempty"`
+	Storage            string `json:"storage,omitempty"`      // memory|postgres; restart
+	DatabaseURL        string `json:"database_url,omitempty"` // write-only; restart
+	TLSCert            string `json:"tls_cert,omitempty"`     // path; restart
+	TLSKey             string `json:"tls_key,omitempty"`      // path; restart
+	Addr               string `json:"addr,omitempty"`         // listen; restart
+
+	OIDCIssuer         string `json:"oidc_issuer,omitempty"`
+	OIDCClientID       string `json:"oidc_client_id,omitempty"`
+	OIDCClientSecret   string `json:"oidc_client_secret,omitempty"` // write-only
+	OIDCRedirectURI    string `json:"oidc_redirect_uri,omitempty"`
+	OIDCScopes         string `json:"oidc_scopes,omitempty"`
+	OIDCRoleClaim      string `json:"oidc_role_claim,omitempty"`
+	OIDCAdminGroups    string `json:"oidc_admin_groups,omitempty"`
+	OIDCOperatorGroups string `json:"oidc_operator_groups,omitempty"`
+
+	NotifyWorkers   int    `json:"notify_workers,omitempty"`    // restart
+	EscalateWorkers int    `json:"escalate_workers,omitempty"`  // restart
+	ActionWorkers   int    `json:"action_workers,omitempty"`    // restart
+	OutboxWorkers   int    `json:"outbox_workers,omitempty"`    // restart
+	JobBatchSize    int    `json:"job_batch_size,omitempty"`    // restart
+	WorkerInterval  string `json:"worker_interval,omitempty"`   // e.g. 750ms; restart
+
+	GCPProjectID  string `json:"gcp_project_id,omitempty"`
+	PubSubTopic   string `json:"pubsub_topic,omitempty"`
+
+	ActionTargets      map[string]string `json:"action_targets,omitempty"`
+	VerifyProbeURL     string            `json:"verify_probe_url,omitempty"`
+	SMTPAddr           string            `json:"smtp_addr,omitempty"`
+	SMTPFrom           string            `json:"smtp_from,omitempty"`
+	SMTPUser           string            `json:"smtp_user,omitempty"`
+	SMTPPassword       string            `json:"smtp_password,omitempty"` // write-only
+	SMSWebhookURL      string            `json:"sms_webhook_url,omitempty"`
+	WhatsAppWebhookURL string            `json:"whatsapp_webhook_url,omitempty"`
+	SlackWebhookURL    string            `json:"slack_webhook_url,omitempty"`
+	TeamsWebhookURL    string            `json:"teams_webhook_url,omitempty"`
+	NtfyURL            string            `json:"ntfy_url,omitempty"`
+	FirebaseProjectID  string            `json:"firebase_project_id,omitempty"`
+	ForgeBaseURL       string            `json:"forge_base_url,omitempty"`
+	ForgeAPIKey        string            `json:"forge_api_key,omitempty"` // write-only
+
+	UpdatedAt time.Time `json:"updated_at"`
+	UpdatedBy string    `json:"updated_by,omitempty"`
+}
+
+// SettingsResponse is GET/PUT /v1/settings.
+type SettingsResponse struct {
+	Editable         TenantSettings  `json:"editable"`
+	Secrets          map[string]bool `json:"secrets_set"`
+	RestartRequired  []string        `json:"restart_required,omitempty"`
+	HotApplied       []string        `json:"hot_applied,omitempty"`
+	Bootstrap        map[string]any  `json:"bootstrap"` // process status snapshot
+	Source           string          `json:"source"`    // "store" | "env"
+}
+
 type Dashboard struct {
 	AcceptedEvents      int              `json:"accepted_events"`
 	ActiveEvents        int              `json:"active_events"`

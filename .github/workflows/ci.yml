@@ -34,6 +34,7 @@ jobs:
           psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/003_outbox_retry.sql
           psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/004_decision_backend.sql
           psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/005_scenarios.sql
+          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/006_settings.sql
       - name: Go vet and test (memory)
         working-directory: backend
         run: |

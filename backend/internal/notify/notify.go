@@ -204,6 +204,7 @@ func NewWebhook(channel, name, url string) *WebhookProvider {
 }
 func (p *WebhookProvider) Channel() string { return p.channel }
 func (p *WebhookProvider) Name() string    { return p.name }
+func (p *WebhookProvider) SetURL(url string) { p.url = url }
 func (p *WebhookProvider) Send(ctx context.Context, n domain.NotificationAttempt) (Receipt, error) {
 	if p.url == "" {
 		return Receipt{Provider: p.name, State: "failed"}, errors.New("webhook not configured")
@@ -362,6 +363,7 @@ type NtfyProvider struct {
 
 func (p *NtfyProvider) Channel() string { return "ntfy" }
 func (p *NtfyProvider) Name() string    { return "ntfy" }
+func (p *NtfyProvider) SetBaseURL(u string) { p.BaseURL = u }
 func (p *NtfyProvider) Send(ctx context.Context, n domain.NotificationAttempt) (Receipt, error) {
 	if p.BaseURL == "" {
 		return Receipt{Provider: p.Name(), State: "failed"}, errors.New("NTFY_URL not configured")

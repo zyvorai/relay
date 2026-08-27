@@ -114,6 +114,12 @@ export class RelayAPI {
   providers() {
     return this.request('/v1/providers');
   }
+  settings() {
+    return this.request('/v1/settings');
+  }
+  putSettings(body) {
+    return this.request('/v1/settings', { method: 'PUT', body: JSON.stringify(body) });
+  }
   simulate(scenario) {
     return this.request(`/v1/simulate/${scenario}`, { method: 'POST' });
   }

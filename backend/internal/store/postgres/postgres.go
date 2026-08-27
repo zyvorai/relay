@@ -399,6 +399,31 @@ func (s *Store) DeleteScenario(ctx context.Context, t, id string) error {
 	_, err := s.pool.Exec(ctx, `DELETE FROM relay_scenarios WHERE tenant_id=$1 AND id=$2`, t, id)
 	return err
 }
+func (s *Store) GetTenantSettings(ctx context.Context, tenant string) (domain.TenantSettings, error) {
+	var body []byte
+	var updatedAt time.Time
+	var updatedBy string
+	err := s.pool.QueryRow(ctx, `SELECT body, updated_at, updated_by FROM relay_settings WHERE tenant_id=$1`, tenant).Scan(&body, &updatedAt, &updatedBy)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.TenantSettings{}, store.ErrNotFound
+	}
+	if err != nil {
+		return domain.TenantSettings{}, err
+	}
+	var st domain.TenantSettings
+	_ = json.Unmarshal(body, &st)
+	st.TenantID = tenant
+	st.UpdatedAt = updatedAt
+	st.UpdatedBy = updatedBy
+	return st, nil
+}
+func (s *Store) PutTenantSettings(ctx context.Context, st domain.TenantSettings) error {
+	body := js(st)
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_settings(tenant_id, body, updated_at, updated_by) VALUES($1,$2,$3,$4)
+		ON CONFLICT(tenant_id) DO UPDATE SET body=excluded.body, updated_at=excluded.updated_at, updated_by=excluded.updated_by`,
+		st.TenantID, body, st.UpdatedAt, st.UpdatedBy)
+	return err
+}
 func (s *Store) ScheduleJob(ctx context.Context, j domain.Job) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_jobs(tenant_id,id,event_id,kind,run_at,attempts,max_attempts,status,lease_until,payload,last_error,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`, j.TenantID, j.ID, j.EventID, j.Kind, j.RunAt, j.Attempts, j.Max, j.Status, nil, js(j.Payload), j.LastError, j.CreatedAt, j.UpdatedAt)
 	return err
