@@ -3,25 +3,29 @@
 
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { S } from '../theme';
+import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Card, Dot, Empty, SectionTitle } from '../components/UI';
+import { Badge, Card, Dot, Empty } from '../components/UI';
+import { PageHeader } from '../components/PageHeader';
 
 export function ProvidersScreen() {
   const { width } = useWindowDimensions();
   const { C, providers } = useApp();
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
-      <SectionTitle eyebrow="Dependency boundary" title="Provider health" />
+      <PageHeader
+        eyebrow="Delivery fabric"
+        title="Providers"
+        sub="Cloud services stay replaceable. Reliability stays in Relay — provider state is separate from acknowledgement and verified action state."
+      />
       {providers.length ? (
         <Card elevated style={{ padding: 0, overflow: 'hidden' }}>
-          <View style={{ padding: 20, borderBottomWidth: 1, borderColor: C.line, backgroundColor: C.panel2 }}>
-            <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>
-              Cloud services stay replaceable. Reliability stays in Relay.
+          <View style={{ padding: 20, borderBottomWidth: 1, borderColor: C.hairline, backgroundColor: C.surface1 }}>
+            <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>
+              Explicit, replaceable dependencies
             </Text>
             <Text style={{ color: C.muted, fontSize: 12, lineHeight: 19, marginTop: 7, maxWidth: 700 }}>
-              GCP Pub/Sub and FCM are first-class providers, not hidden assumptions. Relay keeps provider state separate
-              from business acknowledgement and verified action state.
+              On-prem mocks, webhooks, and optional cloud channels. Relay owns the control loop; providers are plugs.
             </Text>
           </View>
           {providers.map((p, i) => (
@@ -30,7 +34,7 @@ export function ProvidersScreen() {
               style={{
                 padding: 18,
                 borderBottomWidth: i < providers.length - 1 ? 1 : 0,
-                borderColor: C.line,
+                borderColor: C.hairline,
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -40,10 +44,12 @@ export function ProvidersScreen() {
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
                 <View
                   style={{
-                    width: 38,
-                    height: 38,
+                    width: 40,
+                    height: 40,
                     borderRadius: 12,
-                    backgroundColor: C.panel3,
+                    backgroundColor: C.surface2,
+                    borderWidth: 1,
+                    borderColor: C.line,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -54,9 +60,9 @@ export function ProvidersScreen() {
                   />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.text, fontWeight: '900', fontSize: 13 }}>{p.id}</Text>
-                  <Text style={{ color: C.muted, fontSize: 10, marginTop: 3 }}>
-                    {p.type} · {Number(p.success_rate || 0).toFixed(1)}% observed success
+                  <Text style={{ color: C.text, fontWeight: '700', fontSize: 14, fontFamily: FONT.body }}>{p.id}</Text>
+                  <Text style={{ color: C.muted, fontSize: 11, marginTop: 3, fontFamily: FONT.mono }}>
+                    {p.type} · {Number(p.success_rate || 0).toFixed(1)}% uptime
                   </Text>
                 </View>
               </View>

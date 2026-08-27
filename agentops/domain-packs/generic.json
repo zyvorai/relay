@@ -1,0 +1,23 @@
+{
+  "name": "generic-operations",
+  "rules": [
+    {
+      "name": "critical-subject",
+      "match": {"severities": ["critical", "high"]},
+      "group_by": ["source", "subject"],
+      "window_seconds": 900,
+      "title": "{{subject}} requires attention",
+      "severity": "event",
+      "recommended_actions": ["Collect supporting evidence", "Identify likely root cause", "Assign an owner", "Choose a safe mitigation", "Verify recovery"]
+    },
+    {
+      "name": "warning-subject",
+      "match": {"severities": ["medium", "warning"]},
+      "group_by": ["source", "subject"],
+      "window_seconds": 1800,
+      "title": "{{subject}} warning",
+      "severity": "event",
+      "recommended_actions": ["Correlate related events", "Decide whether escalation is required"]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "connectors": [
+    {
+      "name": "ticket_create",
+      "description": "Create a ticket in the organization's incident system.",
+      "url": "https://ops.example.com/api/tickets",
+      "method": "POST",
+      "risk": "external",
+      "toolset": "connectors",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {"type":"string"},
+          "severity": {"type":"string"},
+          "details": {"type":"string"}
+        },
+        "required": ["title", "severity"]
+      }
+    }
+  ]
+}

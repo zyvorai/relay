@@ -3,17 +3,18 @@
 
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { MOTION, R, S } from '../theme';
+import { FONT, MOTION, R, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
-import { Empty, SectionTitle, SkeletonCard } from '../components/UI';
+import { Empty, SkeletonCard } from '../components/UI';
+import { PageHeader } from '../components/PageHeader';
 import { filterEvents } from '../utils/reliability.mjs';
 
 const FILTERS = [
   ['all', 'All'],
   ['attention', 'Attention'],
   ['critical', 'Critical'],
-  ['awaiting_ack', 'Awaiting ACK'],
+  ['awaiting_ack', 'Awaiting Ack'],
   ['escalated', 'Escalated'],
   ['failed', 'Failed'],
   ['verified', 'Verified'],
@@ -29,14 +30,10 @@ export function EventsScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
-      <SectionTitle
+      <PageHeader
         eyebrow="Reliability ledger"
         title="Events"
-        right={
-          <Text style={{ color: C.muted, fontSize: 11 }}>
-            {shown.length} shown · {live === 'live' ? 'live' : 'poll'}
-          </Text>
-        }
+        sub={`${shown.length} shown · ${live === 'live' ? 'live stream' : 'polling'}`}
       />
       <TextInput
         value={q}
@@ -50,7 +47,7 @@ export function EventsScreen() {
           borderRadius: 12,
           borderWidth: 1,
           borderColor: focused ? C.accent : C.line,
-          backgroundColor: C.panel,
+          backgroundColor: C.surface1,
           color: C.text,
           paddingHorizontal: S[3] + 2,
           fontSize: 13,
@@ -73,7 +70,7 @@ export function EventsScreen() {
         </View>
       ) : shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
-          {shown.map((e, i) => (
+          {shown.map((e) => (
             <View key={e.id} style={{ width: `${100 / cols}%`, padding: 6 }}>
               <EventCard event={e} onPress={() => openEvent(e.id)} />
             </View>

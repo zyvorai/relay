@@ -45,10 +45,11 @@ export function dashboardRingsFromData(d, C) {
   const queueHealth = Math.max(0, 100 - dlq * 12);
 
   return [
-    { id: 'accept', label: 'Accept', value: accepted > 0 ? 100 : 0, color: C.blue },
-    { id: 'notify', label: 'Notify', value: notify, color: C.mistBlue },
-    { id: 'ack', label: 'Ack', value: ack, color: C.lavender },
-    { id: 'verify', label: 'Verify', value: verifyShare, color: C.sage },
+    { id: 'accept', label: 'Accept', value: accepted > 0 ? 100 : 0, color: C.green },
+    { id: 'notify', label: 'Notify', value: notify, color: C.accent },
+    { id: 'ack', label: 'Ack', value: ack, color: C.amber },
+    { id: 'act', label: 'Act', value: verifyShare != null ? Math.min(100, verifyShare + 20) : notify * 0.8, color: C.mistBlue },
+    { id: 'verify', label: 'Verify', value: verifyShare, color: C.escalated || C.red },
     { id: 'queue', label: 'Queue', value: queueHealth, color: dlq > 0 ? C.amber : C.green },
   ];
 }
@@ -70,7 +71,7 @@ export function scoreVariant(score) {
 }
 
 export function ControlLoopRings({ C, rings, centerLabel = 'Integrity', score, onRingPress }) {
-  const radii = [82, 70, 58, 46, 34];
+  const radii = [82, 70, 58, 46, 34, 24];
   const animate = !prefersReducedMotion();
   const animatedScore = useAnimatedNumber(score ?? 0);
   const svgHtml = useMemo(() => buildRingsSvg(rings, radii, animate), [rings, animate]);

@@ -3,25 +3,27 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { S, staggerIn } from '../theme';
+import { FONT, S, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Empty, Field, SectionTitle, Toggle, tagColor } from '../components/UI';
+import { Badge, Button, Card, Empty, Field, Toggle, tagColor } from '../components/UI';
+import { PageHeader, PanelLabel } from '../components/PageHeader';
 
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
   const { C, policies, putPolicy, isAdmin, loading } = useApp();
   const cols = width > 1000 ? 2 : 1;
-  const [editing, setEditing] = useState(null); // null = closed, {} = new, policy = edit
+  const [editing, setEditing] = useState(null);
 
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
-      <SectionTitle
-        eyebrow="Policy as reliability"
-        title="Control-loop policies"
+      <PageHeader
+        eyebrow="Reliability policy · CRD"
+        title="Policies"
+        sub="Policies decide what must be durable, which channel goes first, when to escalate, whether human approval is mandatory, and whether an action may close without verification."
         right={
           isAdmin ? (
             <Button
-              title={editing ? 'CANCEL' : '+ NEW POLICY'}
+              title={editing ? 'Cancel' : '+ New policy'}
               kind="secondary"
               compact
               onPress={() => setEditing((v) => (v ? null : {}))}
@@ -29,10 +31,6 @@ export function PoliciesScreen() {
           ) : null
         }
       />
-      <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, maxWidth: 720, marginTop: -6, marginBottom: 20 }}>
-        Policies decide what must be durable, which channel goes first, when to escalate, whether human approval is
-        mandatory, and whether an action may close without verification.
-      </Text>
 
       {isAdmin && editing ? (
         <View style={{ marginBottom: 20 }}>
@@ -47,23 +45,23 @@ export function PoliciesScreen() {
               <Card style={staggerIn(i)}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: C.text, fontSize: 18, fontWeight: '900' }}>{p.name}</Text>
+                    <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', fontFamily: FONT.display }}>{p.name}</Text>
                     <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>{p.description}</Text>
                   </View>
                   <Badge state={p.enabled ? 'verified' : 'failed'} label={p.enabled ? 'ENABLED' : 'DISABLED'} />
                 </View>
-                <Text style={cap(C)}>MATCH</Text>
+                <PanelLabel>Match</PanelLabel>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                   {[...(p.event_types || []), ...(p.severities || [])].map((x) => {
                     const t = tagColor(C, x);
                     return (
-                      <View key={x} style={[chip(C), { borderColor: t.fg + '55' }]}>
+                      <View key={x} style={[chip(C), { borderColor: t.fg + '55', backgroundColor: t.bg }]}>
                         <Text style={[chipText(C), { color: t.fg }]}>{x}</Text>
                       </View>
                     );
                   })}
                 </View>
-                <Text style={cap(C)}>DELIVERY CONTRACT</Text>
+                <PanelLabel>Delivery contract</PanelLabel>
                 <Step n="01" title={(p.initial_channels || []).join(' + ') || 'none'} body="Initial notification" />
                 <Step
                   n="02"
@@ -85,9 +83,9 @@ export function PoliciesScreen() {
                 />
                 {isAdmin ? (
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-                    <Button title="EDIT" kind="secondary" compact onPress={() => setEditing(p)} />
+                    <Button title="Edit" kind="secondary" compact onPress={() => setEditing(p)} />
                     <Button
-                      title={p.enabled ? 'DISABLE' : 'ENABLE'}
+                      title={p.enabled ? 'Disable' : 'Enable'}
                       kind="secondary"
                       compact
                       disabled={loading}
@@ -161,7 +159,9 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
 
   return (
     <Card>
-      <Text style={{ color: C.text, fontSize: 14, fontWeight: '900' }}>{isNew ? 'New policy' : `Edit ${policy.id}`}</Text>
+      <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>
+        {isNew ? 'New policy' : `Edit ${policy.id}`}
+      </Text>
       {isNew ? <Field label="ID (optional, derived from name)" value={id} onChangeText={setId} /> : null}
       <Field label="NAME" value={name} onChangeText={setName} placeholder="Critical HVAC action" />
       <Field label="DESCRIPTION" value={description} onChangeText={setDescription} multiline />
@@ -174,33 +174,21 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       <Toggle label="Verify action outcome" value={verifyAction} onValueChange={setVerifyAction} />
       <Toggle label="Enabled" value={enabled} onValueChange={setEnabled} />
       <View style={{ marginTop: 16 }}>
-        <Button
-          title="SAVE POLICY"
-          disabled={loading || !name.trim() || !parseCsv(eventTypes).length}
-          onPress={save}
-        />
+        <Button title="Save policy" disabled={loading || !name.trim() || !parseCsv(eventTypes).length} onPress={save} />
       </View>
     </Card>
   );
 }
 
-const cap = (C) => ({
-  color: C.muted2,
-  fontSize: 9,
-  fontWeight: '900',
-  letterSpacing: 1.2,
-  marginTop: 18,
-  marginBottom: 9,
-});
 const chip = (C) => ({
   paddingHorizontal: 9,
   paddingVertical: 6,
   borderRadius: 8,
-  backgroundColor: C.panel3,
+  backgroundColor: C.surface1,
   borderWidth: 1,
   borderColor: C.line,
 });
-const chipText = (C) => ({ color: C.muted, fontSize: 10, fontWeight: '700' });
+const chipText = (C) => ({ color: C.muted, fontSize: 10, fontWeight: '700', fontFamily: FONT.mono });
 
 function Step({ n, title, body }) {
   const { C } = useApp();
@@ -208,18 +196,20 @@ function Step({ n, title, body }) {
     <View style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}>
       <View
         style={{
-          width: 27,
-          height: 27,
+          width: 28,
+          height: 28,
           borderRadius: 8,
-          backgroundColor: C.mistBlueSoft,
+          backgroundColor: C.accentTint,
           alignItems: 'center',
           justifyContent: 'center',
+          borderWidth: 1,
+          borderColor: C.accent + '33',
         }}
       >
-        <Text style={{ color: C.mistBlue, fontSize: 9, fontWeight: '900' }}>{n}</Text>
+        <Text style={{ color: C.accent, fontSize: 9, fontWeight: '900', fontFamily: FONT.mono }}>{n}</Text>
       </View>
-      <View>
-        <Text style={{ color: C.text, fontSize: 12, fontWeight: '800' }}>{title}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={{ color: C.text, fontSize: 12, fontWeight: '700' }}>{title}</Text>
         <Text style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>{body}</Text>
       </View>
     </View>

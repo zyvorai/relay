@@ -5,7 +5,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Empty, SectionTitle } from '../components/UI';
+import { Badge, Button, Card, Empty } from '../components/UI';
+import { PageHeader } from '../components/PageHeader';
 
 export function DLQScreen() {
   const { width } = useWindowDimensions();
@@ -59,14 +60,12 @@ export function DLQScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
-      <SectionTitle
-        eyebrow="Failure recovery"
-        title="Dead letter queue"
-        right={<Button title={loading ? '…' : 'REFRESH'} kind="secondary" compact onPress={load} />}
+      <PageHeader
+        eyebrow="Dead-letter queue"
+        title="DLQ · investigate & replay"
+        sub="Dead-lettered jobs need replay or resolution before the loop can recover."
+        right={<Button title={loading ? '…' : 'Refresh'} kind="secondary" compact onPress={load} />}
       />
-      <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, maxWidth: 640, marginTop: -6, marginBottom: S[4] + 2 }}>
-        Jobs that failed past their max attempts — replay to retry, or resolve once handled out of band.
-      </Text>
       {!items.length ? (
         <Empty title="DLQ empty" body="No dead-lettered jobs for this tenant." />
       ) : (
@@ -87,16 +86,16 @@ export function DLQScreen() {
               </View>
               <View style={{ flexDirection: 'row', gap: S[2] + 2, marginTop: S[3] + 2 }}>
                 <Button
-                  title="REPLAY"
+                  title="Replay"
                   icon="refresh-cw"
                   compact
                   disabled={busyId === j.id}
                   onPress={() => replay(j.id)}
                 />
                 <Button
-                  title="RESOLVE"
+                  title="Resolve"
                   icon="check"
-                  kind="secondary"
+                  kind="danger"
                   compact
                   disabled={busyId === j.id}
                   onPress={() => resolve(j.id)}

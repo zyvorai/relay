@@ -1,0 +1,7 @@
+{
+  "name": "agriculture",
+  "rules": [
+    {"name":"irrigation-failure","match":{"types":["irrigation.failed","pump.offline","flow.abnormal"],"severities":["high","critical"]},"group_by":["farm","zone"],"window_seconds":1800,"title":"Irrigation risk at {{label.farm}} / {{label.zone}}","severity":"event","recommended_actions":["Check water need and weather","Correlate pump, valve and flow telemetry","Recommend alternate irrigation path","Verify soil response after action"]},
+    {"name":"disease-risk","match":{"types":["crop.disease_risk"],"severities":["high","critical"]},"group_by":["farm","crop"],"window_seconds":21600,"title":"Disease risk: {{label.crop}} at {{label.farm}}","severity":"event","recommended_actions":["Check microclimate evidence","Find safe field-operation window","Request agronomist approval for treatment decisions"]}
+  ]
+}

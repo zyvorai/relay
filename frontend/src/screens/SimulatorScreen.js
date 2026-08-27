@@ -3,9 +3,10 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { S } from '../theme';
+import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Button, Card, Field, SectionTitle, tagColor } from '../components/UI';
+import { Button, Card, Field, tagColor } from '../components/UI';
+import { PageHeader } from '../components/PageHeader';
 
 export function SimulatorScreen() {
   const { width } = useWindowDimensions();
@@ -19,13 +20,14 @@ export function SimulatorScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
-      <SectionTitle
-        eyebrow="Chaos without damage"
-        title="Failure simulator"
+      <PageHeader
+        eyebrow="Verification harness · L0–L11"
+        title="Simulator"
+        sub="Inject failures, floods, and forge freezes to prove the loop under duress. Scenarios are admin-editable event templates."
         right={
           isAdmin ? (
             <Button
-              title={showNew ? 'CANCEL' : '+ NEW SCENARIO'}
+              title={showNew ? 'Cancel' : '+ New scenario'}
               kind="secondary"
               compact
               onPress={() => setShowNew((v) => !v)}
@@ -33,84 +35,93 @@ export function SimulatorScreen() {
           ) : null
         }
       />
-      <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, maxWidth: 760, marginTop: -6, marginBottom: 22 }}>
-        Scenarios are admin-editable event templates — pick which ones matter for your control loop and add your
-        own from Onboarding, here, or the Policies screen.
-      </Text>
 
       {isAdmin && showNew ? (
         <View style={{ marginBottom: 20 }}>
-          <NewScenarioForm
-            onSaved={() => setShowNew(false)}
-            putScenario={putScenario}
-            loading={loading}
-          />
+          <NewScenarioForm onSaved={() => setShowNew(false)} putScenario={putScenario} loading={loading} />
         </View>
       ) : null}
 
       {scenarios.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
-          {scenarios.map((s) => (
-            <View key={s.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
-              <Card style={{ minHeight: 210, opacity: s.enabled ? 1 : 0.5 }}>
-                <Text style={{ color: tagColor(C, s.tag || s.type).fg, fontSize: 9, fontWeight: '900', letterSpacing: 1.2 }}>
-                  {s.tag || s.type}
-                </Text>
-                <Text style={{ color: C.text, fontSize: 21, fontWeight: '900', letterSpacing: -0.5, marginTop: 9 }}>
-                  {s.label}
-                </Text>
-                <Text style={{ color: C.muted, fontSize: 12, lineHeight: 19, marginTop: 8, flex: 1 }}>
-                  {s.description || s.type}
-                </Text>
-                <View style={{ marginTop: 18, flexDirection: 'row', gap: 8 }}>
-                  <Button
-                    title="RUN SCENARIO"
-                    icon="play"
-                    compact
-                    disabled={loading || !s.enabled}
-                    onPress={() => simulate(s.id)}
-                  />
-                  {isAdmin ? (
+          {scenarios.map((s) => {
+            const tone = tagColor(C, s.tag || s.type);
+            return (
+              <View key={s.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
+                <Card style={{ minHeight: 210, opacity: s.enabled ? 1 : 0.5 }}>
+                  <View
+                    style={{
+                      alignSelf: 'flex-start',
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      borderRadius: 8,
+                      backgroundColor: tone.bg,
+                      borderWidth: 1,
+                      borderColor: tone.fg + '44',
+                    }}
+                  >
+                    <Text style={{ color: tone.fg, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, fontFamily: FONT.mono }}>
+                      {(s.tag || s.type || 'SCENARIO').toUpperCase()}
+                    </Text>
+                  </View>
+                  <Text style={{ color: C.text, fontSize: 20, fontWeight: '700', letterSpacing: -0.4, marginTop: 12, fontFamily: FONT.display }}>
+                    {s.label}
+                  </Text>
+                  <Text style={{ color: C.muted, fontSize: 12, lineHeight: 19, marginTop: 8, flex: 1 }}>
+                    {s.description || s.type}
+                  </Text>
+                  <View style={{ marginTop: 18, flexDirection: 'row', gap: 8 }}>
                     <Button
-                      title="DELETE"
-                      icon="trash-2"
-                      kind="danger"
+                      title="Run scenario"
+                      icon="play"
                       compact
-                      disabled={loading}
-                      onPress={async () => {
-                        if (await confirm('Delete scenario?', `"${s.label}" will be removed permanently.`)) {
-                          deleteScenario(s.id);
-                        }
-                      }}
+                      disabled={loading || !s.enabled}
+                      onPress={() => simulate(s.id)}
                     />
-                  ) : null}
-                </View>
-              </Card>
-            </View>
-          ))}
+                    {isAdmin ? (
+                      <Button
+                        title="Delete"
+                        icon="trash-2"
+                        kind="danger"
+                        compact
+                        disabled={loading}
+                        onPress={async () => {
+                          if (await confirm('Delete scenario?', `"${s.label}" will be removed permanently.`)) {
+                            deleteScenario(s.id);
+                          }
+                        }}
+                      />
+                    ) : null}
+                  </View>
+                </Card>
+              </View>
+            );
+          })}
         </View>
       ) : (
         <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
-          <Text style={{ color: C.text, fontSize: 14, fontWeight: '800' }}>No scenarios yet</Text>
+          <Text style={{ color: C.text, fontSize: 15, fontWeight: '700', fontFamily: FONT.display }}>No scenarios yet</Text>
           <Text style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>
             {isAdmin ? 'Add one above, or use Onboarding to set up your first event type.' : 'Ask an admin to add one.'}
           </Text>
         </Card>
       )}
 
-      <View style={{ marginTop: 28 }}>
-        <SectionTitle eyebrow="Manual intake" title="Accept a custom event" />
+      <View style={{ marginTop: 32 }}>
+        <PageHeader
+          eyebrow="Manual intake"
+          title="Accept a custom event"
+          sub="Posts through the same durable accept path as Pub/Sub push — including idempotency suppression."
+          style={{ marginBottom: S[4] }}
+        />
         <Card>
-          <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: 14 }}>
-            Posts through the same durable accept path as Pub/Sub push — including idempotency suppression.
-          </Text>
           <Field label="TYPE" value={type} onChangeText={setType} />
           <Field label="SEVERITY" value={severity} onChangeText={setSeverity} />
           <Field label="SOURCE" value={source} onChangeText={setSource} />
           <Field label="IDEMPOTENCY KEY" value={key} onChangeText={setKey} />
           <View style={{ marginTop: 16 }}>
             <Button
-              title="ACCEPT EVENT"
+              title="Accept event"
               disabled={loading || !type.trim() || !key.trim()}
               onPress={() =>
                 createEvent({
@@ -163,14 +174,14 @@ export function NewScenarioForm({ onSaved, putScenario, loading }) {
 
   return (
     <Card>
-      <Text style={{ color: C.text, fontSize: 14, fontWeight: '900' }}>New scenario</Text>
+      <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>New scenario</Text>
       <Field label="LABEL" value={label} onChangeText={setLabel} placeholder="Pump pressure low" />
       <Field label="EVENT TYPE" value={type} onChangeText={setType} placeholder="pump.pressure.low" />
       <Field label="SEVERITY" value={severity} onChangeText={setSeverity} placeholder="critical" />
       <Field label="TAG" value={tag} onChangeText={setTag} placeholder="CUSTOM" />
       <Field label="DESCRIPTION" value={description} onChangeText={setDescription} multiline />
       <View style={{ marginTop: 16 }}>
-        <Button title="SAVE SCENARIO" disabled={loading || !label.trim() || !type.trim()} onPress={save} />
+        <Button title="Save scenario" disabled={loading || !label.trim() || !type.trim()} onPress={save} />
       </View>
     </Card>
   );

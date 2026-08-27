@@ -3,9 +3,10 @@
 
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { S } from '../theme';
+import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Empty, SectionTitle } from '../components/UI';
+import { Badge, Button, Card, Empty } from '../components/UI';
+import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { FlowProgress } from '../components/FlowProgress';
 import { Timeline } from '../components/Timeline';
 
@@ -27,19 +28,29 @@ export function EventDetailScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 110 }}>
-      <Button title="← BACK TO EVENTS" kind="secondary" compact onPress={() => setScreen('events')} />
+      <Button title="← Back to events" kind="secondary" compact onPress={() => setScreen('events')} />
+
       <View style={{ marginTop: S[5], flexDirection: wide ? 'row' : 'column', gap: S[4] + 2 }}>
         <View style={{ flex: 1.5 }}>
           <Card elevated style={{ padding: S[6] - 4 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
               <View style={{ flex: 1 }}>
-                <Text style={{ color: C.green, fontSize: 10, fontWeight: '900', letterSpacing: 1.4 }}>
+                <Text style={{ color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 1.4, fontFamily: FONT.mono }}>
                   EVENT · {e.id}
                 </Text>
-                <Text style={{ color: C.text, fontSize: 30, fontWeight: '900', letterSpacing: -1, marginTop: 9 }}>
+                <Text
+                  style={{
+                    color: C.text,
+                    fontSize: 30,
+                    fontWeight: '600',
+                    letterSpacing: -1,
+                    marginTop: 10,
+                    fontFamily: FONT.display,
+                  }}
+                >
                   {e.type}
                 </Text>
-                <Text style={{ color: C.muted, fontSize: 13, marginTop: 7 }}>{e.source}</Text>
+                <Text style={{ color: C.muted, fontSize: 13, marginTop: 8, fontFamily: FONT.mono }}>{e.source}</Text>
               </View>
               <Badge state={e.state} />
             </View>
@@ -58,7 +69,7 @@ export function EventDetailScreen() {
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 26, flexWrap: 'wrap' }}>
                 {canAck ? (
                   <Button
-                    title="ACKNOWLEDGE"
+                    title="Acknowledge"
                     icon="check-circle"
                     kind="secondary"
                     disabled={loading}
@@ -66,11 +77,11 @@ export function EventDetailScreen() {
                   />
                 ) : null}
                 {canAck ? (
-                  <Button title="APPROVE & EXECUTE" icon="play" disabled={loading} onPress={() => ack(e.id, 'approve')} />
+                  <Button title="Approve & execute" icon="play" disabled={loading} onPress={() => ack(e.id, 'approve')} />
                 ) : null}
                 {canAck ? (
                   <Button
-                    title="REJECT"
+                    title="Reject"
                     icon="x-circle"
                     kind="danger"
                     disabled={loading}
@@ -82,13 +93,14 @@ export function EventDetailScreen() {
                   />
                 ) : null}
                 {canAct ? (
-                  <Button title="EXECUTE RECOMMENDED ACTION" icon="zap" disabled={loading} onPress={() => execute(e.id)} />
+                  <Button title="Execute recommended action" icon="zap" disabled={loading} onPress={() => execute(e.id)} />
                 ) : null}
               </View>
             )}
           </Card>
-          <View style={{ marginTop: 18 }}>
-            <SectionTitle eyebrow="Forensic trail" title="Immutable timeline" />
+
+          <View style={{ marginTop: 22 }}>
+            <PageHeader eyebrow="Forensic trail" title="Immutable timeline" style={{ marginBottom: S[3] }} />
             <Card>
               {(x.timeline || []).length ? (
                 <Timeline items={x.timeline || []} />
@@ -98,16 +110,18 @@ export function EventDetailScreen() {
             </Card>
           </View>
         </View>
+
         <View style={{ flex: 1 }}>
-          <SectionTitle eyebrow="Event contract" title="Evidence" />
+          <PageHeader eyebrow="Event contract" title="Evidence" style={{ marginBottom: S[3] }} />
           <Card>
             <KV k="Severity" v={e.severity} />
             <KV k="Policy" v={e.policy_id || 'unmatched'} />
             <KV k="Correlation" v={e.correlation_id || e.id} />
             <KV k="Idempotency" v={e.idempotency_key} last />
           </Card>
-          <View style={{ marginTop: 18 }}>
-            <SectionTitle eyebrow="Delivery" title="Notification attempts" />
+
+          <View style={{ marginTop: 22 }}>
+            <PanelLabel>Delivery · notification attempts</PanelLabel>
             <Card>
               {(x.notifications || []).length ? (
                 (x.notifications || []).map((n, i) => (
@@ -116,11 +130,13 @@ export function EventDetailScreen() {
                     style={{
                       paddingVertical: 10,
                       borderBottomWidth: i < x.notifications.length - 1 ? 1 : 0,
-                      borderColor: C.line,
+                      borderColor: C.hairline,
                     }}
                   >
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={{ color: C.text, fontWeight: '800' }}>{String(n.channel).toUpperCase()}</Text>
+                      <Text style={{ color: C.text, fontWeight: '700', fontFamily: FONT.mono }}>
+                        {String(n.channel).toUpperCase()}
+                      </Text>
                       <Badge state={n.state} />
                     </View>
                     <Text style={{ color: C.muted, fontSize: 10, marginTop: 6 }}>
@@ -133,16 +149,17 @@ export function EventDetailScreen() {
               )}
             </Card>
           </View>
+
           <View style={{ marginTop: 18 }}>
-            <SectionTitle eyebrow="Safe execution" title="Actions" />
+            <PanelLabel>Safe execution · actions</PanelLabel>
             <Card>
               {(x.actions || []).length ? (
                 (x.actions || []).map((a) => (
                   <View key={a.id} style={{ marginBottom: 10 }}>
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: C.text, fontWeight: '800' }}>{a.command}</Text>
-                        <Text style={{ color: C.muted, fontSize: 10, marginTop: 4 }}>{a.target}</Text>
+                        <Text style={{ color: C.text, fontWeight: '700' }}>{a.command}</Text>
+                        <Text style={{ color: C.muted, fontSize: 10, marginTop: 4, fontFamily: FONT.mono }}>{a.target}</Text>
                       </View>
                       <Badge state={a.state} />
                     </View>
@@ -153,8 +170,9 @@ export function EventDetailScreen() {
               )}
             </Card>
           </View>
+
           <View style={{ marginTop: 18 }}>
-            <SectionTitle eyebrow="Closed loop" title="Verification" />
+            <PanelLabel>Closed loop · verification</PanelLabel>
             <Card>
               {(x.verifications || []).length ? (
                 (x.verifications || []).map((v, i) => (
@@ -163,14 +181,14 @@ export function EventDetailScreen() {
                     style={{
                       paddingVertical: 10,
                       borderBottomWidth: i < x.verifications.length - 1 ? 1 : 0,
-                      borderColor: C.line,
+                      borderColor: C.hairline,
                     }}
                   >
                     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={{ color: C.text, fontWeight: '800' }}>{v.verifier || 'verifier'}</Text>
+                      <Text style={{ color: C.text, fontWeight: '700' }}>{v.verifier || 'verifier'}</Text>
                       <Badge state={v.state} />
                     </View>
-                    <Text style={{ color: C.muted, fontSize: 10, marginTop: 6 }}>
+                    <Text style={{ color: C.muted, fontSize: 10, marginTop: 6, fontFamily: FONT.mono }}>
                       {v.evidence ? JSON.stringify(v.evidence) : 'evidence recorded'}
                     </Text>
                   </View>
@@ -191,9 +209,11 @@ export function EventDetailScreen() {
 function KV({ k, v, last }) {
   const { C } = useApp();
   return (
-    <View style={{ paddingVertical: 11, borderBottomWidth: last ? 0 : 1, borderColor: C.line }}>
-      <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>{k.toUpperCase()}</Text>
-      <Text selectable style={{ color: C.text, fontSize: 12, fontWeight: '700', marginTop: 5 }}>
+    <View style={{ paddingVertical: 11, borderBottomWidth: last ? 0 : 1, borderColor: C.hairline }}>
+      <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '800', letterSpacing: 1, fontFamily: FONT.mono }}>
+        {k.toUpperCase()}
+      </Text>
+      <Text selectable style={{ color: C.text, fontSize: 12, fontWeight: '600', marginTop: 5, fontFamily: FONT.body }}>
         {String(v)}
       </Text>
     </View>

@@ -30,6 +30,9 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, **async multi-queue notify** |
+| [docs/presentations/fasal/DEMO_RUNBOOK.md](docs/presentations/fasal/DEMO_RUNBOOK.md) | Fasal live demo → zyvor.dev (Pub/Sub + SQL) |
+| [docs/presentations/fasal/Zyvor-Relay-Fasal-E2E-Demo.odt](docs/presentations/fasal/Zyvor-Relay-Fasal-E2E-Demo.odt) | OpenDocument brief of the Fasal E2E demo lab |
+| [agentops/](agentops/) | Adjacent AgentOps POC (event→incident→agent→approval); separate binary |
 | [docs/UX.md](docs/UX.md) | Operator console — Apple.com blue + iPhone 17 palette, screens, buttons |
 | [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L11 test layers |
 | [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |

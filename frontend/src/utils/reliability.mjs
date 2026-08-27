@@ -2,7 +2,9 @@ export const terminalStates = new Set(['verified', 'failed']);
 export function stateTone(state) {
   if (state === 'verified' || state === 'healthy' || state === 'accepted_by_provider') return 'green';
   if (state === 'failed' || state === 'dlq' || state === 'unhealthy') return 'red';
-  if (state === 'escalated' || state === 'awaiting_ack' || state === 'degraded') return 'amber';
+  if (state === 'escalated') return 'lavender';
+  if (state === 'notifying') return 'mistBlue';
+  if (state === 'awaiting_ack' || state === 'degraded') return 'amber';
   return 'blue';
 }
 export function progressForState(state) {

@@ -193,11 +193,15 @@ build_webui() {
 }
 
 build_local_linux() {
-  info "Cross-compile linux/amd64"
+  info "Cross-compile linux/amd64 (tags=${BUILD_TAGS:-none})"
   mkdir -p "${PROJECT_DIR}/backend/dist"
   (
     cd "${PROJECT_DIR}/backend"
-    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o dist/relay-linux-amd64 ./cmd/relay
+    if [[ -n "${BUILD_TAGS:-}" ]]; then
+      CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags "${BUILD_TAGS}" -trimpath -ldflags='-s -w' -o dist/relay-linux-amd64 ./cmd/relay
+    else
+      CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o dist/relay-linux-amd64 ./cmd/relay
+    fi
   )
   [ -f "${PROJECT_DIR}/backend/dist/relay-linux-amd64" ] || fail "local linux binary missing"
   ok "Built backend/dist/relay-linux-amd64"
@@ -242,8 +246,8 @@ sync_binary() {
 }
 
 build_remote() {
-  info "Remote go build"
-  run_ssh env REMOTE_DIR="${REMOTE_DIR}" bash <<'REMOTE'
+  info "Remote go build (tags=${BUILD_TAGS:-none})"
+  run_ssh env REMOTE_DIR="${REMOTE_DIR}" BUILD_TAGS="${BUILD_TAGS:-}" bash <<'REMOTE'
 set -euo pipefail
 cd "${REMOTE_DIR}/backend"
 command -v go >/dev/null || { echo "go not installed; re-run with --build-local" >&2; exit 1; }
@@ -251,10 +255,16 @@ mkdir -p ../bin
 # Prefer offline module cache; allow download if needed
 export GOPROXY="${GOPROXY:-https://proxy.golang.org,direct}"
 export GOSUMDB="${GOSUMDB:-sum.golang.org}"
-go build -trimpath -ldflags='-s -w' -o ../bin/relay ./cmd/relay
+# BUILD_TAGS=postgres required when RELAY_STORAGE=postgres (store is behind //go:build postgres).
+TAGS="${BUILD_TAGS:-}"
+if [[ -n "$TAGS" ]]; then
+  go build -tags "$TAGS" -trimpath -ldflags='-s -w' -o ../bin/relay ./cmd/relay
+else
+  go build -trimpath -ldflags='-s -w' -o ../bin/relay ./cmd/relay
+fi
 chmod +x ../bin/relay
 ./../bin/relay -h >/dev/null 2>&1 || true
-echo "Built: $(ls -lh ../bin/relay | awk '{print $5}')"
+echo "Built: $(ls -lh ../bin/relay | awk '{print $5}') tags=${TAGS:-none}"
 REMOTE
   ok "Remote binary ready"
 }
@@ -298,8 +308,18 @@ else
   export RELAY_DEMO=true
   export RELAY_DEMO_USER=demo
   export RELAY_DEMO_PASSWORD=demo
-  export RELAY_STORAGE=memory
-  export RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller'
+  # Allow PoV/demo deploys to opt into postgres + real action targets via env.
+  export RELAY_STORAGE="${RELAY_STORAGE:-memory}"
+  if [[ "${RELAY_STORAGE}" == "postgres" ]]; then
+    [[ -n "${DATABASE_URL:-}" ]] || { echo "DATABASE_URL required when RELAY_STORAGE=postgres" >&2; exit 1; }
+    export DATABASE_URL
+  fi
+  if [[ -n "${RELAY_ACTION_TARGETS:-}" ]]; then
+    export RELAY_ACTION_TARGETS
+  else
+    export RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller'
+  fi
+  [[ -n "${RELAY_VERIFY_PROBE_URL:-}" ]] && export RELAY_VERIFY_PROBE_URL
 fi
 export RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-remote-demo-change-me}"
 export RELAY_ADDR=":${RELAY_PORT}"

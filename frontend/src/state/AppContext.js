@@ -10,7 +10,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Appearance } from 'react-native';
 import { api } from '../api/client';
 import { clearStoredSession, jwtExpiryMs, loadStoredSession, saveStoredSession } from '../utils/sessionStorage';
 import { loadStoredTheme, saveStoredTheme } from '../utils/themeStorage';
@@ -19,7 +18,7 @@ import { DARK, LIGHT, SHADOW } from '../theme';
 const AppContext = createContext(null);
 
 function initialThemeMode() {
-  return loadStoredTheme() || Appearance.getColorScheme() || 'light';
+  return loadStoredTheme() || 'dark';
 }
 
 function restoreSession() {

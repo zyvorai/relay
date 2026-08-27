@@ -191,30 +191,35 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
   } else if (kind === 'secondary' && tone && tones(C)[tone]) {
     const t = tones(C)[tone];
     cfg = {
-      bg: hover ? t.bg : t.bg,
+      bg: t.bg,
       fg: t.fg,
       border: t.fg + '55',
       hoverBorder: t.fg,
       hoverBg: t.bg,
+      radius: R.lg,
     };
   } else if (kind === 'secondary') {
     cfg = {
-      bg: hover ? C.accentTint : 'transparent',
-      fg: C.accent,
-      border: C.accent,
-      hoverBorder: C.accent,
-      hoverBg: C.accentTint,
+      bg: hover ? C.navHover : C.surface1,
+      fg: C.text,
+      border: C.line,
+      hoverBorder: C.line,
+      hoverBg: C.navHover,
+      radius: R.lg,
     };
   } else {
     cfg = {
-      bg: C.ctaBlue,
-      fg: '#FFFFFF',
-      border: C.ctaBlue,
-      hoverBorder: C.accentDeep,
-      hoverBg: C.accentDeep,
+      bg: C.accent,
+      fg: '#04060F',
+      border: 'transparent',
+      hoverBorder: 'transparent',
+      hoverBg: C.accent,
+      radius: R.lg,
+      aurora: true,
     };
   }
-  const radius = cfg.radius ?? R.pill;
+  const radius = cfg.radius ?? R.lg;
+  const isAurora = !!cfg.aurora;
   return (
     <Pressable
       disabled={disabled}
@@ -224,19 +229,27 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled }}
+      className={isAurora ? 'aurora-btn' : undefined}
       style={({ pressed }) => ({
-        backgroundColor: hover && !disabled && cfg.hoverBg ? cfg.hoverBg : cfg.bg,
+        backgroundColor: isAurora
+          ? undefined
+          : hover && !disabled && cfg.hoverBg
+            ? cfg.hoverBg
+            : cfg.bg,
+        backgroundImage: isAurora ? 'linear-gradient(120deg, #00E5FF, #00F0FF 40%, #8B5CF6 90%)' : undefined,
         borderColor: hover && !disabled ? cfg.hoverBorder : cfg.border,
-        borderWidth: kind === 'ghost' ? 0 : 1,
+        borderWidth: kind === 'ghost' || isAurora ? 0 : 1,
         borderRadius: radius,
         paddingHorizontal: compact ? S[4] : S[5],
         paddingVertical: compact ? S[2] + 1 : S[3],
+        minHeight: compact ? undefined : 44,
         opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
-        transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
+        transform: [{ translateY: hover && isAurora && !disabled ? -1 : 0 }, { scale: pressed && !disabled ? 0.98 : 1 }],
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: S[1] + 3,
+        boxShadow: isAurora ? '0 10px 30px -10px rgba(0, 229, 255, 0.45)' : undefined,
         ...MOTION.fast,
       })}
     >

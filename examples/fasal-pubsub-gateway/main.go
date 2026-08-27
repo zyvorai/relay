@@ -18,10 +18,12 @@
 package main
 
 import (
+	"crypto/tls"
 	"log"
 	"net"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	pubsubpb "cloud.google.com/go/pubsub/v2/apiv1/pubsubpb"
@@ -64,7 +66,7 @@ func main() {
 		log.Print("GATEWAY_AUTH_TOKEN not set — gRPC/HTTP surfaces are unauthenticated; do not expose beyond a trusted network")
 	}
 
-	gw := newGateway(&relayClient{baseURL: relayBase, token: relayToken, http: &http.Client{Timeout: 10 * time.Second}})
+	gw := newGateway(&relayClient{baseURL: relayBase, token: relayToken, http: relayHTTPClient()})
 
 	for _, t := range fasalCatalog {
 		gw.registerTopic(topicName(project, t))
@@ -112,4 +114,15 @@ func main() {
 
 	log.Printf("fasal-pubsub-gateway http listening on %s (relay=%s)", httpAddr, relayBase)
 	log.Fatal(http.ListenAndServe(httpAddr, auth.httpMiddleware(mux)))
+}
+
+func relayHTTPClient() *http.Client {
+	insecure := strings.EqualFold(os.Getenv("RELAY_TLS_INSECURE"), "1") ||
+		strings.EqualFold(os.Getenv("RELAY_TLS_INSECURE"), "true") ||
+		strings.EqualFold(os.Getenv("RELAY_TLS_INSECURE"), "yes")
+	tr := http.DefaultTransport.(*http.Transport).Clone()
+	if insecure {
+		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // PoV / self-signed lab only
+	}
+	return &http.Client{Timeout: 10 * time.Second, Transport: tr}
 }

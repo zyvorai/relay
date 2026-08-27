@@ -3,16 +3,15 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { S } from '../theme';
+import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Card, SectionTitle } from '../components/UI';
+import { Card } from '../components/UI';
+import { PageHeader } from '../components/PageHeader';
 import { PolicyForm } from './PoliciesScreen';
 import { NewScenarioForm } from './SimulatorScreen';
 
 // Admin-only guided setup, shown automatically when a tenant has no
-// policies/scenarios yet (see needsOnboarding in AppContext). Lets an
-// admin define their first event type + reliability policy in one place,
-// instead of inheriting the demo's fasal example data.
+// policies/scenarios yet (see needsOnboarding in AppContext).
 export function OnboardingScreen() {
   const { width } = useWindowDimensions();
   const { C, policies, scenarios, putPolicy, putScenario, loading, setScreen } = useApp();
@@ -21,15 +20,11 @@ export function OnboardingScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
-      <SectionTitle
-        eyebrow="Welcome"
-        title="Set up your first event type"
+      <PageHeader
+        eyebrow="Field guide"
+        title="Bring a tenant online"
+        sub="Relay ships with no assumptions about your domain. Define the event types you care about and the reliability contract that governs them."
       />
-      <Text style={{ color: C.muted, fontSize: 13, lineHeight: 20, maxWidth: 720, marginTop: -6, marginBottom: 20 }}>
-        Relay ships with no assumptions about your domain. Define the event types you care about and the
-        reliability contract that governs them — you can add more, or edit these, anytime from Policies and
-        Simulator.
-      </Text>
 
       <View style={{ gap: 18 }}>
         <View>

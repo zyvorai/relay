@@ -1,0 +1,10 @@
+{
+  "jobs": [
+    {
+      "name": "hourly-open-incident-review",
+      "prompt": "Review open critical/high incidents. Correlate evidence, identify stale incidents, and recommend the next safe action. Do not execute external actions without policy approval.",
+      "interval_seconds": 3600,
+      "enabled": true
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "kubernetes-sre",
+  "rules": [
+    {"name":"workload-failure","match":{"types":["pod.crashloop","deployment.unavailable","node.notready"],"severities":["high","critical"]},"group_by":["cluster","namespace","workload"],"window_seconds":900,"title":"Workload degradation: {{label.namespace}}/{{label.workload}}","severity":"event","recommended_actions":["Correlate recent deploys and dependency failures","Inspect logs and Kubernetes events","Recommend rollback or remediation","Verify SLO recovery"]},
+    {"name":"network-policy","match":{"types":["network.drop","policy.denied"],"severities":["medium","high","critical"]},"group_by":["cluster","namespace","service"],"window_seconds":600,"title":"Network reachability incident: {{label.service}}","severity":"event","recommended_actions":["Correlate flows","Identify policy or endpoint cause","Propose least-privilege remediation"]}
+  ]
+}

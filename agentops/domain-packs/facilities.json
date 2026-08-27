@@ -1,0 +1,6 @@
+{
+  "name": "facilities",
+  "rules": [
+    {"name":"environment","match":{"types":["temperature.high","humidity.high","power.failure","water.leak"],"severities":["high","critical"]},"group_by":["site","zone"],"window_seconds":1200,"title":"Facility incident at {{label.site}} / {{label.zone}}","severity":"event","recommended_actions":["Correlate sensor readings","Check equipment state","Dispatch operator if physical inspection is needed","Verify readings return to normal"]}
+  ]
+}

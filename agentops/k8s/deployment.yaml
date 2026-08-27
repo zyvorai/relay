@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentops
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: agentops}
+  template:
+    metadata:
+      labels: {app: agentops}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: agentops
+          image: ghcr.io/YOUR_ORG/agentops:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - {name: LISTEN_ADDR, value: ":8080"}
+            - {name: STATE_PATH, value: "/data/state.json"}
+            - {name: DOMAIN_PACK, value: "/app/domain-packs/generic.json"}
+            - {name: SKILLS_DIR, value: "/app/skills"}
+            - {name: CONNECTORS_PATH, value: "/app/configs/connectors.json"}
+            - {name: SCHEDULES_PATH, value: "/app/configs/schedules.json"}
+            - {name: AUTONOMY_LEVEL, value: "1"}
+            - {name: AUTO_ANALYZE, value: "false"}
+            - {name: LLM_BASE_URL, valueFrom: {secretKeyRef: {name: agentops-llm, key: base-url, optional: true}}}
+            - {name: LLM_API_KEY, valueFrom: {secretKeyRef: {name: agentops-llm, key: api-key, optional: true}}}
+            - {name: LLM_MODEL, valueFrom: {secretKeyRef: {name: agentops-llm, key: model, optional: true}}}
+            - {name: ALLOWED_WEBHOOK_HOSTS, value: ""}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            initialDelaySeconds: 2
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: agentops-data}

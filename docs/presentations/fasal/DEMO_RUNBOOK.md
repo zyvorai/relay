@@ -1,0 +1,188 @@
+# Fasal.co live demo runbook → zyvor.dev
+
+**Host:** `sus@212.8.248.187`  
+**Audience:** fasal.co product / platform engineering  
+**Length:** ~20 minutes  
+**CTA:** [https://zyvor.dev/zyvor-relay](https://zyvor.dev/zyvor-relay)
+
+AgentOps (`:18090` elsewhere) is **not** in this path unless they ask.
+
+## How to run the demo
+
+### 1. Pre-check
+
+```bash
+curl -sk https://212.8.248.187:18080/healthz
+curl -s  http://212.8.248.187:18083/healthz
+```
+
+Both should return ok.
+
+### 2. Drive events from your laptop
+
+```bash
+cd /path/to/relay   # this repo
+
+BASE=https://212.8.248.187:18080 \
+GATEWAY=http://212.8.248.187:18083 \
+RELAY_TLS_INSECURE=1 \
+./scripts/fasal-live-demo.sh
+```
+
+The script publishes irrigation + disease, prints event IDs, re-publishes for duplicate suppress, and prints SQL with those IDs filled in.
+
+### 3. Show it live (~20 min)
+
+1. **Console:** https://212.8.248.187:18080/ → login `demo` / `demo` (accept self-signed cert).
+2. Find the irrigation event → **Approve**.
+3. **Pull actions:**
+
+```bash
+curl -s -X POST \
+  http://212.8.248.187:18083/v1/projects/fasal-onprem/subscriptions/farm-actions-sub:pull \
+  -H 'content-type: application/json' -d '{"maxMessages":5}'
+```
+
+4. **SQL ledger:**
+
+```bash
+ssh sus@212.8.248.187
+podman exec -it fasal-demo-pg psql -U relay -d relay
+```
+
+Paste the SQL block printed by `fasal-live-demo.sh` (or the queries in [SQL evidence](#12-17--sql-evidence) below).
+
+5. **Close:** https://zyvor.dev/zyvor-relay
+
+Optional dry-run before the meeting:
+
+```bash
+BASE=https://212.8.248.187:18080 RELAY_TLS_INSECURE=1 ./scripts/fasal-scenarios.sh
+BASE=https://212.8.248.187:18080 GATEWAY=http://212.8.248.187:18083 RELAY_TLS_INSECURE=1 \
+  ./scripts/fasal-pubsub-catalog-smoke.sh
+```
+
+OpenDocument brief (same story): [Zyvor-Relay-Fasal-E2E-Demo.odt](Zyvor-Relay-Fasal-E2E-Demo.odt).
+
+---
+
+## URLs & credentials
+
+| Surface | URL | Auth |
+|---------|-----|------|
+| Relay console | https://212.8.248.187:18080/ | `demo` / `demo` (accept self-signed TLS) |
+| Pub/Sub REST | http://212.8.248.187:18083/ | open for PoV (no gateway token) |
+| Pub/Sub gRPC | `212.8.248.187:17051` | plaintext emulator-style |
+| Health Relay | `curl -k https://212.8.248.187:18080/healthz` | — |
+| Health gateway | `curl http://212.8.248.187:18083/healthz` | — |
+| Postgres | `127.0.0.1:15432` on host (SSH / podman) | `relay` / `relay` / db `relay` |
+
+Gateway binary on this lab: Go [`examples/fasal-pubsub-gateway`](../../../examples/fasal-pubsub-gateway) (same Fasal wire contract as Rust `relay-pubsub` `relay-events` backend). `RELAY_TLS_INSECURE=1` for the self-signed Relay cert.
+
+Project resource names: `projects/fasal-onprem/topics/<event-type>`.
+
+## One-command driver
+
+From the Relay repo:
+
+```bash
+BASE=https://212.8.248.187:18080 \
+GATEWAY=http://212.8.248.187:18083 \
+RELAY_TLS_INSECURE=1 \
+./scripts/fasal-live-demo.sh
+```
+
+Prints event IDs + ready-to-paste SQL.
+
+## Talk track (20 min)
+
+### 0–2 — Stakes
+
+Lost irrigation alert / double fertigation after retry destroys crop and trust.  
+Fasal keeps agronomy IP; Zyvor owns Accept → Notify → Ack → Act → Verify.
+
+Decks: [Zyvor-for-Fasal-Edge-Stack.pdf](Zyvor-for-Fasal-Edge-Stack.pdf), [Zyvor-Relay-Fasal-Control-Loop.pdf](Zyvor-Relay-Fasal-Control-Loop.pdf).
+
+### 2–6 — Your Pub/Sub, no GCP
+
+```bash
+curl -s http://212.8.248.187:18083/v1/projects/fasal-onprem/topics | python3 -m json.tool | head
+```
+
+Publish `irrigation.required` (script does this). Message: **zero app rewrite beyond endpoint**.
+
+### 6–12 — Relay console
+
+1. Open https://212.8.248.187:18080/ → login `demo`/`demo`
+2. Overview → event `awaiting_ack`
+3. Approve in UI
+4. Pull action queue:
+
+```bash
+curl -s -X POST http://212.8.248.187:18083/v1/projects/fasal-onprem/subscriptions/farm-actions-sub:pull \
+  -H 'content-type: application/json' -d '{"maxMessages":5}'
+```
+
+5. Re-publish same `idempotency_key` → duplicate suppressed on dashboard  
+6. Contrast `disease.risk.critical` / advisory (notify) vs irrigation (action)
+
+### 12–17 — SQL evidence
+
+```bash
+ssh sus@212.8.248.187
+podman exec -it fasal-demo-pg psql -U relay -d relay
+```
+
+```sql
+SELECT id, type, state, idempotency_key, accepted_at, updated_at
+FROM relay_events WHERE type = 'irrigation.required'
+ORDER BY accepted_at DESC LIMIT 5;
+
+SELECT event_id, actor, decision, created_at FROM relay_acks
+ORDER BY created_at DESC LIMIT 5;
+
+SELECT event_id, command, idempotency_key, state, provider_id
+FROM relay_actions ORDER BY created_at DESC LIMIT 5;
+
+SELECT event_id, state, evidence, observed_at
+FROM relay_verifications ORDER BY observed_at DESC LIMIT 5;
+
+SELECT name, value FROM relay_counters WHERE name = 'duplicate_suppressed';
+```
+
+Line: “This is not a dashboard illusion — the farm action has a ledger.”
+
+### 17–20 — Close → zyvor.dev
+
+**Never lose an accepted event. Never knowingly execute twice. Never call success without verify.**
+
+CTA: https://zyvor.dev/zyvor-relay — offer a **1-week edge PoV** (their Pub/Sub client → this gateway).
+
+## Pre-flight
+
+```bash
+curl -sk https://212.8.248.187:18080/healthz
+curl -s  http://212.8.248.187:18083/healthz
+BASE=https://212.8.248.187:18080 RELAY_TLS_INSECURE=1 ./scripts/fasal-scenarios.sh
+BASE=https://212.8.248.187:18080 GATEWAY=http://212.8.248.187:18083 RELAY_TLS_INSECURE=1 \
+  ./scripts/fasal-pubsub-catalog-smoke.sh
+# or from relay-pubsub repo:
+# BASE=... GATEWAY=... ./scripts/fasal-catalog-smoke.sh
+```
+
+## Stack layout on host
+
+| Piece | Where |
+|-------|--------|
+| Relay | `~/.deployments/zyvor-relay-enterprise` · `:18080` TLS · `RELAY_STORAGE=postgres` |
+| Postgres | podman `fasal-demo-pg` · host `:15432` |
+| relay-pubsub gateway | `~/.deployments/fasal-demo/bin/fasal-pubsub-gateway` · HTTP `:18083` · gRPC `:17051` · `RELAY_TLS_INSECURE=1` |
+
+Redeploy Relay:
+
+```bash
+BUILD_TAGS=postgres RELAY_PORT=18080 RELAY_STORAGE=postgres \
+  DATABASE_URL='postgres://relay:relay@127.0.0.1:15432/relay?sslmode=disable' \
+  RELAY_ACTION_TARGETS='farm-controller=http://127.0.0.1:18083/v1/actions' \
+  ./scripts/deploy-remote.sh 212.8.248.187 sus --quick
+```

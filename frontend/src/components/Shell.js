@@ -3,15 +3,14 @@
 
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
-import { NAV_TOTAL } from '../theme';
 import { useApp } from '../state/AppContext';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
-import { useResizableRail } from '../hooks/useResizableRail';
-import { getCommandPaletteItems } from '../lib/nav';
+import { getCommandPaletteItems, getSubnavItems } from '../lib/nav';
 import { ConfirmDialog, Toast } from './UI';
-import { GlobalNav } from './GlobalNav';
-import { ConsoleRail, MobileRailStrip } from './ConsoleRail';
+import { Sidebar, MobileNavStrip, useSidebarCollapse } from './Sidebar';
+import { TopBar, SubnavTabs } from './TopBar';
 import { CommandPalette } from './CommandPalette';
+import { dashboardRingsFromData } from './dashboard/ControlLoopRings';
 
 export function Shell({ children }) {
   const { width } = useWindowDimensions();
@@ -33,12 +32,11 @@ export function Shell({ children }) {
     attention,
     isAdmin,
     goEvents,
-    eventFilter,
-    selectedEvent,
+    dashboard,
   } = useApp();
   const wide = width >= 1000;
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const rail = useResizableRail({ storageKey: 'relay-rail' });
+  const { collapsed, setCollapsed, collapse, expand } = useSidebarCollapse();
   const active = screen === 'event-detail' ? 'events' : screen;
 
   const go = useCallback(
@@ -68,8 +66,8 @@ export function Shell({ children }) {
   );
 
   useKeyboardShortcut({ key: 'k', ctrlOrMeta: true, handler: () => setPaletteOpen(true) });
-  useKeyboardShortcut({ key: '[', ctrlOrMeta: false, handler: () => rail.setCollapsed(true) });
-  useKeyboardShortcut({ key: ']', ctrlOrMeta: false, handler: () => rail.setCollapsed(false) });
+  useKeyboardShortcut({ key: '[', ctrlOrMeta: false, handler: collapse });
+  useKeyboardShortcut({ key: ']', ctrlOrMeta: false, handler: expand });
 
   const paletteItems = useMemo(
     () => getCommandPaletteItems({ isAdmin, go, goEvents }),
@@ -81,51 +79,62 @@ export function Shell({ children }) {
     dlq: attention.dlq,
   };
 
+  const stageValues = useMemo(() => {
+    const rings = dashboard ? dashboardRingsFromData(dashboard, C) : [];
+    const map = {};
+    rings.forEach((r) => {
+      map[r.id] = r.value;
+    });
+    return map;
+  }, [dashboard, C]);
+
+  const subnavItems = useMemo(() => getSubnavItems(isAdmin), [isAdmin]);
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-      <GlobalNav
-        C={C}
-        mode={mode}
-        toggleTheme={toggleTheme}
-        active={active}
-        onNavigate={go}
-        session={session}
-        logout={logout}
-        onSearchClick={() => setPaletteOpen(true)}
-        badges={badges}
-        onStagePress={onStagePress}
-        onAttentionPress={onAttentionPress}
-        attention={attention}
-      />
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, position: 'relative' }}>
+      {mode === 'dark' && typeof document !== 'undefined' ? (
+        <>
+          <View pointerEvents="none" style={{ position: 'fixed', inset: 0, zIndex: 0 }} className="aurora-bg" />
+          <View pointerEvents="none" style={{ position: 'fixed', inset: 0, zIndex: 0 }} className="grain-overlay" />
+        </>
+      ) : null}
 
-      <View style={{ flex: 1, paddingTop: NAV_TOTAL, flexDirection: wide ? 'row' : 'column', minHeight: 0 }}>
-        {!wide ? (
-          <MobileRailStrip
-            C={C}
-            eventFilter={eventFilter}
-            selectedEventState={selectedEvent?.event?.state}
-            onStagePress={onStagePress}
-            onAttentionPress={onAttentionPress}
-            attention={attention}
-          />
-        ) : null}
-
-        <ConsoleRail
+      <View style={{ flex: 1, flexDirection: 'row', minHeight: 0, position: 'relative', zIndex: 10 }}>
+        <Sidebar
           C={C}
           mode={mode}
-          rail={rail}
+          active={active}
+          onNavigate={go}
           session={session}
-          eventFilter={eventFilter}
-          selectedEventState={selectedEvent?.event?.state}
+          badges={badges}
+          stageValues={stageValues}
           onStagePress={onStagePress}
           onAttentionPress={onAttentionPress}
           attention={attention}
           ready={ready}
           live={live}
           wide={wide}
+          isAdmin={isAdmin}
+          collapsed={collapsed}
+          onCollapsedChange={setCollapsed}
         />
 
-        <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+        <View style={{ flex: 1, minWidth: 0, minHeight: 0, flexDirection: 'column' }}>
+          <TopBar
+            C={C}
+            mode={mode}
+            toggleTheme={toggleTheme}
+            onSearchClick={() => setPaletteOpen(true)}
+            session={session}
+            logout={logout}
+          />
+
+          {!wide ? (
+            <MobileNavStrip C={C} active={active} onNavigate={go} badges={badges} isAdmin={isAdmin} />
+          ) : (
+            <SubnavTabs C={C} items={subnavItems} active={active} onNavigate={go} badges={badges} />
+          )}
+
           {error ? (
             <Pressable
               onPress={() => setError('')}
@@ -140,7 +149,8 @@ export function Shell({ children }) {
               <Text style={{ color: C.red, fontSize: 11, fontWeight: '700' }}>{error} · tap to dismiss</Text>
             </Pressable>
           ) : null}
-          <View style={{ flex: 1 }}>{children}</View>
+
+          <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
         </View>
       </View>
 
