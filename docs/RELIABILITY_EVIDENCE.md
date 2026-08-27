@@ -53,4 +53,6 @@ RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chaos-evidence.s
 | Operator | lab auto-run | 2026-08-25 |
 | Engineer | customer-release pass | 2026-08-25 |
 
-Related: [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume)
+For a **new customer site**, copy [RELIABILITY_EVIDENCE_TEMPLATE.md](RELIABILITY_EVIDENCE_TEMPLATE.md) (do not overwrite this lab sheet).
+
+Related: [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) · [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume)

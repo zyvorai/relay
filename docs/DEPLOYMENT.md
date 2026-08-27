@@ -81,19 +81,19 @@ RELAY_PROFILE=prod \
 
 TLS Ingress example: [k8s/ingress-tls.example.yaml](../k8s/ingress-tls.example.yaml).  
 Alerts: [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml).  
-Release posture: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).
+Release posture: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · full P0/P1 checklist: [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) · template: [config/customer.env.example](../config/customer.env.example).
 
-### OIDC (pilot / production IdP)
+### OIDC (production IdP — required by prod gate)
 
 | Env | Purpose |
 |-----|---------|
-| `RELAY_OIDC_ISSUER` | e.g. `https://keycloak.example/realms/farm` |
-| `RELAY_OIDC_CLIENT_ID` | Confidential/public client id |
+| `RELAY_OIDC_ISSUER` | e.g. `https://keycloak.example/realms/farm` (**required** for `RELAY_PROFILE=prod`) |
+| `RELAY_OIDC_CLIENT_ID` | Confidential/public client id (**required**) |
 | `RELAY_OIDC_CLIENT_SECRET` | Optional; required for confidential clients |
-| `RELAY_OIDC_REDIRECT_URI` | Console origin (exact match), e.g. `https://console.example/` — enables browser PKCE login |
+| `RELAY_OIDC_REDIRECT_URI` | Console origin HTTPS exact match (**required** for prod) — enables browser PKCE login |
 | `RELAY_OIDC_SCOPES` | Default `openid profile email` |
 | `RELAY_OIDC_ROLE_CLAIM` | Default `groups` |
-| `RELAY_OIDC_ADMIN_GROUPS` / `RELAY_OIDC_OPERATOR_GROUPS` | Comma-separated group names |
+| `RELAY_OIDC_ADMIN_GROUPS` / `RELAY_OIDC_OPERATOR_GROUPS` | Comma-separated group names (**required** for prod) |
 
 API: `GET /v1/auth/oidc/config` · `POST /v1/auth/oidc/callback` (code + PKCE) · `POST /v1/auth/oidc/exchange` (paste ID token). Fixture JWKS unit tests cover verify without a live IdP.
 

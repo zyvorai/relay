@@ -17,6 +17,11 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/COMPARISON.md](docs/COMPARISON.md) | Vs OnCall / Temporal / IoT — what Relay owns |
 | [docs/brand/](docs/brand/) | Zyvor logos (PNG / WebP / favicon SVG) |
 | [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) | PoV Ready vs Production Ready honesty |
+| [docs/CUSTOMER_DEPLOY.md](docs/CUSTOMER_DEPLOY.md) | Customer deploy P0/P1 checklist + pilot sequence |
+| [config/customer.env.example](config/customer.env.example) | Production env template (OIDC, TLS, probe, live act) |
+| [docs/FASAL_PILOT_WEEKS.md](docs/FASAL_PILOT_WEEKS.md) | Fasal Week 1–3 pilot exit criteria |
+| [docs/RELIABILITY_EVIDENCE_TEMPLATE.md](docs/RELIABILITY_EVIDENCE_TEMPLATE.md) | Blank E1–E7 evidence sheet for a customer site |
+| [docs/runbooks/DLQ.md](docs/runbooks/DLQ.md) | Operator DLQ inspect / replay / resolve |
 | [docs/OPERATIONAL_SLO.md](docs/OPERATIONAL_SLO.md) | Ops SLIs / targets (**not** contractual) |
 | [docs/ACTION_GATEWAY_CONTRACT.md](docs/ACTION_GATEWAY_CONTRACT.md) | Action Gateway / FasalJet adapter HTTP contract |
 | [docs/FASALJET_WEEK2.md](docs/FASALJET_WEEK2.md) | Live FasalJet adapter credentials runbook |

@@ -44,6 +44,7 @@ export RELAY_VERIFY_PROBE_URL=https://telemetry.customer.example/zones/A4
 - [ ] Live mode smoke: irrigation.start against staging FasalJet  
 - [ ] Duplicate Idempotency-Key does not re-actuate  
 - [ ] Verify probe reads real soil/flow/valve telemetry  
-- [ ] `scripts/check-prod-config.sh` passes (incl. probe URL)  
+- [ ] `scripts/check-prod-config.sh` passes (incl. probe URL + OIDC)  
+- [ ] Full customer path: [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) · [FASAL_PILOT_WEEKS.md](FASAL_PILOT_WEEKS.md) Week 2  
 
 Related: [ACTION_GATEWAY_CONTRACT.md](ACTION_GATEWAY_CONTRACT.md) · [examples/fasaljet-adapter](../examples/fasaljet-adapter)

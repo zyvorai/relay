@@ -224,6 +224,8 @@ RELAY_PORT=18080 ./scripts/deploy-remote.sh 212.8.248.187 sus --quick --build-lo
 4. **Week 3** — OIDC, DLQ runbooks, reliability evidence sheet for one pilot farm.  
 5. **Scale** — k3s regional edge; per-tenant policies; Prometheus alerts on DLQ / breaker open.
 
+Executable checklist + exit criteria: [FASAL_PILOT_WEEKS.md](FASAL_PILOT_WEEKS.md) · customer deploy: [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md).
+
 ---
 
 ## 8. What Relay does *not* replace

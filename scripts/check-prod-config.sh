@@ -27,7 +27,6 @@ if [[ -n "$ENV_FILE" ]]; then
 fi
 
 fail=0
-warn() { echo "WARN: $*" >&2; }
 die() { echo "FAIL: $*" >&2; fail=1; }
 
 if [[ "$PROFILE" != "prod" && "$PROFILE" != "production" ]]; then
@@ -70,7 +69,15 @@ elif [[ "$base" != https://* ]]; then
 fi
 
 if [[ -z "${RELAY_OIDC_ISSUER:-}" || -z "${RELAY_OIDC_CLIENT_ID:-}" ]]; then
-  warn "OIDC not set (RELAY_OIDC_ISSUER / RELAY_OIDC_CLIENT_ID) — required for non-demo production IdP"
+  die "RELAY_OIDC_ISSUER and RELAY_OIDC_CLIENT_ID are required for production IdP (OIDC + RBAC)"
+fi
+if [[ -z "${RELAY_OIDC_REDIRECT_URI:-}" ]]; then
+  die "RELAY_OIDC_REDIRECT_URI is required (must match HTTPS console URL)"
+elif [[ "${RELAY_OIDC_REDIRECT_URI}" != https://* ]]; then
+  die "RELAY_OIDC_REDIRECT_URI must be https://… (got ${RELAY_OIDC_REDIRECT_URI})"
+fi
+if [[ -z "${RELAY_OIDC_ADMIN_GROUPS:-}" || -z "${RELAY_OIDC_OPERATOR_GROUPS:-}" ]]; then
+  die "RELAY_OIDC_ADMIN_GROUPS and RELAY_OIDC_OPERATOR_GROUPS are required for RBAC"
 fi
 
 if [[ -z "${RELAY_VERIFY_PROBE_URL:-}" ]]; then
