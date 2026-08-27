@@ -10,6 +10,13 @@ BASE="${BASE:?set BASE to Relay URL}"
 TOKEN="${TOKEN:?set TOKEN to admin JWT}"
 OUT=""
 SECRETS=0
+CURL_OPTS=(-fsS)
+if [[ "${RELAY_TLS_INSECURE:-}" == "1" ]] || [[ "$BASE" == https://* ]]; then
+  # Lab self-signed certs — set RELAY_TLS_INSECURE=0 with a real CA in production.
+  if [[ "${RELAY_TLS_INSECURE:-1}" != "0" ]]; then
+    CURL_OPTS+=(-k)
+  fi
+fi
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -o|--out) OUT="$2"; shift 2 ;;
@@ -23,7 +30,7 @@ while [[ $# -gt 0 ]]; do
 done
 Q=""
 [[ "$SECRETS" -eq 1 ]] && Q="?secrets=1"
-BODY=$(curl -fsS -H "Authorization: Bearer ${TOKEN}" "${BASE%/}/v1/settings/env${Q}")
+BODY=$(curl "${CURL_OPTS[@]}" -H "Authorization: Bearer ${TOKEN}" "${BASE%/}/v1/settings/env${Q}")
 if [[ -n "$OUT" ]]; then
   printf '%s' "$BODY" >"$OUT"
   echo "Wrote $OUT"
