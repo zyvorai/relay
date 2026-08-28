@@ -81,7 +81,7 @@ func main() {
 	if !cfg.Demo && cfg.GCPProjectID != "" {
 		publisher = &bus.GCPPubSub{ProjectID: cfg.GCPProjectID}
 	}
-	httpExec := &action.HTTPExecutor{Targets: cfg.ActionTargets}
+	httpExec := action.NewHTTPExecutor(cfg.ActionTargets, cfg.TLSInsecure)
 	executor := action.NewGuarded(action.NewIdempotent(httpExec), 5, 30*time.Second)
 	svc := service.New(st, notifier, publisher, executor, cfg.PubSubTopic)
 	svc.Log = logger

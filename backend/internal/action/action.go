@@ -6,6 +6,7 @@ package action
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,9 +53,25 @@ func (m *Mock) Execute(_ context.Context, a domain.ActionIntent) (Result, error)
 }
 
 type HTTPExecutor struct {
-	mu      sync.RWMutex
-	Targets map[string]string
-	Client  *http.Client
+	mu           sync.RWMutex
+	Targets      map[string]string
+	Client       *http.Client
+	TLSInsecure  bool
+}
+
+// NewHTTPExecutor builds an action gateway client. When tlsInsecure is true,
+// HTTPS action targets skip certificate verification (lab self-signed only).
+func NewHTTPExecutor(targets map[string]string, tlsInsecure bool) *HTTPExecutor {
+	h := &HTTPExecutor{Targets: targets, TLSInsecure: tlsInsecure}
+	if tlsInsecure {
+		h.Client = &http.Client{
+			Timeout: 12 * time.Second,
+			Transport: &http.Transport{
+				TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // lab PoV only
+			},
+		}
+	}
+	return h
 }
 
 func (h *HTTPExecutor) Name() string { return "http-action-gateway" }
@@ -88,7 +105,16 @@ func (h *HTTPExecutor) Execute(ctx context.Context, a domain.ActionIntent) (Resu
 	req.Header.Set("Idempotency-Key", a.IdempotencyKey)
 	c := h.Client
 	if c == nil {
-		c = &http.Client{Timeout: 12 * time.Second}
+		if h.TLSInsecure {
+			c = &http.Client{
+				Timeout: 12 * time.Second,
+				Transport: &http.Transport{
+					TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // lab PoV only
+				},
+			}
+		} else {
+			c = &http.Client{Timeout: 12 * time.Second}
+		}
 	}
 	resp, err := c.Do(req)
 	if err != nil {
