@@ -15,6 +15,7 @@ services:
       - ./backend/migrations/004_decision_backend.sql:/docker-entrypoint-initdb.d/004_decision_backend.sql:ro
       - ./backend/migrations/005_scenarios.sql:/docker-entrypoint-initdb.d/005_scenarios.sql:ro
       - ./backend/migrations/006_settings.sql:/docker-entrypoint-initdb.d/006_settings.sql:ro
+      - ./backend/migrations/007_categories.sql:/docker-entrypoint-initdb.d/007_categories.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U relay -d relay"]
       interval: 3s

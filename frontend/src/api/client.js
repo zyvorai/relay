@@ -102,6 +102,21 @@ export class RelayAPI {
   putPolicy(policy) {
     return this.request(`/v1/policies/${policy.id}`, { method: 'PUT', body: JSON.stringify(policy) });
   }
+  deletePolicy(id) {
+    return this.request(`/v1/policies/${id}`, { method: 'DELETE' });
+  }
+  categories() {
+    return this.request('/v1/categories');
+  }
+  putCategory(category) {
+    return this.request(`/v1/categories/${category.id}`, { method: 'PUT', body: JSON.stringify(category) });
+  }
+  deleteCategory(id) {
+    return this.request(`/v1/categories/${id}`, { method: 'DELETE' });
+  }
+  applyCategory(id) {
+    return this.request(`/v1/categories/${id}/apply`, { method: 'POST', body: '{}' });
+  }
   scenarios() {
     return this.request('/v1/scenarios');
   }

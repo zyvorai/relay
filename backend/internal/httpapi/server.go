@@ -74,6 +74,11 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /v1/actions/{id}/verify", s.authn(auth.Require(http.HandlerFunc(s.verifyAction), auth.PermVerifyAction)))
 	mux.Handle("GET /v1/policies", s.authn(auth.Require(http.HandlerFunc(s.policies), auth.PermReadPolicies)))
 	mux.Handle("PUT /v1/policies/{id}", s.authn(auth.Require(http.HandlerFunc(s.putPolicy), auth.PermWritePolicies)))
+	mux.Handle("DELETE /v1/policies/{id}", s.authn(auth.Require(http.HandlerFunc(s.deletePolicy), auth.PermWritePolicies)))
+	mux.Handle("GET /v1/categories", s.authn(auth.Require(http.HandlerFunc(s.categories), auth.PermReadPolicies)))
+	mux.Handle("PUT /v1/categories/{id}", s.authn(auth.Require(http.HandlerFunc(s.putCategory), auth.PermWritePolicies)))
+	mux.Handle("DELETE /v1/categories/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteCategory), auth.PermWritePolicies)))
+	mux.Handle("POST /v1/categories/{id}/apply", s.authn(auth.Require(http.HandlerFunc(s.applyCategory), auth.PermWritePolicies)))
 	mux.Handle("GET /v1/scenarios", s.authn(auth.Require(http.HandlerFunc(s.scenarios), auth.PermReadPolicies)))
 	mux.Handle("PUT /v1/scenarios/{id}", s.authn(auth.Require(http.HandlerFunc(s.putScenario), auth.PermWritePolicies)))
 	mux.Handle("DELETE /v1/scenarios/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteScenario), auth.PermWritePolicies)))
@@ -480,6 +485,57 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jsonOut(w, 200, p)
+}
+func (s *Server) deletePolicy(w http.ResponseWriter, r *http.Request) {
+	if err := s.Service.Store.DeletePolicy(r.Context(), tenant(r), r.PathValue("id")); err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"deleted": true})
+}
+func (s *Server) categories(w http.ResponseWriter, r *http.Request) {
+	x, err := s.Service.Store.ListCategories(r.Context(), tenant(r))
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"items": x})
+}
+func (s *Server) putCategory(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if existing, err := s.Service.Store.GetCategory(r.Context(), tenant(r), id); err == nil && existing.Builtin {
+		jsonOut(w, 403, map[string]any{"error": "builtin categories cannot be edited — apply it, then edit the resulting policy"})
+		return
+	}
+	var c domain.Category
+	if err := decode(r, &c); err != nil {
+		jsonOut(w, 400, map[string]any{"error": err.Error()})
+		return
+	}
+	c.ID = id
+	c.TenantID = tenant(r)
+	c.Builtin = false
+	c.UpdatedAt = time.Now().UTC()
+	if c.CreatedAt.IsZero() {
+		c.CreatedAt = c.UpdatedAt
+	}
+	if err := s.Service.Store.PutCategory(r.Context(), c); err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, c)
+}
+func (s *Server) deleteCategory(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if existing, err := s.Service.Store.GetCategory(r.Context(), tenant(r), id); err == nil && existing.Builtin {
+		jsonOut(w, 403, map[string]any{"error": "builtin categories cannot be deleted"})
+		return
+	}
+	if err := s.Service.Store.DeleteCategory(r.Context(), tenant(r), id); err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"deleted": true})
 }
 func (s *Server) providers(w http.ResponseWriter, r *http.Request) {
 	x := s.Service.Notify.Health(r.Context())

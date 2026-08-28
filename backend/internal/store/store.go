@@ -44,6 +44,13 @@ type Store interface {
 	PutPolicy(ctx context.Context, p domain.Policy) error
 	ListPolicies(ctx context.Context, tenant string) ([]domain.Policy, error)
 	MatchPolicy(ctx context.Context, tenant, eventType, severity string) (domain.Policy, error)
+	DeletePolicy(ctx context.Context, tenant, id string) error
+
+	// Category is a reusable onboarding template (see domain.Category).
+	PutCategory(ctx context.Context, c domain.Category) error
+	ListCategories(ctx context.Context, tenant string) ([]domain.Category, error)
+	GetCategory(ctx context.Context, tenant, id string) (domain.Category, error)
+	DeleteCategory(ctx context.Context, tenant, id string) error
 
 	// Scenario is an admin-editable "quick simulate" event template (POST /v1/simulate/{scenario}).
 	PutScenario(ctx context.Context, s domain.Scenario) error

@@ -27,6 +27,7 @@ type Store struct {
 	actionIdem       map[string]string
 	verifications    map[string][]domain.Verification
 	policies         map[string]domain.Policy
+	categories       map[string]domain.Category
 	scenarios        map[string]domain.Scenario
 	settings         map[string]domain.TenantSettings
 	jobs             map[string]domain.Job
@@ -42,7 +43,7 @@ func New() *Store {
 	return &Store{
 		events: map[string]domain.Event{}, eventIdem: map[string]string{}, audits: map[string][]domain.AuditEntry{}, acks: map[string]domain.Ack{},
 		notifications: map[string]domain.NotificationAttempt{}, notificationIdem: map[string]string{}, actions: map[string]domain.ActionIntent{}, actionIdem: map[string]string{},
-		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, scenarios: map[string]domain.Scenario{},
+		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, categories: map[string]domain.Category{}, scenarios: map[string]domain.Scenario{},
 		settings: map[string]domain.TenantSettings{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
 		outbox: map[string]domain.OutboxMessage{}, inbox: map[string]struct{}{},
 	}
@@ -312,6 +313,45 @@ func (s *Store) MatchPolicy(_ context.Context, t, eventType, severity string) (d
 		}
 	}
 	return domain.Policy{}, store.ErrNotFound
+}
+func (s *Store) DeletePolicy(_ context.Context, t, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.policies, k(t, id))
+	return nil
+}
+func (s *Store) PutCategory(_ context.Context, c domain.Category) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.categories[k(c.TenantID, c.ID)] = c
+	return nil
+}
+func (s *Store) ListCategories(_ context.Context, t string) ([]domain.Category, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Category{}
+	for key, c := range s.categories {
+		if strings.HasPrefix(key, t+"/") {
+			out = append(out, c)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+func (s *Store) GetCategory(_ context.Context, t, id string) (domain.Category, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	c, ok := s.categories[k(t, id)]
+	if !ok {
+		return domain.Category{}, store.ErrNotFound
+	}
+	return c, nil
+}
+func (s *Store) DeleteCategory(_ context.Context, t, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.categories, k(t, id))
+	return nil
 }
 func (s *Store) PutScenario(_ context.Context, sc domain.Scenario) error {
 	s.mu.Lock()

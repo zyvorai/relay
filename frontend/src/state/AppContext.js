@@ -71,6 +71,7 @@ export function AppProvider({ children }) {
   const [dashboard, setDashboard] = useState(null);
   const [events, setEvents] = useState([]);
   const [policies, setPolicies] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [scenarios, setScenarios] = useState([]);
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -223,16 +224,18 @@ export function AppProvider({ children }) {
   const refresh = useCallback(async () => {
     if (!session) return;
     try {
-      const [d, ev, po, sc, pr] = await Promise.all([
+      const [d, ev, po, cat, sc, pr] = await Promise.all([
         api.dashboard(),
         api.events(),
         api.policies(),
+        api.categories(),
         api.scenarios(),
         api.providers(),
       ]);
       setDashboard(d);
       setEvents(ev.items || []);
       setPolicies(po.items || []);
+      setCategories(cat.items || []);
       setScenarios(sc.items || []);
       setProviders(pr.items || []);
       setError('');
@@ -354,6 +357,72 @@ export function AppProvider({ children }) {
       try {
         setLoading(true);
         const x = await api.putPolicy(policy);
+        await refresh();
+        return x;
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
+  const deletePolicy = useCallback(
+    async (id) => {
+      try {
+        setLoading(true);
+        await api.deletePolicy(id);
+        await refresh();
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
+  const putCategory = useCallback(
+    async (category) => {
+      try {
+        setLoading(true);
+        const x = await api.putCategory(category);
+        await refresh();
+        return x;
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
+  const deleteCategory = useCallback(
+    async (id) => {
+      try {
+        setLoading(true);
+        await api.deleteCategory(id);
+        await refresh();
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
+  const applyCategory = useCallback(
+    async (id) => {
+      try {
+        setLoading(true);
+        const x = await api.applyCategory(id);
         await refresh();
         return x;
       } catch (e) {
@@ -542,6 +611,7 @@ export function AppProvider({ children }) {
       dashboard,
       events,
       policies,
+      categories,
       scenarios,
       providers,
       loading,
@@ -572,6 +642,10 @@ export function AppProvider({ children }) {
       simulate,
       createEvent,
       putPolicy,
+      deletePolicy,
+      putCategory,
+      deleteCategory,
+      applyCategory,
       putScenario,
       deleteScenario,
       goEvents,
@@ -587,6 +661,7 @@ export function AppProvider({ children }) {
       dashboard,
       events,
       policies,
+      categories,
       scenarios,
       providers,
       loading,
@@ -613,6 +688,10 @@ export function AppProvider({ children }) {
       simulate,
       createEvent,
       putPolicy,
+      deletePolicy,
+      putCategory,
+      deleteCategory,
+      applyCategory,
       putScenario,
       deleteScenario,
       goEvents,

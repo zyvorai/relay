@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Card } from '../components/UI';
+import { Button, Card } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
 import { PolicyForm } from './PoliciesScreen';
 import { NewScenarioForm } from './SimulatorScreen';
@@ -37,7 +37,20 @@ export function OnboardingScreen() {
               <Text style={{ color: C.green, fontSize: 12, fontWeight: '800' }}>✓ Policy configured</Text>
             </Card>
           ) : (
-            <PolicyForm policy={{}} putPolicy={putPolicy} loading={loading} onSaved={() => setPolicyDone(true)} />
+            <>
+              <Card style={{ marginBottom: 12 }}>
+                <Text style={{ color: C.text, fontSize: 13, fontWeight: '700' }}>Fastest path: pick a category</Text>
+                <Text style={{ color: C.muted, fontSize: 12, marginTop: 4, lineHeight: 17 }}>
+                  Farm, Firewater, Remote-Edge, and Fleet are generic templates you can apply in one step — they create the
+                  policy, wire the action target, and seed the matching relay-edge simulator for you.
+                </Text>
+                <View style={{ marginTop: 10 }}>
+                  <Button title="Go to Categories" kind="secondary" compact onPress={() => setScreen('categories')} />
+                </View>
+              </Card>
+              <Text style={{ color: C.muted2, fontSize: 11, marginBottom: 8 }}>— or build a custom policy from scratch —</Text>
+              <PolicyForm policy={{}} putPolicy={putPolicy} loading={loading} onSaved={() => setPolicyDone(true)} />
+            </>
           )}
         </View>
 

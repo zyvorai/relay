@@ -17,6 +17,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/auth"
 	"github.com/zyvorai/relay/backend/internal/bus"
 	"github.com/zyvorai/relay/backend/internal/config"
+	"github.com/zyvorai/relay/backend/internal/catalog"
 	"github.com/zyvorai/relay/backend/internal/demo"
 	"github.com/zyvorai/relay/backend/internal/domain"
 	"github.com/zyvorai/relay/backend/internal/forge"
@@ -133,6 +134,11 @@ func main() {
 	}
 	if err := settings.LoadAndApply(ctx); err != nil {
 		logger.Warn("settings load failed; using env defaults", "error", err)
+	}
+
+	if err := catalog.SeedIfEmpty(ctx, st, cfg.Tenant); err != nil {
+		logger.Error("category catalog seed failed", "error", err)
+		os.Exit(1)
 	}
 
 	if cfg.Demo {

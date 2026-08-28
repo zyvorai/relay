@@ -360,6 +360,49 @@ func (s *Store) MatchPolicy(ctx context.Context, t, eventType, severity string) 
 	}
 	return domain.Policy{}, store.ErrNotFound
 }
+func (s *Store) DeletePolicy(ctx context.Context, t, id string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM relay_policies WHERE tenant_id=$1 AND id=$2`, t, id)
+	return err
+}
+func (s *Store) PutCategory(ctx context.Context, c domain.Category) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_categories(tenant_id,id,name,description,icon,tone,policy_template,action_target_key,action_target_url_placeholder,relay_edge_family,builtin,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,icon=excluded.icon,tone=excluded.tone,policy_template=excluded.policy_template,action_target_key=excluded.action_target_key,action_target_url_placeholder=excluded.action_target_url_placeholder,relay_edge_family=excluded.relay_edge_family,builtin=excluded.builtin,updated_at=excluded.updated_at`, c.TenantID, c.ID, c.Name, c.Description, c.Icon, c.Tone, js(c.PolicyTemplate), c.ActionTargetKey, c.ActionTargetURLPlaceholder, c.RelayEdgeFamily, c.Builtin, c.CreatedAt, c.UpdatedAt)
+	return err
+}
+func scanCategory(row pgx.Row) (domain.Category, error) {
+	var c domain.Category
+	var tmpl []byte
+	err := row.Scan(&c.ID, &c.TenantID, &c.Name, &c.Description, &c.Icon, &c.Tone, &tmpl, &c.ActionTargetKey, &c.ActionTargetURLPlaceholder, &c.RelayEdgeFamily, &c.Builtin, &c.CreatedAt, &c.UpdatedAt)
+	_ = json.Unmarshal(tmpl, &c.PolicyTemplate)
+	return c, err
+}
+func (s *Store) ListCategories(ctx context.Context, t string) ([]domain.Category, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,name,description,icon,tone,policy_template,action_target_key,action_target_url_placeholder,relay_edge_family,builtin,created_at,updated_at FROM relay_categories WHERE tenant_id=$1 ORDER BY name`, t)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Category{}
+	for rows.Next() {
+		c, er := scanCategory(rows)
+		if er != nil {
+			return nil, er
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+func (s *Store) GetCategory(ctx context.Context, t, id string) (domain.Category, error) {
+	row := s.pool.QueryRow(ctx, `SELECT id,tenant_id,name,description,icon,tone,policy_template,action_target_key,action_target_url_placeholder,relay_edge_family,builtin,created_at,updated_at FROM relay_categories WHERE tenant_id=$1 AND id=$2`, t, id)
+	c, err := scanCategory(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Category{}, store.ErrNotFound
+	}
+	return c, err
+}
+func (s *Store) DeleteCategory(ctx context.Context, t, id string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM relay_categories WHERE tenant_id=$1 AND id=$2`, t, id)
+	return err
+}
 func (s *Store) PutScenario(ctx context.Context, sc domain.Scenario) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_scenarios(tenant_id,id,label,description,tag,type,severity,source,sample_data,policy_id,enabled,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant_id,id) DO UPDATE SET label=excluded.label,description=excluded.description,tag=excluded.tag,type=excluded.type,severity=excluded.severity,source=excluded.source,sample_data=excluded.sample_data,policy_id=excluded.policy_id,enabled=excluded.enabled,updated_at=excluded.updated_at`, sc.TenantID, sc.ID, sc.Label, sc.Description, sc.Tag, sc.Type, sc.Severity, sc.Source, js(sc.SampleData), sc.PolicyID, sc.Enabled, sc.CreatedAt, sc.UpdatedAt)
 	return err

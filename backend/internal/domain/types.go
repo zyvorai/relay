@@ -207,6 +207,28 @@ type Policy struct {
 	UpdatedAt              time.Time         `json:"updated_at"`
 }
 
+// Category is a reusable onboarding template: applying it upserts a Policy
+// (from PolicyTemplate), wires an action target, and — when RelayEdgeFamily
+// is set and the tenant has a RelayEdgeBaseURL configured — best-effort
+// seeds/enables that family on relay-edge. Builtin categories (the shipped
+// generic templates) cannot be edited or deleted; only their resulting
+// Policy can be customized after Apply.
+type Category struct {
+	ID                         string    `json:"id"`
+	TenantID                   string    `json:"tenant_id"`
+	Name                       string    `json:"name"`
+	Description                string    `json:"description,omitempty"`
+	Icon                       string    `json:"icon,omitempty"`
+	Tone                       string    `json:"tone,omitempty"` // "info" | "warn" | "critical" | "neutral"
+	PolicyTemplate             Policy    `json:"policy_template"`
+	ActionTargetKey            string    `json:"action_target_key,omitempty"`
+	ActionTargetURLPlaceholder string    `json:"action_target_url_placeholder,omitempty"`
+	RelayEdgeFamily            string    `json:"relay_edge_family,omitempty"` // "firewater" | "fleet" | "remote-edge" | ""
+	Builtin                    bool      `json:"builtin"`
+	CreatedAt                  time.Time `json:"created_at"`
+	UpdatedAt                  time.Time `json:"updated_at"`
+}
+
 // Scenario is an admin-editable "quick simulate" event template, used by
 // POST /v1/simulate/{scenario} and shown as a runnable card in the console's
 // Simulator screen. Distinct from Policy: a Scenario is a sample event to
@@ -275,6 +297,7 @@ type TenantSettings struct {
 	PubSubTopic   string `json:"pubsub_topic,omitempty"`
 
 	ActionTargets      map[string]string `json:"action_targets,omitempty"`
+	RelayEdgeBaseURL   string            `json:"relay_edge_base_url,omitempty"`
 	VerifyProbeURL     string            `json:"verify_probe_url,omitempty"`
 	SMTPAddr           string            `json:"smtp_addr,omitempty"`
 	SMTPFrom           string            `json:"smtp_from,omitempty"`

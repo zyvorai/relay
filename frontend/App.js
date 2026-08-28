@@ -12,12 +12,13 @@ import {DashboardScreen} from './src/screens/DashboardScreen';
 import {EventsScreen} from './src/screens/EventsScreen';
 import {EventDetailScreen} from './src/screens/EventDetailScreen';
 import {PoliciesScreen} from './src/screens/PoliciesScreen';
+import {CategoriesScreen} from './src/screens/CategoriesScreen';
 import {ProvidersScreen} from './src/screens/ProvidersScreen';
 import {SimulatorScreen} from './src/screens/SimulatorScreen';
 import {DLQScreen} from './src/screens/DLQScreen';
 import {OnboardingScreen} from './src/screens/OnboardingScreen';
 import {SettingsScreen} from './src/screens/SettingsScreen';
-function AppBody(){const {session,screen,needsOnboarding,mode}=useApp();const barStyle=mode==='dark'?'light-content':'dark-content';if(!session)return <><StatusBar barStyle={barStyle}/><LoginScreen/></>;const screens={dashboard:needsOnboarding?<OnboardingScreen/>:<DashboardScreen/>,events:<EventsScreen/>,['event-detail']:<EventDetailScreen/>,dlq:<DLQScreen/>,policies:<PoliciesScreen/>,providers:<ProvidersScreen/>,simulator:<SimulatorScreen/>,settings:<SettingsScreen/>,onboarding:<OnboardingScreen/>};return <><StatusBar barStyle={barStyle}/><Shell>{screens[screen]||screens.dashboard}</Shell></>}
+function AppBody(){const {session,screen,needsOnboarding,mode}=useApp();const barStyle=mode==='dark'?'light-content':'dark-content';if(!session)return <><StatusBar barStyle={barStyle}/><LoginScreen/></>;const screens={dashboard:needsOnboarding?<OnboardingScreen/>:<DashboardScreen/>,events:<EventsScreen/>,['event-detail']:<EventDetailScreen/>,dlq:<DLQScreen/>,categories:<CategoriesScreen/>,policies:<PoliciesScreen/>,providers:<ProvidersScreen/>,simulator:<SimulatorScreen/>,settings:<SettingsScreen/>,onboarding:<OnboardingScreen/>};return <><StatusBar barStyle={barStyle}/><Shell>{screens[screen]||screens.dashboard}</Shell></>}
 export default function App(){
   // Web loads Outfit / IBM Plex / JetBrains via theme.js Google Fonts inject.
   // Keep local fonts as native fallback so useFonts still resolves.

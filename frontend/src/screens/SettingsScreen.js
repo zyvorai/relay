@@ -233,6 +233,12 @@ export function SettingsScreen() {
           value={form.verify_probe_url || ''}
           onChangeText={(v) => set('verify_probe_url', v)}
         />
+        <Field
+          label="Relay-edge base URL (for Categories → Apply seed/config)"
+          value={form.relay_edge_base_url || ''}
+          onChangeText={(v) => set('relay_edge_base_url', v)}
+          placeholder="http://relay-edge-host:18086"
+        />
       </Card>
 
       <Card elevated style={{ marginBottom: 16, padding: 18 }}>

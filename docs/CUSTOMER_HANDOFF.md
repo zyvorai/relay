@@ -23,7 +23,7 @@
 
 ```text
 1. Edge/k3s/VM install (their IT) — postgres + TLS cert from their CA
-2. Apply migrations 001–006
+2. Apply migrations 001–007
 3. Boot Relay with bootstrap env (enough to open console once)
 4. Admin logs in (demo once, then Settings → OIDC + demo=false → restart if needed)
 5. Settings: action targets, verify probe, notify (real SMTP/SMS/FCM), JWT
