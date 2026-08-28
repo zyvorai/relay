@@ -32,7 +32,7 @@ services:
       RELAY_DEMO_PASSWORD: demo
       RELAY_JWT_SECRET: local-demo-only
       RELAY_STORAGE: memory
-      RELAY_ADDR: :8080
+      RELAY_ADDR: ":${RELAY_PORT:-8443}"
       RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
       RELAY_TENANT: fasal-edge
       RELAY_NOTIFY_WORKERS: "4"
@@ -40,7 +40,7 @@ services:
       RELAY_ACTION_WORKERS: "2"
       RELAY_OUTBOX_WORKERS: "1"
     ports:
-      - "${RELAY_PORT:-8080}:8080"
+      - "${RELAY_PORT:-8443}:${RELAY_PORT:-8443}"
     restart: unless-stopped
 
   relay-postgres:
@@ -59,7 +59,7 @@ services:
       RELAY_JWT_SECRET: local-demo-only
       RELAY_STORAGE: postgres
       DATABASE_URL: postgres://relay:relay@postgres:5432/relay?sslmode=disable
-      RELAY_ADDR: :8080
+      RELAY_ADDR: ":${RELAY_PORT:-8443}"
       RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
       RELAY_TENANT: fasal-edge
       RELAY_NOTIFY_WORKERS: "4"
@@ -67,7 +67,7 @@ services:
       RELAY_ACTION_WORKERS: "2"
       RELAY_OUTBOX_WORKERS: "1"
     ports:
-      - "${RELAY_POSTGRES_COMPOSE_PORT:-8081}:8080"
+      - "${RELAY_POSTGRES_COMPOSE_PORT:-8081}:${RELAY_PORT:-8443}"
     restart: unless-stopped
 
   # With gateway profile, point Relay at the gateway:
@@ -78,10 +78,10 @@ services:
       context: ./backend
       dockerfile: Dockerfile.gateway
     environment:
-      ACTION_GATEWAY_ADDR: :8090
+      ACTION_GATEWAY_ADDR: ":${ACTION_GATEWAY_PORT:-8090}"
       ACTION_GATEWAY_STORE: /tmp/zyvor-action-gateway.json
     ports:
-      - "${ACTION_GATEWAY_PORT:-8090}:8090"
+      - "${ACTION_GATEWAY_PORT:-8090}:${ACTION_GATEWAY_PORT:-8090}"
     restart: unless-stopped
 
   # With fasal-pubsub profile, point Relay at the gateway. The gateway's
@@ -97,14 +97,14 @@ services:
     depends_on:
       - relay
     environment:
-      RELAY_BASE_URL: http://relay:8080
+      RELAY_BASE_URL: "http://relay:${RELAY_PORT:-8443}"
       RELAY_AUTH_TOKEN: demo-token
       GATEWAY_AUTH_TOKEN: local-demo-only
-      GATEWAY_GRPC_ADDR: :7051
-      GATEWAY_HTTP_ADDR: :7080
+      GATEWAY_GRPC_ADDR: ":${FASAL_PUBSUB_GRPC_PORT:-7051}"
+      GATEWAY_HTTP_ADDR: ":${FASAL_PUBSUB_HTTP_PORT:-7080}"
     ports:
-      - "${FASAL_PUBSUB_GRPC_PORT:-7051}:7051"
-      - "${FASAL_PUBSUB_HTTP_PORT:-7080}:7080"
+      - "${FASAL_PUBSUB_GRPC_PORT:-7051}:${FASAL_PUBSUB_GRPC_PORT:-7051}"
+      - "${FASAL_PUBSUB_HTTP_PORT:-7080}:${FASAL_PUBSUB_HTTP_PORT:-7080}"
     restart: unless-stopped
 
 volumes:

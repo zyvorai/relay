@@ -9,7 +9,7 @@
 # nesting, no lists — so it stays parseable without a YAML library.
 
 # Relay API — SSH/local/Docker deploys (RELAY_PORT, RELAY_ADDR)
-RELAY_PORT: 8080
+RELAY_PORT: 8443
 
 # Relay API — k3s edge NodePort (scripts/deploy-edge-k8s.sh)
 RELAY_NODEPORT: 30808

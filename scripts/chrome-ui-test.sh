@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEPS="$ROOT/scripts/.chrome-ui-deps"
 source "$ROOT/scripts/lib/ports.sh"
 source "$ROOT/scripts/lib/auth.sh"
-BASE="${BASE:-https://127.0.0.1:8080}"
+BASE="${BASE:-https://127.0.0.1:${RELAY_PORT}}"
 
 if [[ ! -d "$DEPS/node_modules/puppeteer-core" ]]; then
   echo "== Installing puppeteer-core into scripts/.chrome-ui-deps =="

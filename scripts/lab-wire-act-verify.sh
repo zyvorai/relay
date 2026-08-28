@@ -12,7 +12,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="${LAB_HOST:-212.8.248.187}"
 USER="${LAB_USER:-sus}"
-BASE="${BASE:-https://${HOST}:18080}"
+PORT="${LAB_RELAY_PORT:-18080}"
+BASE="${BASE:-https://${HOST}:${PORT}}"
 GATEWAY="${GATEWAY:-http://${HOST}:18083}"
 ADAPTER="${ADAPTER:-http://127.0.0.1:18091}"
 TOKEN_FILE="${GATEWAY_TOKEN_FILE:-/tmp/lab-gateway.token}"
@@ -85,7 +86,7 @@ fuser -k 17051/tcp 2>/dev/null || true
 sleep 2
 cd ~/.deployments/fasal-demo
 mkdir -p .run
-export RELAY_BASE_URL=https://127.0.0.1:18080 RELAY_TLS_INSECURE=1 RELAY_AUTH_TOKEN="\$TOK"
+export RELAY_BASE_URL=https://127.0.0.1:${PORT} RELAY_TLS_INSECURE=1 RELAY_AUTH_TOKEN="\$TOK"
 export GATEWAY_HTTP_ADDR=:18083 GATEWAY_GRPC_ADDR=:17051
 export GATEWAY_AUTH_TOKEN="\$GW_TOKEN"
 nohup ./bin/fasal-pubsub-gateway > .run/gateway.log 2>&1 &
