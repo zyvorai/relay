@@ -28,5 +28,6 @@
 | [../config/lab-fasal-demo.env.example](../config/lab-fasal-demo.env.example) | Zyvor 212 lab env template |
 | [../infra/gcp/README.md](../infra/gcp/README.md) | Optional cloud (not default) |
 | [../README.md](../README.md) | Project overview |
+| [LICENSE_HEADERS.md](LICENSE_HEADERS.md) | Apache-2.0 SPDX on source files |
 
 Product lines: never lose an accepted event; never double-execute critical actions; never mark verified without evidence.
