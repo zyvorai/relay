@@ -1,4 +1,6 @@
 #!/bin/sh
+# Copyright 2026 Zyvor AI Labs
+# SPDX-License-Identifier: Apache-2.0
 set -eu
 BASE="${BASE:-http://localhost:8080}"
 if [ -n "${API_TOKEN:-}" ]; then

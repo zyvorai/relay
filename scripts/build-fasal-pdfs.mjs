@@ -1,3 +1,6 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
 #!/usr/bin/env node
 /**
  * Build colorful Fasal presentation PDFs from HTML slide decks.

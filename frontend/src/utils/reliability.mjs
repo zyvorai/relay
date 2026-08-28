@@ -1,3 +1,6 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
 export const terminalStates = new Set(['verified', 'failed']);
 export function stateTone(state) {
   if (state === 'verified' || state === 'healthy' || state === 'accepted_by_provider') return 'green';
