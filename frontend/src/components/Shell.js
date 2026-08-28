@@ -92,13 +92,6 @@ export function Shell({ children }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, position: 'relative' }}>
-      {mode === 'dark' && typeof document !== 'undefined' ? (
-        <>
-          <View pointerEvents="none" style={{ position: 'fixed', inset: 0, zIndex: 0 }} className="aurora-bg" />
-          <View pointerEvents="none" style={{ position: 'fixed', inset: 0, zIndex: 0 }} className="grain-overlay" />
-        </>
-      ) : null}
-
       <View style={{ flex: 1, flexDirection: 'row', minHeight: 0, position: 'relative', zIndex: 10 }}>
         <Sidebar
           C={C}

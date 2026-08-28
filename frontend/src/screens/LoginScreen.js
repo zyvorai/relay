@@ -142,7 +142,6 @@ export function LoginScreen() {
   if (!wide) {
     return (
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
-        {mode === 'dark' ? <View pointerEvents="none" style={{ position: 'absolute', inset: 0 }} className="aurora-bg" /> : null}
         {form}
       </KeyboardAvoidingView>
     );
@@ -217,7 +216,7 @@ export function LoginScreen() {
           flex: 0.9,
           borderLeftWidth: 1,
           borderColor: C.navBorder,
-          backgroundColor: mode === 'dark' ? '#05070E' : C.panel,
+          backgroundColor: mode === 'dark' ? C.panel2 : C.panel,
           ...glassSection(C, mode === 'dark'),
         }}
       >

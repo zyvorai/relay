@@ -29,9 +29,24 @@ function textToTargets(s) {
 
 const SECRET_KEYS = ['smtp_password', 'forge_api_key', 'jwt_secret', 'database_url', 'demo_password', 'oidc_client_secret'];
 
+function dirtyCount(form, editable) {
+  const e = editable || {};
+  let n = 0;
+  for (const k of Object.keys(form)) {
+    if (SECRET_KEYS.includes(k)) {
+      if (form[k]) n += 1;
+      continue;
+    }
+    const a = form[k];
+    const b = e[k];
+    if (String(a ?? '') !== String(b ?? '')) n += 1;
+  }
+  return n;
+}
+
 export function SettingsScreen() {
   const { width } = useWindowDimensions();
-  const { C, isAdmin, api, loading, setError, showToast, refresh } = useApp();
+  const { C, isAdmin, api, setError, showToast, refresh } = useApp();
   const [data, setData] = useState(null);
   const [form, setForm] = useState({});
   const [targetsText, setTargetsText] = useState('');
@@ -68,6 +83,7 @@ export function SettingsScreen() {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const secrets = data?.secrets_set || {};
   const boot = data?.bootstrap || {};
+  const unsaved = dirtyCount(form, data?.editable);
 
   const save = async () => {
     setSaving(true);
@@ -104,10 +120,9 @@ export function SettingsScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 120 }}>
       <PageHeader
-        eyebrow="All configuration"
+        eyebrow="Tenant config"
         title="Settings"
         sub="Every Relay config is editable here. Act/notify/verify/OIDC/JWT apply live. Storage, TLS paths, listen addr, workers, and demo provider mode need a process restart after save."
-        right={<Button title={saving || loading ? 'Saving…' : 'Save & apply'} kind="primary" compact onPress={save} disabled={saving} />}
       />
 
       <Card elevated style={{ marginBottom: 16, padding: 18 }}>
@@ -118,7 +133,7 @@ export function SettingsScreen() {
         </Text>
         <Text style={{ color: C.muted, fontSize: 12, marginTop: 8, lineHeight: 18 }}>{boot.note}</Text>
         {(data?.restart_required || []).length ? (
-          <Text style={{ color: C.amber || C.accent, fontSize: 11, marginTop: 8, fontFamily: FONT.mono }}>
+          <Text style={{ color: C.amber, fontSize: 11, marginTop: 8, fontFamily: FONT.mono }}>
             restart_required: {(data.restart_required || []).join(', ')}
           </Text>
         ) : null}
@@ -161,7 +176,7 @@ export function SettingsScreen() {
 
       <Card elevated style={{ marginBottom: 16, padding: 18 }}>
         <PanelLabel>Process / storage (restart after change)</PanelLabel>
-        <Field label="Listen addr" value={form.addr || ''} onChangeText={(v) => set('addr', v)} placeholder=":8080" />
+        <Field label="Listen addr" value={form.addr || ''} onChangeText={(v) => set('addr', v)} placeholder=":8443" />
         <Field label="Storage (memory|postgres)" value={form.storage || ''} onChangeText={(v) => set('storage', v)} />
         <Field
           label="Database URL"
@@ -172,14 +187,36 @@ export function SettingsScreen() {
         />
         <Field label="TLS cert path" value={form.tls_cert || ''} onChangeText={(v) => set('tls_cert', v)} />
         <Field label="TLS key path" value={form.tls_key || ''} onChangeText={(v) => set('tls_key', v)} />
-        <Field label="Notify workers" value={String(form.notify_workers ?? '')} onChangeText={(v) => set('notify_workers', v)} />
-        <Field label="Escalate workers" value={String(form.escalate_workers ?? '')} onChangeText={(v) => set('escalate_workers', v)} />
-        <Field label="Action workers" value={String(form.action_workers ?? '')} onChangeText={(v) => set('action_workers', v)} />
-        <Field label="Outbox workers" value={String(form.outbox_workers ?? '')} onChangeText={(v) => set('outbox_workers', v)} />
-        <Field label="Job batch size" value={String(form.job_batch_size ?? '')} onChangeText={(v) => set('job_batch_size', v)} />
-        <Field label="Worker interval" value={form.worker_interval || ''} onChangeText={(v) => set('worker_interval', v)} placeholder="750ms" />
         <Field label="GCP project ID" value={form.gcp_project_id || ''} onChangeText={(v) => set('gcp_project_id', v)} />
         <Field label="Pub/Sub topic" value={form.pubsub_topic || ''} onChangeText={(v) => set('pubsub_topic', v)} />
+      </Card>
+
+      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+        <PanelLabel>Worker pools (restart after change)</PanelLabel>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Notify workers" value={String(form.notify_workers ?? '')} onChangeText={(v) => set('notify_workers', v)} />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Escalate workers" value={String(form.escalate_workers ?? '')} onChangeText={(v) => set('escalate_workers', v)} />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Action workers" value={String(form.action_workers ?? '')} onChangeText={(v) => set('action_workers', v)} />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Outbox workers" value={String(form.outbox_workers ?? '')} onChangeText={(v) => set('outbox_workers', v)} />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Job batch size" value={String(form.job_batch_size ?? '')} onChangeText={(v) => set('job_batch_size', v)} />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Worker interval" value={form.worker_interval || ''} onChangeText={(v) => set('worker_interval', v)} placeholder="750ms" />
+          </View>
+        </View>
       </Card>
 
       <Card elevated style={{ marginBottom: 16, padding: 18 }}>
@@ -230,7 +267,28 @@ export function SettingsScreen() {
         />
       </Card>
 
-      <Button title={saving ? 'Saving…' : 'Save & apply'} kind="primary" onPress={save} disabled={saving} />
+      <SaveBar unsaved={unsaved} saving={saving} onSave={save} />
     </ScrollView>
+  );
+}
+
+function SaveBar({ unsaved, saving, onSave }) {
+  const { C } = useApp();
+  return (
+    <View
+      style={{
+        position: 'sticky',
+        bottom: S[4],
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: S[3],
+      }}
+    >
+      <Button title={saving ? 'Saving…' : 'Save changes'} kind="primary" onPress={onSave} disabled={saving || !unsaved} />
+      <Text style={{ color: C.muted, fontSize: 11, fontFamily: FONT.mono }}>
+        {unsaved > 0 ? `${unsaved} unsaved field${unsaved === 1 ? '' : 's'}` : ''}
+      </Text>
+    </View>
   );
 }

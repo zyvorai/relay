@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT, MOTION, R, S, SHADOW, glassSection, hairline, skeletonShimmer } from '../theme';
+import { AURORA, FONT, MOTION, R, S, SHADOW, glassSection, hairline, skeletonShimmer } from '../theme';
 import { useApp } from '../state/AppContext';
 import { humanState, stateTone } from '../utils/reliability.mjs';
 
@@ -236,7 +236,7 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
           : hover && !disabled && cfg.hoverBg
             ? cfg.hoverBg
             : cfg.bg,
-        backgroundImage: isAurora ? 'linear-gradient(120deg, #00E5FF, #00F0FF 40%, #8B5CF6 90%)' : undefined,
+        backgroundImage: isAurora ? AURORA : undefined,
         borderColor: hover && !disabled ? cfg.hoverBorder : cfg.border,
         borderWidth: kind === 'ghost' || isAurora ? 0 : 1,
         borderRadius: radius,
@@ -249,7 +249,7 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
         alignItems: 'center',
         justifyContent: 'center',
         gap: S[1] + 3,
-        boxShadow: isAurora ? '0 10px 30px -10px rgba(0, 229, 255, 0.45)' : undefined,
+        boxShadow: isAurora ? '0 1px 2px rgba(0,0,0,0.25)' : undefined,
         ...MOTION.fast,
       })}
     >
@@ -321,6 +321,7 @@ export function Field({ label, value, onChangeText, placeholder, multiline = fal
           paddingHorizontal: S[3],
           paddingTop: multiline ? S[2] + 2 : 0,
           fontSize: 13,
+          fontFamily: FONT.mono,
           textAlignVertical: multiline ? 'top' : 'center',
           ...MOTION.fast,
         }}
