@@ -118,8 +118,8 @@ no reverse proxy). Remote deploy is **HTTPS-only**; plain HTTP is not supported.
 
 ```bash
 make deploy-remote H=192.168.1.50 U=sus
-curl -k https://192.168.1.50:8080/healthz
-# open https://192.168.1.50:8080/ in a browser for the operator console (embedded in the binary)
+curl -k https://192.168.1.50:8443/healthz
+# open https://192.168.1.50:8443/ in a browser for the operator console (embedded in the binary)
 ```
 
 ### k3s full stack (Postgres pod wired)

@@ -95,7 +95,7 @@ RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chrome-ui-test.s
 | Profile | URL | Store |
 |---------|-----|--------|
 | Local | `http://127.0.0.1:8080` | memory |
-| Edge VM | `http://HOST:8080` | memory (default) |
+| Edge VM | `http://HOST:8443` | memory (default) |
 | **k3s full stack** | `http://HOST:30808` | **Postgres** + Action Gateway |
 
 Demo auth: `demo` / `demo` when `RELAY_DEMO=true`.
