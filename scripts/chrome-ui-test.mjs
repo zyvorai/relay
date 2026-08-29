@@ -174,7 +174,7 @@ if (!CHROME || !fs.existsSync(CHROME)) {
     'Verify',
     'Notify',
     'Forge',
-    'Save & apply',
+    'Save changes',
   ]) {
     if (new RegExp(needle, 'i').test(st)) pass('settings_' + needle.replace(/\W+/g, '_'));
     else fail('settings_' + needle.replace(/\W+/g, '_'));
