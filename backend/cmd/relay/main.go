@@ -137,30 +137,34 @@ func main() {
 		logger.Warn("settings load failed; using env defaults", "error", err)
 	}
 
-	// Auto-register this process's own tenant if it isn't already in the
-	// registry — lets pre-existing single-tenant deployments (this process
-	// was likely running before the tenant registry existed) keep working
-	// with zero manual migration step.
-	if _, err := st.GetTenant(ctx, cfg.Tenant); errors.Is(err, store.ErrNotFound) {
-		now := time.Now().UTC()
-		if err := st.PutTenant(ctx, domain.Tenant{
-			ID: cfg.Tenant, Name: cfg.Tenant, Status: "active", Builtin: false,
-			CreatedAt: now, UpdatedAt: now,
-		}); err != nil {
-			logger.Error("tenant auto-registration failed", "error", err)
+	// Auto-register this process's own tenant if RELAY_TENANT is set and
+	// isn't already in the registry — lets pre-existing single-tenant
+	// deployments (this process was likely running before the tenant
+	// registry existed) keep working with zero manual migration step.
+	// RELAY_TENANT unset (default) means a genuinely empty tenant registry
+	// at boot — only the superadmin can provision the first tenant.
+	if cfg.Tenant != "" {
+		if _, err := st.GetTenant(ctx, cfg.Tenant); errors.Is(err, store.ErrNotFound) {
+			now := time.Now().UTC()
+			if err := st.PutTenant(ctx, domain.Tenant{
+				ID: cfg.Tenant, Name: cfg.Tenant, Status: "active", Builtin: false,
+				CreatedAt: now, UpdatedAt: now,
+			}); err != nil {
+				logger.Error("tenant auto-registration failed", "error", err)
+				os.Exit(1)
+			}
+		}
+
+		if err := catalog.SeedIfEmpty(ctx, st, cfg.Tenant); err != nil {
+			logger.Error("category catalog seed failed", "error", err)
 			os.Exit(1)
 		}
-	}
 
-	if err := catalog.SeedIfEmpty(ctx, st, cfg.Tenant); err != nil {
-		logger.Error("category catalog seed failed", "error", err)
-		os.Exit(1)
-	}
-
-	if cfg.Demo {
-		if err := demo.Seed(ctx, st, svc, cfg.Tenant); err != nil {
-			logger.Error("seed failed", "error", err)
-			os.Exit(1)
+		if cfg.Demo {
+			if err := demo.Seed(ctx, st, svc, cfg.Tenant); err != nil {
+				logger.Error("seed failed", "error", err)
+				os.Exit(1)
+			}
 		}
 	}
 	go svc.RunWorkerPools(ctx, service.WorkerPools{

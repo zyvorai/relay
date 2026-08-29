@@ -371,7 +371,12 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if tid == "" {
 		tid = s.Cfg.Tenant
 	}
-	if !s.tenantUsable(r.Context(), tid) {
+	// A blank tid here means "no tenant" (not the superadmin bypass above,
+	// already handled) — reject rather than let tenantUsable's blank-is-
+	// always-usable shortcut (meant for superadmin claims) leak a token
+	// carrying an empty tenant claim, indistinguishable from a superadmin
+	// session.
+	if tid == "" || !s.tenantUsable(r.Context(), tid) {
 		jsonOut(w, 401, map[string]any{"error": "invalid credentials"})
 		return
 	}

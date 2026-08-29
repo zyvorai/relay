@@ -329,7 +329,11 @@ else
 fi
 export RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-remote-demo-change-me}"
 export RELAY_ADDR=":${RELAY_PORT}"
-export RELAY_TENANT="${RELAY_TENANT:-fasal-demo}"
+# No product-branded default (was "fasal-demo") — leave RELAY_TENANT unset
+# for a genuinely empty tenant registry at boot (main.go guards its
+# auto-registration/seed calls on this); set it to bootstrap exactly one
+# tenant the old single-tenant way.
+export RELAY_TENANT="${RELAY_TENANT:-}"
 
 # TLS — always on for remote deploy (self-signed, reused across redeploys).
 SCHEME="https"

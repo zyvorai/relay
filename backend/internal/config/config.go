@@ -111,7 +111,11 @@ func parseMap(v string) map[string]string {
 
 func Load() Config {
 	return Config{
-		Addr: env("RELAY_ADDR", ":8080"), Tenant: env("RELAY_TENANT", "fasal-demo"),
+		// Tenant has no product-branded default (was "fasal-demo") — leave
+		// RELAY_TENANT unset for a genuinely empty tenant registry at boot
+		// (see main.go's guarded auto-registration/seed calls); set it to
+		// bootstrap exactly one tenant the old single-tenant way.
+		Addr: env("RELAY_ADDR", ":8080"), Tenant: env("RELAY_TENANT", ""),
 		Storage: env("RELAY_STORAGE", "memory"), DatabaseURL: env("DATABASE_URL", "postgres://relay:relay@localhost:5432/relay?sslmode=disable"),
 		Demo: envBool("RELAY_DEMO", true), DemoUser: env("RELAY_DEMO_USER", "demo"), DemoPassword: env("RELAY_DEMO_PASSWORD", "demo"),
 		SuperAdminUser: os.Getenv("RELAY_SUPERADMIN_USER"), SuperAdminPassword: os.Getenv("RELAY_SUPERADMIN_PASSWORD"),
