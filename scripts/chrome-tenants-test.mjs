@@ -12,6 +12,11 @@
 //
 //   RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=... \
 //   BASE=https://212.8.248.187:8443 node scripts/chrome-tenants-test.mjs
+//
+// CHECK_TENANTS (default "demo,sensors") — comma-separated tenant ids that
+// must all be present in the list. EDIT_TENANT (default "sensors") — the
+// one tenant whose card gets Edit + Purge exercised; must exist, have a
+// non-empty template_id, and be safe to purge/reset to env-default demo/demo.
 
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -24,6 +29,12 @@ const puppeteer = require(path.join(__dirname, '.chrome-ui-deps/node_modules/pup
 const BASE = (process.env.BASE || 'https://127.0.0.1:8080').replace(/\/$/, '');
 const SA_USER = process.env.RELAY_SUPERADMIN_USER;
 const SA_PASSWORD = process.env.RELAY_SUPERADMIN_PASSWORD;
+// Tenant names are deployment-specific (not hardcoded) — pass the ones
+// actually registered on the target. EDIT_TENANT is the one whose card
+// gets Edit + Purge exercised; it must have a non-empty template_id (the
+// clobber check asserts on it) and must be safe to purge.
+const CHECK_TENANTS = (process.env.CHECK_TENANTS || 'demo,sensors').split(',').map((s) => s.trim());
+const EDIT_TENANT = process.env.EDIT_TENANT || 'sensors';
 const OUT = process.env.CHROME_UI_OUT || path.join(__dirname, '../.chrome-ui-out');
 const CHROME =
   process.env.CHROME ||
@@ -79,8 +90,16 @@ async function clickBtnInCard(page, cardText, btnRe) {
       const cardRe = new RegExp(cardSrc, 'i');
       const btnRe2 = new RegExp(btnSrc, 'i');
       const all = [...document.querySelectorAll('*')].filter((e) => e.offsetParent !== null);
-      const card = all.find((e) => cardRe.test(e.textContent || '') && e.querySelectorAll('button').length >= 2);
-      if (!card) return null;
+      // querySelectorAll('*') returns elements in document order (ancestors
+      // before descendants) — .find() alone would grab the first broad
+      // wrapper containing every card, not the specific one, whenever the
+      // target isn't literally the first-listed tenant. Take the smallest
+      // (fewest total descendants) matching container instead — that's the
+      // actual card, not a page-wide ancestor.
+      const candidates = all.filter((e) => cardRe.test(e.textContent || '') && e.querySelectorAll('button').length >= 2);
+      if (!candidates.length) return null;
+      candidates.sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length);
+      const card = candidates[0];
       const b = [...card.querySelectorAll('button')].find((x) => btnRe2.test((x.textContent || '').trim()));
       if (!b) return null;
       b.click();
@@ -171,16 +190,22 @@ async function setInputByLabel(page, labelRe, value) {
     fail('nav_collapses_to_tenants_only');
   }
 
-  if (/armada/i.test(navText) && /fasal/i.test(navText)) {
-    pass('tenant_list_shows_both');
+  if (CHECK_TENANTS.every((t) => new RegExp(t, 'i').test(navText))) {
+    pass('tenant_list_shows_both', CHECK_TENANTS.join(','));
   } else {
     fail('tenant_list_shows_both', navText.slice(0, 200));
   }
 
-  console.log('== Edit armada: change description, verify template_id is not clobbered ==');
-  const editClicked = await clickBtnInCard(page, 'armada', /^Edit$/);
-  if (editClicked) pass('click_edit_armada');
-  else fail('click_edit_armada');
+  const tenantsBeforeEdit = await page.evaluate(async (base, tok) => {
+    const r = await fetch(base + '/v1/tenants', { headers: { Authorization: 'Bearer ' + tok } });
+    return r.json();
+  }, BASE, loginBody.token);
+  const originalTemplateID = (tenantsBeforeEdit.items || []).find((t) => t.id === EDIT_TENANT)?.template_id;
+
+  console.log(`== Edit ${EDIT_TENANT}: change description, verify template_id is not clobbered ==`);
+  const editClicked = await clickBtnInCard(page, EDIT_TENANT, /^Edit$/);
+  if (editClicked) pass('click_edit_' + EDIT_TENANT);
+  else fail('click_edit_' + EDIT_TENANT);
   await sleep(500);
 
   const filled = await setInputByLabel(page, /DESCRIPTION/, 'Edited via Chrome test');
@@ -200,14 +225,14 @@ async function setInputByLabel(page, labelRe, value) {
     const r = await fetch(base + '/v1/tenants', { headers: { Authorization: 'Bearer ' + tok } });
     return r.json();
   }, BASE, loginBody.token);
-  const armadaRow = (tenantsAfterEdit.items || []).find((t) => t.id === 'armada');
-  if (armadaRow && armadaRow.template_id === 'sensors') pass('template_id_not_clobbered_by_edit', armadaRow.template_id);
-  else fail('template_id_not_clobbered_by_edit', JSON.stringify(armadaRow));
+  const editedRow = (tenantsAfterEdit.items || []).find((t) => t.id === EDIT_TENANT);
+  if (editedRow && editedRow.template_id === originalTemplateID) pass('template_id_not_clobbered_by_edit', editedRow.template_id);
+  else fail('template_id_not_clobbered_by_edit', JSON.stringify(editedRow));
 
-  console.log('== Purge armada via UI confirm dialog ==');
-  const purgeClicked = await clickBtnInCard(page, 'armada', /Purge data/);
-  if (purgeClicked) pass('click_purge_armada');
-  else fail('click_purge_armada');
+  console.log(`== Purge ${EDIT_TENANT} via UI confirm dialog ==`);
+  const purgeClicked = await clickBtnInCard(page, EDIT_TENANT, /Purge data/);
+  if (purgeClicked) pass('click_purge_' + EDIT_TENANT);
+  else fail('click_purge_' + EDIT_TENANT);
   await sleep(500);
 
   try {
@@ -223,35 +248,36 @@ async function setInputByLabel(page, labelRe, value) {
   await sleep(1500);
 
   // Superadmin has PermManageTenants only, not PermReadEvents — check via a
-  // real armada demo login instead of the superadmin token. Purge wipes the
-  // tenant's stored Settings (including its custom demo password from
-  // template provisioning), so login now falls back to env-default
+  // real demo login for EDIT_TENANT instead of the superadmin token. Purge
+  // wipes the tenant's stored Settings (including its custom demo password
+  // from template provisioning), so login now falls back to env-default
   // demo/demo, not the original generated password.
   {
-    const armadaLogin = await page.evaluate(
-      async (base) => {
+    const tenantLogin = await page.evaluate(
+      async (base, tenant) => {
         const r = await fetch(base + '/v1/auth/login', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ username: 'demo', password: 'demo', tenant: 'armada' }),
+          body: JSON.stringify({ username: 'demo', password: 'demo', tenant }),
         });
         return r.json();
       },
       BASE,
+      EDIT_TENANT,
     );
-    if (armadaLogin.token) {
+    if (tenantLogin.token) {
       const eventsAfterPurge = await page.evaluate(
         async (base, tok) => {
           const r = await fetch(base + '/v1/events', { headers: { Authorization: 'Bearer ' + tok } });
           return r.json();
         },
         BASE,
-        armadaLogin.token,
+        tenantLogin.token,
       );
-      if ((eventsAfterPurge.items || []).length === 0) pass('armada_events_empty_after_purge');
-      else fail('armada_events_empty_after_purge', String((eventsAfterPurge.items || []).length));
+      if ((eventsAfterPurge.items || []).length === 0) pass(EDIT_TENANT + '_events_empty_after_purge');
+      else fail(EDIT_TENANT + '_events_empty_after_purge', String((eventsAfterPurge.items || []).length));
     } else {
-      fail('armada_events_empty_after_purge', 'armada demo login failed post-purge: ' + JSON.stringify(armadaLogin));
+      fail(EDIT_TENANT + '_events_empty_after_purge', EDIT_TENANT + ' demo login failed post-purge: ' + JSON.stringify(tenantLogin));
     }
   }
 
