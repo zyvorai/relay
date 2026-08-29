@@ -73,11 +73,11 @@ cd relay/backend   # or your local checkout path
 |------|---------|
 | Laptop | `cd backend && go run ./cmd/relay` |
 | Edge VM (memory) | `make deploy-remote H=HOST U=user` |
-| Edge + Forge decisions | `RELAY_PORT=18080 RELAY_FORGE_BASE_URL=http://127.0.0.1:30631 RELAY_FORGE_API_KEY=… ./scripts/deploy-remote.sh HOST sus --quick --build-local` |
+| Edge + Forge decisions | `RELAY_PORT=18080 RELAY_FORGE_BASE_URL=http://127.0.0.1:30631 RELAY_FORGE_API_KEY=… ./scripts/deploy-remote.sh HOST operator --quick --build-local` |
 | Docker | `docker compose up -d --build relay` |
 | **k3s full stack** (Postgres + gateway + Relay) | `make deploy-edge-k8s H=HOST U=user` |
 
-Verified reference lab: `https://212.8.248.187:18080` (Postgres, self-signed TLS, **OIDC**, live notify) · Pub/Sub gateway `:18083` · Mailpit UI `:18025` · Keycloak `auth.212.8.248.187.nip.io:30591` · `./scripts/lab-prod-all.sh` (**PASS=10**).
+Verified reference lab: `https://<ephemeral-ip>:18080` (Postgres, self-signed TLS, **OIDC**, live notify) · Pub/Sub gateway `:18083` · Mailpit UI `:18025` · Keycloak `auth.<ephemeral-ip>.nip.io:30591` · `./scripts/lab-prod-all.sh` (**PASS=10**).
 
 ## What is implemented
 
@@ -121,7 +121,7 @@ TLS is native in the binary (self-signed cert, generated and reused automaticall
 no reverse proxy). Remote deploy is **HTTPS-only**; plain HTTP is not supported.
 
 ```bash
-make deploy-remote H=192.168.1.50 U=sus
+make deploy-remote H=192.168.1.50 U=operator
 curl -k https://192.168.1.50:8443/healthz
 # open https://192.168.1.50:8443/ in a browser for the operator console (embedded in the binary)
 ```
@@ -129,8 +129,8 @@ curl -k https://192.168.1.50:8443/healthz
 ### k3s full stack (Postgres pod wired)
 
 ```bash
-make deploy-edge-k8s H=80.79.5.173 U=sus
-curl http://80.79.5.173:30808/readyz
+make deploy-edge-k8s H=<ephemeral-ip> U=operator
+curl http://<ephemeral-ip>:30808/readyz
 # smoke + reliability + UX API run automatically
 ```
 

@@ -208,13 +208,13 @@ After action, Relay’s verify stage should read Fasal telemetry (flow meter, so
 Remote example:
 
 ```bash
-RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/fasal-scenarios.sh
+RELAY_TLS_INSECURE=1 BASE=https://<ephemeral-ip>:18080 ./scripts/fasal-scenarios.sh
 ```
 
 Redeploy after scenario catalog changes:
 
 ```bash
-RELAY_PORT=18080 ./scripts/deploy-remote.sh 212.8.248.187 sus --quick --build-local
+RELAY_PORT=18080 ./scripts/deploy-remote.sh <ephemeral-ip> operator --quick --build-local
 ```
 
 ---

@@ -36,10 +36,10 @@ Memory store by default. No cloud credentials required.
 Cross-compile and deploy over SSH (no container registry):
 
 ```bash
-make deploy-remote H=192.168.1.50 U=sus
+make deploy-remote H=192.168.1.50 U=operator
 # equivalent:
-./scripts/deploy-remote.sh 192.168.1.50 sus --quick --build-local
-./scripts/deploy-remote.sh 192.168.1.50 sus --verify-only
+./scripts/deploy-remote.sh 192.168.1.50 operator --quick --build-local
+./scripts/deploy-remote.sh 192.168.1.50 operator --verify-only
 ```
 
 - Installs under `~/.deployments/zyvor-relay-enterprise` (legacy path name; see [NAMING.md](NAMING.md))
@@ -75,23 +75,23 @@ Login: `demo` / `demo` when `RELAY_DEMO=true`. For production / lab prod set `RE
 RELAY_PORT=18080 BUILD_TAGS=postgres \
   RELAY_DEMO=false RELAY_STORAGE=postgres \
   DATABASE_URL='postgres://relay:relay@127.0.0.1:15432/relay?sslmode=disable' \
-  RELAY_PUBLIC_BASE_URL='https://212.8.248.187:18080' \
+  RELAY_PUBLIC_BASE_URL='https://<ephemeral-ip>:18080' \
   RELAY_VERIFY_PROBE_URL='http://127.0.0.1:18083/healthz' \
   RELAY_ACTION_TARGETS='farm-controller=http://127.0.0.1:18083/v1/actions' \
-  RELAY_OIDC_ISSUER='http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome' \
+  RELAY_OIDC_ISSUER='http://auth.<ephemeral-ip>.nip.io:30591/realms/relay-chrome' \
   RELAY_OIDC_CLIENT_ID=zyvor-relay \
-  RELAY_OIDC_REDIRECT_URI='https://212.8.248.187:18080/' \
+  RELAY_OIDC_REDIRECT_URI='https://<ephemeral-ip>:18080/' \
   RELAY_OIDC_ADMIN_GROUPS=relay-admins RELAY_OIDC_OPERATOR_GROUPS=relay-operators \
   SMTP_ADDR=127.0.0.1:1025 SMTP_FROM=relay@lab.local \
   SMS_WEBHOOK_URL=http://127.0.0.1:18084/sms \
   FIREBASE_PROJECT_ID=lab-fasal FCM_BASE_URL=http://127.0.0.1:18084 \
   GOOGLE_TOKEN_URL=http://127.0.0.1:18084/token \
-  ./scripts/deploy-remote.sh 212.8.248.187 sus --quick --build-local --prod
+  ./scripts/deploy-remote.sh <ephemeral-ip> operator --quick --build-local --prod
 
 ./scripts/lab-prod-all.sh   # full verification PASS=10 target
 ```
 
-Console: `https://212.8.248.187:18080` (OIDC `app-admin` / `operator`) · Mailpit UI `http://212.8.248.187:18025` · fasaljet-adapter Act/Verify `http://212.8.248.187:18091` · relay-edge farm domain `http://212.8.248.187:18086` (sibling [relay-edge](https://github.com/zyvorai/relay-edge)).
+Console: `https://<ephemeral-ip>:18080` (OIDC `app-admin` / `operator`) · Mailpit UI `http://<ephemeral-ip>:18025` · fasaljet-adapter Act/Verify `http://<ephemeral-ip>:18091` · relay-edge farm domain `http://<ephemeral-ip>:18086` (sibling [relay-edge](https://github.com/zyvorai/relay-edge)).
 
 Lab Act/Verify + gateway auth:
 
@@ -202,7 +202,7 @@ Point Relay at the gateway with:
 Full stack: **Postgres pod + Action Gateway + Relay**, E2E verified automatically:
 
 ```bash
-make deploy-edge-k8s H=80.79.5.173 U=sus
+make deploy-edge-k8s H=<ephemeral-ip> U=operator
 ```
 
 | Step | Detail |

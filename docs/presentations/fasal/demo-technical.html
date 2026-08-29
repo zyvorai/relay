@@ -181,7 +181,7 @@
   <div class="brand">Zyvor <span>Relay</span></div>
   <p class="eyebrow">Technical architecture · fasal.co live lab</p>
   <h1>End-to-end demo — systems view</h1>
-  <p class="lede">Pub/Sub compatibility gateway → Relay control plane (Postgres) → Action Gateway queue → SQL ledger. Lab host <span class="mono">212.8.248.187</span>.</p>
+  <p class="lede">Pub/Sub compatibility gateway → Relay control plane (Postgres) → Action Gateway queue → SQL ledger. Lab host <span class="mono"><ephemeral-ip></span>.</p>
   <div class="tag">Companion to plain-language Demo-Explained.pdf</div>
   <div class="foot"><span>Zyvor AI Labs · Engineering</span><span>1 / 10</span></div>
 </section>
@@ -190,7 +190,7 @@
 <section class="slide">
   <div class="brand">Zyvor <span>Relay</span></div>
   <p class="eyebrow">Topology</p>
-  <h2>Lab stack on 212.8.248.187</h2>
+  <h2>Lab stack on <ephemeral-ip></h2>
   <svg class="arch" viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg">
     <rect x="20" y="30" width="140" height="70" rx="6" fill="rgba(0,229,255,0.12)" stroke="#00E5FF"/>
     <text x="90" y="58" text-anchor="middle" fill="#a5f3fc" font-size="12" font-weight="700">Laptop / CI</text>
@@ -238,9 +238,9 @@
   <h2>Surface matrix</h2>
   <table class="spec">
     <tr><th>Component</th><th>Endpoint</th><th>Notes</th></tr>
-    <tr><td>Relay console + API</td><td class="mono">https://212.8.248.187:18080/</td><td>Self-signed TLS · demo/demo · RELAY_TLS_INSECURE=1 clients</td></tr>
+    <tr><td>Relay console + API</td><td class="mono">https://<ephemeral-ip>:18080/</td><td>Self-signed TLS · demo/demo · RELAY_TLS_INSECURE=1 clients</td></tr>
     <tr><td>Pub/Sub REST</td><td class="mono">http://…:18083/v1/projects/fasal-onprem/…</td><td>google.pubsub.v1-compatible REST</td></tr>
-    <tr><td>Pub/Sub gRPC</td><td class="mono">212.8.248.187:17051</td><td>Publisher / Subscriber (plaintext PoV)</td></tr>
+    <tr><td>Pub/Sub gRPC</td><td class="mono"><ephemeral-ip>:17051</td><td>Publisher / Subscriber (plaintext PoV)</td></tr>
     <tr><td>Action Gateway</td><td class="mono">POST :18083/v1/actions</td><td>Idempotency-Key · farm-controller target</td></tr>
     <tr><td>Postgres</td><td class="mono">127.0.0.1:15432</td><td>relay / relay · migrations 001–005</td></tr>
   </table>
@@ -386,8 +386,8 @@ SELECT name,value FROM relay_counters WHERE name='duplicate_suppressed';</div>
       <p>All 10 catalog topics through gateway → policy match → action provider_id on critical five.</p>
     </div>
   </div>
-  <div class="mono block" style="margin-top:16px">BASE=https://212.8.248.187:18080 \
-GATEWAY=http://212.8.248.187:18083 \
+  <div class="mono block" style="margin-top:16px">BASE=https://<ephemeral-ip>:18080 \
+GATEWAY=http://<ephemeral-ip>:18083 \
 RELAY_TLS_INSECURE=1 \
 ./scripts/fasal-live-demo.sh</div>
   <div class="foot"><span>Verified PASS 2026-08-27</span><span>8 / 10</span></div>
@@ -433,7 +433,7 @@ podman start fasal-demo-pg   # :15432
 BUILD_TAGS=postgres RELAY_PORT=18080 RELAY_STORAGE=postgres \
   DATABASE_URL='postgres://relay:relay@127.0.0.1:15432/relay?sslmode=disable' \
   RELAY_ACTION_TARGETS='farm-controller=http://127.0.0.1:18083/v1/actions' \
-  ./scripts/deploy-remote.sh 212.8.248.187 sus --quick
+  ./scripts/deploy-remote.sh <ephemeral-ip> operator --quick
 
 # Gateway (on host)
 RELAY_BASE_URL=https://127.0.0.1:18080 RELAY_AUTH_TOKEN=demo-token \

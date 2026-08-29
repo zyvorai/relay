@@ -47,18 +47,18 @@ Async notify / multi-queue: [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue
 COUNT=200 BASE=http://127.0.0.1:8080 ./scripts/notify-flood.sh
 
 # L11 on lab 212 (Forge co-located)
-BASE=https://212.8.248.187:18080 \
-FORGE_BASE=http://212.8.248.187:30631 \
+BASE=https://<ephemeral-ip>:18080 \
+FORGE_BASE=http://<ephemeral-ip>:30631 \
 RELAY_TLS_INSECURE=1 \
 FORGE_API_KEY=<from forge-api-gateway-secret> \
   ./scripts/decision-backend-scenarios.sh
 
 # L14 + L15 — multi-tenancy (target must be booted with superadmin set)
 RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=<...> \
-RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:8443 \
+RELAY_TLS_INSECURE=1 BASE=https://<ephemeral-ip>:8443 \
   ./scripts/multi-tenancy-test.sh
 RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=<...> \
-RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:8443 \
+RELAY_TLS_INSECURE=1 BASE=https://<ephemeral-ip>:8443 \
   ./scripts/chrome-tenants-test.sh
 ```
 
@@ -97,7 +97,7 @@ Runs against the **embedded** web console (same origin as API). Uses real button
 
 ```bash
 # Lab HTTPS (self-signed)
-RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chrome-ui-test.sh
+RELAY_TLS_INSECURE=1 BASE=https://<ephemeral-ip>:18080 ./scripts/chrome-ui-test.sh
 # Artifacts: .chrome-ui-out/results.json
 ```
 
@@ -111,7 +111,7 @@ RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chrome-ui-test.s
 
 Demo auth: `demo` / `demo` when `RELAY_DEMO=true`.
 
-Example verified host: `sus@80.79.5.173:30808` — see [TEST_RESULTS.md](../TEST_RESULTS.md).
+Example verified host: `operator@<ephemeral-ip>:30808` — see [TEST_RESULTS.md](../TEST_RESULTS.md).
 
 ## Not in this suite
 

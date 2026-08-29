@@ -7,7 +7,7 @@ Honest posture for sales and engineering. This is **not** a contractual SLO.
 | Posture | Status | Meaning |
 |---------|--------|---------|
 | **PoV Ready** | **Yes** | Edge VM / k3s demo with mock notify, stub controller, demo login; L0–L13 green |
-| **Lab Production Posture** | **Yes** (reference lab `212.8.248.187`) | `RELAY_DEMO=false`, OIDC, Postgres, live action gateway + verify probe, live notify path (Mailpit + SMS/FCM catcher), chaos E1–E7, `lab-prod-all` **PASS=10** — [TEST_RESULTS.md](../TEST_RESULTS.md) |
+| **Lab Production Posture** | **Yes** (reference lab `<ephemeral-ip>`) | `RELAY_DEMO=false`, OIDC, Postgres, live action gateway + verify probe, live notify path (Mailpit + SMS/FCM catcher), chaos E1–E7, `lab-prod-all` **PASS=10** — [TEST_RESULTS.md](../TEST_RESULTS.md) |
 | **Customer Production Ready** | **No** (until site checklist) | Real CA TLS, customer FasalJet/API creds, real Firebase/SMS/SMTP vendors, evidence signed on **their** edge |
 
 ## PoV Ready (ship today)
@@ -23,12 +23,12 @@ Honest posture for sales and engineering. This is **not** a contractual SLO.
 
 ## Lab Production Posture (Zyvor reference lab)
 
-Verified on `sus@212.8.248.187` — orchestrator: `./scripts/lab-prod-all.sh`
+Verified on `operator@<ephemeral-ip>` — orchestrator: `./scripts/lab-prod-all.sh`
 
 | Gate | Lab status |
 |------|------------|
 | `RELAY_DEMO=false` + strong JWT | Done |
-| OIDC + RBAC (Keycloak `relay-chrome`) | Done — issuer `http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome` |
+| OIDC + RBAC (Keycloak `relay-chrome`) | Done — issuer `http://auth.<ephemeral-ip>.nip.io:30591/realms/relay-chrome` |
 | Postgres + migration `006_settings` | Done (`:15432`) |
 | Live action target + verify probe | Done (`:18083` fasal-pubsub-gateway) |
 | Notify fcm → sms → email | Done — Mailpit `:1025`/`:18025` + catcher `:18084` (`scripts/lab-notify-deploy.sh`) |

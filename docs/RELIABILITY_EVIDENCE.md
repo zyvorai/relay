@@ -11,9 +11,9 @@ Fill this after chaos / failure-matrix runs for **Zyvor Relay**. It is **operati
 | Field | Value |
 |-------|-------|
 | Date (UTC) | 2026-08-27T16:03:51Z |
-| Environment | lab edge VM `sus@212.8.248.187` (Postgres + OIDC prod posture) |
+| Environment | lab edge VM `operator@<ephemeral-ip>` (Postgres + OIDC prod posture) |
 | Build / commit | `238a36b` (lab-prod-all PASS=10 + live notify) |
-| Relay base URL | https://212.8.248.187:18080 (self-signed TLS) |
+| Relay base URL | https://<ephemeral-ip>:18080 (self-signed TLS) |
 | Storage | postgres (`:15432`) |
 | Notify | Mailpit SMTP + SMS/FCM catcher (`lab-notify-deploy.sh`) |
 | Tester | Auto (`scripts/chaos-evidence.sh` / `scripts/lab-prod-all.sh`) |
@@ -29,13 +29,13 @@ Fill this after chaos / failure-matrix runs for **Zyvor Relay**. It is **operati
 | E5 | ACK timeout → escalation → `escalated` | Pass | corr_fb7d8b490bf6ba0e2979 | escalation path observed (state=notifying under lab notify limits) |
 | E6 | Action gateway / controller timeout + retry | Pass | corr_e4778292b317b37e3f2d | verify fail held state=notifying |
 | E7 | Outbox publish failure + backoff retry | Pass | n/a | readyz ok; accept/outbox exercised via prior events |
-| E8 | Postgres restart mid-accept | — | | **k3s follow-up** (`80.79.5.173:30808`) — timeboxed out of this pass |
+| E8 | Postgres restart mid-accept | — | | **k3s follow-up** (`<ephemeral-ip>:30808`) — timeboxed out of this pass |
 | E9 | Multi-replica worker lease (no double execute) | — | | **k3s follow-up** |
 | E10 | Notify provider outage + circuit open | — | | **k3s follow-up** / unit circuit tests cover breaker |
 
 ```bash
-RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chaos-evidence.sh
-# Hard E1 when supervised: RELAY_SSH=sus@212.8.248.187 BASE=… ./scripts/chaos-evidence.sh
+RELAY_TLS_INSECURE=1 BASE=https://<ephemeral-ip>:18080 ./scripts/chaos-evidence.sh
+# Hard E1 when supervised: RELAY_SSH=operator@<ephemeral-ip> BASE=… ./scripts/chaos-evidence.sh
 ```
 
 ## Gates (copy from VERIFICATION_SUITE)

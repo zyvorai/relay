@@ -15,7 +15,7 @@ Master deploy checklist: [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md).
 ## Week 0 — PoV / Zyvor lab (already shippable)
 
 - Laptop: demo auth; mock notify / stub Action Gateway OK  
-- Zyvor reference lab (`212.8.248.187`): OIDC, Postgres, Pub/Sub gateway, Mailpit notify — `./scripts/lab-prod-all.sh`  
+- Zyvor reference lab (`<ephemeral-ip>`): OIDC, Postgres, Pub/Sub gateway, Mailpit notify — `./scripts/lab-prod-all.sh`  
 - Run: `scripts/fasal-scenarios.sh`, optional `scripts/fasal-live-demo.sh`  
 - Language: **PoV / pilot lab**; Customer Production Ready still needs their CA + Jet creds — [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md)
 

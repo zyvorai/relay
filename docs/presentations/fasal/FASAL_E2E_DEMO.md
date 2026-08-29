@@ -5,7 +5,7 @@
 | Field | Value |
 |-------|-------|
 | Audience | fasal.co product / platform / farm-ops engineering |
-| Lab host | `sus@212.8.248.187` |
+| Lab host | `operator@<ephemeral-ip>` |
 | Session length | ~20 minutes |
 | Product CTA | https://zyvor.dev/zyvor-relay |
 | Date | 2026-08-27 |
@@ -15,17 +15,17 @@
 
 ```bash
 # Pre-check
-curl -sk https://212.8.248.187:18080/healthz
-curl -s  http://212.8.248.187:18083/healthz
+curl -sk https://<ephemeral-ip>:18080/healthz
+curl -s  http://<ephemeral-ip>:18083/healthz
 
 # Drive Pub/Sub → Relay (prints event IDs + SQL)
-BASE=https://212.8.248.187:18080 \
-GATEWAY=http://212.8.248.187:18083 \
+BASE=https://<ephemeral-ip>:18080 \
+GATEWAY=http://<ephemeral-ip>:18083 \
 RELAY_TLS_INSECURE=1 \
 ./scripts/fasal-live-demo.sh
 ```
 
-Then open https://212.8.248.187:18080/ (OIDC — `app-admin` / `operator`), approve irrigation, pull `farm-actions-sub`, run the printed SQL against Postgres, close on https://zyvor.dev/zyvor-relay.
+Then open https://<ephemeral-ip>:18080/ (OIDC — `app-admin` / `operator`), approve irrigation, pull `farm-actions-sub`, run the printed SQL against Postgres, close on https://zyvor.dev/zyvor-relay.
 
 Full operator steps: [DEMO_RUNBOOK.md](DEMO_RUNBOOK.md) · OpenDocument: [Zyvor-Relay-Fasal-E2E-Demo.odt](Zyvor-Relay-Fasal-E2E-Demo.odt).
 
@@ -85,15 +85,15 @@ AgentOps is **out of the main path** (optional 30s teaser only if asked).
 
 | Surface | URL / endpoint | Auth |
 |---------|----------------|------|
-| Relay operator console | https://212.8.248.187:18080/ | OIDC (`app-admin` / `operator`) — self-signed TLS |
-| Pub/Sub REST + Action Gateway | http://212.8.248.187:18083/ | `GATEWAY_AUTH_TOKEN` (`/tmp/lab-gateway.token`) |
-| Pub/Sub gRPC | `212.8.248.187:17051` | same shared secret metadata |
-| fasaljet-adapter (Act + telemetry) | http://212.8.248.187:18091/ | stub mode (live needs customer keys) |
-| Mailpit | http://212.8.248.187:18025/ | lab email capture (escalation) |
-| relay-edge (farm domain) | http://212.8.248.187:18086/ | seasons, sites/zones, devices, contacts, probes |
-| Relay health | `curl -k https://212.8.248.187:18080/healthz` | — |
-| Gateway health | `curl http://212.8.248.187:18083/healthz` | — |
-| Edge health | `curl http://212.8.248.187:18086/healthz` | — |
+| Relay operator console | https://<ephemeral-ip>:18080/ | OIDC (`app-admin` / `operator`) — self-signed TLS |
+| Pub/Sub REST + Action Gateway | http://<ephemeral-ip>:18083/ | `GATEWAY_AUTH_TOKEN` (`/tmp/lab-gateway.token`) |
+| Pub/Sub gRPC | `<ephemeral-ip>:17051` | same shared secret metadata |
+| fasaljet-adapter (Act + telemetry) | http://<ephemeral-ip>:18091/ | stub mode (live needs customer keys) |
+| Mailpit | http://<ephemeral-ip>:18025/ | lab email capture (escalation) |
+| relay-edge (farm domain) | http://<ephemeral-ip>:18086/ | seasons, sites/zones, devices, contacts, probes |
+| Relay health | `curl -k https://<ephemeral-ip>:18080/healthz` | — |
+| Gateway health | `curl http://<ephemeral-ip>:18083/healthz` | — |
+| Edge health | `curl http://<ephemeral-ip>:18086/healthz` | — |
 | Lab suite | `./scripts/lab-prod-all.sh` | PASS=10 |
 | Postgres | host `127.0.0.1:15432` (SSH + podman) | user/db `relay` / password `relay` |
 
@@ -139,8 +139,8 @@ Message attributes map to Relay: `severity`, `source`, `idempotency_key`; JSON `
 From the Zyvor Relay repo:
 
 ```bash
-BASE=https://212.8.248.187:18080 \
-GATEWAY=http://212.8.248.187:18083 \
+BASE=https://<ephemeral-ip>:18080 \
+GATEWAY=http://<ephemeral-ip>:18083 \
 RELAY_TLS_INSECURE=1 \
 ./scripts/fasal-live-demo.sh
 ```
@@ -167,14 +167,14 @@ List topics / publish `irrigation.required`. Message: **zero Fasal app rewrite b
 
 ### 6–12 min — Relay console control loop
 
-1. Open https://212.8.248.187:18080/ → OIDC Sign in (`app-admin` / `operator`)  
+1. Open https://<ephemeral-ip>:18080/ → OIDC Sign in (`app-admin` / `operator`)  
 2. Overview → event moves toward `awaiting_ack`  
 3. Approve in UI  
 4. Pull actions:
 
 ```bash
 curl -s -X POST \
-  http://212.8.248.187:18083/v1/projects/fasal-onprem/subscriptions/farm-actions-sub:pull \
+  http://<ephemeral-ip>:18083/v1/projects/fasal-onprem/subscriptions/farm-actions-sub:pull \
   -H 'content-type: application/json' -d '{"maxMessages":5}'
 ```
 
@@ -184,7 +184,7 @@ curl -s -X POST \
 ### 12–17 min — SQL evidence (the jump)
 
 ```bash
-ssh sus@212.8.248.187
+ssh operator@<ephemeral-ip>
 podman exec -it fasal-demo-pg psql -U relay -d relay
 ```
 
@@ -218,14 +218,14 @@ One-liner product lines, then CTA: https://zyvor.dev/zyvor-relay · offer a **1-
 ## 7. Pre-flight checklist
 
 ```bash
-curl -sk https://212.8.248.187:18080/healthz
-curl -s  http://212.8.248.187:18083/healthz
+curl -sk https://<ephemeral-ip>:18080/healthz
+curl -s  http://<ephemeral-ip>:18083/healthz
 
-BASE=https://212.8.248.187:18080 RELAY_TLS_INSECURE=1 \
+BASE=https://<ephemeral-ip>:18080 RELAY_TLS_INSECURE=1 \
   ./scripts/fasal-scenarios.sh
 
-BASE=https://212.8.248.187:18080 \
-GATEWAY=http://212.8.248.187:18083 \
+BASE=https://<ephemeral-ip>:18080 \
+GATEWAY=http://<ephemeral-ip>:18083 \
 RELAY_TLS_INSECURE=1 \
   ./scripts/fasal-pubsub-catalog-smoke.sh
 ```
@@ -247,7 +247,7 @@ Relay (postgres + action target → gateway):
 BUILD_TAGS=postgres RELAY_PORT=18080 RELAY_STORAGE=postgres \
   DATABASE_URL='postgres://relay:relay@127.0.0.1:15432/relay?sslmode=disable' \
   RELAY_ACTION_TARGETS='farm-controller=http://127.0.0.1:18083/v1/actions' \
-  ./scripts/deploy-remote.sh 212.8.248.187 sus --quick
+  ./scripts/deploy-remote.sh <ephemeral-ip> operator --quick
 ```
 
 Gateway env essentials: `RELAY_BASE_URL=https://127.0.0.1:18080`, `RELAY_AUTH_TOKEN=demo-token`, `RELAY_TLS_INSECURE=1`, `GATEWAY_HTTP_ADDR=0.0.0.0:18083`, `GATEWAY_GRPC_ADDR=0.0.0.0:17051`.
