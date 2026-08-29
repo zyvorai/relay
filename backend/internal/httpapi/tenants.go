@@ -88,13 +88,20 @@ func (s *Server) putTenant(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().UTC()
 	t := existing
 	t.ID = id
+	// Sparse PUT semantics: an omitted/empty field on modify keeps the
+	// existing value rather than wiping it — a partial-body PUT (e.g. just
+	// {"description": "..."}) must not silently clear name/template_id.
 	if in.Name != "" {
 		t.Name = in.Name
 	} else if t.Name == "" {
 		t.Name = id
 	}
-	t.Description = in.Description
-	t.TemplateID = in.TemplateID
+	if in.Description != "" {
+		t.Description = in.Description
+	}
+	if in.TemplateID != "" {
+		t.TemplateID = in.TemplateID
+	}
 	if t.Status == "" {
 		t.Status = "active"
 	}
