@@ -31,6 +31,7 @@ export function Shell({ children }) {
     live,
     attention,
     isAdmin,
+    isSuperAdmin,
     goEvents,
     dashboard,
   } = useApp();
@@ -70,8 +71,8 @@ export function Shell({ children }) {
   useKeyboardShortcut({ key: ']', ctrlOrMeta: false, handler: expand });
 
   const paletteItems = useMemo(
-    () => getCommandPaletteItems({ isAdmin, go, goEvents }),
-    [isAdmin, go, goEvents],
+    () => getCommandPaletteItems({ isAdmin, isSuperAdmin, go, goEvents }),
+    [isAdmin, isSuperAdmin, go, goEvents],
   );
 
   const badges = {
@@ -88,7 +89,7 @@ export function Shell({ children }) {
     return map;
   }, [dashboard, C]);
 
-  const subnavItems = useMemo(() => getSubnavItems(isAdmin), [isAdmin]);
+  const subnavItems = useMemo(() => getSubnavItems(isAdmin, isSuperAdmin), [isAdmin, isSuperAdmin]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, position: 'relative' }}>
@@ -108,6 +109,7 @@ export function Shell({ children }) {
           live={live}
           wide={wide}
           isAdmin={isAdmin}
+          isSuperAdmin={isSuperAdmin}
           collapsed={collapsed}
           onCollapsedChange={setCollapsed}
         />
@@ -123,7 +125,7 @@ export function Shell({ children }) {
           />
 
           {!wide ? (
-            <MobileNavStrip C={C} active={active} onNavigate={go} badges={badges} isAdmin={isAdmin} />
+            <MobileNavStrip C={C} active={active} onNavigate={go} badges={badges} isAdmin={isAdmin} isSuperAdmin={isSuperAdmin} />
           ) : (
             <SubnavTabs C={C} items={subnavItems} active={active} onNavigate={go} badges={badges} />
           )}

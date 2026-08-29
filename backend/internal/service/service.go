@@ -60,25 +60,57 @@ func (b *Broadcaster) Publish(v any) {
 }
 
 type Service struct {
-	Store           store.Store
-	Notify          notify.Sender
-	Bus             bus.Publisher
-	Action          action.Executor
-	Decisions       forge.Decisions // optional Forge Decision Record client; nil = native-only
-	Topic           string
-	Broadcaster     *Broadcaster
-	Now             func() time.Time
-	Log             *slog.Logger
-	VerifyProbeURL  string       // RELAY_VERIFY_PROBE_URL default when event has no verification_probe
-	VerifyHTTP      *http.Client // optional; tests inject httptest client
+	Store       store.Store
+	Notify      notify.Sender
+	Bus         bus.Publisher
+	Action      action.Executor
+	Topic       string
+	Broadcaster *Broadcaster
+	Now         func() time.Time
+	Log         *slog.Logger
+	VerifyHTTP  *http.Client // optional; tests inject httptest client
+
+	dispatchMu      sync.RWMutex
+	decisions       map[string]forge.Decisions // tenant -> optional Forge Decision Record client; missing/nil = native-only
+	verifyProbeURLs map[string]string          // tenant -> default probe URL when an event has no verification_probe
 }
 
 func New(st store.Store, n notify.Sender, b bus.Publisher, a action.Executor, topic string) *Service {
 	return &Service{
 		Store: st, Notify: n, Bus: b, Action: a, Topic: topic,
 		Broadcaster: NewBroadcaster(), Now: func() time.Time { return time.Now().UTC() },
-		Log: slog.Default(),
+		Log:             slog.Default(),
+		decisions:       map[string]forge.Decisions{},
+		verifyProbeURLs: map[string]string{},
 	}
+}
+
+// SetDecisionsForTenant sets tenant's Forge Decision Record client (nil = native-only for that tenant).
+func (s *Service) SetDecisionsForTenant(tenant string, d forge.Decisions) {
+	s.dispatchMu.Lock()
+	defer s.dispatchMu.Unlock()
+	s.decisions[tenant] = d
+}
+
+// DecisionsFor returns tenant's Forge client, or nil if none configured.
+func (s *Service) DecisionsFor(tenant string) forge.Decisions {
+	s.dispatchMu.RLock()
+	defer s.dispatchMu.RUnlock()
+	return s.decisions[tenant]
+}
+
+// SetVerifyProbeURLForTenant sets tenant's default verification probe URL.
+func (s *Service) SetVerifyProbeURLForTenant(tenant, url string) {
+	s.dispatchMu.Lock()
+	defer s.dispatchMu.Unlock()
+	s.verifyProbeURLs[tenant] = url
+}
+
+// VerifyProbeURLFor returns tenant's default verification probe URL.
+func (s *Service) VerifyProbeURLFor(tenant string) string {
+	s.dispatchMu.RLock()
+	defer s.dispatchMu.RUnlock()
+	return s.verifyProbeURLs[tenant]
 }
 
 func (s *Service) log() *slog.Logger {
@@ -217,7 +249,8 @@ func (s *Service) Ack(ctx context.Context, tenant, eventID, actor, decision, not
 }
 
 func (s *Service) openForgeDecision(ctx context.Context, e domain.Event, actor string) error {
-	if s.Decisions == nil {
+	decisions := s.DecisionsFor(e.TenantID)
+	if decisions == nil {
 		return errors.New("policy decision_backend=forge but RELAY_FORGE_BASE_URL is not configured")
 	}
 	raw := mapMap(e.Data, "recommended_action")
@@ -230,7 +263,7 @@ func (s *Service) openForgeDecision(ctx context.Context, e domain.Event, actor s
 		{"kind": "recommended_action", "action": raw},
 	}
 	clientKey := fmt.Sprintf("relay/%s/%s/approve", e.TenantID, e.ID)
-	rec, err := s.Decisions.Create(ctx, forge.CreateRequest{
+	rec, err := decisions.Create(ctx, forge.CreateRequest{
 		Agent:              "zyvor-relay",
 		Origin:             "ApprovalGated",
 		Summary:            fmt.Sprintf("Relay approval for %s (%s)", e.Type, e.ID),
@@ -570,7 +603,7 @@ func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
 		return errors.New("simulated verification timeout")
 	}
 	actionID := mapString(j.Payload, "action_id", "")
-	if spec, ok := verify.SpecFromEvent(e.Data, s.VerifyProbeURL); ok {
+	if spec, ok := verify.SpecFromEvent(e.Data, s.VerifyProbeURLFor(j.TenantID)); ok {
 		res, err := verify.Probe(ctx, s.VerifyHTTP, spec)
 		if err != nil {
 			return err
@@ -593,7 +626,8 @@ func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
 }
 
 func (s *Service) processPollForgeDecision(ctx context.Context, j domain.Job) error {
-	if s.Decisions == nil {
+	decisions := s.DecisionsFor(j.TenantID)
+	if decisions == nil {
 		return errors.New("forge decisions client not configured")
 	}
 	e, err := s.Store.GetEvent(ctx, j.TenantID, j.EventID)
@@ -608,7 +642,7 @@ func (s *Service) processPollForgeDecision(ctx context.Context, j domain.Job) er
 	if recID == "" {
 		return errors.New("missing forge_decision_record_id")
 	}
-	rec, err := s.Decisions.Get(ctx, recID)
+	rec, err := decisions.Get(ctx, recID)
 	if err != nil {
 		return err
 	}

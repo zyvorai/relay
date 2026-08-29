@@ -16,6 +16,8 @@ export const ADMIN_SUBNAV_ITEMS = [
   { id: 'onboarding', label: 'Onboarding' },
 ];
 
+export const SUPERADMIN_SUBNAV_ITEMS = [{ id: 'tenants', label: 'Tenants' }];
+
 export const CONTROL_LOOP_STAGES = [
   { id: 'accept', label: 'Accept', filter: 'all', icon: 'inbox' },
   { id: 'notify', label: 'Notify', filter: 'attention', icon: 'bell' },
@@ -29,17 +31,21 @@ export const ATTENTION_RAIL_ITEMS = [
   { id: 'dlq', label: 'DLQ', target: 'dlq', icon: 'archive', countKey: 'dlq' },
 ];
 
-export function getSubnavItems(isAdmin) {
+export function getSubnavItems(isAdmin, isSuperAdmin) {
+  // A superadmin session isn't scoped to any tenant, so none of the
+  // tenant-data screens apply — it only sees the tenant registry itself.
+  if (isSuperAdmin) return SUPERADMIN_SUBNAV_ITEMS;
   return isAdmin ? [...SUBNAV_ITEMS, ...ADMIN_SUBNAV_ITEMS] : SUBNAV_ITEMS;
 }
 
-export function getCommandPaletteItems({ isAdmin, go, goEvents }) {
-  const items = getSubnavItems(isAdmin).map((item) => ({
+export function getCommandPaletteItems({ isAdmin, isSuperAdmin, go, goEvents }) {
+  const items = getSubnavItems(isAdmin, isSuperAdmin).map((item) => ({
     id: item.id,
     label: item.label,
     group: 'Console',
     onSelect: () => go(item.id),
   }));
+  if (isSuperAdmin) return items; // no tenant-scoped event queue to jump to
   items.push(
     { id: 'attention', label: 'Attention queue', group: 'Control loop', onSelect: () => goEvents('attention') },
     { id: 'failed', label: 'Failed events', group: 'Control loop', onSelect: () => goEvents('failed') },

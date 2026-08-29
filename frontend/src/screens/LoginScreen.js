@@ -20,6 +20,7 @@ export function LoginScreen() {
   const { C, mode, login, loginOidc, startOidcBrowser, loading, error, apiURL, applyBase, oidc, dashboard } = useApp();
   const [u, setU] = useState('demo');
   const [p, setP] = useState('demo');
+  const [t, setT] = useState('');
   const [url, setUrl] = useState(apiURL);
   const [idToken, setIdToken] = useState('');
   const wide = width > 900;
@@ -85,6 +86,7 @@ export function LoginScreen() {
       <Field label="API BASE URL" value={url} onChangeText={setUrl} onBlur={() => applyBase(url)} placeholder="http://localhost:8080" />
       <Field label="EMAIL OR USER" value={u} onChangeText={setU} placeholder="demo" />
       <Field label="PASSWORD" value={p} onChangeText={setP} placeholder="demo" secure />
+      <Field label="TENANT (optional — leave blank for the default tenant)" value={t} onChangeText={setT} placeholder="acme" />
 
       {error ? (
         <View style={{ backgroundColor: C.redSoft, borderRadius: R.md, padding: 12, marginTop: 12, borderWidth: 1, borderColor: C.red + '44' }}>
@@ -98,7 +100,7 @@ export function LoginScreen() {
           disabled={loading}
           onPress={() => {
             applyBase(url);
-            login(u, p);
+            login(u, p, t.trim());
           }}
         />
         <Button

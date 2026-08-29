@@ -17,9 +17,9 @@ import (
 
 func TestSettingsPutAndApply(t *testing.T) {
 	st := memory.New()
-	httpExec := &action.HTTPExecutor{Targets: map[string]string{"farm-controller": "mock://farm-controller"}}
-	sms := notify.NewWebhook("sms", "sms-webhook", "")
-	smtp := &notify.SMTPProvider{}
+	httpExec := action.NewHTTPExecutor("t", map[string]string{"farm-controller": "mock://x"}, false)
+	sms := notify.NewWebhook("sms", "sms-webhook", "t", "")
+	smtp := notify.NewSMTP("t", notify.SMTPConfig{})
 	router := notify.NewRouter(notify.NewMock("fcm"))
 	svc := New(st, router, bus.MockPublisher{}, action.NewIdempotent(httpExec), "t")
 	ctl := &SettingsController{
@@ -28,7 +28,7 @@ func TestSettingsPutAndApply(t *testing.T) {
 		Hooks: RuntimeHooks{HTTPExec: httpExec, SMS: sms, SMTP: smtp},
 	}
 	ctx := context.Background()
-	_, err := ctl.Put(ctx, domain.TenantSettings{
+	_, err := ctl.Put(ctx, "t", domain.TenantSettings{
 		ActionTargets:  map[string]string{"farm-controller": "http://127.0.0.1:8090/v1/actions"},
 		VerifyProbeURL: "http://probe/health",
 		SMSWebhookURL:  "http://sms.example/hook",
@@ -39,16 +39,17 @@ func TestSettingsPutAndApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if svc.VerifyProbeURL != "http://probe/health" {
-		t.Fatalf("probe=%q", svc.VerifyProbeURL)
+	if svc.VerifyProbeURLFor("t") != "http://probe/health" {
+		t.Fatalf("probe=%q", svc.VerifyProbeURLFor("t"))
 	}
 	if sms.Health(ctx).State != "healthy" {
 		t.Fatalf("sms not healthy")
 	}
-	if smtp.Addr != "smtp.example:587" {
-		t.Fatalf("smtp=%q", smtp.Addr)
+	stored, _ := st.GetTenantSettings(ctx, "t")
+	if stored.SMTPAddr != "smtp.example:587" {
+		t.Fatalf("smtp=%q", stored.SMTPAddr)
 	}
-	got, err := ctl.Get(ctx)
+	got, err := ctl.Get(ctx, "t")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +60,7 @@ func TestSettingsPutAndApply(t *testing.T) {
 		t.Fatal("smtp_password should be set")
 	}
 	// Empty password on PUT keeps previous
-	_, err = ctl.Put(ctx, domain.TenantSettings{
+	_, err = ctl.Put(ctx, "t", domain.TenantSettings{
 		ActionTargets: map[string]string{"farm-controller": "http://127.0.0.1:8090/v1/actions"},
 		SMTPAddr:      "smtp.example:587",
 		SMTPFrom:      "relay@example",
@@ -67,7 +68,7 @@ func TestSettingsPutAndApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stored, _ := st.GetTenantSettings(ctx, "t")
+	stored, _ = st.GetTenantSettings(ctx, "t")
 	if stored.SMTPPassword != "secret" {
 		t.Fatalf("password not preserved: %q", stored.SMTPPassword)
 	}

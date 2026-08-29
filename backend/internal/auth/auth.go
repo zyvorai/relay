@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	RoleViewer   = "viewer"
-	RoleOperator = "operator"
-	RoleAdmin    = "admin"
+	RoleViewer     = "viewer"
+	RoleOperator   = "operator"
+	RoleAdmin      = "admin"
+	RoleSuperAdmin = "super_admin" // platform-level, not scoped to any one tenant
 )
 
 type Claims struct {
@@ -71,6 +72,8 @@ func (m Manager) Verify(tok string) (Claims, error) {
 // RoleRank orders roles for authorization checks.
 func RoleRank(role string) int {
 	switch role {
+	case RoleSuperAdmin:
+		return 4
 	case RoleAdmin:
 		return 3
 	case RoleOperator:
@@ -97,12 +100,14 @@ const (
 	PermSimulate      Permission = "simulate:run"
 	PermVerifyAction  Permission = "actions:verify"
 	PermPubSubPush    Permission = "pubsub:push"
+	PermManageTenants Permission = "tenants:manage"
 )
 
 var rolePermissions = map[string][]Permission{
-	RoleViewer:   {PermReadEvents, PermReadPolicies},
-	RoleOperator: {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermVerifyAction},
-	RoleAdmin:    {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermWritePolicies, PermSimulate, PermVerifyAction, PermPubSubPush},
+	RoleViewer:     {PermReadEvents, PermReadPolicies},
+	RoleOperator:   {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermVerifyAction},
+	RoleAdmin:      {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermWritePolicies, PermSimulate, PermVerifyAction, PermPubSubPush},
+	RoleSuperAdmin: {PermManageTenants},
 }
 
 func Can(role string, perm Permission) bool {

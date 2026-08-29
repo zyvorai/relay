@@ -7,6 +7,7 @@
 | Capability | Where |
 |------------|--------|
 | Full config UX | Admin **Settings** — [UX_SETTINGS.md](UX_SETTINGS.md) |
+| Multi-tenant registry (add/modify/purge/delete) + isolated dispatch | Superadmin **Tenants** screen — [MULTI_TENANCY.md](MULTI_TENANCY.md) |
 | Policies + escalations | Policies screen |
 | Scenarios / DLQ / control loop | Console |
 | Prod config gate | `scripts/check-prod-config.sh` · `scripts/customer-ready.sh` |
@@ -23,8 +24,9 @@
 
 ```text
 1. Edge/k3s/VM install (their IT) — postgres + TLS cert from their CA
-2. Apply migrations 001–007
+2. Apply migrations 001–008
 3. Boot Relay with bootstrap env (enough to open console once)
+   — set RELAY_SUPERADMIN_USER/PASSWORD if they'll manage more than one tenant on this process (optional)
 4. Admin logs in (demo once, then Settings → OIDC + demo=false → restart if needed)
 5. Settings: action targets, verify probe, notify (real SMTP/SMS/FCM), JWT
 6. Export: ./scripts/export-settings-env.sh → check-prod-config.sh

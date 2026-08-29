@@ -1,0 +1,135 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+
+import React, { useState } from 'react';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { FONT, S, staggerIn } from '../theme';
+import { useApp } from '../state/AppContext';
+import { Badge, Button, Card, Empty, Field } from '../components/UI';
+import { PageHeader, PanelLabel } from '../components/PageHeader';
+
+// Superadmin-only: the tenant registry. Unlike Categories/Policies/etc,
+// this screen is not scoped to any one tenant's data — it manages the
+// tenants themselves (add/modify/purge/delete), see backend/internal/
+// httpapi/tenants.go.
+export function TenantsScreen() {
+  const { width } = useWindowDimensions();
+  const { C, tenants, tenantTemplates, putTenant, deleteTenant, purgeTenant, confirm, loading, showToast } = useApp();
+  const cols = width > 1000 ? 2 : 1;
+  const [creating, setCreating] = useState(false);
+
+  const onPurge = async (t) => {
+    if (!(await confirm('Purge tenant data?', `All events, policies, categories, and settings for "${t.id}" will be wiped. The tenant itself stays registered so it can be reused. This cannot be undone.`))) return;
+    try {
+      await purgeTenant(t.id);
+      showToast(`Purged "${t.id}"`, 'amber');
+    } catch {
+      // error surfaced via AppContext's error banner already
+    }
+  };
+
+  const onDelete = async (t) => {
+    if (!(await confirm('Delete tenant?', `"${t.id}" and all of its data will be permanently removed. This cannot be undone.`))) return;
+    try {
+      await deleteTenant(t.id);
+      showToast(`Deleted "${t.id}"`, 'red');
+    } catch {
+      // error surfaced via AppContext's error banner already
+    }
+  };
+
+  return (
+    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+      <PageHeader
+        eyebrow="Platform"
+        title="Tenants"
+        sub="Provision, modify, purge, or delete tenants. Each tenant's events, policies, categories, and dispatch settings are fully isolated from every other tenant."
+        right={<Button title={creating ? 'Cancel' : '+ New tenant'} kind="secondary" compact onPress={() => setCreating((v) => !v)} />}
+      />
+
+      {creating ? (
+        <View style={{ marginBottom: 20 }}>
+          <TenantForm putTenant={putTenant} templates={tenantTemplates} loading={loading} showToast={showToast} onSaved={() => setCreating(false)} />
+        </View>
+      ) : null}
+
+      {tenants.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
+          {tenants.map((t, i) => (
+            <View key={t.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
+              <Card style={staggerIn(i)}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', fontFamily: FONT.display }}>{t.name || t.id}</Text>
+                    <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>{t.description || t.id}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    <Badge state={t.status === 'purged' ? 'failed' : 'healthy'} label={t.status?.toUpperCase() || 'ACTIVE'} />
+                    {t.builtin ? <Badge state="notifying" label="TEMPLATE" /> : null}
+                  </View>
+                </View>
+
+                <PanelLabel>Registry</PanelLabel>
+                <Text style={{ color: C.muted, fontSize: 11, fontFamily: FONT.mono, lineHeight: 17 }}>
+                  id: {t.id}{'\n'}
+                  template: {t.template_id || 'none'}{'\n'}
+                  created: {t.created_at ? new Date(t.created_at).toLocaleString() : '—'}
+                </Text>
+
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+                  <Button title="Purge data" kind="secondary" compact disabled={loading} onPress={() => onPurge(t)} />
+                  <Button title="Delete" kind="danger" compact disabled={loading} onPress={() => onDelete(t)} />
+                </View>
+              </Card>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Empty title="No tenants yet" body="Add one above, optionally starting from a built-in template." />
+      )}
+    </ScrollView>
+  );
+}
+
+function TenantForm({ putTenant, templates, loading, showToast, onSaved }) {
+  const { C } = useApp();
+  const [id, setId] = useState('');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [templateId, setTemplateId] = useState('');
+
+  const idValid = /^[a-z0-9-]{2,40}$/.test(id.trim());
+
+  const save = () => {
+    if (!idValid) return;
+    putTenant({
+      id: id.trim(),
+      name: name.trim(),
+      description: description.trim(),
+      template_id: templateId.trim(),
+    }).then((result) => {
+      if (result?.demo_password) {
+        showToast(`"${result.id}" ready — demo login: demo / ${result.demo_password} (shown once)`, 'blue');
+      }
+      onSaved?.();
+    });
+  };
+
+  return (
+    <Card>
+      <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>New tenant</Text>
+      <Field label="ID (lowercase, digits, hyphens)" value={id} onChangeText={setId} placeholder="acme" />
+      <Field label="NAME" value={name} onChangeText={setName} placeholder="Acme Corp" />
+      <Field label="DESCRIPTION" value={description} onChangeText={setDescription} multiline />
+      <Field
+        label={`TEMPLATE (optional — ${templates.map((t) => t.id).join(', ') || 'none available'})`}
+        value={templateId}
+        onChangeText={setTemplateId}
+        placeholder="leave blank for a bare tenant"
+      />
+      <View style={{ marginTop: 16 }}>
+        <Button title="Create tenant" disabled={loading || !idValid} onPress={save} />
+      </View>
+    </Card>
+  );
+}

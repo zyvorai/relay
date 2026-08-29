@@ -207,6 +207,20 @@ type Policy struct {
 	UpdatedAt              time.Time         `json:"updated_at"`
 }
 
+// Tenant is a lightweight registry row — metadata only, not a duplicate of
+// TenantSettings (which holds the actual config). Status "purged" blocks
+// login and is rejected by auth middleware even for a still-valid JWT.
+type Tenant struct {
+	ID          string    `json:"id"`
+	Name        string    `json:"name"`
+	Description string    `json:"description,omitempty"`
+	Status      string    `json:"status"` // "active" | "purged"
+	Builtin     bool      `json:"builtin"`
+	TemplateID  string    `json:"template_id,omitempty"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
 // Category is a reusable onboarding template: applying it upserts a Policy
 // (from PolicyTemplate), wires an action target, and — when RelayEdgeFamily
 // is set and the tenant has a RelayEdgeBaseURL configured — best-effort

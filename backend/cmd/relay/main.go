@@ -24,6 +24,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/httpapi"
 	"github.com/zyvorai/relay/backend/internal/notify"
 	"github.com/zyvorai/relay/backend/internal/service"
+	"github.com/zyvorai/relay/backend/internal/store"
 	"github.com/zyvorai/relay/backend/internal/storefactory"
 	"github.com/zyvorai/relay/backend/internal/webui"
 )
@@ -63,18 +64,18 @@ func main() {
 			ProjectID: cfg.FirebaseProjectID,
 			Tokens:    notify.TokenSource{MetadataURL: tokenURL},
 		}
-		smsWH = notify.NewWebhook("sms", "sms-webhook", cfg.SMSWebhookURL)
-		waWH = notify.NewWebhook("whatsapp", "whatsapp-webhook", cfg.WhatsAppWebhookURL)
-		smtpP = &notify.SMTPProvider{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom, User: cfg.SMTPUser, Password: cfg.SMTPPassword}
-		slackP = &notify.SlackProvider{WebhookURL: cfg.SlackWebhookURL}
-		teamsP = &notify.TeamsProvider{WebhookURL: cfg.TeamsWebhookURL}
+		smsWH = notify.NewWebhook("sms", "sms-webhook", cfg.Tenant, cfg.SMSWebhookURL)
+		waWH = notify.NewWebhook("whatsapp", "whatsapp-webhook", cfg.Tenant, cfg.WhatsAppWebhookURL)
+		smtpP = notify.NewSMTP(cfg.Tenant, notify.SMTPConfig{Addr: cfg.SMTPAddr, From: cfg.SMTPFrom, User: cfg.SMTPUser, Password: cfg.SMTPPassword})
+		slackP = notify.NewSlack(cfg.Tenant, cfg.SlackWebhookURL)
+		teamsP = notify.NewTeams(cfg.Tenant, cfg.TeamsWebhookURL)
 		router.Add(fcmP)
 		router.Add(smsWH)
 		router.Add(waWH)
 		router.Add(smtpP)
 		router.Add(slackP)
 		router.Add(teamsP)
-		ntfyP = &notify.NtfyProvider{BaseURL: cfg.NtfyURL}
+		ntfyP = notify.NewNtfy(cfg.Tenant, cfg.NtfyURL)
 		router.Add(ntfyP)
 	}
 	var notifier notify.Sender = notify.NewGuarded(router, 5, 30*time.Second)
@@ -82,13 +83,13 @@ func main() {
 	if !cfg.Demo && cfg.GCPProjectID != "" {
 		publisher = &bus.GCPPubSub{ProjectID: cfg.GCPProjectID}
 	}
-	httpExec := action.NewHTTPExecutor(cfg.ActionTargets, cfg.TLSInsecure)
+	httpExec := action.NewHTTPExecutor(cfg.Tenant, cfg.ActionTargets, cfg.TLSInsecure)
 	executor := action.NewGuarded(action.NewIdempotent(httpExec), 5, 30*time.Second)
 	svc := service.New(st, notifier, publisher, executor, cfg.PubSubTopic)
 	svc.Log = logger
-	svc.VerifyProbeURL = cfg.VerifyProbeURL
+	svc.SetVerifyProbeURLForTenant(cfg.Tenant, cfg.VerifyProbeURL)
 	if cfg.ForgeBaseURL != "" {
-		svc.Decisions = forge.NewClient(cfg.ForgeBaseURL, cfg.ForgeAPIKey)
+		svc.SetDecisionsForTenant(cfg.Tenant, forge.NewClient(cfg.ForgeBaseURL, cfg.ForgeAPIKey))
 		logger.Info("Forge Decision Records enabled", "base_url", cfg.ForgeBaseURL)
 	}
 
@@ -134,6 +135,21 @@ func main() {
 	}
 	if err := settings.LoadAndApply(ctx); err != nil {
 		logger.Warn("settings load failed; using env defaults", "error", err)
+	}
+
+	// Auto-register this process's own tenant if it isn't already in the
+	// registry — lets pre-existing single-tenant deployments (this process
+	// was likely running before the tenant registry existed) keep working
+	// with zero manual migration step.
+	if _, err := st.GetTenant(ctx, cfg.Tenant); errors.Is(err, store.ErrNotFound) {
+		now := time.Now().UTC()
+		if err := st.PutTenant(ctx, domain.Tenant{
+			ID: cfg.Tenant, Name: cfg.Tenant, Status: "active", Builtin: false,
+			CreatedAt: now, UpdatedAt: now,
+		}); err != nil {
+			logger.Error("tenant auto-registration failed", "error", err)
+			os.Exit(1)
+		}
 	}
 
 	if err := catalog.SeedIfEmpty(ctx, st, cfg.Tenant); err != nil {

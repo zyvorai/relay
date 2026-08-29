@@ -60,6 +60,7 @@ export function Sidebar({
   live,
   wide,
   isAdmin = false,
+  isSuperAdmin = false,
   collapsed: collapsedProp,
   onCollapsedChange,
 }) {
@@ -82,7 +83,7 @@ export function Sidebar({
 
   if (!wide) return null;
 
-  const navItems = getSubnavItems(isAdmin);
+  const navItems = getSubnavItems(isAdmin, isSuperAdmin);
   const tenantName = session?.tenant || session?.tenant_id || session?.username || 'tenant';
   const region = session?.region || session?.environment || 'edge';
   const initial = String(tenantName).charAt(0).toUpperCase();
@@ -240,65 +241,69 @@ export function Sidebar({
           );
         })}
 
-        {!collapsed ? (
-          <Text
-            style={{
-              color: C.muted2,
-              fontSize: 10,
-              fontWeight: '700',
-              letterSpacing: 1.4,
-              paddingHorizontal: 10,
-              marginTop: 18,
-              marginBottom: 8,
-            }}
-          >
-            CONTROL LOOP
-          </Text>
-        ) : (
-          <View style={{ height: 1, backgroundColor: C.hairline, marginVertical: 10, marginHorizontal: 6 }} />
+        {!isSuperAdmin && (
+          <>
+            {!collapsed ? (
+              <Text
+                style={{
+                  color: C.muted2,
+                  fontSize: 10,
+                  fontWeight: '700',
+                  letterSpacing: 1.4,
+                  paddingHorizontal: 10,
+                  marginTop: 18,
+                  marginBottom: 8,
+                }}
+              >
+                CONTROL LOOP
+              </Text>
+            ) : (
+              <View style={{ height: 1, backgroundColor: C.hairline, marginVertical: 10, marginHorizontal: 6 }} />
+            )}
+            {CONTROL_LOOP_STAGES.map((stage, i) => {
+              const value = stageValues[stage.id];
+              const tone = stageTone(value);
+              const colors = statusToneColors(C, tone);
+              if (collapsed) {
+                return (
+                  <IconBtn
+                    key={stage.id}
+                    C={C}
+                    icon={stage.icon}
+                    color={colors.text}
+                    title={`${stage.label}${value != null ? ` ${Math.round(value)}%` : ''}`}
+                    onPress={() => onStagePress?.(stage.filter)}
+                  />
+                );
+              }
+              return (
+                <Pressable
+                  key={stage.id}
+                  onPress={() => onStagePress?.(stage.filter)}
+                  style={({ hovered, pressed }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 10,
+                    paddingVertical: 8,
+                    paddingHorizontal: 10,
+                    borderRadius: R.md,
+                    backgroundColor: hovered || pressed ? C.navHover : 'transparent',
+                    ...MOTION.fast,
+                  })}
+                >
+                  <Text style={{ color: C.muted2, fontSize: 11, fontFamily: FONT.mono, width: 20 }}>
+                    {String(i + 1).padStart(2, '0')}
+                  </Text>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.text }} />
+                  <Text style={{ color: C.text, fontSize: 13, fontWeight: '500', flex: 1, fontFamily: FONT.body }}>{stage.label}</Text>
+                  <Text style={{ color: colors.text, fontSize: 11, fontWeight: '600', fontFamily: FONT.mono }}>
+                    {value == null ? '—' : `${Math.round(value)}%`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </>
         )}
-        {CONTROL_LOOP_STAGES.map((stage, i) => {
-          const value = stageValues[stage.id];
-          const tone = stageTone(value);
-          const colors = statusToneColors(C, tone);
-          if (collapsed) {
-            return (
-              <IconBtn
-                key={stage.id}
-                C={C}
-                icon={stage.icon}
-                color={colors.text}
-                title={`${stage.label}${value != null ? ` ${Math.round(value)}%` : ''}`}
-                onPress={() => onStagePress?.(stage.filter)}
-              />
-            );
-          }
-          return (
-            <Pressable
-              key={stage.id}
-              onPress={() => onStagePress?.(stage.filter)}
-              style={({ hovered, pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                paddingVertical: 8,
-                paddingHorizontal: 10,
-                borderRadius: R.md,
-                backgroundColor: hovered || pressed ? C.navHover : 'transparent',
-                ...MOTION.fast,
-              })}
-            >
-              <Text style={{ color: C.muted2, fontSize: 11, fontFamily: FONT.mono, width: 20 }}>
-                {String(i + 1).padStart(2, '0')}
-              </Text>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.text }} />
-              <Text style={{ color: C.text, fontSize: 13, fontWeight: '500', flex: 1, fontFamily: FONT.body }}>{stage.label}</Text>
-              <Text style={{ color: colors.text, fontSize: 11, fontWeight: '600', fontFamily: FONT.mono }}>
-                {value == null ? '—' : `${Math.round(value)}%`}
-              </Text>
-            </Pressable>
-          );
-        })}
 
         {(attention.total > 0 || attention.dlq > 0) && (
           <>
@@ -503,8 +508,8 @@ function AttentionRow({ C, label, priority, tone, onPress }) {
   );
 }
 
-export function MobileNavStrip({ C, active, onNavigate, badges = {}, isAdmin }) {
-  const items = useMemo(() => getSubnavItems(isAdmin), [isAdmin]);
+export function MobileNavStrip({ C, active, onNavigate, badges = {}, isAdmin, isSuperAdmin }) {
+  const items = useMemo(() => getSubnavItems(isAdmin, isSuperAdmin), [isAdmin, isSuperAdmin]);
   return (
     <ScrollView
       horizontal

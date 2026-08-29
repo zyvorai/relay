@@ -403,6 +403,82 @@ func (s *Store) DeleteCategory(ctx context.Context, t, id string) error {
 	_, err := s.pool.Exec(ctx, `DELETE FROM relay_categories WHERE tenant_id=$1 AND id=$2`, t, id)
 	return err
 }
+func (s *Store) PutTenant(ctx context.Context, t domain.Tenant) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_tenants(id,name,description,status,builtin,template_id,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO UPDATE SET name=excluded.name,description=excluded.description,status=excluded.status,builtin=excluded.builtin,template_id=excluded.template_id,updated_at=excluded.updated_at`, t.ID, t.Name, t.Description, t.Status, t.Builtin, t.TemplateID, t.CreatedAt, t.UpdatedAt)
+	return err
+}
+func scanTenant(row pgx.Row) (domain.Tenant, error) {
+	var t domain.Tenant
+	err := row.Scan(&t.ID, &t.Name, &t.Description, &t.Status, &t.Builtin, &t.TemplateID, &t.CreatedAt, &t.UpdatedAt)
+	return t, err
+}
+func (s *Store) ListTenants(ctx context.Context) ([]domain.Tenant, error) {
+	rows, err := s.pool.Query(ctx, `SELECT id,name,description,status,builtin,template_id,created_at,updated_at FROM relay_tenants ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Tenant{}
+	for rows.Next() {
+		t, er := scanTenant(rows)
+		if er != nil {
+			return nil, er
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+func (s *Store) GetTenant(ctx context.Context, id string) (domain.Tenant, error) {
+	row := s.pool.QueryRow(ctx, `SELECT id,name,description,status,builtin,template_id,created_at,updated_at FROM relay_tenants WHERE id=$1`, id)
+	t, err := scanTenant(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return domain.Tenant{}, store.ErrNotFound
+	}
+	return t, err
+}
+
+// purgeTenantDataTx deletes every data row for tenant across all 14
+// tenant-scoped tables, within the caller's transaction. Order doesn't
+// matter — none of these tables declare foreign keys to each other.
+func purgeTenantDataTx(ctx context.Context, tx pgx.Tx, tenant string) error {
+	tables := []string{
+		"relay_events", "relay_audit", "relay_acks", "relay_notifications",
+		"relay_actions", "relay_verifications", "relay_policies", "relay_jobs",
+		"relay_counters", "relay_outbox", "relay_inbox", "relay_scenarios",
+		"relay_settings", "relay_categories",
+	}
+	for _, tbl := range tables {
+		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE tenant_id=$1`, tenant); err != nil {
+			return fmt.Errorf("purge %s: %w", tbl, err)
+		}
+	}
+	return nil
+}
+func (s *Store) PurgeTenantData(ctx context.Context, tenant string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := purgeTenantDataTx(ctx, tx, tenant); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+func (s *Store) DeleteTenant(ctx context.Context, id string) error {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	if err := purgeTenantDataTx(ctx, tx, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM relay_tenants WHERE id=$1`, id); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
 func (s *Store) PutScenario(ctx context.Context, sc domain.Scenario) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_scenarios(tenant_id,id,label,description,tag,type,severity,source,sample_data,policy_id,enabled,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant_id,id) DO UPDATE SET label=excluded.label,description=excluded.description,tag=excluded.tag,type=excluded.type,severity=excluded.severity,source=excluded.source,sample_data=excluded.sample_data,policy_id=excluded.policy_id,enabled=excluded.enabled,updated_at=excluded.updated_at`, sc.TenantID, sc.ID, sc.Label, sc.Description, sc.Tag, sc.Type, sc.Severity, sc.Source, js(sc.SampleData), sc.PolicyID, sc.Enabled, sc.CreatedAt, sc.UpdatedAt)
 	return err

@@ -18,6 +18,8 @@ type Config struct {
 	Demo               bool
 	DemoUser           string
 	DemoPassword       string
+	SuperAdminUser     string
+	SuperAdminPassword string
 	JWTSecret          string
 	PublicBaseURL      string
 	WorkerInterval     time.Duration
@@ -110,6 +112,7 @@ func Load() Config {
 		Addr: env("RELAY_ADDR", ":8080"), Tenant: env("RELAY_TENANT", "fasal-demo"),
 		Storage: env("RELAY_STORAGE", "memory"), DatabaseURL: env("DATABASE_URL", "postgres://relay:relay@localhost:5432/relay?sslmode=disable"),
 		Demo: envBool("RELAY_DEMO", true), DemoUser: env("RELAY_DEMO_USER", "demo"), DemoPassword: env("RELAY_DEMO_PASSWORD", "demo"),
+		SuperAdminUser: os.Getenv("RELAY_SUPERADMIN_USER"), SuperAdminPassword: os.Getenv("RELAY_SUPERADMIN_PASSWORD"),
 		JWTSecret: env("RELAY_JWT_SECRET", "change-me-in-production"), PublicBaseURL: env("RELAY_PUBLIC_BASE_URL", "http://localhost:8080"),
 		WorkerInterval: envDuration("RELAY_WORKER_INTERVAL", 750*time.Millisecond),
 		GCPProjectID:   os.Getenv("GCP_PROJECT_ID"), PubSubTopic: env("GCP_PUBSUB_TOPIC", "zyvor-relay-events"), FirebaseProjectID: os.Getenv("FIREBASE_PROJECT_ID"),

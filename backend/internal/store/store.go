@@ -46,6 +46,16 @@ type Store interface {
 	MatchPolicy(ctx context.Context, tenant, eventType, severity string) (domain.Policy, error)
 	DeletePolicy(ctx context.Context, tenant, id string) error
 
+	// Tenant is the tenant registry (see domain.Tenant). PurgeTenantData wipes
+	// every data row for tenant (events, jobs, policies, categories,
+	// scenarios, settings, etc.) but leaves the registry row itself intact;
+	// DeleteTenant does the same purge and then removes the registry row.
+	PutTenant(ctx context.Context, t domain.Tenant) error
+	ListTenants(ctx context.Context) ([]domain.Tenant, error)
+	GetTenant(ctx context.Context, id string) (domain.Tenant, error)
+	DeleteTenant(ctx context.Context, id string) error
+	PurgeTenantData(ctx context.Context, tenant string) error
+
 	// Category is a reusable onboarding template (see domain.Category).
 	PutCategory(ctx context.Context, c domain.Category) error
 	ListCategories(ctx context.Context, tenant string) ([]domain.Category, error)

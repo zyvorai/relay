@@ -69,10 +69,12 @@ export class RelayAPI {
       }),
     });
   }
-  login(username, password) {
+  login(username, password, tenant = '') {
+    const body = { username, password };
+    if (tenant) body.tenant = tenant;
     return this.request('/v1/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify(body),
     });
   }
   dashboard() {
@@ -116,6 +118,18 @@ export class RelayAPI {
   }
   applyCategory(id) {
     return this.request(`/v1/categories/${id}/apply`, { method: 'POST', body: '{}' });
+  }
+  tenants() {
+    return this.request('/v1/tenants');
+  }
+  putTenant(tenant) {
+    return this.request(`/v1/tenants/${tenant.id}`, { method: 'PUT', body: JSON.stringify(tenant) });
+  }
+  deleteTenant(id) {
+    return this.request(`/v1/tenants/${id}`, { method: 'DELETE', body: JSON.stringify({ confirm: id }) });
+  }
+  purgeTenant(id) {
+    return this.request(`/v1/tenants/${id}/purge`, { method: 'POST', body: JSON.stringify({ confirm: id }) });
   }
   scenarios() {
     return this.request('/v1/scenarios');

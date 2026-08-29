@@ -200,22 +200,43 @@ func (p *FCMProvider) Health(_ context.Context) domain.ProviderHealth {
 }
 
 type WebhookProvider struct {
-	channel, name, url string
-	Client             *http.Client
+	channel, name string
+	mu            sync.RWMutex
+	urls          map[string]string // tenant -> webhook url
+	Client        *http.Client
 }
 
-func NewWebhook(channel, name, url string) *WebhookProvider {
-	return &WebhookProvider{channel: channel, name: name, url: url}
+// NewWebhook builds a provider for the given channel; defaultTenant/
+// defaultURL seed the process's own tenant so a freshly booted
+// single-tenant deployment works before any Settings save.
+func NewWebhook(channel, name, defaultTenant, defaultURL string) *WebhookProvider {
+	p := &WebhookProvider{channel: channel, name: name, urls: map[string]string{}}
+	if defaultTenant != "" {
+		p.urls[defaultTenant] = defaultURL
+	}
+	return p
 }
 func (p *WebhookProvider) Channel() string { return p.channel }
 func (p *WebhookProvider) Name() string    { return p.name }
-func (p *WebhookProvider) SetURL(url string) { p.url = url }
+
+// SetURLForTenant replaces tenant's webhook URL (admin settings UX).
+func (p *WebhookProvider) SetURLForTenant(tenant, url string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.urls[tenant] = url
+}
+func (p *WebhookProvider) urlFor(tenant string) string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.urls[tenant]
+}
 func (p *WebhookProvider) Send(ctx context.Context, n domain.NotificationAttempt) (Receipt, error) {
-	if p.url == "" {
+	url := p.urlFor(n.TenantID)
+	if url == "" {
 		return Receipt{Provider: p.name, State: "failed"}, errors.New("webhook not configured")
 	}
 	b, _ := json.Marshal(n)
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, p.url, bytes.NewReader(b))
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", n.IdempotencyKey)
 	c := p.Client
@@ -233,25 +254,61 @@ func (p *WebhookProvider) Send(ctx context.Context, n domain.NotificationAttempt
 	return Receipt{Provider: p.name, ProviderID: resp.Header.Get("X-Message-ID"), State: "accepted_by_provider"}, nil
 }
 func (p *WebhookProvider) Health(_ context.Context) domain.ProviderHealth {
+	p.mu.RLock()
+	configured := len(p.urls) > 0
+	p.mu.RUnlock()
 	state := "healthy"
-	if p.url == "" {
+	if !configured {
 		state = "unconfigured"
 	}
 	return domain.ProviderHealth{ID: p.name, Type: p.channel, State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}
 }
 
-type SMTPProvider struct{ Addr, From, User, Password string }
+// SMTPConfig is one tenant's SMTP settings.
+type SMTPConfig struct{ Addr, From, User, Password string }
 
+type SMTPProvider struct {
+	mu      sync.RWMutex
+	configs map[string]SMTPConfig // tenant -> config
+}
+
+// NewSMTP seeds the process's own tenant (defaultTenant) so a freshly
+// booted single-tenant deployment works before any Settings save.
+func NewSMTP(defaultTenant string, cfg SMTPConfig) *SMTPProvider {
+	p := &SMTPProvider{configs: map[string]SMTPConfig{}}
+	if defaultTenant != "" {
+		p.configs[defaultTenant] = cfg
+	}
+	return p
+}
 func (p *SMTPProvider) Channel() string { return "email" }
 func (p *SMTPProvider) Name() string    { return "smtp" }
+
+// SetConfigForTenant replaces tenant's SMTP config. An empty Password
+// preserves whatever password that tenant already had (write-only field —
+// the Settings UI clears it client-side after load/save).
+func (p *SMTPProvider) SetConfigForTenant(tenant string, cfg SMTPConfig) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if cfg.Password == "" {
+		cfg.Password = p.configs[tenant].Password
+	}
+	p.configs[tenant] = cfg
+}
+func (p *SMTPProvider) configFor(tenant string) SMTPConfig {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.configs[tenant]
+}
 func (p *SMTPProvider) Send(_ context.Context, n domain.NotificationAttempt) (Receipt, error) {
-	if p.Addr == "" || p.From == "" {
+	cfg := p.configFor(n.TenantID)
+	if cfg.Addr == "" || cfg.From == "" {
 		return Receipt{Provider: "smtp", State: "failed"}, errors.New("smtp not configured")
 	}
-	host := strings.Split(p.Addr, ":")[0]
+	host := strings.Split(cfg.Addr, ":")[0]
 	var auth smtp.Auth
-	if p.User != "" {
-		auth = smtp.PlainAuth("", p.User, p.Password, host)
+	if cfg.User != "" {
+		auth = smtp.PlainAuth("", cfg.User, cfg.Password, host)
 	}
 	sub := n.Variables["title"]
 	if sub == "" {
@@ -261,15 +318,18 @@ func (p *SMTPProvider) Send(_ context.Context, n domain.NotificationAttempt) (Re
 	if body == "" {
 		body = n.Template
 	}
-	msg := []byte("To: " + n.Recipient + "\r\nFrom: " + p.From + "\r\nSubject: " + sub + "\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + body + "\r\n")
-	if err := smtp.SendMail(p.Addr, auth, p.From, []string{n.Recipient}, msg); err != nil {
+	msg := []byte("To: " + n.Recipient + "\r\nFrom: " + cfg.From + "\r\nSubject: " + sub + "\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + body + "\r\n")
+	if err := smtp.SendMail(cfg.Addr, auth, cfg.From, []string{n.Recipient}, msg); err != nil {
 		return Receipt{Provider: "smtp", State: "failed"}, err
 	}
 	return Receipt{Provider: "smtp", ProviderID: domain.NewID("mail"), State: "accepted_by_provider"}, nil
 }
 func (p *SMTPProvider) Health(_ context.Context) domain.ProviderHealth {
+	p.mu.RLock()
+	configured := len(p.configs) > 0
+	p.mu.RUnlock()
 	state := "healthy"
-	if p.Addr == "" {
+	if !configured {
 		state = "unconfigured"
 	}
 	return domain.ProviderHealth{ID: "smtp", Type: "email", State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}
@@ -277,14 +337,35 @@ func (p *SMTPProvider) Health(_ context.Context) domain.ProviderHealth {
 
 // SlackProvider posts incoming webhooks (or mock URLs) for Slack channel delivery.
 type SlackProvider struct {
-	WebhookURL string
-	Client     *http.Client
+	mu     sync.RWMutex
+	urls   map[string]string // tenant -> webhook url
+	Client *http.Client
 }
 
+// NewSlack seeds the process's own tenant (defaultTenant) so a freshly
+// booted single-tenant deployment works before any Settings save.
+func NewSlack(defaultTenant, defaultURL string) *SlackProvider {
+	p := &SlackProvider{urls: map[string]string{}}
+	if defaultTenant != "" {
+		p.urls[defaultTenant] = defaultURL
+	}
+	return p
+}
 func (p *SlackProvider) Channel() string { return "slack" }
 func (p *SlackProvider) Name() string    { return "slack-webhook" }
+func (p *SlackProvider) SetURLForTenant(tenant, url string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.urls[tenant] = url
+}
+func (p *SlackProvider) urlFor(tenant string) string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.urls[tenant]
+}
 func (p *SlackProvider) Send(ctx context.Context, n domain.NotificationAttempt) (Receipt, error) {
-	if p.WebhookURL == "" {
+	url := p.urlFor(n.TenantID)
+	if url == "" {
 		return Receipt{Provider: p.Name(), State: "failed"}, errors.New("slack webhook not configured")
 	}
 	text := n.Variables["body"]
@@ -293,7 +374,7 @@ func (p *SlackProvider) Send(ctx context.Context, n domain.NotificationAttempt) 
 	}
 	payload := map[string]any{"text": text, "blocks": []any{map[string]any{"type": "section", "text": map[string]string{"type": "mrkdwn", "text": text}}}}
 	b, _ := json.Marshal(payload)
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, p.WebhookURL, bytes.NewReader(b))
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	c := p.Client
 	if c == nil {
@@ -310,8 +391,11 @@ func (p *SlackProvider) Send(ctx context.Context, n domain.NotificationAttempt) 
 	return Receipt{Provider: p.Name(), ProviderID: domain.NewID("slack"), State: "accepted_by_provider"}, nil
 }
 func (p *SlackProvider) Health(_ context.Context) domain.ProviderHealth {
+	p.mu.RLock()
+	configured := len(p.urls) > 0
+	p.mu.RUnlock()
 	state := "healthy"
-	if p.WebhookURL == "" {
+	if !configured {
 		state = "unconfigured"
 	}
 	return domain.ProviderHealth{ID: p.Name(), Type: "slack", State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}
@@ -319,14 +403,35 @@ func (p *SlackProvider) Health(_ context.Context) domain.ProviderHealth {
 
 // TeamsProvider posts Adaptive Card-style payloads to a Teams incoming webhook.
 type TeamsProvider struct {
-	WebhookURL string
-	Client     *http.Client
+	mu     sync.RWMutex
+	urls   map[string]string // tenant -> webhook url
+	Client *http.Client
 }
 
+// NewTeams seeds the process's own tenant (defaultTenant) so a freshly
+// booted single-tenant deployment works before any Settings save.
+func NewTeams(defaultTenant, defaultURL string) *TeamsProvider {
+	p := &TeamsProvider{urls: map[string]string{}}
+	if defaultTenant != "" {
+		p.urls[defaultTenant] = defaultURL
+	}
+	return p
+}
 func (p *TeamsProvider) Channel() string { return "teams" }
 func (p *TeamsProvider) Name() string    { return "teams-webhook" }
+func (p *TeamsProvider) SetURLForTenant(tenant, url string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.urls[tenant] = url
+}
+func (p *TeamsProvider) urlFor(tenant string) string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.urls[tenant]
+}
 func (p *TeamsProvider) Send(ctx context.Context, n domain.NotificationAttempt) (Receipt, error) {
-	if p.WebhookURL == "" {
+	url := p.urlFor(n.TenantID)
+	if url == "" {
 		return Receipt{Provider: p.Name(), State: "failed"}, errors.New("teams webhook not configured")
 	}
 	text := n.Variables["body"]
@@ -335,7 +440,7 @@ func (p *TeamsProvider) Send(ctx context.Context, n domain.NotificationAttempt) 
 	}
 	payload := map[string]any{"@type": "MessageCard", "@context": "http://schema.org/extensions", "summary": "Zyvor Relay", "themeColor": "0076D7", "title": n.Variables["title"], "text": text}
 	b, _ := json.Marshal(payload)
-	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, p.WebhookURL, bytes.NewReader(b))
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	c := p.Client
 	if c == nil {
@@ -352,8 +457,11 @@ func (p *TeamsProvider) Send(ctx context.Context, n domain.NotificationAttempt) 
 	return Receipt{Provider: p.Name(), ProviderID: domain.NewID("teams"), State: "accepted_by_provider"}, nil
 }
 func (p *TeamsProvider) Health(_ context.Context) domain.ProviderHealth {
+	p.mu.RLock()
+	configured := len(p.urls) > 0
+	p.mu.RUnlock()
 	state := "healthy"
-	if p.WebhookURL == "" {
+	if !configured {
 		state = "unconfigured"
 	}
 	return domain.ProviderHealth{ID: p.Name(), Type: "teams", State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}
@@ -362,15 +470,35 @@ func (p *TeamsProvider) Health(_ context.Context) domain.ProviderHealth {
 // NtfyProvider posts to an ntfy.sh-compatible server (https://github.com/binwiederhier/ntfy).
 // Channel name is "ntfy". Recipient is the topic (or full topic URL override via NTFY topic in recipient).
 type NtfyProvider struct {
-	BaseURL string // e.g. https://ntfy.sh or http://ntfy:80
-	Client  *http.Client
+	mu       sync.RWMutex
+	baseURLs map[string]string // tenant -> base url, e.g. https://ntfy.sh or http://ntfy:80
+	Client   *http.Client
 }
 
+// NewNtfy seeds the process's own tenant (defaultTenant) so a freshly
+// booted single-tenant deployment works before any Settings save.
+func NewNtfy(defaultTenant, defaultBaseURL string) *NtfyProvider {
+	p := &NtfyProvider{baseURLs: map[string]string{}}
+	if defaultTenant != "" {
+		p.baseURLs[defaultTenant] = defaultBaseURL
+	}
+	return p
+}
 func (p *NtfyProvider) Channel() string { return "ntfy" }
 func (p *NtfyProvider) Name() string    { return "ntfy" }
-func (p *NtfyProvider) SetBaseURL(u string) { p.BaseURL = u }
+func (p *NtfyProvider) SetBaseURLForTenant(tenant, u string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.baseURLs[tenant] = u
+}
+func (p *NtfyProvider) baseURLFor(tenant string) string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.baseURLs[tenant]
+}
 func (p *NtfyProvider) Send(ctx context.Context, n domain.NotificationAttempt) (Receipt, error) {
-	if p.BaseURL == "" {
+	base := p.baseURLFor(n.TenantID)
+	if base == "" {
 		return Receipt{Provider: p.Name(), State: "failed"}, errors.New("NTFY_URL not configured")
 	}
 	topic := n.Recipient
@@ -385,7 +513,7 @@ func (p *NtfyProvider) Send(ctx context.Context, n domain.NotificationAttempt) (
 	if body == "" {
 		body = n.Template
 	}
-	u := strings.TrimRight(p.BaseURL, "/") + "/" + strings.TrimPrefix(topic, "/")
+	u := strings.TrimRight(base, "/") + "/" + strings.TrimPrefix(topic, "/")
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, strings.NewReader(body))
 	if err != nil {
 		return Receipt{Provider: p.Name(), State: "failed"}, err
@@ -409,8 +537,11 @@ func (p *NtfyProvider) Send(ctx context.Context, n domain.NotificationAttempt) (
 	return Receipt{Provider: p.Name(), ProviderID: domain.NewID("ntfy"), State: "accepted_by_provider"}, nil
 }
 func (p *NtfyProvider) Health(_ context.Context) domain.ProviderHealth {
+	p.mu.RLock()
+	configured := len(p.baseURLs) > 0
+	p.mu.RUnlock()
 	state := "healthy"
-	if p.BaseURL == "" {
+	if !configured {
 		state = "unconfigured"
 	}
 	return domain.ProviderHealth{ID: p.Name(), Type: "ntfy", State: state, SuccessRate: 100, CheckedAt: time.Now().UTC()}

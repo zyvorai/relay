@@ -28,6 +28,7 @@ type Store struct {
 	verifications    map[string][]domain.Verification
 	policies         map[string]domain.Policy
 	categories       map[string]domain.Category
+	tenants          map[string]domain.Tenant
 	scenarios        map[string]domain.Scenario
 	settings         map[string]domain.TenantSettings
 	jobs             map[string]domain.Job
@@ -43,7 +44,7 @@ func New() *Store {
 	return &Store{
 		events: map[string]domain.Event{}, eventIdem: map[string]string{}, audits: map[string][]domain.AuditEntry{}, acks: map[string]domain.Ack{},
 		notifications: map[string]domain.NotificationAttempt{}, notificationIdem: map[string]string{}, actions: map[string]domain.ActionIntent{}, actionIdem: map[string]string{},
-		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, categories: map[string]domain.Category{}, scenarios: map[string]domain.Scenario{},
+		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, categories: map[string]domain.Category{}, tenants: map[string]domain.Tenant{}, scenarios: map[string]domain.Scenario{},
 		settings: map[string]domain.TenantSettings{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
 		outbox: map[string]domain.OutboxMessage{}, inbox: map[string]struct{}{},
 	}
@@ -351,6 +352,127 @@ func (s *Store) DeleteCategory(_ context.Context, t, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	delete(s.categories, k(t, id))
+	return nil
+}
+func (s *Store) PutTenant(_ context.Context, t domain.Tenant) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.tenants[t.ID] = t
+	return nil
+}
+func (s *Store) ListTenants(_ context.Context) ([]domain.Tenant, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Tenant{}
+	for _, t := range s.tenants {
+		out = append(out, t)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+func (s *Store) GetTenant(_ context.Context, id string) (domain.Tenant, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	t, ok := s.tenants[id]
+	if !ok {
+		return domain.Tenant{}, store.ErrNotFound
+	}
+	return t, nil
+}
+
+// purgeTenantDataLocked wipes every data row for tenant across all
+// tenant-scoped maps. Caller must hold s.mu. Does not touch s.tenants.
+func (s *Store) purgeTenantDataLocked(tenant string) {
+	prefix := tenant + "/"
+	for key := range s.events {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.events, key)
+		}
+	}
+	for key := range s.eventIdem {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.eventIdem, key)
+		}
+	}
+	for key := range s.audits {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.audits, key)
+		}
+	}
+	for key := range s.acks {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.acks, key)
+		}
+	}
+	for key := range s.notifications {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.notifications, key)
+		}
+	}
+	for key := range s.notificationIdem {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.notificationIdem, key)
+		}
+	}
+	for key := range s.actions {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.actions, key)
+		}
+	}
+	for key := range s.actionIdem {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.actionIdem, key)
+		}
+	}
+	for key := range s.verifications {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.verifications, key)
+		}
+	}
+	for key := range s.policies {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.policies, key)
+		}
+	}
+	for key := range s.categories {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.categories, key)
+		}
+	}
+	for key := range s.scenarios {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.scenarios, key)
+		}
+	}
+	for key := range s.jobs {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.jobs, key)
+		}
+	}
+	for key := range s.outbox {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.outbox, key)
+		}
+	}
+	for key := range s.inbox {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.inbox, key)
+		}
+	}
+	delete(s.settings, tenant)
+	delete(s.duplicate, tenant)
+}
+func (s *Store) PurgeTenantData(_ context.Context, tenant string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.purgeTenantDataLocked(tenant)
+	return nil
+}
+func (s *Store) DeleteTenant(_ context.Context, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.purgeTenantDataLocked(id)
+	delete(s.tenants, id)
 	return nil
 }
 func (s *Store) PutScenario(_ context.Context, sc domain.Scenario) error {

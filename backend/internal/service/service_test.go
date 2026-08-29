@@ -290,7 +290,7 @@ func TestForgeDecisionApprovedThenAct(t *testing.T) {
 	exec := action.NewMock()
 	mock := forge.NewMock()
 	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, exec, "events")
-	s.Decisions = mock
+	s.SetDecisionsForTenant("t1", mock)
 	now := time.Date(2026, 8, 25, 12, 0, 0, 0, time.UTC)
 	s.Now = func() time.Time { return now }
 	p := domain.Policy{
@@ -345,7 +345,7 @@ func TestForgeDecisionRejectedNoAct(t *testing.T) {
 	exec := action.NewMock()
 	mock := forge.NewMock()
 	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, exec, "events")
-	s.Decisions = mock
+	s.SetDecisionsForTenant("t", mock)
 	now := time.Date(2026, 8, 25, 12, 0, 0, 0, time.UTC)
 	s.Now = func() time.Time { return now }
 	_ = st.PutPolicy(ctx, domain.Policy{
@@ -415,7 +415,7 @@ func TestForgeCreateErrorNoAct(t *testing.T) {
 	mock := forge.NewMock()
 	mock.FailCreate = errors.New("forge down")
 	s := New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, exec, "events")
-	s.Decisions = mock
+	s.SetDecisionsForTenant("t", mock)
 	now := time.Now().UTC()
 	s.Now = func() time.Time { return now }
 	_ = st.PutPolicy(ctx, domain.Policy{

@@ -50,7 +50,7 @@ func (s *Server) applyCategory(w http.ResponseWriter, r *http.Request) {
 	} else if s.Settings == nil {
 		result["action_target"] = "skipped: settings unavailable"
 	} else {
-		cur, err := s.Settings.Get(r.Context())
+		cur, err := s.Settings.Get(r.Context(), t)
 		if err != nil {
 			result["action_target"] = "error: " + err.Error()
 		} else {
@@ -64,7 +64,7 @@ func (s *Server) applyCategory(w http.ResponseWriter, r *http.Request) {
 			}
 			in := cur.Editable
 			in.ActionTargets = targets
-			if _, err := s.Settings.Put(r.Context(), in, actor(r)); err != nil {
+			if _, err := s.Settings.Put(r.Context(), t, in, actor(r)); err != nil {
 				result["action_target"] = "error: " + err.Error()
 			} else {
 				result["action_target"] = "ok"

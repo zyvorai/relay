@@ -21,8 +21,10 @@ The React Native / Expo console is a **reliability command center** that operato
 | 04 | **Policies** | Admin-editable reliability contracts (match, ACK, escalation, approval, verify) |
 | 05 | **Providers** | Explicit, replaceable notification / bus dependencies (on-prem mocks + webhooks; cloud optional) |
 | 06 | **Simulator** | Admin-editable scenario library (event templates) + manual event intake |
+| — | **Categories** | Generic onboarding templates — bundle a Policy + action target + optional relay-edge family into one "Apply" step |
 | — | **Onboarding** | Admin-only; shown automatically when a tenant has no policies/scenarios yet |
-| — | **Login** | Demo credentials; API base URL; OIDC status when configured |
+| — | **Tenants** | Superadmin-only — the tenant registry: add/modify/purge/delete, see [MULTI_TENANCY.md](MULTI_TENANCY.md) |
+| — | **Login** | Demo credentials; optional tenant field; API base URL; OIDC status when configured |
 
 **Relay shell layout** (Emergent / Zeus neon, `frontend/src/components/Shell.js`):
 
@@ -30,7 +32,7 @@ The React Native / Expo console is a **reliability command center** that operato
 |--------|-----------|-----|
 | **Sidebar** (260px / 64px collapsed) | `Sidebar.js` | Brand, tenant, NAVIGATE, CONTROL LOOP, ATTENTION, LIVE footer; chevron or `[`/`]` collapses to icons-only |
 | **TopBar** (64px frosted) | `TopBar.js` | ⌘K search, theme toggle, account |
-| **Subnav** (underline tabs) | `SubnavTabs` in TopBar | Overview · Events · DLQ · Policies · Providers · Simulator · (+ Settings · Onboarding if admin) |
+| **Subnav** (underline tabs) | `SubnavTabs` in TopBar | Overview · Events · DLQ · Categories · Policies · Providers · Simulator · (+ Settings · Onboarding if admin) — superadmin sessions see **Tenants only** |
 | **Mobile nav strip** | `MobileNavStrip` in Sidebar | Horizontal chips when viewport &lt; 1000px |
 | **Main** | screen content | Scrollable workspace |
 
@@ -123,6 +125,16 @@ Static mock: `frontend/preview.html` (keep aligned when tokens change).
 - Admin-only, shown automatically when a tenant has no policies or scenarios yet (`needsOnboarding` in `AppContext`), and reachable anytime from the nav.
 - Two-step guided setup reusing the same `PolicyForm` / `NewScenarioForm` components as Policies/Simulator — no separate onboarding-specific data model.
 - Completion state links to Simulator (run the new scenario) or Dashboard.
+
+### Categories
+- Cards for each generic onboarding template (built-in: Farm, Firewater, Remote Edge, Fleet) plus any admin-created custom category.
+- **Apply** does three things in one step: upserts the bundled Policy, merges the category's action target into Settings, and (when a relay-edge base URL is configured) best-effort seeds/enables the matching relay-edge family — each step reported independently so a relay-edge outage never blocks the Policy/action-target steps.
+- Built-in categories are read-only (edit the *resulting* policy after Apply instead); custom categories are fully admin-editable (`PUT`/`DELETE /v1/categories/{id}`).
+
+### Tenants
+- **Superadmin-only** — see [MULTI_TENANCY.md](MULTI_TENANCY.md) for the full model. Not scoped to any tenant's data; the nav collapses to this single screen for a superadmin session.
+- Cards show id/name/status/template; **Purge data** wipes a tenant's events/policies/categories/settings but keeps the registry row (re-login falls back to env defaults); **Delete** removes the tenant entirely. Both require a confirm dialog.
+- **+ New tenant** form: id (`[a-z0-9-]{2,40}`), name, description, and an optional built-in template (`demo`, `sensors`) that also seeds starter demo-login settings and the built-in category catalog. The generated demo password is shown once, in a toast, at creation time — it cannot be retrieved again (Settings masks it forever after).
 
 ## System chrome (Shell)
 

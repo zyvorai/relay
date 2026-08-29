@@ -23,9 +23,10 @@ func TestNtfyProvider(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	t.Cleanup(srv.Close)
-	p := &NtfyProvider{BaseURL: srv.URL, Client: srv.Client()}
+	p := NewNtfy("t", srv.URL)
+	p.Client = srv.Client()
 	r, err := p.Send(context.Background(), domain.NotificationAttempt{
-		Recipient: "farm-alerts", IdempotencyKey: "k1",
+		TenantID: "t", Recipient: "farm-alerts", IdempotencyKey: "k1",
 		Variables: map[string]string{"title": "Irrigate", "body": "Zone A4"},
 	})
 	if err != nil {

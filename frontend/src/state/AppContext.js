@@ -73,6 +73,8 @@ export function AppProvider({ children }) {
   const [policies, setPolicies] = useState([]);
   const [categories, setCategories] = useState([]);
   const [scenarios, setScenarios] = useState([]);
+  const [tenants, setTenants] = useState([]);
+  const [tenantTemplates, setTenantTemplates] = useState([]);
   const [providers, setProviders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -127,14 +129,15 @@ export function AppProvider({ children }) {
     setApiURL(api.baseURL);
   }, []);
 
-  const login = useCallback(async (username, password) => {
+  const login = useCallback(async (username, password, tenant = '') => {
     setLoading(true);
     setError('');
     try {
-      const x = await api.login(username, password);
+      const x = await api.login(username, password, tenant);
       api.setToken(x.token);
       setSession({ ...x.user, token: x.token });
       saveStoredSession({ user: x.user, token: x.token, apiURL: api.baseURL });
+      if (x.user.role === 'super_admin') setScreen('tenants');
       return true;
     } catch (e) {
       setError(e.message);
@@ -218,12 +221,25 @@ export function AppProvider({ children }) {
     setEvents([]);
     setPolicies([]);
     setScenarios([]);
+    setTenants([]);
+    setTenantTemplates([]);
     setLive('off');
   }, []);
 
   const refresh = useCallback(async () => {
     if (!session) return;
     try {
+      // A superadmin session isn't scoped to any tenant, so the
+      // tenant-scoped endpoints below (dashboard/events/policies/...) are
+      // both inapplicable and forbidden for it — it only manages the
+      // tenant registry itself.
+      if (session.role === 'super_admin') {
+        const t = await api.tenants();
+        setTenants(t.items || []);
+        setTenantTemplates(t.templates || []);
+        setError('');
+        return;
+      }
       const [d, ev, po, cat, sc, pr] = await Promise.all([
         api.dashboard(),
         api.events(),
@@ -468,6 +484,56 @@ export function AppProvider({ children }) {
     [refresh],
   );
 
+  const putTenant = useCallback(
+    async (tenant) => {
+      try {
+        setLoading(true);
+        const x = await api.putTenant(tenant);
+        await refresh();
+        return x;
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
+  const deleteTenant = useCallback(
+    async (id) => {
+      try {
+        setLoading(true);
+        await api.deleteTenant(id);
+        await refresh();
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
+  const purgeTenant = useCallback(
+    async (id) => {
+      try {
+        setLoading(true);
+        const x = await api.purgeTenant(id);
+        await refresh();
+        return x;
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
   const goEvents = useCallback((filter = 'all') => {
     setEventFilter(filter);
     setScreen('events');
@@ -563,6 +629,17 @@ export function AppProvider({ children }) {
       pollRef.current = setInterval(refresh, ms);
     };
 
+    // A superadmin session has no tenant and no events:read permission — the
+    // event stream is inapplicable, so a light poll of the tenant registry
+    // (via refresh()) is all it needs.
+    if (session.role === 'super_admin') {
+      startPoll(15000);
+      return () => {
+        clearInterval(readyTimer);
+        clearInterval(pollRef.current);
+      };
+    }
+
     streamRef.current?.();
     streamRef.current = api.openStream(
       () => {
@@ -592,6 +669,7 @@ export function AppProvider({ children }) {
   }, [dashboard]);
 
   const isAdmin = session?.role === 'admin';
+  const isSuperAdmin = session?.role === 'super_admin';
   const needsOnboarding = isAdmin && policies.length === 0 && scenarios.length === 0;
 
   const value = useMemo(
@@ -613,6 +691,8 @@ export function AppProvider({ children }) {
       policies,
       categories,
       scenarios,
+      tenants,
+      tenantTemplates,
       providers,
       loading,
       error,
@@ -629,6 +709,7 @@ export function AppProvider({ children }) {
       applyBase,
       attention,
       isAdmin,
+      isSuperAdmin,
       needsOnboarding,
       login,
       loginOidc,
@@ -648,6 +729,9 @@ export function AppProvider({ children }) {
       applyCategory,
       putScenario,
       deleteScenario,
+      putTenant,
+      deleteTenant,
+      purgeTenant,
       goEvents,
     }),
     [
@@ -663,6 +747,8 @@ export function AppProvider({ children }) {
       policies,
       categories,
       scenarios,
+      tenants,
+      tenantTemplates,
       providers,
       loading,
       error,
@@ -674,6 +760,7 @@ export function AppProvider({ children }) {
       apiURL,
       attention,
       isAdmin,
+      isSuperAdmin,
       needsOnboarding,
       applyBase,
       login,
@@ -694,6 +781,9 @@ export function AppProvider({ children }) {
       applyCategory,
       putScenario,
       deleteScenario,
+      putTenant,
+      deleteTenant,
+      purgeTenant,
       goEvents,
     ],
   );

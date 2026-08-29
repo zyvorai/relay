@@ -53,16 +53,21 @@ func (m *Mock) Execute(_ context.Context, a domain.ActionIntent) (Result, error)
 }
 
 type HTTPExecutor struct {
-	mu           sync.RWMutex
-	Targets      map[string]string
-	Client       *http.Client
-	TLSInsecure  bool
+	mu          sync.RWMutex
+	Targets     map[string]map[string]string // tenant -> target key -> url
+	Client      *http.Client
+	TLSInsecure bool
 }
 
 // NewHTTPExecutor builds an action gateway client. When tlsInsecure is true,
 // HTTPS action targets skip certificate verification (lab self-signed only).
-func NewHTTPExecutor(targets map[string]string, tlsInsecure bool) *HTTPExecutor {
-	h := &HTTPExecutor{Targets: targets, TLSInsecure: tlsInsecure}
+// defaultTenant/defaultTargets seed the process's own tenant's targets so a
+// freshly booted single-tenant deployment works before any Settings save.
+func NewHTTPExecutor(defaultTenant string, defaultTargets map[string]string, tlsInsecure bool) *HTTPExecutor {
+	h := &HTTPExecutor{Targets: map[string]map[string]string{}, TLSInsecure: tlsInsecure}
+	if defaultTenant != "" {
+		h.SetTargetsForTenant(defaultTenant, defaultTargets)
+	}
 	if tlsInsecure {
 		h.Client = &http.Client{
 			Timeout: 12 * time.Second,
@@ -76,8 +81,9 @@ func NewHTTPExecutor(targets map[string]string, tlsInsecure bool) *HTTPExecutor 
 
 func (h *HTTPExecutor) Name() string { return "http-action-gateway" }
 
-// SetTargets replaces action target map (admin settings UX). Copies input.
-func (h *HTTPExecutor) SetTargets(t map[string]string) {
+// SetTargetsForTenant replaces tenant's action target map (admin settings
+// UX). Copies input so later mutation of the caller's map is inert.
+func (h *HTTPExecutor) SetTargetsForTenant(tenant string, t map[string]string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	next := map[string]string{}
@@ -86,12 +92,12 @@ func (h *HTTPExecutor) SetTargets(t map[string]string) {
 			next[k] = v
 		}
 	}
-	h.Targets = next
+	h.Targets[tenant] = next
 }
 
 func (h *HTTPExecutor) Execute(ctx context.Context, a domain.ActionIntent) (Result, error) {
 	h.mu.RLock()
-	u := h.Targets[a.Target]
+	u := h.Targets[a.TenantID][a.Target]
 	h.mu.RUnlock()
 	if u == "" {
 		return Result{State: "failed"}, fmt.Errorf("unknown action target %q", a.Target)

@@ -4,6 +4,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -91,6 +92,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /v1/dlq/{id}/resolve", s.authn(auth.Require(http.HandlerFunc(s.resolveDLQ), auth.PermWriteEvents)))
 	mux.Handle("POST /v1/simulate/{scenario}", s.authn(auth.Require(http.HandlerFunc(s.simulate), auth.PermSimulate)))
 	mux.Handle("POST /v1/gcp/pubsub/push", s.authn(auth.Require(http.HandlerFunc(s.pubsubPush), auth.PermPubSubPush)))
+	mux.Handle("GET /v1/tenants", s.authn(auth.Require(http.HandlerFunc(s.tenants), auth.PermManageTenants)))
+	mux.Handle("PUT /v1/tenants/{id}", s.authn(auth.Require(http.HandlerFunc(s.putTenant), auth.PermManageTenants)))
+	mux.Handle("DELETE /v1/tenants/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteTenant), auth.PermManageTenants)))
+	mux.Handle("POST /v1/tenants/{id}/purge", s.authn(auth.Require(http.HandlerFunc(s.purgeTenant), auth.PermManageTenants)))
 	if s.Static != nil {
 		mux.Handle("/", s.Static)
 	}
@@ -119,17 +124,35 @@ func (s *Server) recoverer(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+// tenantUsable reports whether tid names a registered, non-purged tenant.
+// A blank tid (superadmin sessions carry no tenant claim) is always usable.
+func (s *Server) tenantUsable(ctx context.Context, tid string) bool {
+	if tid == "" {
+		return true
+	}
+	t, err := s.Service.Store.GetTenant(ctx, tid)
+	return err == nil && t.Status != "purged"
+}
+
 func (s *Server) authn(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := r.Header.Get("Authorization")
 		if strings.HasPrefix(h, "Bearer ") {
 			c, err := s.Auth.Verify(strings.TrimSpace(strings.TrimPrefix(h, "Bearer ")))
 			if err == nil {
+				if !s.tenantUsable(r.Context(), c.Tenant) {
+					jsonOut(w, 401, map[string]any{"error": "unauthorized"})
+					return
+				}
 				next.ServeHTTP(w, r.WithContext(auth.WithClaims(r.Context(), c)))
 				return
 			}
 		}
 		if s.Cfg.Demo && r.URL.Query().Get("token") == "demo-token" {
+			if !s.tenantUsable(r.Context(), s.Cfg.Tenant) {
+				jsonOut(w, 401, map[string]any{"error": "unauthorized"})
+				return
+			}
 			c := auth.Claims{Sub: s.Cfg.DemoUser, Tenant: s.Cfg.Tenant, Role: auth.RoleAdmin, Exp: time.Now().Add(time.Hour).Unix()}
 			next.ServeHTTP(w, r.WithContext(auth.WithClaims(r.Context(), c)))
 			return
@@ -254,17 +277,40 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
+		Tenant   string `json:"tenant"`
 	}
 	if err := decode(r, &in); err != nil {
 		jsonOut(w, 400, map[string]any{"error": "invalid json"})
 		return
 	}
-	if !s.Cfg.Demo || in.Username != s.Cfg.DemoUser || in.Password != s.Cfg.DemoPassword {
+	// Superadmin: a platform-level account, checked first and not scoped to
+	// any one tenant. Only usable when RELAY_SUPERADMIN_USER is configured.
+	if s.Cfg.SuperAdminUser != "" && in.Username == s.Cfg.SuperAdminUser && in.Password == s.Cfg.SuperAdminPassword {
+		tok, _ := s.Auth.Issue(in.Username, "", auth.RoleSuperAdmin, 12*time.Hour)
+		jsonOut(w, 200, map[string]any{"token": tok, "user": map[string]any{"name": "Super Admin", "username": in.Username, "role": auth.RoleSuperAdmin, "tenant": ""}})
+		return
+	}
+	tid := in.Tenant
+	if tid == "" {
+		tid = s.Cfg.Tenant
+	}
+	if !s.tenantUsable(r.Context(), tid) {
 		jsonOut(w, 401, map[string]any{"error": "invalid credentials"})
 		return
 	}
-	tok, _ := s.Auth.Issue(in.Username, s.Cfg.Tenant, auth.DemoRole(in.Username), 12*time.Hour)
-	jsonOut(w, 200, map[string]any{"token": tok, "user": map[string]any{"name": "Demo Operator", "username": in.Username, "role": auth.RoleAdmin, "tenant": s.Cfg.Tenant}})
+	demoUser, demoPassword := s.Cfg.DemoUser, s.Cfg.DemoPassword
+	demoEnabled := s.Cfg.Demo
+	if s.Settings != nil {
+		if eff, err := s.Settings.EffectiveSettings(r.Context(), tid); err == nil {
+			demoEnabled, demoUser, demoPassword = eff.Demo, eff.DemoUser, eff.DemoPassword
+		}
+	}
+	if !demoEnabled || in.Username != demoUser || in.Password != demoPassword {
+		jsonOut(w, 401, map[string]any{"error": "invalid credentials"})
+		return
+	}
+	tok, _ := s.Auth.Issue(in.Username, tid, auth.DemoRole(in.Username), 12*time.Hour)
+	jsonOut(w, 200, map[string]any{"token": tok, "user": map[string]any{"name": "Demo Operator", "username": in.Username, "role": auth.RoleAdmin, "tenant": tid}})
 }
 
 func (s *Server) oidcConfig(w http.ResponseWriter, r *http.Request) {
@@ -308,6 +354,9 @@ func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) {
 	s.issueFromIDToken(w, r, idToken)
 }
 
+// issueFromIDToken always issues for s.Cfg.Tenant: OIDC is process-wide by
+// design (redirect URIs are pre-registered per client, so a tenant can't be
+// inferred pre-login) — multi-tenant OIDC routing is out of scope here.
 func (s *Server) issueFromIDToken(w http.ResponseWriter, r *http.Request, idToken string) {
 	sub, email, groups, err := s.OIDC.VerifyIDToken(r.Context(), idToken)
 	if err != nil {
@@ -547,7 +596,7 @@ func (s *Server) getSettings(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 503, map[string]any{"error": "settings unavailable"})
 		return
 	}
-	out, err := s.Settings.Get(r.Context())
+	out, err := s.Settings.Get(r.Context(), tenant(r))
 	if err != nil {
 		jsonOut(w, 500, map[string]any{"error": err.Error()})
 		return
@@ -560,7 +609,7 @@ func (s *Server) getSettingsEnv(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	include := r.URL.Query().Get("secrets") == "1"
-	body, err := s.Settings.EnvFile(r.Context(), include)
+	body, err := s.Settings.EnvFile(r.Context(), tenant(r), include)
 	if err != nil {
 		jsonOut(w, 500, map[string]any{"error": err.Error()})
 		return
@@ -579,7 +628,7 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 400, map[string]any{"error": err.Error()})
 		return
 	}
-	out, err := s.Settings.Put(r.Context(), in, actor(r))
+	out, err := s.Settings.Put(r.Context(), tenant(r), in, actor(r))
 	if err != nil {
 		jsonOut(w, 500, map[string]any{"error": err.Error()})
 		return

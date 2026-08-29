@@ -94,3 +94,13 @@ func SeedIfEmpty(ctx context.Context, st store.Store, tenant string) error {
 	}
 	return nil
 }
+
+// BuiltinTenants describes the pre-known tenant shapes offered as one-click
+// provisioning templates on the Tenants screen — metadata only (id/name),
+// not a full TenantSettings document.
+func BuiltinTenants() []domain.Tenant {
+	return []domain.Tenant{
+		{ID: "demo", Name: "Demo", Description: "General-purpose demo tenant with sample data.", TemplateID: "demo", Builtin: true},
+		{ID: "sensors", Name: "Sensors", Description: "Sensor-fleet monitoring tenant (fire/water/edge categories).", TemplateID: "sensors", Builtin: true},
+	}
+}

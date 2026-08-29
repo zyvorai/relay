@@ -35,25 +35,32 @@ type RuntimeHooks struct {
 // IdentityApply updates JWT + OIDC on the HTTP server (wired from main/httpapi).
 type IdentityApply func(st domain.TenantSettings)
 
-// SettingsController merges env defaults with durable tenant settings and applies them live.
+// SettingsController merges env defaults with durable tenant settings and
+// applies them live. Get/Put/EnvFile all take an explicit tenant parameter
+// now (genuinely multi-tenant, matching the per-request pattern Policies/
+// Categories/Scenarios already use) — TenantID here is just the *process's
+// own* tenant: the default when a caller omits one, and the tenant whose
+// identity settings (JWT secret/OIDC/public base URL, which stay
+// process-wide by design) are applied last during boot so they're the ones
+// actually in effect for this process.
 type SettingsController struct {
-	mu       sync.Mutex
-	Store    store.Store
-	Cfg      config.Config
-	Service  *Service
-	Hooks    RuntimeHooks
-	TenantID string
+	mu         sync.Mutex
+	Store      store.Store
+	Cfg        config.Config
+	Service    *Service
+	Hooks      RuntimeHooks
+	TenantID   string
 	OnIdentity IdentityApply
 }
 
-func (c *SettingsController) envAsSettings() domain.TenantSettings {
+func (c *SettingsController) envAsSettings(tenant string) domain.TenantSettings {
 	cfg := c.Cfg
 	targets := map[string]string{}
 	for k, v := range cfg.ActionTargets {
 		targets[k] = v
 	}
 	return domain.TenantSettings{
-		TenantID:           c.TenantID,
+		TenantID:           tenant,
 		Demo:               cfg.Demo,
 		DemoUser:           cfg.DemoUser,
 		DemoPassword:       cfg.DemoPassword,
@@ -168,55 +175,62 @@ func cTenant(a, b string) string {
 	return b
 }
 
-func (c *SettingsController) Apply(st domain.TenantSettings) (hot, restart []string) {
+// Apply hot-applies tenant's live settings into the shared dispatch layer.
+// Action targets, verify-probe URL, Forge, and every notify-channel config
+// are stored per-tenant (see the *ForTenant setters on HTTPExecutor/notify
+// providers/Service) so two tenants' live settings never collide. OIDC/JWT
+// secret/public base URL (via OnIdentity) and FCM project ID remain
+// process-wide by design — see the plan's explicit scope exclusions.
+func (c *SettingsController) Apply(tenant string, st domain.TenantSettings) (hot, restart []string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.Hooks.HTTPExec != nil && st.ActionTargets != nil {
-		c.Hooks.HTTPExec.SetTargets(st.ActionTargets)
+		c.Hooks.HTTPExec.SetTargetsForTenant(tenant, st.ActionTargets)
 		hot = append(hot, "action_targets")
 	}
 	if c.Service != nil {
-		c.Service.VerifyProbeURL = st.VerifyProbeURL
+		c.Service.SetVerifyProbeURLForTenant(tenant, st.VerifyProbeURL)
 		hot = append(hot, "verify_probe_url")
 		if st.ForgeBaseURL != "" {
-			c.Service.Decisions = forge.NewClient(st.ForgeBaseURL, st.ForgeAPIKey)
+			c.Service.SetDecisionsForTenant(tenant, forge.NewClient(st.ForgeBaseURL, st.ForgeAPIKey))
 			hot = append(hot, "forge")
 		}
 	}
 	if c.Hooks.SMS != nil {
-		c.Hooks.SMS.SetURL(st.SMSWebhookURL)
+		c.Hooks.SMS.SetURLForTenant(tenant, st.SMSWebhookURL)
 		hot = append(hot, "sms_webhook_url")
 	}
 	if c.Hooks.WhatsApp != nil {
-		c.Hooks.WhatsApp.SetURL(st.WhatsAppWebhookURL)
+		c.Hooks.WhatsApp.SetURLForTenant(tenant, st.WhatsAppWebhookURL)
 		hot = append(hot, "whatsapp_webhook_url")
 	}
 	if c.Hooks.SMTP != nil {
-		c.Hooks.SMTP.Addr = st.SMTPAddr
-		c.Hooks.SMTP.From = st.SMTPFrom
-		c.Hooks.SMTP.User = st.SMTPUser
-		if st.SMTPPassword != "" {
-			c.Hooks.SMTP.Password = st.SMTPPassword
-		}
+		c.Hooks.SMTP.SetConfigForTenant(tenant, notify.SMTPConfig{
+			Addr: st.SMTPAddr, From: st.SMTPFrom, User: st.SMTPUser, Password: st.SMTPPassword,
+		})
 		hot = append(hot, "smtp")
 	}
 	if c.Hooks.Slack != nil {
-		c.Hooks.Slack.WebhookURL = st.SlackWebhookURL
+		c.Hooks.Slack.SetURLForTenant(tenant, st.SlackWebhookURL)
 		hot = append(hot, "slack_webhook_url")
 	}
 	if c.Hooks.Teams != nil {
-		c.Hooks.Teams.WebhookURL = st.TeamsWebhookURL
+		c.Hooks.Teams.SetURLForTenant(tenant, st.TeamsWebhookURL)
 		hot = append(hot, "teams_webhook_url")
 	}
 	if c.Hooks.Ntfy != nil {
-		c.Hooks.Ntfy.SetBaseURL(st.NtfyURL)
+		c.Hooks.Ntfy.SetBaseURLForTenant(tenant, st.NtfyURL)
 		hot = append(hot, "ntfy_url")
 	}
 	if c.Hooks.FCM != nil {
+		// Process-wide by design (one Firebase project per deployment is
+		// normal) — whichever tenant last saves wins, same as before.
 		c.Hooks.FCM.ProjectID = st.FirebaseProjectID
 		hot = append(hot, "firebase_project_id")
 	}
 	if c.OnIdentity != nil {
+		// Process-wide by design (JWT secret/OIDC/public base URL) — see
+		// the plan's explicit scope exclusion for multi-tenant OIDC.
 		c.OnIdentity(st)
 		hot = append(hot, "oidc", "jwt_secret", "public_base_url", "demo_login")
 	}
@@ -228,18 +242,57 @@ func (c *SettingsController) Apply(st domain.TenantSettings) (hot, restart []str
 	return hot, restart
 }
 
+// LoadAndApply hot-applies every registered tenant's stored settings at
+// boot, not just the process's own tenant — otherwise a pre-existing
+// tenant's action targets/notify config would stay empty in the dispatch
+// layer until someone next visits its Settings screen. The process's own
+// tenant is applied LAST so its identity settings (JWT/OIDC/public base
+// URL — process-wide by design) are the ones actually in effect,
+// regardless of how many other tenants are registered.
 func (c *SettingsController) LoadAndApply(ctx context.Context) error {
-	base := c.envAsSettings()
-	stored, err := c.Store.GetTenantSettings(ctx, c.TenantID)
-	if errors.Is(err, store.ErrNotFound) {
-		c.Apply(base)
-		return nil
-	}
+	tenants, err := c.Store.ListTenants(ctx)
 	if err != nil {
 		return err
 	}
-	c.Apply(coalesce(base, stored))
-	return nil
+	applyOne := func(tenant string) error {
+		base := c.envAsSettings(tenant)
+		stored, err := c.Store.GetTenantSettings(ctx, tenant)
+		if errors.Is(err, store.ErrNotFound) {
+			c.Apply(tenant, base)
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		c.Apply(tenant, coalesce(base, stored))
+		return nil
+	}
+	for _, t := range tenants {
+		if t.ID == c.TenantID {
+			continue // applied last, below
+		}
+		if err := applyOne(t.ID); err != nil {
+			return err
+		}
+	}
+	// Apply the process's own tenant last (and unconditionally — it may not
+	// be registered yet on first boot, before main.go's auto-registration).
+	return applyOne(c.TenantID)
+}
+
+// EffectiveSettings returns tenant's merged env+stored settings with secrets
+// intact — for internal callers only (e.g. login's demo-credential check).
+// The HTTP-facing Get masks secrets via maskView before returning.
+func (c *SettingsController) EffectiveSettings(ctx context.Context, tenant string) (domain.TenantSettings, error) {
+	base := c.envAsSettings(tenant)
+	stored, err := c.Store.GetTenantSettings(ctx, tenant)
+	if err == nil {
+		return coalesce(base, stored), nil
+	}
+	if errors.Is(err, store.ErrNotFound) {
+		return base, nil
+	}
+	return domain.TenantSettings{}, err
 }
 
 func maskView(st domain.TenantSettings) (domain.TenantSettings, map[string]bool) {
@@ -261,15 +314,15 @@ func maskView(st domain.TenantSettings) (domain.TenantSettings, map[string]bool)
 	return view, secrets
 }
 
-func (c *SettingsController) Get(ctx context.Context) (domain.SettingsResponse, error) {
-	base := c.envAsSettings()
+func (c *SettingsController) Get(ctx context.Context, tenant string) (domain.SettingsResponse, error) {
 	source := "env"
-	stored, err := c.Store.GetTenantSettings(ctx, c.TenantID)
-	merged := base
-	if err == nil {
-		merged = coalesce(base, stored)
+	if _, err := c.Store.GetTenantSettings(ctx, tenant); err == nil {
 		source = "store"
 	} else if !errors.Is(err, store.ErrNotFound) {
+		return domain.SettingsResponse{}, err
+	}
+	merged, err := c.EffectiveSettings(ctx, tenant)
+	if err != nil {
 		return domain.SettingsResponse{}, err
 	}
 	view, secrets := maskView(merged)
@@ -290,13 +343,9 @@ func (c *SettingsController) Get(ctx context.Context) (domain.SettingsResponse, 
 
 // EnvFile renders effective settings as env lines for check-prod-config.sh.
 // Secrets are omitted unless includeSecrets is true.
-func (c *SettingsController) EnvFile(ctx context.Context, includeSecrets bool) (string, error) {
-	base := c.envAsSettings()
-	stored, err := c.Store.GetTenantSettings(ctx, c.TenantID)
-	merged := base
-	if err == nil {
-		merged = coalesce(base, stored)
-	} else if !errors.Is(err, store.ErrNotFound) {
+func (c *SettingsController) EnvFile(ctx context.Context, tenant string, includeSecrets bool) (string, error) {
+	merged, err := c.EffectiveSettings(ctx, tenant)
+	if err != nil {
 		return "", err
 	}
 	b := &strings.Builder{}
@@ -359,14 +408,14 @@ func preserveSecret(in, prev, env string) string {
 	return env
 }
 
-func (c *SettingsController) Put(ctx context.Context, in domain.TenantSettings, actor string) (domain.SettingsResponse, error) {
-	base := c.envAsSettings()
-	prev, err := c.Store.GetTenantSettings(ctx, c.TenantID)
+func (c *SettingsController) Put(ctx context.Context, tenant string, in domain.TenantSettings, actor string) (domain.SettingsResponse, error) {
+	base := c.envAsSettings(tenant)
+	prev, err := c.Store.GetTenantSettings(ctx, tenant)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return domain.SettingsResponse{}, err
 	}
 	if errors.Is(err, store.ErrNotFound) {
-		prev = domain.TenantSettings{TenantID: c.TenantID}
+		prev = domain.TenantSettings{TenantID: tenant}
 	}
 	in.SMTPPassword = preserveSecret(in.SMTPPassword, prev.SMTPPassword, base.SMTPPassword)
 	in.ForgeAPIKey = preserveSecret(in.ForgeAPIKey, prev.ForgeAPIKey, base.ForgeAPIKey)
@@ -374,7 +423,7 @@ func (c *SettingsController) Put(ctx context.Context, in domain.TenantSettings, 
 	in.DatabaseURL = preserveSecret(in.DatabaseURL, prev.DatabaseURL, base.DatabaseURL)
 	in.DemoPassword = preserveSecret(in.DemoPassword, prev.DemoPassword, base.DemoPassword)
 	in.OIDCClientSecret = preserveSecret(in.OIDCClientSecret, prev.OIDCClientSecret, base.OIDCClientSecret)
-	in.TenantID = c.TenantID
+	in.TenantID = tenant
 	in.UpdatedAt = time.Now().UTC()
 	in.UpdatedBy = actor
 	if in.ActionTargets == nil {
@@ -384,8 +433,8 @@ func (c *SettingsController) Put(ctx context.Context, in domain.TenantSettings, 
 		return domain.SettingsResponse{}, err
 	}
 	eff := coalesce(base, in)
-	hot, restart := c.Apply(eff)
-	out, err := c.Get(ctx)
+	hot, restart := c.Apply(tenant, eff)
+	out, err := c.Get(ctx, tenant)
 	if err != nil {
 		return domain.SettingsResponse{}, err
 	}
