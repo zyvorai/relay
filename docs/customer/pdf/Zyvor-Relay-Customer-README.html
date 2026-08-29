@@ -36,7 +36,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 </thead>
 <tbody><tr>
 <td>Configure Relay + pubsub + edge (day-0)</td>
-<td>Public docs: <code>/docs/relay-stack-onboarding</code></td>
+<td><a href="https://zyvor.dev/docs/relay-stack-onboarding">Relay stack day-0 onboarding</a></td>
 </tr>
 <tr>
 <td>Log in and first Accept</td>
@@ -63,12 +63,18 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <td><a href="workflows.md">Common workflows</a></td>
 </tr>
 </tbody></table>
-<p>Companions: <strong>relay-pubsub</strong> (Pub/Sub + Action Gateway) · <strong>relay-edge</strong> (stamp + sims). Day-0 stack order lives on the public docs site under Relay stack onboarding.</p>
+<p>Companions: <strong>relay-pubsub</strong> (Pub/Sub + Action Gateway) · <strong>relay-edge</strong> (stamp + sims).</p>
 <h2>Printable PDFs</h2>
-<pre><code class="language-bash">set -a; source scripts/customer-docs/product.env; set +a
-node scripts/customer-docs/build-customer-pdfs.mjs
+<pre><code class="language-bash">node scripts/customer-docs/build-customer-pdfs.mjs
 </code></pre>
-<p>Output lands in <a href="pdf/"><code>pdf/</code></a>.</p>
+<p>Output lands in <a href="pdf/"><code>pdf/</code></a>:</p>
+<ul>
+<li><code>Zyvor-Relay-Customer-README.pdf</code></li>
+<li><code>Zyvor-Relay-Getting-Started.pdf</code></li>
+<li><code>Zyvor-Relay-Page-by-Page.pdf</code></li>
+<li><code>Zyvor-Relay-Admin-Basics.pdf</code></li>
+<li><code>Zyvor-Relay-Stack-Day0.pdf</code></li>
+</ul>
 <h2>Suite at a glance</h2>
 <pre><code class="language-text">  relay-edge  →  stamp + publish
   relay-pubsub →  Pub/Sub + /v1/actions

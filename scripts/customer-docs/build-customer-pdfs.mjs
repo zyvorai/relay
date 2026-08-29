@@ -171,6 +171,11 @@ const books = [
     demote: true,
     sources: [join(CUSTOMER, 'pages/README.md'), ...collectPageGuides(), join(CUSTOMER, 'PAGE_INDEX.md')],
   },
+  {
+    id: `${PDF_PREFIX}-Stack-Day0`,
+    title: 'Stack day-0 onboarding',
+    sources: [join(CUSTOMER, 'stack-day0.md')],
+  },
 ]
 
 const indexLines = [`# ${PRODUCT} customer PDFs`, '', `Generated: ${new Date().toISOString().slice(0, 10)}`, '', 'Rebuild: `node scripts/customer-docs/build-customer-pdfs.mjs`', '']

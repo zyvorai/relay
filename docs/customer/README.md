@@ -4,7 +4,7 @@
 
 | You want to… | Open |
 |--------------|------|
-| Configure Relay + pubsub + edge (day-0) | Public docs: `/docs/relay-stack-onboarding` |
+| Configure Relay + pubsub + edge (day-0) | [Relay stack day-0 onboarding](https://zyvor.dev/docs/relay-stack-onboarding) |
 | Log in and first Accept | [Getting Started](getting-started.md) |
 | Learn the shell | [Using the Dashboard](using-the-dashboard.md) |
 | Screen-by-screen UX | [Page-by-page guides](pages/README.md) |
@@ -12,16 +12,21 @@
 | Deploy, ports, Act targets | [Admin basics](admin-basics.md) |
 | Critical vs advisory jobs | [Common workflows](workflows.md) |
 
-Companions: **relay-pubsub** (Pub/Sub + Action Gateway) · **relay-edge** (stamp + sims). Day-0 stack order lives on the public docs site under Relay stack onboarding.
+Companions: **relay-pubsub** (Pub/Sub + Action Gateway) · **relay-edge** (stamp + sims).
 
 ## Printable PDFs
 
 ```bash
-set -a; source scripts/customer-docs/product.env; set +a
 node scripts/customer-docs/build-customer-pdfs.mjs
 ```
 
-Output lands in [`pdf/`](pdf/).
+Output lands in [`pdf/`](pdf/):
+
+- `Zyvor-Relay-Customer-README.pdf`
+- `Zyvor-Relay-Getting-Started.pdf`
+- `Zyvor-Relay-Page-by-Page.pdf`
+- `Zyvor-Relay-Admin-Basics.pdf`
+- `Zyvor-Relay-Stack-Day0.pdf`
 
 ## Suite at a glance
 

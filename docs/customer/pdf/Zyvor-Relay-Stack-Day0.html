@@ -1,0 +1,224 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>Stack day-0 onboarding — Zyvor Relay</title>
+<style>
+@page{size:A4;margin:15mm 16mm}*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:#1f2937;line-height:1.58;font-size:10.5pt}
+.cover{height:262mm;margin:-15mm -16mm 0;background:linear-gradient(135deg,#03040B,#0a1628,#1a0a2e);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always;position:relative}
+.cover .kicker{letter-spacing:5px;text-transform:uppercase;opacity:.72;margin-bottom:1.4em}
+.cover h1{font-size:3.2em;font-weight:800;letter-spacing:-2px}
+.cover h1 span{color:#00E5FF}
+.cover .sub{font-size:1.3em;font-weight:300;opacity:.93;margin:1em 0;max-width:24em}
+.cover .badge{display:inline-block;background:rgba(96,165,250,.2);border:1px solid #00E5FF;padding:8px 22px;border-radius:20px;margin-top:2em}
+.cover .foot{position:absolute;bottom:34px;font-size:.82em;opacity:.6}
+h2{page-break-before:always;margin:0 0 .35em;font-size:1.55em;font-weight:750;color:#12203a;border-bottom:2px solid #e5edfb;padding-bottom:.28em}
+h2:first-of-type{page-break-before:avoid}
+h3{margin:1.1em 0 .4em;font-size:1.12em;font-weight:700}
+p,li{margin:.4em 0}ul,ol{margin:.5em 0 .9em 1.4em}
+a{color:#2563eb;text-decoration:none}
+code{background:#eef2f7;padding:1px 6px;border-radius:4px;font-size:.86em;font-family:ui-monospace,Menlo,monospace}
+pre{background:#0f172a;color:#e2e8f0;padding:12px 15px;border-radius:9px;overflow-x:auto;margin:.8em 0}
+table{width:100%;border-collapse:collapse;margin:.8em 0 1.1em;font-size:9.5pt}
+th,td{border:1px solid #e5e7eb;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f1f5f9}
+hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
+</style></head><body>
+<section class="cover"><div class="kicker">ZyvorAI Labs · Customer Documentation</div>
+<h1>Zyvor <span>Relay</span></h1>
+<div class="sub">Stack day-0 onboarding</div>
+<div class="badge">2026-08-29</div>
+<div class="foot">zyvor.dev · Confidential — for licensed customers</div></section>
+<main><p>One checklist for a customer site: bring up <strong>Zyvor Relay</strong>, then <strong>relay-pubsub</strong>, then <strong>relay-edge</strong>, prove <strong>Accept → Act</strong>. Forge is optional and not required here.</p>
+<p><strong>→ <a href="/docs/zyvor-relay">Relay docs</a></strong> · <strong><a href="/docs/relay-pubsub">pubsub</a></strong> · <strong><a href="/docs/relay-edge">edge</a></strong> · <strong><a href="/blog/relay-stack-without-forge">Stack without Forge</a></strong></p>
+<h2>Order of work</h2>
+<pre><code class="language-text">1. Relay     listen + login → copy JWT
+2. pubsub    GATEWAY → Relay URL + same JWT + Action Gateway
+3. edge      wire peers by host URL → Lab Store→Send→Receive
+4. Prove     Accept on Relay · Act reaches /v1/actions
+</code></pre>
+<p>Any peer may run on a <strong>different host</strong>. Use reachable host URLs everywhere. Laptop <code>127.0.0.1</code> is only valid for processes on that same machine.</p>
+<h2>Typical ports (lab)</h2>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Port</th>
+<th>Open</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Zyvor Relay</td>
+<td><code>:8443</code> or <code>:18080</code></td>
+<td>Console <code>/</code></td>
+</tr>
+<tr>
+<td>relay-pubsub gateway</td>
+<td><code>:8081</code></td>
+<td>Pub/Sub + <code>/v1/actions</code></td>
+</tr>
+<tr>
+<td>relay-pubsub console</td>
+<td><code>:8082</code></td>
+<td>Ops UI</td>
+</tr>
+<tr>
+<td>relay-edge</td>
+<td><code>:18086</code></td>
+<td><code>/ui/</code></td>
+</tr>
+</tbody></table>
+<h2>1. Configure Zyvor Relay</h2>
+<ol>
+<li><p>Deploy Relay (binary, Compose, or Helm). Set listen (<code>RELAY_ADDR</code> / <code>RELAY_PORT</code>) and TLS cert/key.</p>
+</li>
+<li><p>PoV: <code>RELAY_DEMO=true</code> and sign in (<code>demo</code> / <code>demo</code>). Production: OIDC.</p>
+</li>
+<li><p>Copy the <strong>Bearer JWT</strong> from login — pubsub and edge must use the same token (<code>RELAY_AUTH_TOKEN</code>).</p>
+</li>
+<li><p>For farm Act, set action targets to the <strong>pubsub host</strong>:</p>
+<pre><code class="language-bash">RELAY_ACTION_TARGETS=farm-controller=https://&lt;pubsub-host&gt;:8081/v1/actions,...
+RELAY_TLS_INSECURE=1   # self-signed lab HTTPS only
+</code></pre>
+</li>
+<li><p>Open the console → <strong>Events</strong> (empty is fine). Confirm health.</p>
+</li>
+</ol>
+<p>Details: <a href="/docs/zyvor-relay-manual/getting-started">Relay Getting Started</a> · <a href="/docs/zyvor-relay-manual/admin-basics">Admin basics</a></p>
+<h2>2. Configure relay-pubsub</h2>
+<ol>
+<li><p>Deploy the gateway with:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>RELAY_BACKEND</code></td>
+<td><code>relay-events</code></td>
+</tr>
+<tr>
+<td><code>RELAY_BASE_URL</code></td>
+<td><code>https://&lt;relay-host&gt;:8443</code> (or <code>:18080</code>)</td>
+</tr>
+<tr>
+<td><code>RELAY_AUTH_TOKEN</code></td>
+<td>Same JWT as Relay login</td>
+</tr>
+<tr>
+<td><code>RELAY_TLS_INSECURE</code></td>
+<td><code>1</code> for self-signed Relay</td>
+</tr>
+</tbody></table>
+</li>
+<li><p>Deploy the console (<code>deploy-console-remote</code>). <code>GATEWAY_UPSTREAM</code> is usually <code>https://127.0.0.1:8081</code> <strong>on the console host</strong> when gateway is co-located.</p>
+</li>
+<li><p>Open <code>https://&lt;host&gt;:8082/</code> — accept the cert — complete <strong>Get started</strong> (or Skip). Status should show <strong>Connected</strong>.</p>
+</li>
+<li><p>After every Relay restart, re-login and <strong>re-sync</strong> <code>RELAY_AUTH_TOKEN</code> on the gateway.</p>
+</li>
+</ol>
+<p>Details: <a href="/docs/relay-pubsub-manual/getting-started">pubsub Getting Started</a> · <a href="/docs/relay-pubsub-manual/admin-basics">Admin basics</a></p>
+<h2>3. Configure relay-edge</h2>
+<ol>
+<li><p>Open <code>https://&lt;edge-host&gt;:18086/ui/</code> and follow <strong>Get started</strong>: Health → Auth → Wire publish → Probe → Lab.</p>
+</li>
+<li><p>In <strong>Configure</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Typical value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>gateway_base_url</code></td>
+<td><code>https://&lt;pubsub-host&gt;:8081</code> (preferred)</td>
+</tr>
+<tr>
+<td><code>relay_base_url</code></td>
+<td>Only if gateway is empty (direct publish)</td>
+</tr>
+<tr>
+<td>JWT</td>
+<td>Same token as pubsub</td>
+</tr>
+<tr>
+<td>TLS insecure</td>
+<td>On for lab self-signed</td>
+</tr>
+</tbody></table>
+</li>
+<li><p><strong>Save</strong> → <strong>Probe</strong>. Run Lab <strong>Store → Send → Receive</strong>.</p>
+</li>
+<li><p>Do not paste laptop <code>127.0.0.1</code> for Relay or pubsub when those services run elsewhere.</p>
+</li>
+</ol>
+<p>Details: <a href="/docs/relay-edge-manual/getting-started">edge Getting Started</a> · <a href="/docs/relay-edge-manual/admin-basics">Admin basics</a></p>
+<h2>4. Prove Accept and Act</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Where</th>
+<th>Expect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Publish stamped event</td>
+<td>edge Lab or sim Seed+Publish</td>
+<td>HTTP 2xx</td>
+</tr>
+<tr>
+<td>Accept</td>
+<td>Relay <strong>Events</strong></td>
+<td>State <code>accepted</code> (then notify / ack as policy requires)</td>
+</tr>
+<tr>
+<td>Act</td>
+<td>Relay action target → pubsub <code>/v1/actions</code></td>
+<td>Action <code>executed</code></td>
+</tr>
+<tr>
+<td>Inventory</td>
+<td>pubsub console <strong>Stored</strong></td>
+<td>Rows after successful publishes</td>
+</tr>
+</tbody></table>
+<p>Full remote e2e from a workstation (set host URLs, not loopback):</p>
+<pre><code class="language-bash">BASE=https://&lt;relay-host&gt;:8443 \
+GATEWAY=https://&lt;pubsub-host&gt;:8081 \
+EDGE=https://&lt;edge-host&gt;:18086 \
+./scripts/e2e-stack.sh
+</code></pre>
+<p>Target: farm Accept 10/10 and Act 5/5, plus firewater / remote-edge / fleet paths.</p>
+<h2>After day-0</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Go to</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Screen-by-screen Relay</td>
+<td><a href="/docs/zyvor-relay-manual">zyvor-relay-manual</a></td>
+</tr>
+<tr>
+<td>Console panes (Generate / Demo / Stored)</td>
+<td><a href="/docs/relay-pubsub-manual">relay-pubsub-manual</a></td>
+</tr>
+<tr>
+<td>Sims (firewater, fleet, …)</td>
+<td><a href="/docs/relay-edge-manual">relay-edge-manual</a></td>
+</tr>
+<tr>
+<td>Critical farm / advisory workflows</td>
+<td><a href="/docs/zyvor-relay-manual/workflows">Relay workflows</a></td>
+</tr>
+<tr>
+<td>Why Forge is optional</td>
+<td><a href="/blog/relay-stack-without-forge">Blog: stack without Forge</a></td>
+</tr>
+</tbody></table>
+<p><strong>Customer-owned only:</strong> IdP registration, real CA TLS, farm/API keys, and notify vendors (SMTP/SMS/FCM).</p>
+</main></body></html>

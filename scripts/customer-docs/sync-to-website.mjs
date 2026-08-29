@@ -71,6 +71,7 @@ function rewriteIndexPdfSection(md) {
     `${PDF_PREFIX}-Getting-Started`,
     `${PDF_PREFIX}-Page-by-Page`,
     `${PDF_PREFIX}-Admin-Basics`,
+    `${PDF_PREFIX}-Stack-Day0`,
   ]
   let out = md.replace(
     /```bash\nnode scripts\/customer-docs\/build-customer-pdfs\.mjs\n```\n\nOutput lands in \[`pdf\/`\]\(pdf\/\):/,
