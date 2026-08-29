@@ -24,7 +24,6 @@ const puppeteer = require(path.join(__dirname, '.chrome-ui-deps/node_modules/pup
 const BASE = (process.env.BASE || 'https://127.0.0.1:8080').replace(/\/$/, '');
 const SA_USER = process.env.RELAY_SUPERADMIN_USER;
 const SA_PASSWORD = process.env.RELAY_SUPERADMIN_PASSWORD;
-const ARMADA_DEMO_PASSWORD = process.env.ARMADA_DEMO_PASSWORD;
 const OUT = process.env.CHROME_UI_OUT || path.join(__dirname, '../.chrome-ui-out');
 const CHROME =
   process.env.CHROME ||
@@ -101,7 +100,10 @@ async function setInputByLabel(page, labelRe, value) {
         for (let i = 0; i < 4 && el; i++, el = el.parentElement) {
           const input = el.querySelector('input,textarea');
           if (input) {
-            const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+            // RN Web's multiline TextInput renders as a <textarea>, not
+            // <input> — needs HTMLTextAreaElement's own value setter.
+            const proto = input.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+            const setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
             setter.call(input, val);
             input.dispatchEvent(new Event('input', { bubbles: true }));
             return true;
@@ -221,19 +223,21 @@ async function setInputByLabel(page, labelRe, value) {
   await sleep(1500);
 
   // Superadmin has PermManageTenants only, not PermReadEvents — check via a
-  // real armada demo login instead of the superadmin token.
-  if (ARMADA_DEMO_PASSWORD) {
+  // real armada demo login instead of the superadmin token. Purge wipes the
+  // tenant's stored Settings (including its custom demo password from
+  // template provisioning), so login now falls back to env-default
+  // demo/demo, not the original generated password.
+  {
     const armadaLogin = await page.evaluate(
-      async (base, pw) => {
+      async (base) => {
         const r = await fetch(base + '/v1/auth/login', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ username: 'demo', password: pw, tenant: 'armada' }),
+          body: JSON.stringify({ username: 'demo', password: 'demo', tenant: 'armada' }),
         });
         return r.json();
       },
       BASE,
-      ARMADA_DEMO_PASSWORD,
     );
     if (armadaLogin.token) {
       const eventsAfterPurge = await page.evaluate(
@@ -249,8 +253,6 @@ async function setInputByLabel(page, labelRe, value) {
     } else {
       fail('armada_events_empty_after_purge', 'armada demo login failed post-purge: ' + JSON.stringify(armadaLogin));
     }
-  } else {
-    pass('armada_events_empty_after_purge', 'skipped — set ARMADA_DEMO_PASSWORD to verify');
   }
 
   const serious = pageErrors.filter((e) => !/ResizeObserver/i.test(e));
