@@ -85,6 +85,10 @@ Same loop with memory store (or LAN Postgres) and optional co-located Action Gat
 
 One process serves many tenants — a tenant registry (add/modify/purge/delete) plus fully isolated per-tenant data *and* live dispatch (action targets, notify channels, verify probe, Forge). See [MULTI_TENANCY.md](MULTI_TENANCY.md).
 
+## Security
+
+Custom JWT auth with per-token revocation (logout invalidates immediately, not at TTL expiry) and per-process rate limiting on login/event-ingestion/tenant-creation. See [SECURITY.md](SECURITY.md).
+
 ## Operator console
 
 React Native / Expo command center — [UX.md](UX.md) (Apple.com blue primary CTAs, iPhone 17 finish secondary buttons). Live `/readyz`; SSE `/v1/stream` with poll fallback. The compiled web build is embedded into the Relay binary itself (`backend/internal/webui/`, `go:embed dist/`) and served at `/` — there is no separately hosted frontend to deploy or keep in sync.

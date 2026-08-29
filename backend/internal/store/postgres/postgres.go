@@ -557,6 +557,22 @@ func (s *Store) ListAdminAudit(ctx context.Context, tenant string, limit int) ([
 	return out, rows.Err()
 }
 
+// RevokeToken also opportunistically deletes already-expired rows on every
+// call — cheap, avoids needing a separate cleanup cron for what's a
+// low-write-volume table (one row per logout, not per request).
+func (s *Store) RevokeToken(ctx context.Context, jti string, expiresAt time.Time) error {
+	if _, err := s.pool.Exec(ctx, `DELETE FROM relay_revoked_tokens WHERE expires_at < now()`); err != nil {
+		return err
+	}
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_revoked_tokens(jti,expires_at) VALUES($1,$2) ON CONFLICT(jti) DO UPDATE SET expires_at=excluded.expires_at`, jti, expiresAt)
+	return err
+}
+func (s *Store) IsTokenRevoked(ctx context.Context, jti string) (bool, error) {
+	var exists bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM relay_revoked_tokens WHERE jti=$1 AND expires_at >= now())`, jti).Scan(&exists)
+	return exists, err
+}
+
 func (s *Store) PutScenario(ctx context.Context, sc domain.Scenario) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_scenarios(tenant_id,id,label,description,tag,type,severity,source,sample_data,policy_id,enabled,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant_id,id) DO UPDATE SET label=excluded.label,description=excluded.description,tag=excluded.tag,type=excluded.type,severity=excluded.severity,source=excluded.source,sample_data=excluded.sample_data,policy_id=excluded.policy_id,enabled=excluded.enabled,updated_at=excluded.updated_at`, sc.TenantID, sc.ID, sc.Label, sc.Description, sc.Tag, sc.Type, sc.Severity, sc.Source, js(sc.SampleData), sc.PolicyID, sc.Enabled, sc.CreatedAt, sc.UpdatedAt)
 	return err

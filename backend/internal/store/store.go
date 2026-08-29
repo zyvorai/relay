@@ -68,6 +68,13 @@ type Store interface {
 	AppendAdminAudit(ctx context.Context, a domain.AdminAuditEntry) error
 	ListAdminAudit(ctx context.Context, tenant string, limit int) ([]domain.AdminAuditEntry, error)
 
+	// RevokeToken blocklists one JWT (by its jti claim) until expiresAt —
+	// its own Exp, so the blocklist entry can be dropped once the token
+	// would have expired naturally anyway. IsTokenRevoked reports whether
+	// jti is currently blocklisted (false once expiresAt has passed).
+	RevokeToken(ctx context.Context, jti string, expiresAt time.Time) error
+	IsTokenRevoked(ctx context.Context, jti string) (bool, error)
+
 	// Category is a reusable onboarding template (see domain.Category).
 	PutCategory(ctx context.Context, c domain.Category) error
 	ListCategories(ctx context.Context, tenant string) ([]domain.Category, error)

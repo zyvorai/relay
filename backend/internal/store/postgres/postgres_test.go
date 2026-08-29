@@ -35,7 +35,7 @@ func openTestStore(t *testing.T) (*Store, func()) {
 		t.Skipf("postgres not ready: %v", err)
 	}
 	s := st.(*Store)
-	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters, relay_outbox, relay_inbox, relay_categories, relay_tenants, relay_scenarios, relay_settings, relay_admin_audit RESTART IDENTITY`)
+	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters, relay_outbox, relay_inbox, relay_categories, relay_tenants, relay_scenarios, relay_settings, relay_admin_audit, relay_revoked_tokens RESTART IDENTITY`)
 	return s, closeFn
 }
 

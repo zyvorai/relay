@@ -6,8 +6,10 @@ package auth
 import (
 	"context"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -27,6 +29,11 @@ type Claims struct {
 	Tenant string `json:"tenant"`
 	Role   string `json:"role"`
 	Exp    int64  `json:"exp"`
+	// JTI uniquely identifies this token so a single session can be revoked
+	// (see store.Store.RevokeToken/IsTokenRevoked, checked by httpapi's
+	// authn middleware) without invalidating every other token for the
+	// same user.
+	JTI string `json:"jti"`
 }
 
 type Manager struct{ Secret []byte }
@@ -37,9 +44,16 @@ func (m Manager) sign(s string) string {
 	h.Write([]byte(s))
 	return b64(h.Sum(nil))
 }
+func newJTI() string {
+	b := make([]byte, 12)
+	if _, err := rand.Read(b); err != nil {
+		return hex.EncodeToString([]byte(time.Now().String()))
+	}
+	return hex.EncodeToString(b)
+}
 func (m Manager) Issue(sub, tenant, role string, ttl time.Duration) (string, error) {
 	header, _ := json.Marshal(map[string]string{"alg": "HS256", "typ": "JWT"})
-	payload, _ := json.Marshal(Claims{Sub: sub, Tenant: tenant, Role: role, Exp: time.Now().Add(ttl).Unix()})
+	payload, _ := json.Marshal(Claims{Sub: sub, Tenant: tenant, Role: role, Exp: time.Now().Add(ttl).Unix(), JTI: newJTI()})
 	unsigned := b64(header) + "." + b64(payload)
 	return unsigned + "." + m.sign(unsigned), nil
 }

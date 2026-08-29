@@ -40,6 +40,7 @@ type Store struct {
 	// record that a tenant WAS purged/deleted must survive the purge itself.
 	adminAudit    []domain.AdminAuditEntry
 	adminAuditSeq int64
+	revokedTokens map[string]time.Time // jti -> expiresAt
 }
 
 func (s *Store) Health(_ context.Context) error { return nil }
@@ -51,6 +52,7 @@ func New() *Store {
 		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, categories: map[string]domain.Category{}, tenants: map[string]domain.Tenant{}, scenarios: map[string]domain.Scenario{},
 		settings: map[string]domain.TenantSettings{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
 		outbox: map[string]domain.OutboxMessage{}, inbox: map[string]struct{}{},
+		revokedTokens: map[string]time.Time{},
 	}
 }
 func k(t, id string) string { return t + "/" + id }
@@ -551,6 +553,26 @@ func (s *Store) ListAdminAudit(_ context.Context, tenant string, limit int) ([]d
 		}
 	}
 	return out, nil
+}
+
+func (s *Store) RevokeToken(_ context.Context, jti string, expiresAt time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.revokedTokens[jti] = expiresAt
+	return nil
+}
+func (s *Store) IsTokenRevoked(_ context.Context, jti string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	expiresAt, ok := s.revokedTokens[jti]
+	if !ok {
+		return false, nil
+	}
+	if time.Now().After(expiresAt) {
+		delete(s.revokedTokens, jti)
+		return false, nil
+	}
+	return true, nil
 }
 
 func (s *Store) PutScenario(_ context.Context, sc domain.Scenario) error {

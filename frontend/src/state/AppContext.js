@@ -212,6 +212,10 @@ export function AppProvider({ children }) {
   }, [oidc]);
 
   const logout = useCallback(() => {
+    // Best-effort server-side revoke (captures the still-live token
+    // synchronously, before it's cleared below) — a network hiccup here
+    // must never block the local logout that follows.
+    api.logout().catch(() => {});
     api.setToken('');
     clearStoredSession();
     setSession(null);

@@ -166,3 +166,39 @@ func TestPostgresAdminAudit(t *testing.T) {
 		t.Fatalf("got %#v", acmeOnly)
 	}
 }
+
+func TestPostgresTokenRevocation(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+
+	revoked, err := s.IsTokenRevoked(ctx, "jti-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if revoked {
+		t.Fatal("unknown jti must not be revoked")
+	}
+
+	if err := s.RevokeToken(ctx, "jti-1", time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	revoked, err = s.IsTokenRevoked(ctx, "jti-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !revoked {
+		t.Fatal("want revoked")
+	}
+
+	if err := s.RevokeToken(ctx, "jti-2", time.Now().Add(-time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	revoked, err = s.IsTokenRevoked(ctx, "jti-2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if revoked {
+		t.Fatal("expired revocation entry must not count as revoked")
+	}
+}

@@ -2,19 +2,14 @@
 
 **Repo engineering for self-serve / remote customer config: complete.**
 **Multi-tenancy (registry, per-tenant dispatch isolation, superadmin, category-scoped deploy/purge, admin audit trail): complete.** See [MULTI_TENANCY.md](MULTI_TENANCY.md).
+**Token revocation, rate limiting, and frontend test coverage for the multi-tenancy work: complete.** See [SECURITY.md](SECURITY.md).
 **Zyvor reference lab production posture: signed off** — [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [TEST_RESULTS.md](../TEST_RESULTS.md).
 
 See [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md).
 
 ## Tracked but not built (deliberately deferred)
 
-Found during a gap audit after the multi-tenancy work; not built because they're materially larger/more invasive than the audit-trail and CI fixes that shipped alongside this list. Re-check this list before assuming any of these exist.
-
-| Gap | Why it matters | Why deferred |
-|-----|------------------|----------------|
-| Token revocation / blocklist | `logout()` only clears client-side state — a JWT stays valid server-side for its full 12h TTL even after logout, and a leaked token can't be revoked early | Needs a design decision: short-TTL access token + refresh token, vs. a server-side denylist store |
-| Rate limiting | No throttling anywhere — login attempts, event ingestion, tenant creation are all unlimited | Needs a policy decision on limits and backend (in-memory token bucket vs. shared store for multi-replica) |
-| Frontend test coverage for this session's features | `frontend/tests/*.test.mjs` only covers pure display-formatting helpers; `api/client.js`, `AppContext.js`, and the Tenants/Categories purge flows are untested | Sizable standalone effort; own follow-up pass |
+None currently tracked. The three items previously listed here (token revocation, rate limiting, frontend test coverage) shipped — see [SECURITY.md](SECURITY.md) and the frontend test suite (`frontend/tests/*.test.mjs`, run via `npm test`). Re-check this section before assuming a future gap audit's findings are still open.
 
 ## Not missing product code
 

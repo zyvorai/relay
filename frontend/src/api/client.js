@@ -77,6 +77,9 @@ export class RelayAPI {
       body: JSON.stringify(body),
     });
   }
+  logout() {
+    return this.request('/v1/auth/logout', { method: 'POST', body: '{}' });
+  }
   dashboard() {
     return this.request('/v1/dashboard');
   }

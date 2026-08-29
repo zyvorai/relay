@@ -20,6 +20,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/config"
 	"github.com/zyvorai/relay/backend/internal/domain"
 	"github.com/zyvorai/relay/backend/internal/metrics"
+	"github.com/zyvorai/relay/backend/internal/ratelimit"
 	"github.com/zyvorai/relay/backend/internal/service"
 	"github.com/zyvorai/relay/backend/internal/store"
 )
@@ -34,6 +35,10 @@ type Server struct {
 	// Static, when set, serves the embedded web console for any request
 	// that doesn't match a /v1/*, /healthz, /readyz, or /metrics route.
 	Static http.Handler
+
+	loginLimiter  *ratelimit.Limiter // keyed by client IP
+	eventLimiter  *ratelimit.Limiter // keyed by tenant
+	tenantLimiter *ratelimit.Limiter // keyed by actor — tenant creation, superadmin-only
 }
 
 func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
@@ -51,7 +56,19 @@ func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
 		OperatorGroups: auth.ParseCSVGroups(cfg.OIDCOperatorGroups),
 		Tenant:         cfg.Tenant,
 	})
-	return &Server{Cfg: cfg, Service: svc, Auth: auth.Manager{Secret: []byte(cfg.JWTSecret)}, OIDC: oidc, Logger: logger}
+	loginLimit, eventLimit := cfg.LoginRateLimit, cfg.EventRateLimit
+	if loginLimit <= 0 {
+		loginLimit = 10
+	}
+	if eventLimit <= 0 {
+		eventLimit = 300
+	}
+	return &Server{
+		Cfg: cfg, Service: svc, Auth: auth.Manager{Secret: []byte(cfg.JWTSecret)}, OIDC: oidc, Logger: logger,
+		loginLimiter:  ratelimit.New(loginLimit, time.Minute),
+		eventLimiter:  ratelimit.New(eventLimit, time.Minute),
+		tenantLimiter: ratelimit.New(20, time.Minute),
+	}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -59,14 +76,15 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", s.liveness)
 	mux.HandleFunc("GET /readyz", s.readiness)
 	mux.Handle("GET /metrics", s.metrics())
-	mux.HandleFunc("POST /v1/auth/login", s.login)
+	mux.Handle("POST /v1/auth/login", rateLimited(http.HandlerFunc(s.login), s.loginLimiter, clientIP))
+	mux.Handle("POST /v1/auth/logout", s.authn(http.HandlerFunc(s.logout)))
 	mux.HandleFunc("GET /v1/auth/oidc/config", s.oidcConfig)
 	mux.HandleFunc("POST /v1/auth/oidc/exchange", s.oidcExchange)
 	mux.HandleFunc("POST /v1/auth/oidc/callback", s.oidcCallback)
 	mux.Handle("GET /v1/stream", s.authn(auth.Require(http.HandlerFunc(s.stream), auth.PermReadEvents)))
 	mux.Handle("GET /v1/dashboard", s.authn(auth.Require(http.HandlerFunc(s.dashboard), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events", s.authn(auth.Require(http.HandlerFunc(s.events), auth.PermReadEvents)))
-	mux.Handle("POST /v1/events", s.authn(auth.Require(http.HandlerFunc(s.createEvent), auth.PermWriteEvents)))
+	mux.Handle("POST /v1/events", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.createEvent), s.eventLimiter, tenant), auth.PermWriteEvents)))
 	mux.Handle("GET /v1/events/{id}", s.authn(auth.Require(http.HandlerFunc(s.eventDetail), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}/timeline", s.authn(auth.Require(http.HandlerFunc(s.timeline), auth.PermReadEvents)))
 	mux.Handle("POST /v1/events/{id}/ack", s.authn(auth.Require(http.HandlerFunc(s.ack), auth.PermAckEvents)))
@@ -94,7 +112,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /v1/simulate/{scenario}", s.authn(auth.Require(http.HandlerFunc(s.simulate), auth.PermSimulate)))
 	mux.Handle("POST /v1/gcp/pubsub/push", s.authn(auth.Require(http.HandlerFunc(s.pubsubPush), auth.PermPubSubPush)))
 	mux.Handle("GET /v1/tenants", s.authn(auth.Require(http.HandlerFunc(s.tenants), auth.PermManageTenants)))
-	mux.Handle("PUT /v1/tenants/{id}", s.authn(auth.Require(http.HandlerFunc(s.putTenant), auth.PermManageTenants)))
+	mux.Handle("PUT /v1/tenants/{id}", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.putTenant), s.tenantLimiter, actor), auth.PermManageTenants)))
 	mux.Handle("DELETE /v1/tenants/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteTenant), auth.PermManageTenants)))
 	mux.Handle("POST /v1/tenants/{id}/purge", s.authn(auth.Require(http.HandlerFunc(s.purgeTenant), auth.PermManageTenants)))
 	mux.Handle("GET /v1/admin-audit", s.authn(auth.Require(http.HandlerFunc(s.adminAudit), auth.PermManageTenants)))
@@ -126,6 +144,37 @@ func (s *Server) recoverer(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+// clientIP takes the first hop of X-Forwarded-For when present (Relay is
+// typically deployed behind a trusted reverse proxy/ingress terminating
+// TLS), falling back to the raw connection address. An untrusted client can
+// spoof X-Forwarded-For when there is no proxy in front of Relay — this is
+// abuse-prevention rate limiting, not an identity/authorization boundary.
+func clientIP(r *http.Request) string {
+	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
+		if i := strings.Index(fwd, ","); i >= 0 {
+			return strings.TrimSpace(fwd[:i])
+		}
+		return strings.TrimSpace(fwd)
+	}
+	if i := strings.LastIndex(r.RemoteAddr, ":"); i >= 0 {
+		return r.RemoteAddr[:i]
+	}
+	return r.RemoteAddr
+}
+
+// rateLimited responds 429 once key exceeds limiter's budget. Abuse
+// prevention, not a precise rate contract — see internal/ratelimit.
+func rateLimited(next http.Handler, limiter *ratelimit.Limiter, key func(*http.Request) string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !limiter.Allow(key(r)) {
+			jsonOut(w, 429, map[string]any{"error": "rate limit exceeded, try again shortly"})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // tenantUsable reports whether tid names a registered, non-purged tenant.
 // A blank tid (superadmin sessions carry no tenant claim) is always usable.
 func (s *Server) tenantUsable(ctx context.Context, tid string) bool {
@@ -136,13 +185,28 @@ func (s *Server) tenantUsable(ctx context.Context, tid string) bool {
 	return err == nil && t.Status != "purged"
 }
 
+// tokenRevoked reports whether c's JTI is blocklisted. A blank JTI (the
+// demo-token bypass's synthetic Claims, never issued via Auth.Issue) is
+// never revocable — there's no token to look up.
+func (s *Server) tokenRevoked(ctx context.Context, c auth.Claims) bool {
+	if c.JTI == "" {
+		return false
+	}
+	revoked, err := s.Service.Store.IsTokenRevoked(ctx, c.JTI)
+	if err != nil {
+		s.Logger.Error("token revocation check failed", "error", err)
+		return false
+	}
+	return revoked
+}
+
 func (s *Server) authn(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := r.Header.Get("Authorization")
 		if strings.HasPrefix(h, "Bearer ") {
 			c, err := s.Auth.Verify(strings.TrimSpace(strings.TrimPrefix(h, "Bearer ")))
 			if err == nil {
-				if !s.tenantUsable(r.Context(), c.Tenant) {
+				if !s.tenantUsable(r.Context(), c.Tenant) || s.tokenRevoked(r.Context(), c) {
 					jsonOut(w, 401, map[string]any{"error": "unauthorized"})
 					return
 				}
@@ -324,6 +388,24 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	tok, _ := s.Auth.Issue(in.Username, tid, auth.DemoRole(in.Username), 12*time.Hour)
 	jsonOut(w, 200, map[string]any{"token": tok, "user": map[string]any{"name": "Demo Operator", "username": in.Username, "role": auth.RoleAdmin, "tenant": tid}})
+}
+
+// logout revokes the caller's own current token (by its jti claim) so it's
+// rejected immediately, rather than staying valid until its 12h TTL
+// expires. Requires s.authn (a valid token to revoke), no further
+// permission — any authenticated session can log itself out.
+func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
+	c := claims(r)
+	if c.JTI == "" {
+		// Demo-token bypass session: nothing to revoke.
+		jsonOut(w, 200, map[string]any{"ok": true})
+		return
+	}
+	if err := s.Service.Store.RevokeToken(r.Context(), c.JTI, time.Unix(c.Exp, 0)); err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"ok": true})
 }
 
 func (s *Server) oidcConfig(w http.ResponseWriter, r *http.Request) {
