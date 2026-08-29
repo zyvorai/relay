@@ -110,12 +110,14 @@ Registered in Atlas [docs/PRODUCTS.md](../../atlas/docs/PRODUCTS.md) (sibling re
 - Replacing Postgres with Atlas SQLite/inventory  
 - Contractual storage SLAs  
 - AgentOps PVC (optional same pattern later; not part of Relay production claim)
+- **Per-Relay-tenant backup/restore** — `ATLAS_TENANT_ID` above is Atlas's own product-tenant concept (`tenant_relay`), unrelated to a Relay tenant ([MULTI_TENANCY.md](MULTI_TENANCY.md)); this backs up the whole Postgres volume (every Relay tenant's data together), not one Relay tenant independently
 
 ## Related
 
 | Doc / script | Role |
 |--------------|------|
 | [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) | P1 Postgres backup gate |
+| [MULTI_TENANCY.md](MULTI_TENANCY.md) | Relay's own tenant concept — not the same as `ATLAS_TENANT_ID` above |
 | [../atlas/docs/API.md](../../atlas/docs/API.md) | REST contract |
 | [../atlas/docs/PRODUCTS.md](../../atlas/docs/PRODUCTS.md) | Product ownership |
 | `scripts/atlas-provision-relay-storage.sh` | Provision + optional backup |

@@ -46,6 +46,8 @@ Gate script for a **customer** env (fail closed):
 - [ ] `RELAY_JWT_SECRET` ≥ 24 chars, not a default
 - [ ] `./scripts/check-prod-config.sh` passes
 
+Token revocation (logout invalidates immediately) and rate limiting (login/event-ingestion/tenant-creation) ship on by default with sane limits — no config required; see [SECURITY.md](SECURITY.md) if you need to tune `RELAY_LOGIN_RATE_LIMIT`/`RELAY_EVENT_RATE_LIMIT`.
+
 ### 2. OIDC + RBAC
 
 - [ ] `RELAY_OIDC_ISSUER` + `RELAY_OIDC_CLIENT_ID` set

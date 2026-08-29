@@ -60,7 +60,7 @@ make deploy-remote H=192.168.1.50 U=sus
 ```bash
 export RELAY_STORAGE=postgres
 export DATABASE_URL='postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable'
-# Apply backend/migrations/001–004, then restart bin/relay
+# Apply backend/migrations/001–010, then restart bin/relay
 ```
 
 Login: `demo` / `demo` when `RELAY_DEMO=true`. For production / lab prod set `RELAY_DEMO=false` and configure OIDC (`scripts/lib/auth.sh` for automation).

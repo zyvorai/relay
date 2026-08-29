@@ -107,3 +107,5 @@ Example verified host: `sus@80.79.5.173:30808` — see [TEST_RESULTS.md](../TEST
 Site HA Postgres failover, air-gap cert rotation, multi-site WAN partition, contractual 99.99% SLO — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md).
 
 GCP/GKE chaos is out of primary scope (optional cloud only).
+
+Multi-tenancy and security (tenant registry CRUD, per-tenant dispatch isolation, category-scoped purge, admin audit trail, token revocation, rate limiting — [MULTI_TENANCY.md](MULTI_TENANCY.md) · [SECURITY.md](SECURITY.md)) are covered by Go unit/integration tests (`go test ./...` and `-tags postgres` against a real Postgres) and were manually curl-verified end to end, but have no dedicated `L*` script in this suite yet — a `scripts/multi-tenancy-test.sh` following the same pattern as `smoke.sh`/`reliability-matrix.sh` would close that.

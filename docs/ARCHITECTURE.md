@@ -53,7 +53,7 @@ Field device / farm app / SCADA
           v
    Relay  (Deployment, NodePort :30808)
           |
-          +----→ Postgres (PVC, migrations 001–004)
+          +----→ Postgres (PVC, migrations 001–010)
           |
           +----→ in-process bus (mock)
           |

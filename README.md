@@ -21,6 +21,8 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/CUSTOMER_HANDOFF.md](docs/CUSTOMER_HANDOFF.md) | Remote-only customer handoff (no site visit for config) |
 | [docs/GAPS.md](docs/GAPS.md) | Remaining customer-owned secrets only |
 | [docs/UX_SETTINGS.md](docs/UX_SETTINGS.md) | All configs editable via admin Settings |
+| [docs/MULTI_TENANCY.md](docs/MULTI_TENANCY.md) | Tenant registry, per-tenant dispatch isolation, superadmin, category-scoped deploy/purge |
+| [docs/SECURITY.md](docs/SECURITY.md) | Auth model, token revocation, rate limiting |
 | [docs/ATLAS_STORAGE.md](docs/ATLAS_STORAGE.md) | Atlas storage control plane — Postgres PVC + backups |
 | [config/customer.env.example](config/customer.env.example) | Production env template (OIDC, TLS, probe, live act) |
 | [config/lab-fasal-demo.env.example](config/lab-fasal-demo.env.example) | Zyvor `212` lab env (OIDC + Mailpit notify) |
@@ -79,6 +81,8 @@ Verified reference lab: `https://212.8.248.187:18080` (Postgres, self-signed TLS
 
 ## What is implemented
 
+- **Multi-tenant** — one process serves many tenants: registry (add/modify/purge/delete), fully isolated per-tenant data and live dispatch, superadmin role, category-scoped deploy/purge, admin audit trail — [docs/MULTI_TENANCY.md](docs/MULTI_TENANCY.md)  
+- **Security** — custom JWT auth with per-token revocation (immediate logout, not TTL-delayed) and rate limiting (login / event ingestion / tenant creation) — [docs/SECURITY.md](docs/SECURITY.md)  
 - Durable events, transactional outbox / inbox, leased jobs + DLQ (list / replay / resolve)  
 - **Multi-queue async workers** — notify / escalate / act / outbox pools (`RELAY_NOTIFY_WORKERS`, …); per-channel notify jobs; critical severity prioritized over bulk advisories — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#async--multi-queue-notification-volume)  
 - Correlation IDs (auto-gen on accept) + structured slog + Prometheus `/metrics` (`relay_jobs_pending`)  

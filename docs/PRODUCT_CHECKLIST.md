@@ -29,6 +29,19 @@ On-prem / edge reliability control plane. Cloud is optional.
 | ReliabilityPolicy CRD + Fasal sample | Done |
 | Optional Forge Decision Records (`decision_backend`) | Done — native default; forge opens DR for human freeze/attest |
 
+## Multi-tenancy & security
+
+| Item | Status |
+|------|--------|
+| Tenant registry (add/modify/purge/delete) | Done — [MULTI_TENANCY.md](MULTI_TENANCY.md) · migration `008_tenants.sql` |
+| Per-tenant dispatch isolation (action targets, notify, verify probe, Forge) | Done |
+| Superadmin role + tenant CRUD API/UI | Done |
+| Category-scoped deploy (Apply) and purge | Done |
+| Admin action audit trail | Done — migration `009_admin_audit.sql` |
+| Token revocation (logout invalidates immediately) | Done — [SECURITY.md](SECURITY.md) · migration `010_revoked_tokens.sql` |
+| Rate limiting (login / event ingestion / tenant creation) | Done — `internal/ratelimit` |
+| Frontend test coverage (`api/client.js`, `AppContext.js`, purge flows) | Done — `frontend/tests/*.test.mjs` |
+
 ## Platform (on-prem / edge first)
 
 | Item | Status |

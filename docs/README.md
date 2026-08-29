@@ -6,6 +6,8 @@
 |----------|---------|
 | [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) | Remote-only customer config (no Zyvor site visit) |
 | [UX_SETTINGS.md](UX_SETTINGS.md) | All operator-facing knobs via admin Settings |
+| [MULTI_TENANCY.md](MULTI_TENANCY.md) | Tenant registry, per-tenant dispatch isolation, superadmin, category-scoped deploy/purge |
+| [SECURITY.md](SECURITY.md) | Auth model, token revocation, rate limiting |
 | [GAPS.md](GAPS.md) | Customer-owned secrets only — repo engineering complete |
 | [COMPARISON.md](COMPARISON.md) | Relay vs OnCall / Temporal / IoT open-source neighbors |
 | [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) | PoV · Lab Production Posture · Customer Production Ready |
