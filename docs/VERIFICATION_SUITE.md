@@ -28,6 +28,8 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 | **Lab prod all** | `scripts/lab-prod-all.sh` | Remote 212 lab: OIDC auth, smoke→chaos→catalog→Chrome→export Settings prod gate→pg_dump |
 | **Lab notify** | `scripts/lab-notify-deploy.sh` | Mailpit SMTP + SMS/FCM catcher for live escalation fcm→sms→email |
 
+**Existing Postgres upgraded to current code:** `deploy-edge-k8s.sh`'s `postgres-init` ConfigMap and older lab/customer Postgres instances only ever bootstrap migrations 001–006. A relay binary built after the multi-tenancy/category/admin-audit/token-revocation work needs 007–010 (`relay_categories`, `relay_tenants`, `relay_admin_audit`, `relay_revoked_tokens`) too, or it exits on `catalog.SeedIfEmpty`/Settings-load errors at boot (`relation "relay_tenants" does not exist`). Apply the missing files by hand once per existing DB (`psql -U relay -d relay < backend/migrations/00N_*.sql`, idempotent) before redeploying current code onto it — confirmed via L9 (k3s) and the lab prod-posture Postgres, both of which had only 001–006 applied and needed this.
+
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
 Lab production posture: `scripts/lab-prod-all.sh` (requires Keycloak on lab + `scripts/lib/auth.sh`; notify via `lab-notify-deploy.sh`).  
 Latest lab sign-off: [TEST_RESULTS.md](../TEST_RESULTS.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).  

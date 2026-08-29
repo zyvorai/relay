@@ -335,3 +335,41 @@ Host: `sus@212.8.248.187` · BASE=https://212.8.248.187:18080 · OIDC=http://aut
 | postgres backup drill (lab) | PASS |
 
 PASS=10 FAIL=0 SKIP=0
+
+## Lab prod all — 2026-08-29T11:12:26Z
+
+Host: `sus@212.8.248.187` · BASE=https://212.8.248.187:18080 · OIDC=http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome · demo=false
+
+| Step | Result |
+|------|--------|
+| health + OIDC config | FAIL |
+| smoke | FAIL |
+| reliability matrix | FAIL |
+| UX API matrix | FAIL |
+| Fasal scenarios | FAIL |
+| Fasal pubsub catalog | FAIL |
+| chaos evidence E1–E7 | FAIL |
+| L13 Chrome UI | FAIL |
+| export settings env + prod gate | FAIL |
+| postgres backup drill (lab) | PASS |
+
+PASS=1 FAIL=9 SKIP=0
+
+## Lab prod all — 2026-08-29T11:18:23Z
+
+Host: `sus@212.8.248.187` · BASE=https://212.8.248.187:18080 · OIDC=http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome · demo=false
+
+| Step | Result |
+|------|--------|
+| health + OIDC config | PASS |
+| smoke | PASS |
+| reliability matrix | PASS |
+| UX API matrix | PASS |
+| Fasal scenarios | PASS |
+| Fasal pubsub catalog | PASS |
+| chaos evidence E1–E7 | PASS |
+| L13 Chrome UI | PASS |
+| export settings env + prod gate | PASS |
+| postgres backup drill (lab) | PASS |
+
+PASS=10 FAIL=0 SKIP=0
