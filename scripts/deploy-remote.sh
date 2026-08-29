@@ -125,7 +125,11 @@ resolve_remote_dir() {
     REMOTE_DIR="\$HOME/.deployments/zyvor-relay-enterprise"
     return 0
   fi
-  REMOTE_DIR=$(ssh "${SSH_OPTS[@]}" "${REMOTE}" 'echo ${DEPLOY_DIR:-$HOME/.deployments/zyvor-relay-enterprise}')
+  # A single pre-quoted string, not bare argv — ssh reconstructs multiple
+  # bare arguments into one remote command line without preserving local
+  # quoting, which expands $DEPLOY_DIR/$HOME too early (against an unset
+  # or wrong environment) instead of deferring to the remote `env`/bash -c.
+  REMOTE_DIR=$(ssh "${SSH_OPTS[@]}" "${REMOTE}" "env DEPLOY_DIR='${DEPLOY_DIR:-}' bash -c 'echo \${DEPLOY_DIR:-\$HOME/.deployments/zyvor-relay-enterprise}'")
 }
 
 cleanup_ssh_master() {

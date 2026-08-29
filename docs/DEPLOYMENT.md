@@ -42,7 +42,11 @@ make deploy-remote H=192.168.1.50 U=operator
 ./scripts/deploy-remote.sh 192.168.1.50 operator --verify-only
 ```
 
-- Installs under `~/.deployments/zyvor-relay-enterprise` (legacy path name; see [NAMING.md](NAMING.md))
+- Installs under `~/.deployments/zyvor-relay-enterprise` (legacy path name; see [NAMING.md](NAMING.md)), or `$DEPLOY_DIR` if set. **Each deploy is single-instance per directory**: every run kills any relay process already using that directory's `bin/relay` path before starting the new one, regardless of port. Two configs meant to run concurrently on the same host (e.g. a memory-store demo and an OIDC/Postgres posture) need distinct `DEPLOY_DIR`s — otherwise redeploying one silently kills the other:
+  ```bash
+  DEPLOY_DIR=/home/operator/.deployments/zyvor-relay-demo \
+    RELAY_PORT=8443 ./scripts/deploy-remote.sh <host> operator --quick --build-local
+  ```
 - **Builds and embeds the operator console first** — `deploy-remote.sh` runs `scripts/build-webui.sh`
   (Expo web export into `backend/internal/webui/dist/`) before syncing, so the deployed binary serves
   the full web console at `/`, not just the JSON API. Run `scripts/build-webui.sh` manually if you need
