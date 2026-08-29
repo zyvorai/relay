@@ -23,13 +23,16 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 | **L11 Decision backends** | `scripts/decision-backend-scenarios.sh` | Native approve→act; optional Forge Decision Record → human freeze → act / reject |
 | **L12 Fasal Pub/Sub gateway** | `scripts/fasal-pubsub-catalog-smoke.sh` | All 10 catalog event types through a Pub/Sub gateway ([examples/fasal-pubsub-gateway](../examples/fasal-pubsub-gateway) or OSS [relay-pubsub](https://github.com/zyvorai/relay-pubsub)): 5 critical → `pol_critical_farm` → action executed; 5 advisory → notify-only |
 | **L13 Chrome UI** | `scripts/chrome-ui-test.sh` | Headless Chrome: login, all routes, Settings save, Run scenario → Ack / Approve & execute / Reject+CONFIRM, deep-link `/events/:id`, manual intake, filters, all scenario cards, mobile viewport, zero page errors |
+| **L14 Multi-tenancy API** | `scripts/multi-tenancy-test.sh` | curl-only: superadmin tenant CRUD, per-tenant data + dispatch isolation, category-scoped purge, admin audit trail, token revocation, rate limiting — [MULTI_TENANCY.md](MULTI_TENANCY.md) · [SECURITY.md](SECURITY.md) |
+| **L15 Chrome Tenants** | `scripts/chrome-tenants-test.sh` | Headless Chrome, superadmin session: nav collapses to Tenants-only, list renders, Edit round-trips without clobbering `template_id`, Purge confirm-dialog flow |
 | **Lab prod all** | `scripts/lab-prod-all.sh` | Remote 212 lab: OIDC auth, smoke→chaos→catalog→Chrome→export Settings prod gate→pg_dump |
 | **Lab notify** | `scripts/lab-notify-deploy.sh` | Mailpit SMTP + SMS/FCM catcher for live escalation fcm→sms→email |
 
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
 Lab production posture: `scripts/lab-prod-all.sh` (requires Keycloak on lab + `scripts/lib/auth.sh`; notify via `lab-notify-deploy.sh`).  
 Latest lab sign-off: [TEST_RESULTS.md](../TEST_RESULTS.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).  
-Browser console: L13 (requires Google Chrome/Chromium + Node).  
+Browser console: L13, L15 (require Google Chrome/Chromium + Node).  
+Multi-tenancy (L14, L15): run manually against a target booted with `RELAY_SUPERADMIN_USER`/`PASSWORD` set — **not** chained into `verify-all.sh`/`lab-prod-all.sh` (L14 deliberately exhausts the login rate limit as its own check, which would 429 a script run immediately after it from the same source).  
 k3s durable path: `make deploy-edge-k8s`.  
 Fasal customer accommodation: [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).  
 Decision backends (native vs Forge): [ARCHITECTURE.md](ARCHITECTURE.md#approval-backends-native-vs-forge).  
@@ -49,6 +52,14 @@ FORGE_BASE=http://212.8.248.187:30631 \
 RELAY_TLS_INSECURE=1 \
 FORGE_API_KEY=<from forge-api-gateway-secret> \
   ./scripts/decision-backend-scenarios.sh
+
+# L14 + L15 — multi-tenancy (target must be booted with superadmin set)
+RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=<...> \
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:8443 \
+  ./scripts/multi-tenancy-test.sh
+RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=<...> \
+RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:8443 \
+  ./scripts/chrome-tenants-test.sh
 ```
 
 After chaos / multi-zone / provider-outage runs, fill [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md).
@@ -107,5 +118,3 @@ Example verified host: `sus@80.79.5.173:30808` — see [TEST_RESULTS.md](../TEST
 Site HA Postgres failover, air-gap cert rotation, multi-site WAN partition, contractual 99.99% SLO — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md).
 
 GCP/GKE chaos is out of primary scope (optional cloud only).
-
-Multi-tenancy and security (tenant registry CRUD, per-tenant dispatch isolation, category-scoped purge, admin audit trail, token revocation, rate limiting — [MULTI_TENANCY.md](MULTI_TENANCY.md) · [SECURITY.md](SECURITY.md)) are covered by Go unit/integration tests (`go test ./...` and `-tags postgres` against a real Postgres) and were manually curl-verified end to end, but have no dedicated `L*` script in this suite yet — a `scripts/multi-tenancy-test.sh` following the same pattern as `smoke.sh`/`reliability-matrix.sh` would close that.

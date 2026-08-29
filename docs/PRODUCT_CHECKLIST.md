@@ -41,6 +41,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Token revocation (logout invalidates immediately) | Done — [SECURITY.md](SECURITY.md) · migration `010_revoked_tokens.sql` |
 | Rate limiting (login / event ingestion / tenant creation) | Done — `internal/ratelimit` |
 | Frontend test coverage (`api/client.js`, `AppContext.js`, purge flows) | Done — `frontend/tests/*.test.mjs` |
+| Live API + Chrome UI verification (L14, L15) | Done — [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · `scripts/multi-tenancy-test.sh` · `scripts/chrome-tenants-test.sh` |
 
 ## Platform (on-prem / edge first)
 

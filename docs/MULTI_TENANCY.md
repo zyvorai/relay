@@ -83,6 +83,10 @@ The generated demo password is returned **once**, in the `PUT` response body (`d
 
 **Known gap:** the simulator/demo-seed package (`internal/demo/seed.go`) was written for the original single-tenant Fasal proof-of-value and still hardcodes Fasal-branded scenario content — it has not been generalized per sensor kind (fire/water/edge/fleet). That's separate from category deploy/purge below, which *is* sensor-kind-scoped and generic.
 
+## Verified against real Postgres, not just memory store
+
+The full multi-tenancy path — tenant CRUD, per-tenant data + dispatch isolation, category-scoped purge, admin audit trail, token revocation, rate limiting — is exercised by `scripts/multi-tenancy-test.sh` (L14, see [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md)) and has been run to completion against a real Postgres instance (all 10 steps passing), not only the memory store used by most local/CI testing and the current lab deployment.
+
 ## Category-scoped deploy and purge (sensor kinds)
 
 A Category (see [UX.md](UX.md#categories)) already *is* the "sensor kind" template — Farm, Firewater, Remote Edge, and Fleet ship built-in, each bundling a Policy + action target + (where applicable) a relay-edge family. **Apply** (`POST /v1/categories/{id}/apply`) is the deploy step: upserts the Policy, wires the action target into Settings, and best-effort seeds/enables the relay-edge family.
