@@ -440,6 +440,8 @@ func (s *Store) GetTenant(ctx context.Context, id string) (domain.Tenant, error)
 // purgeTenantDataTx deletes every data row for tenant across all 14
 // tenant-scoped tables, within the caller's transaction. Order doesn't
 // matter — none of these tables declare foreign keys to each other.
+// relay_admin_audit is deliberately excluded: the record that a tenant WAS
+// purged/deleted must survive the purge itself.
 func purgeTenantDataTx(ctx context.Context, tx pgx.Tx, tenant string) error {
 	tables := []string{
 		"relay_events", "relay_audit", "relay_acks", "relay_notifications",
@@ -524,6 +526,35 @@ func (s *Store) DeleteEventsByType(ctx context.Context, tenant string, types []s
 		return 0, fmt.Errorf("purge relay_events: %w", err)
 	}
 	return len(ids), tx.Commit(ctx)
+}
+
+func (s *Store) AppendAdminAudit(ctx context.Context, a domain.AdminAuditEntry) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_admin_audit(tenant_id,actor,action,target,at,details) VALUES($1,$2,$3,$4,$5,$6)`, a.TenantID, a.Actor, a.Action, a.Target, a.At, js(a.Details))
+	return err
+}
+func (s *Store) ListAdminAudit(ctx context.Context, tenant string, limit int) ([]domain.AdminAuditEntry, error) {
+	var rows pgx.Rows
+	var err error
+	if tenant == "" {
+		rows, err = s.pool.Query(ctx, `SELECT seq,tenant_id,actor,action,target,at,details FROM relay_admin_audit ORDER BY seq DESC LIMIT $1`, limit)
+	} else {
+		rows, err = s.pool.Query(ctx, `SELECT seq,tenant_id,actor,action,target,at,details FROM relay_admin_audit WHERE tenant_id=$1 ORDER BY seq DESC LIMIT $2`, tenant, limit)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.AdminAuditEntry{}
+	for rows.Next() {
+		var a domain.AdminAuditEntry
+		var d []byte
+		if err := rows.Scan(&a.Seq, &a.TenantID, &a.Actor, &a.Action, &a.Target, &a.At, &d); err != nil {
+			return nil, err
+		}
+		_ = json.Unmarshal(d, &a.Details)
+		out = append(out, a)
+	}
+	return out, rows.Err()
 }
 
 func (s *Store) PutScenario(ctx context.Context, sc domain.Scenario) error {

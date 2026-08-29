@@ -134,8 +134,9 @@ Static mock: `frontend/preview.html` (keep aligned when tokens change).
 
 ### Tenants
 - **Superadmin-only** — see [MULTI_TENANCY.md](MULTI_TENANCY.md) for the full model. Not scoped to any tenant's data; the nav collapses to this single screen for a superadmin session.
-- Cards show id/name/status/template; **Purge data** wipes a tenant's events/policies/categories/settings but keeps the registry row (re-login falls back to env defaults); **Delete** removes the tenant entirely. Both require a confirm dialog.
+- Cards show id/name/status/template; **Edit** renames/re-describes an existing tenant inline (id is fixed once created); **Purge data** wipes a tenant's events/policies/categories/settings but keeps the registry row (re-login falls back to env defaults); **Delete** removes the tenant entirely. Purge/Delete both require a confirm dialog.
 - **+ New tenant** form: id (`[a-z0-9-]{2,40}`), name, description, and an optional built-in template (`demo`, `sensors`) that also seeds starter demo-login settings and the built-in category catalog. The generated demo password is shown once, in a toast, at creation time — it cannot be retrieved again (Settings masks it forever after).
+- Every tenant CRUD action, plus category apply/purge and Settings changes, writes a durable admin-audit entry (actor/action/target/time) — see [MULTI_TENANCY.md](MULTI_TENANCY.md#admin-action-audit-trail). No in-console viewer yet; retrieve via `GET /v1/admin-audit`.
 
 ## System chrome (Shell)
 

@@ -46,6 +46,18 @@ func (s *Server) tenants(w http.ResponseWriter, r *http.Request) {
 	jsonOut(w, 200, map[string]any{"items": x, "templates": catalog.BuiltinTenants()})
 }
 
+// adminAudit lists platform/admin actions (tenant CRUD, category
+// apply/purge, Settings changes) — see domain.AdminAuditEntry. Optional
+// ?tenant= filters to one tenant; omitted lists across all tenants.
+func (s *Server) adminAudit(w http.ResponseWriter, r *http.Request) {
+	x, err := s.Service.Store.ListAdminAudit(r.Context(), r.URL.Query().Get("tenant"), intQ(r, "limit", 100))
+	if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, map[string]any{"items": x})
+}
+
 // putTenant creates or modifies a tenant registry row. When template_id
 // names a built-in template on a brand-new tenant, it also provisions
 // starter demo-login settings and seeds the built-in category catalog —
@@ -123,6 +135,11 @@ func (s *Server) putTenant(w http.ResponseWriter, r *http.Request) {
 		out["demo_user"] = "demo"
 		out["demo_password"] = generatedPassword
 	}
+	action := "tenant.modify"
+	if isNew {
+		action = "tenant.create"
+	}
+	s.logAdminAudit(r, action, id, id, map[string]any{"template_id": in.TemplateID})
 	jsonOut(w, 200, out)
 }
 
@@ -153,6 +170,7 @@ func (s *Server) purgeTenant(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 500, map[string]any{"error": err.Error()})
 		return
 	}
+	s.logAdminAudit(r, "tenant.purge", id, id, nil)
 	jsonOut(w, 200, map[string]any{"purged": true})
 }
 
@@ -170,5 +188,6 @@ func (s *Server) deleteTenant(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 500, map[string]any{"error": err.Error()})
 		return
 	}
+	s.logAdminAudit(r, "tenant.delete", id, id, nil)
 	jsonOut(w, 200, map[string]any{"deleted": true})
 }

@@ -81,6 +81,7 @@ func (s *Server) applyCategory(w http.ResponseWriter, r *http.Request) {
 		result["relay_edge"] = configureRelayEdgeFamily(r.Context(), relayEdgeBase, cat.RelayEdgeFamily, true)
 	}
 
+	s.logAdminAudit(r, "category.apply", t, cat.ID, result)
 	jsonOut(w, 200, result)
 }
 
@@ -134,6 +135,7 @@ func (s *Server) purgeCategory(w http.ResponseWriter, r *http.Request) {
 		result["relay_edge"] = configureRelayEdgeFamily(r.Context(), cur.Editable.RelayEdgeBaseURL, cat.RelayEdgeFamily, false)
 	}
 
+	s.logAdminAudit(r, "category.purge", t, cat.ID, result)
 	jsonOut(w, 200, result)
 }
 

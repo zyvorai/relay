@@ -97,6 +97,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /v1/tenants/{id}", s.authn(auth.Require(http.HandlerFunc(s.putTenant), auth.PermManageTenants)))
 	mux.Handle("DELETE /v1/tenants/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteTenant), auth.PermManageTenants)))
 	mux.Handle("POST /v1/tenants/{id}/purge", s.authn(auth.Require(http.HandlerFunc(s.purgeTenant), auth.PermManageTenants)))
+	mux.Handle("GET /v1/admin-audit", s.authn(auth.Require(http.HandlerFunc(s.adminAudit), auth.PermManageTenants)))
 	if s.Static != nil {
 		mux.Handle("/", s.Static)
 	}
@@ -180,6 +181,17 @@ func actor(r *http.Request) string {
 		return c.Sub
 	}
 	return "operator"
+}
+
+// logAdminAudit is best-effort: a write failure is logged but never fails
+// the request that triggered it (matching the independently-reported-steps
+// style already used for category apply/purge).
+func (s *Server) logAdminAudit(r *http.Request, action, tenant, target string, details map[string]any) {
+	if err := s.Service.Store.AppendAdminAudit(r.Context(), domain.AdminAuditEntry{
+		TenantID: tenant, Actor: actor(r), Action: action, Target: target, At: time.Now().UTC(), Details: details,
+	}); err != nil {
+		s.Logger.Error("admin audit write failed", "action", action, "tenant", tenant, "target", target, "error", err)
+	}
 }
 func jsonOut(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -629,11 +641,13 @@ func (s *Server) putSettings(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 400, map[string]any{"error": err.Error()})
 		return
 	}
-	out, err := s.Settings.Put(r.Context(), tenant(r), in, actor(r))
+	t := tenant(r)
+	out, err := s.Settings.Put(r.Context(), t, in, actor(r))
 	if err != nil {
 		jsonOut(w, 500, map[string]any{"error": err.Error()})
 		return
 	}
+	s.logAdminAudit(r, "settings.put", t, "", map[string]any{"restart_required": out.RestartRequired})
 	jsonOut(w, 200, out)
 }
 func (s *Server) scenarios(w http.ResponseWriter, r *http.Request) {

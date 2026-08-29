@@ -61,6 +61,13 @@ type Store interface {
 	// tenant is untouched. Returns the number of events deleted.
 	DeleteEventsByType(ctx context.Context, tenant string, types []string) (int, error)
 
+	// AdminAuditEntry records platform/admin actions (tenant CRUD, category
+	// apply/purge, Settings changes) — see domain.AdminAuditEntry. Callers
+	// treat AppendAdminAudit as best-effort (log on failure, don't fail the
+	// request). ListAdminAudit with tenant=="" lists across all tenants.
+	AppendAdminAudit(ctx context.Context, a domain.AdminAuditEntry) error
+	ListAdminAudit(ctx context.Context, tenant string, limit int) ([]domain.AdminAuditEntry, error)
+
 	// Category is a reusable onboarding template (see domain.Category).
 	PutCategory(ctx context.Context, c domain.Category) error
 	ListCategories(ctx context.Context, tenant string) ([]domain.Category, error)

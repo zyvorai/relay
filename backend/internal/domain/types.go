@@ -161,6 +161,20 @@ type AuditEntry struct {
 	Details  map[string]any `json:"details,omitempty"`
 }
 
+// AdminAuditEntry records a platform/admin action that isn't tied to one
+// event — tenant CRUD, category apply/purge, Settings changes. Unlike
+// AuditEntry (per-event, keyed by event_id), this is keyed by Seq alone and
+// filtered by TenantID (the tenant acted upon/within).
+type AdminAuditEntry struct {
+	Seq      int64          `json:"seq"`
+	TenantID string         `json:"tenant_id"`
+	Actor    string         `json:"actor"`
+	Action   string         `json:"action"`
+	Target   string         `json:"target,omitempty"`
+	At       time.Time      `json:"at"`
+	Details  map[string]any `json:"details,omitempty"`
+}
+
 type Job struct {
 	ID         string         `json:"id"`
 	TenantID   string         `json:"tenant_id"`

@@ -17,6 +17,8 @@ export function TenantsScreen() {
   const { C, tenants, tenantTemplates, putTenant, deleteTenant, purgeTenant, confirm, loading, showToast } = useApp();
   const cols = width > 1000 ? 2 : 1;
   const [creating, setCreating] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const editingTenant = tenants.find((t) => t.id === editingId) || null;
 
   const onPurge = async (t) => {
     if (!(await confirm('Purge tenant data?', `All events, policies, categories, and settings for "${t.id}" will be wiped. The tenant itself stays registered so it can be reused. This cannot be undone.`))) return;
@@ -44,12 +46,34 @@ export function TenantsScreen() {
         eyebrow="Platform"
         title="Tenants"
         sub="Provision, modify, purge, or delete tenants. Each tenant's events, policies, categories, and dispatch settings are fully isolated from every other tenant."
-        right={<Button title={creating ? 'Cancel' : '+ New tenant'} kind="secondary" compact onPress={() => setCreating((v) => !v)} />}
+        right={
+          <Button
+            title={creating ? 'Cancel' : '+ New tenant'}
+            kind="secondary"
+            compact
+            onPress={() => {
+              setEditingId(null);
+              setCreating((v) => !v);
+            }}
+          />
+        }
       />
 
       {creating ? (
         <View style={{ marginBottom: 20 }}>
           <TenantForm putTenant={putTenant} templates={tenantTemplates} loading={loading} showToast={showToast} onSaved={() => setCreating(false)} />
+        </View>
+      ) : editingTenant ? (
+        <View style={{ marginBottom: 20 }}>
+          <TenantForm
+            putTenant={putTenant}
+            templates={tenantTemplates}
+            loading={loading}
+            showToast={showToast}
+            editing={editingTenant}
+            onSaved={() => setEditingId(null)}
+            onCancel={() => setEditingId(null)}
+          />
         </View>
       ) : null}
 
@@ -77,6 +101,16 @@ export function TenantsScreen() {
                 </Text>
 
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+                  <Button
+                    title="Edit"
+                    kind="secondary"
+                    compact
+                    disabled={loading}
+                    onPress={() => {
+                      setCreating(false);
+                      setEditingId(t.id);
+                    }}
+                  />
                   <Button title="Purge data" kind="secondary" compact disabled={loading} onPress={() => onPurge(t)} />
                   <Button title="Delete" kind="danger" compact disabled={loading} onPress={() => onDelete(t)} />
                 </View>
@@ -91,12 +125,13 @@ export function TenantsScreen() {
   );
 }
 
-function TenantForm({ putTenant, templates, loading, showToast, onSaved }) {
+function TenantForm({ putTenant, templates, loading, showToast, editing, onSaved, onCancel }) {
   const { C } = useApp();
-  const [id, setId] = useState('');
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [templateId, setTemplateId] = useState('');
+  const isEdit = !!editing;
+  const [id, setId] = useState(editing?.id || '');
+  const [name, setName] = useState(editing?.name || '');
+  const [description, setDescription] = useState(editing?.description || '');
+  const [templateId, setTemplateId] = useState(editing?.template_id || '');
 
   const idValid = /^[a-z0-9-]{2,40}$/.test(id.trim());
 
@@ -110,6 +145,8 @@ function TenantForm({ putTenant, templates, loading, showToast, onSaved }) {
     }).then((result) => {
       if (result?.demo_password) {
         showToast(`"${result.id}" ready — demo login: demo / ${result.demo_password} (shown once)`, 'blue');
+      } else if (isEdit) {
+        showToast(`Saved "${result.id}"`, 'green');
       }
       onSaved?.();
     });
@@ -117,18 +154,25 @@ function TenantForm({ putTenant, templates, loading, showToast, onSaved }) {
 
   return (
     <Card>
-      <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>New tenant</Text>
-      <Field label="ID (lowercase, digits, hyphens)" value={id} onChangeText={setId} placeholder="acme" />
+      <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>
+        {isEdit ? `Edit "${editing.id}"` : 'New tenant'}
+      </Text>
+      {isEdit ? (
+        <Text style={{ color: C.muted, fontSize: 11, fontFamily: FONT.mono, marginTop: 10 }}>id: {editing.id} (fixed — delete and re-add to change it)</Text>
+      ) : (
+        <Field label="ID (lowercase, digits, hyphens)" value={id} onChangeText={setId} placeholder="acme" />
+      )}
       <Field label="NAME" value={name} onChangeText={setName} placeholder="Acme Corp" />
       <Field label="DESCRIPTION" value={description} onChangeText={setDescription} multiline />
       <Field
-        label={`TEMPLATE (optional — ${templates.map((t) => t.id).join(', ') || 'none available'})`}
+        label={`TEMPLATE ${isEdit ? '(metadata only — does not re-provision)' : '(optional'} — ${templates.map((t) => t.id).join(', ') || 'none available'}${isEdit ? '' : ')'}`}
         value={templateId}
         onChangeText={setTemplateId}
         placeholder="leave blank for a bare tenant"
       />
-      <View style={{ marginTop: 16 }}>
-        <Button title="Create tenant" disabled={loading || !idValid} onPress={save} />
+      <View style={{ marginTop: 16, flexDirection: 'row', gap: 8 }}>
+        <Button title={isEdit ? 'Save changes' : 'Create tenant'} disabled={loading || !idValid} onPress={save} />
+        {isEdit ? <Button title="Cancel" kind="secondary" disabled={loading} onPress={onCancel} /> : null}
       </View>
     </Card>
   );

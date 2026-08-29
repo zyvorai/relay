@@ -36,6 +36,10 @@ type Store struct {
 	outbox           map[string]domain.OutboxMessage
 	inbox            map[string]struct{}
 	seq              int64
+	// adminAudit is deliberately NOT wiped by purgeTenantDataLocked — the
+	// record that a tenant WAS purged/deleted must survive the purge itself.
+	adminAudit    []domain.AdminAuditEntry
+	adminAuditSeq int64
 }
 
 func (s *Store) Health(_ context.Context) error { return nil }
@@ -527,6 +531,28 @@ func (s *Store) DeleteEventsByType(_ context.Context, tenant string, types []str
 	}
 	return len(deletedIDs), nil
 }
+
+func (s *Store) AppendAdminAudit(_ context.Context, a domain.AdminAuditEntry) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.adminAuditSeq++
+	a.Seq = s.adminAuditSeq
+	s.adminAudit = append(s.adminAudit, a)
+	return nil
+}
+func (s *Store) ListAdminAudit(_ context.Context, tenant string, limit int) ([]domain.AdminAuditEntry, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.AdminAuditEntry{}
+	for i := len(s.adminAudit) - 1; i >= 0 && len(out) < limit; i-- {
+		a := s.adminAudit[i]
+		if tenant == "" || a.TenantID == tenant {
+			out = append(out, a)
+		}
+	}
+	return out, nil
+}
+
 func (s *Store) PutScenario(_ context.Context, sc domain.Scenario) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -95,6 +95,14 @@ A Category (see [UX.md](UX.md#categories)) already *is* the "sensor kind" templa
 
 The category itself is **not** deleted by purge (only by the separate `DELETE /v1/categories/{id}`, and only for custom, non-builtin categories) — a built-in category stays applyable again immediately after a purge.
 
+## Admin action audit trail
+
+Tenant create/modify, purge, and delete; category apply and purge; and Settings changes all write a durable `domain.AdminAuditEntry{TenantID, Actor, Action, Target, At, Details}` row — `Action` is one of `tenant.create`, `tenant.modify`, `tenant.purge`, `tenant.delete`, `category.apply`, `category.purge`, `settings.put`. This is separate from the per-event `Timeline`/`AuditEntry` (keyed by `event_id`) — admin actions don't necessarily touch one event.
+
+The write is **best-effort**: a failure is logged server-side but never fails the request that triggered it (`Server.logAdminAudit` in `httpapi/server.go`). Entries are never wiped by `PurgeTenantData`/`DeleteTenant` — the record that a tenant *was* purged or deleted must survive the purge itself.
+
+`GET /v1/admin-audit?tenant=<id>` (superadmin-only, `PermManageTenants`) retrieves the log, newest first; omit `?tenant=` to see all tenants at once. There is currently no dedicated frontend viewer for this — it's curl/API-only, a UI is a follow-up if wanted.
+
 ## Frontend
 
-A superadmin session's nav collapses to a single **Tenants** screen (`frontend/src/screens/TenantsScreen.js`) — see [UX.md](UX.md#tenants). `LoginScreen` gained an optional Tenant field. `AppContext.refresh()` branches on `session.role === 'super_admin'`: it fetches only the tenant registry instead of the tenant-scoped dashboard/events/policies/etc, and skips the SSE event stream entirely (superadmin has no `events:read` permission and no tenant to scope it to).
+A superadmin session's nav collapses to a single **Tenants** screen (`frontend/src/screens/TenantsScreen.js`) — see [UX.md](UX.md#tenants). Each tenant card has **Edit** (rename/re-describe an existing tenant inline — the id is fixed once created, since `PUT /v1/tenants/{id}` treats a changed id as a different tenant), **Purge data**, and **Delete**. `LoginScreen` gained an optional Tenant field. `AppContext.refresh()` branches on `session.role === 'super_admin'`: it fetches only the tenant registry instead of the tenant-scoped dashboard/events/policies/etc, and skips the SSE event stream entirely (superadmin has no `events:read` permission and no tenant to scope it to).

@@ -24,7 +24,7 @@
 
 ```text
 1. Edge/k3s/VM install (their IT) — postgres + TLS cert from their CA
-2. Apply migrations 001–008
+2. Apply migrations 001–009
 3. Boot Relay with bootstrap env (enough to open console once)
    — set RELAY_SUPERADMIN_USER/PASSWORD if they'll manage more than one tenant on this process (optional)
 4. Admin logs in (demo once, then Settings → OIDC + demo=false → restart if needed)
