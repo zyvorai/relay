@@ -1,0 +1,54 @@
+# Getting Started with Zyvor Relay
+
+Full stack (Relay → pubsub → edge → first Accept/Act): use the public **Relay stack day-0 onboarding** guide (`/docs/relay-stack-onboarding`) when configuring companions together.
+
+## What you need
+
+| Requirement | Notes |
+|-------------|--------|
+| Relay process | TLS listen commonly **`:8443`** or **`:18080`** (`RELAY_ADDR` / `RELAY_PORT`) |
+| Console | Embedded at `https://<host>:<port>/` — same binary as the API |
+| Auth | Demo (`RELAY_DEMO=true`) or OIDC; share login JWT with pubsub/edge |
+| Optional | relay-pubsub Action Gateway · relay-edge stamp/sims |
+
+## 1. Open the console
+
+1. Browse to `https://<host>:<port>/` (accept self-signed TLS once if needed).
+2. Confirm `/healthz` (or product health) responds.
+3. Sign in — **Fill demo / demo** when demo mode is on, or SSO when OIDC is configured.
+
+## 2. Orient yourself (UX)
+
+| Area | Job |
+|------|-----|
+| **Overview** | Metrics, attention, simulate |
+| **Events** | Ledger + five-stage rail |
+| **DLQ** | Replay / resolve failed jobs |
+| **Categories / Policies** | Reliability contracts |
+| **Providers** | Notify/bus health |
+| **Simulator** | Inject Accept without production traffic |
+| **Settings** | Act targets, notify, verify, OIDC (admin) |
+| **Onboarding** | First policy + scenario (admin) |
+| **Tenants** | Superadmin registry only |
+
+Shell: sidebar NAVIGATE · CONTROL LOOP · ATTENTION · TopBar ⌘K · theme toggle · subnav tabs.
+
+## 3. First Accept checklist
+
+1. JWT from login matches `RELAY_AUTH_TOKEN` on pubsub and edge.
+2. For Act: `RELAY_ACTION_TARGETS` points at a reachable pubsub `/v1/actions` (or Settings act targets).
+3. `RELAY_TLS_INSECURE=1` when calling self-signed HTTPS action targets.
+4. From **Simulator**, **Run scenario** (or Accept custom event) and watch **Events**.
+
+## 4. First Approve → Act → Verify
+
+1. Open an event that requires approval.
+2. **Approve & execute** on Event detail.
+3. Confirm action intent reaches the gateway; wait for **Verified**.
+
+## Next steps
+
+- [Using the Dashboard](using-the-dashboard.md)
+- [Admin basics](admin-basics.md)
+- [Page guides](pages/README.md)
+- [Workflows](workflows.md)

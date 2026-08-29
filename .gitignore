@@ -24,3 +24,4 @@ backend/internal/webui/dist/*
 # L13 Chrome UI test artifacts / local puppeteer-core install
 .chrome-ui-out/
 scripts/.chrome-ui-deps/
+.docs-tools/

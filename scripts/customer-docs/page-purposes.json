@@ -1,0 +1,14 @@
+{
+  "/login": "Sign in to the embedded operator console \u2014 demo credentials, API base URL, or OIDC SSO.",
+  "/dashboard": "Control-loop integrity \u2014 metrics, attention strip, recent events, provider snapshot, one-click simulate.",
+  "/events": "Filterable event ledger with five-stage rail (Accept \u2192 Notify \u2192 Ack \u2192 Act \u2192 Verify) on every card.",
+  "/event-detail": "Operator decisions, deliveries, actions, verification evidence, and immutable forensic timeline for one event.",
+  "/dlq": "Dead-lettered jobs past max attempts \u2014 replay or resolve before the loop recovers.",
+  "/categories": "Generic onboarding templates \u2014 Apply creates policy + action target (+ optional relay-edge family) in one step.",
+  "/policies": "Admin-editable reliability contracts \u2014 match, channels, ACK, escalation, approval, verify.",
+  "/providers": "Notification / bus dependency health \u2014 replaceable providers separate from ACK and verified action state.",
+  "/simulator": "Admin-editable scenario library and manual Accept \u2014 prove the loop without waiting for production traffic.",
+  "/settings": "Per-tenant and process config \u2014 act/notify/verify/OIDC/JWT live; storage/TLS/listen/workers/demo need restart.",
+  "/onboarding": "Admin-only first-run \u2014 define event types and reliability contract when a tenant has no policies/scenarios.",
+  "/tenants": "Superadmin-only tenant registry \u2014 create, edit, purge, delete isolated tenants."
+}

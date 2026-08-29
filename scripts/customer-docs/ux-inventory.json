@@ -1,0 +1,198 @@
+{
+  "product": "Zyvor Relay",
+  "surfaces": [
+    {
+      "id": "login",
+      "label": "Login",
+      "category": "AUTH",
+      "path": "/ (Login)",
+      "nav": "Shown when unauthenticated (console root)",
+      "purpose": "Sign in to the embedded operator console \u2014 demo credentials, API base URL, or OIDC SSO.",
+      "operate": [
+        "Open `https://<host>:<port>/` (commonly `:8443` or `:18080` with TLS). Accept self-signed cert once if needed.",
+        "Set **API base URL** if the UI is reached through a different origin than the API.",
+        "Demo mode (`RELAY_DEMO=true`): **Fill demo / demo** then **Sign in** (default `demo` / `demo`).",
+        "Or use SSO (Google / GitHub / Okta / Microsoft) when OIDC is configured; **Exchange OIDC token** if needed.",
+        "Optional tenant field when multi-tenant login is enabled.",
+        "**Empty / fail:** Wrong API URL \u2192 health fails; 401 \u2192 check demo flags / JWT secret / IdP.",
+        "**Success:** Subnav appears (Overview \u00b7 Events \u00b7 \u2026); Health / LIVE indicators populate."
+      ]
+    },
+    {
+      "id": "dashboard",
+      "label": "Overview",
+      "category": "CONSOLE",
+      "path": "dashboard",
+      "nav": "Subnav \u2192 Overview (01)",
+      "purpose": "Control-loop integrity \u2014 metrics, attention strip, recent events, provider snapshot, one-click simulate.",
+      "operate": [
+        "Open **Overview** after sign-in.",
+        "Read Accepted / Attention / Verified / DLQ metric tiles.",
+        "Use attention chips (escalated, DLQ, awaiting ACK) to jump into filtered Events or DLQ.",
+        "**simulate: &lt;scenario&gt;** runs the primary enabled scenario; secondary scenario button when present.",
+        "Empty estate \u2192 **Set up first event type** (Onboarding) or open Simulator.",
+        "Scan Recent reliability events and Provider health.",
+        "**Empty / fail:** No events \u2192 run Simulator; API unreachable \u2192 re-login / check base URL.",
+        "**Success:** Metrics move after Accept; attention matches Events/DLQ."
+      ]
+    },
+    {
+      "id": "events",
+      "label": "Events",
+      "category": "CONSOLE",
+      "path": "events",
+      "nav": "Subnav \u2192 Events \u00b7 \u2318K \u2192 Attention / Failed",
+      "purpose": "Filterable event ledger with five-stage rail (Accept \u2192 Notify \u2192 Ack \u2192 Act \u2192 Verify) on every card.",
+      "operate": [
+        "Open **Events**; confirm live stream vs polling in the subtitle.",
+        "Filter via control-loop stages or attention / failed command-palette jumps.",
+        "Open a card \u2192 Event detail for decisions and timeline.",
+        "**Empty / fail:** Nothing in this view \u2192 clear filters or Accept via Simulator / pubsub / edge.",
+        "**Success:** Cards show stage progress; attention counts match Overview."
+      ]
+    },
+    {
+      "id": "event-detail",
+      "label": "Event detail",
+      "category": "CONSOLE",
+      "path": "events \u2192 detail",
+      "nav": "Events \u2192 open a card",
+      "purpose": "Operator decisions, deliveries, actions, verification evidence, and immutable forensic timeline for one event.",
+      "operate": [
+        "Open an event from the ledger.",
+        "**Acknowledge** when ACK is required.",
+        "Critical path: **Approve & execute** or **Reject** (confirm); or **Execute recommended action** when shown.",
+        "Read Forensic trail + Evidence panels.",
+        "**\u2190 Back to events** when done.",
+        "**Empty / fail:** No event selected \u2192 pick one from Events; Act fails \u2192 check Settings act targets / pubsub reachability.",
+        "**Success:** State advances toward verified; action evidence recorded."
+      ]
+    },
+    {
+      "id": "dlq",
+      "label": "DLQ",
+      "category": "CONSOLE",
+      "path": "dlq",
+      "nav": "Subnav \u2192 DLQ \u00b7 Overview attention \u00b7 sidebar ATTENTION",
+      "purpose": "Dead-lettered jobs past max attempts \u2014 replay or resolve before the loop recovers.",
+      "operate": [
+        "Open **DLQ** (or jump from attention chip).",
+        "**Refresh** the list.",
+        "**Replay** to retry; **Resolve** drops without retry (confirm).",
+        "**Empty / fail:** DLQ empty is healthy; replay fails \u2192 fix action target / policy then retry.",
+        "**Success:** Job leaves DLQ; related event progresses or is closed deliberately."
+      ]
+    },
+    {
+      "id": "categories",
+      "label": "Categories",
+      "category": "CONSOLE",
+      "path": "categories",
+      "nav": "Subnav \u2192 Categories (admin for Apply)",
+      "purpose": "Generic onboarding templates \u2014 Apply creates policy + action target (+ optional relay-edge family) in one step.",
+      "operate": [
+        "Open **Categories**.",
+        "Admin: **+ New category** \u2192 Save category, or **Apply** on a built-in template.",
+        "After Apply \u2192 **Edit policy** jumps to Policies; **Purge data** / **Delete** for custom categories.",
+        "Configure relay-edge base URL in Settings so Apply can seed edge families.",
+        "**Empty / fail:** No categories \u2192 API not loaded; Apply disabled \u2192 need admin role.",
+        "**Success:** Policy appears under Policies; Simulator scenarios may be seeded."
+      ]
+    },
+    {
+      "id": "policies",
+      "label": "Policies",
+      "category": "CONSOLE",
+      "path": "policies",
+      "nav": "Subnav \u2192 Policies",
+      "purpose": "Admin-editable reliability contracts \u2014 match, channels, ACK, escalation, approval, verify.",
+      "operate": [
+        "Open **Policies**.",
+        "**+ New policy** or **Edit** an existing card.",
+        "Set event types, initial channels, ACK timeout, escalation, require approval, verify rules \u2192 **Save policy**.",
+        "**Enable** / **Disable** without deleting.",
+        "**Empty / fail:** No policies \u2192 Onboarding or Categories Apply first.",
+        "**Success:** Policy card shows 01\u2026 steps; matching events follow the contract."
+      ]
+    },
+    {
+      "id": "providers",
+      "label": "Providers",
+      "category": "CONSOLE",
+      "path": "providers",
+      "nav": "Subnav \u2192 Providers",
+      "purpose": "Notification / bus dependency health \u2014 replaceable providers separate from ACK and verified action state.",
+      "operate": [
+        "Open **Providers** after dashboard refresh.",
+        "Confirm expected channels (on-prem mocks, webhooks, optional cloud) show healthy.",
+        "Investigate amber/red before blaming the control loop.",
+        "**Empty / fail:** No providers reported \u2192 wait for dashboard refresh / check notify config in Settings.",
+        "**Success:** Provider health matches Overview delivery strip."
+      ]
+    },
+    {
+      "id": "simulator",
+      "label": "Simulator",
+      "category": "CONSOLE",
+      "path": "simulator",
+      "nav": "Subnav \u2192 Simulator",
+      "purpose": "Admin-editable scenario library and manual Accept \u2014 prove the loop without waiting for production traffic.",
+      "operate": [
+        "Open **Simulator**.",
+        "Admin: **+ New scenario** \u2192 Save; **Run scenario** on a card; Delete with confirm.",
+        "Or **Accept a custom event** (same durable path as Pub/Sub push, with idempotency).",
+        "Watch Overview / Events for Accept \u2192 \u2026 \u2192 Verify.",
+        "**Empty / fail:** No scenarios \u2192 Onboarding or admin add; Ask admin if non-admin.",
+        "**Success:** New event in ledger with advancing stage rail."
+      ]
+    },
+    {
+      "id": "settings",
+      "label": "Settings",
+      "category": "ADMIN",
+      "path": "settings",
+      "nav": "Subnav \u2192 Settings (admin)",
+      "purpose": "Per-tenant and process config \u2014 act/notify/verify/OIDC/JWT live; storage/TLS/listen/workers/demo need restart.",
+      "operate": [
+        "Open **Settings** (admin only).",
+        "Edit Act targets, notify, verify probe, OIDC, JWT, relay-edge base URL as needed.",
+        "**Save changes** \u2014 toast notes if a process restart is required.",
+        "After Relay restart, re-login and re-sync JWT to pubsub/edge.",
+        "**Empty / fail:** Admin only empty state \u2192 elevate role; save rejected \u2192 validation / auth.",
+        "**Success:** Toast Saved; Act reaches pubsub `/v1/actions` on next Approve."
+      ]
+    },
+    {
+      "id": "onboarding",
+      "label": "Onboarding",
+      "category": "ADMIN",
+      "path": "onboarding",
+      "nav": "Subnav \u2192 Onboarding (auto when empty tenant)",
+      "purpose": "Admin-only first-run \u2014 define event types and reliability contract when a tenant has no policies/scenarios.",
+      "operate": [
+        "Land here automatically when the tenant has no policies/scenarios, or open **Onboarding**.",
+        "Create first policy (or **Go to Categories** to Apply a template).",
+        "Add a sample Simulator scenario.",
+        "Return to Overview and run simulate.",
+        "**Empty / fail:** Save blocked \u2192 fill required event types; non-admin cannot complete.",
+        "**Success:** Policies + scenario exist; Overview simulate works."
+      ]
+    },
+    {
+      "id": "tenants",
+      "label": "Tenants",
+      "category": "SUPERADMIN",
+      "path": "tenants",
+      "nav": "Subnav \u2192 Tenants (superadmin session only)",
+      "purpose": "Superadmin-only tenant registry \u2014 create, edit, purge, delete isolated tenants.",
+      "operate": [
+        "Sign in as superadmin (tenant-scoped screens hide).",
+        "**+ New tenant** \u2192 Create tenant (optional template).",
+        "**Edit** / **Purge data** / **Delete** (confirm \u2014 destructive).",
+        "Sign in as a tenant admin to operate that estate.",
+        "**Empty / fail:** No tenants \u2192 create one; Delete blocked if still in use by mistake.",
+        "**Success:** Tenant listed; tenant login sees isolated policies/events."
+      ]
+    }
+  ]
+}

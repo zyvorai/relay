@@ -1,0 +1,76 @@
+{
+  "routes": [
+    {
+      "label": "Login",
+      "path": "/login",
+      "category": "AUTH",
+      "legacy": false
+    },
+    {
+      "label": "Overview",
+      "path": "/dashboard",
+      "category": "CONSOLE",
+      "legacy": false
+    },
+    {
+      "label": "Events",
+      "path": "/events",
+      "category": "CONSOLE",
+      "legacy": false
+    },
+    {
+      "label": "Event detail",
+      "path": "/event-detail",
+      "category": "CONSOLE",
+      "legacy": false
+    },
+    {
+      "label": "DLQ",
+      "path": "/dlq",
+      "category": "CONSOLE",
+      "legacy": false
+    },
+    {
+      "label": "Categories",
+      "path": "/categories",
+      "category": "CONSOLE",
+      "legacy": false
+    },
+    {
+      "label": "Policies",
+      "path": "/policies",
+      "category": "CONSOLE",
+      "legacy": false
+    },
+    {
+      "label": "Providers",
+      "path": "/providers",
+      "category": "CONSOLE",
+      "legacy": false
+    },
+    {
+      "label": "Simulator",
+      "path": "/simulator",
+      "category": "CONSOLE",
+      "legacy": false
+    },
+    {
+      "label": "Settings",
+      "path": "/settings",
+      "category": "ADMIN",
+      "legacy": false
+    },
+    {
+      "label": "Onboarding",
+      "path": "/onboarding",
+      "category": "ADMIN",
+      "legacy": false
+    },
+    {
+      "label": "Tenants",
+      "path": "/tenants",
+      "category": "SUPERADMIN",
+      "legacy": false
+    }
+  ]
+}

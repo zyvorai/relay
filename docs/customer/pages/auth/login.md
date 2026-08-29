@@ -1,0 +1,34 @@
+# Login
+
+## Purpose
+
+Sign in to the embedded operator console — demo credentials, API base URL, or OIDC SSO.
+
+## When to use it
+
+- Operate **Login** when your job matches this screen
+- Prefer **Overview** after login if you are unsure where to start
+- Confirm Health / LIVE and that JWT matches pubsub/edge if Accept never appears
+
+## How to get there
+
+- Screen id: `login`
+- Nav: **Shown when unauthenticated (console root)**
+
+## Operate from the console (UX)
+
+1. Open `https://<host>:<port>/` (commonly `:8443` or `:18080` with TLS). Accept self-signed cert once if needed.
+2. Set **API base URL** if the UI is reached through a different origin than the API.
+3. Demo mode (`RELAY_DEMO=true`): **Fill demo / demo** then **Sign in** (default `demo` / `demo`).
+4. Or use SSO (Google / GitHub / Okta / Microsoft) when OIDC is configured; **Exchange OIDC token** if needed.
+5. Optional tenant field when multi-tenant login is enabled.
+6. **Empty / fail:** Wrong API URL → health fails; 401 → check demo flags / JWT secret / IdP.
+7. **Success:** Subnav appears (Overview · Events · …); Health / LIVE indicators populate.
+
+Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Relay → pubsub → edge (see website Relay stack onboarding).
+
+## Related pages
+
+- [Overview](../console/dashboard.md)
+- [Getting Started](../../getting-started.md)
+- [Page index](../../PAGE_INDEX.md)

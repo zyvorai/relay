@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>Getting Started — Zyvor Relay</title>
+<style>
+@page{size:A4;margin:15mm 16mm}*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:'Segoe UI',system-ui,sans-serif;color:#1f2937;line-height:1.58;font-size:10.5pt}
+.cover{height:262mm;margin:-15mm -16mm 0;background:linear-gradient(135deg,#03040B,#0a1628,#1a0a2e);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;page-break-after:always;position:relative}
+.cover .kicker{letter-spacing:5px;text-transform:uppercase;opacity:.72;margin-bottom:1.4em}
+.cover h1{font-size:3.2em;font-weight:800;letter-spacing:-2px}
+.cover h1 span{color:#00E5FF}
+.cover .sub{font-size:1.3em;font-weight:300;opacity:.93;margin:1em 0;max-width:24em}
+.cover .badge{display:inline-block;background:rgba(96,165,250,.2);border:1px solid #00E5FF;padding:8px 22px;border-radius:20px;margin-top:2em}
+.cover .foot{position:absolute;bottom:34px;font-size:.82em;opacity:.6}
+h2{page-break-before:always;margin:0 0 .35em;font-size:1.55em;font-weight:750;color:#12203a;border-bottom:2px solid #e5edfb;padding-bottom:.28em}
+h2:first-of-type{page-break-before:avoid}
+h3{margin:1.1em 0 .4em;font-size:1.12em;font-weight:700}
+p,li{margin:.4em 0}ul,ol{margin:.5em 0 .9em 1.4em}
+a{color:#2563eb;text-decoration:none}
+code{background:#eef2f7;padding:1px 6px;border-radius:4px;font-size:.86em;font-family:ui-monospace,Menlo,monospace}
+pre{background:#0f172a;color:#e2e8f0;padding:12px 15px;border-radius:9px;overflow-x:auto;margin:.8em 0}
+table{width:100%;border-collapse:collapse;margin:.8em 0 1.1em;font-size:9.5pt}
+th,td{border:1px solid #e5e7eb;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f1f5f9}
+hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
+</style></head><body>
+<section class="cover"><div class="kicker">ZyvorAI Labs · Customer Documentation</div>
+<h1>Zyvor <span>Relay</span></h1>
+<div class="sub">Getting Started</div>
+<div class="badge">2026-08-29</div>
+<div class="foot">zyvor.dev · Confidential — for licensed customers</div></section>
+<main><p>Full stack (Relay → pubsub → edge → first Accept/Act): use the public <strong>Relay stack day-0 onboarding</strong> guide (<code>/docs/relay-stack-onboarding</code>) when configuring companions together.</p>
+<h2>What you need</h2>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Relay process</td>
+<td>TLS listen commonly <strong><code>:8443</code></strong> or <strong><code>:18080</code></strong> (<code>RELAY_ADDR</code> / <code>RELAY_PORT</code>)</td>
+</tr>
+<tr>
+<td>Console</td>
+<td>Embedded at <code>https://&lt;host&gt;:&lt;port&gt;/</code> — same binary as the API</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>Demo (<code>RELAY_DEMO=true</code>) or OIDC; share login JWT with pubsub/edge</td>
+</tr>
+<tr>
+<td>Optional</td>
+<td>relay-pubsub Action Gateway · relay-edge stamp/sims</td>
+</tr>
+</tbody></table>
+<h2>1. Open the console</h2>
+<ol>
+<li>Browse to <code>https://&lt;host&gt;:&lt;port&gt;/</code> (accept self-signed TLS once if needed).</li>
+<li>Confirm <code>/healthz</code> (or product health) responds.</li>
+<li>Sign in — <strong>Fill demo / demo</strong> when demo mode is on, or SSO when OIDC is configured.</li>
+</ol>
+<h2>2. Orient yourself (UX)</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Overview</strong></td>
+<td>Metrics, attention, simulate</td>
+</tr>
+<tr>
+<td><strong>Events</strong></td>
+<td>Ledger + five-stage rail</td>
+</tr>
+<tr>
+<td><strong>DLQ</strong></td>
+<td>Replay / resolve failed jobs</td>
+</tr>
+<tr>
+<td><strong>Categories / Policies</strong></td>
+<td>Reliability contracts</td>
+</tr>
+<tr>
+<td><strong>Providers</strong></td>
+<td>Notify/bus health</td>
+</tr>
+<tr>
+<td><strong>Simulator</strong></td>
+<td>Inject Accept without production traffic</td>
+</tr>
+<tr>
+<td><strong>Settings</strong></td>
+<td>Act targets, notify, verify, OIDC (admin)</td>
+</tr>
+<tr>
+<td><strong>Onboarding</strong></td>
+<td>First policy + scenario (admin)</td>
+</tr>
+<tr>
+<td><strong>Tenants</strong></td>
+<td>Superadmin registry only</td>
+</tr>
+</tbody></table>
+<p>Shell: sidebar NAVIGATE · CONTROL LOOP · ATTENTION · TopBar ⌘K · theme toggle · subnav tabs.</p>
+<h2>3. First Accept checklist</h2>
+<ol>
+<li>JWT from login matches <code>RELAY_AUTH_TOKEN</code> on pubsub and edge.</li>
+<li>For Act: <code>RELAY_ACTION_TARGETS</code> points at a reachable pubsub <code>/v1/actions</code> (or Settings act targets).</li>
+<li><code>RELAY_TLS_INSECURE=1</code> when calling self-signed HTTPS action targets.</li>
+<li>From <strong>Simulator</strong>, <strong>Run scenario</strong> (or Accept custom event) and watch <strong>Events</strong>.</li>
+</ol>
+<h2>4. First Approve → Act → Verify</h2>
+<ol>
+<li>Open an event that requires approval.</li>
+<li><strong>Approve &amp; execute</strong> on Event detail.</li>
+<li>Confirm action intent reaches the gateway; wait for <strong>Verified</strong>.</li>
+</ol>
+<h2>Next steps</h2>
+<ul>
+<li><a href="using-the-dashboard.md">Using the Dashboard</a></li>
+<li><a href="admin-basics.md">Admin basics</a></li>
+<li><a href="pages/README.md">Page guides</a></li>
+<li><a href="workflows.md">Workflows</a></li>
+</ul>
+<hr>
+<p>The console is a reliability command center embedded in Relay (<code>https://&lt;host&gt;:&lt;port&gt;/</code>).</p>
+<h2>Shell chrome</h2>
+<table>
+<thead>
+<tr>
+<th>Region</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Sidebar</td>
+<td>Brand, tenant, NAVIGATE, CONTROL LOOP stages, ATTENTION, LIVE footer; collapse with <code>[</code> / <code>]</code></td>
+</tr>
+<tr>
+<td>TopBar</td>
+<td>⌘K / Ctrl+K search, theme (dark/light), account</td>
+</tr>
+<tr>
+<td>Subnav</td>
+<td>Overview · Events · DLQ · Categories · Policies · Providers · Simulator (+ Settings · Onboarding if admin)</td>
+</tr>
+<tr>
+<td>Superadmin</td>
+<td><strong>Tenants only</strong> — no tenant-scoped screens</td>
+</tr>
+</tbody></table>
+<h2>Control loop (always visible)</h2>
+<p>Accept → Notify → Ack → Act → Verify — every event card shows the five-stage rail. Product lines: never lose an accepted event; never knowingly execute a critical action twice; never call an action successful until verified.</p>
+<h2>Operate tips</h2>
+<ol>
+<li>Start on <strong>Overview</strong> — attention chips jump to Events/DLQ.</li>
+<li>Prove the loop with <strong>Simulator</strong> before wiring production publishers.</li>
+<li>Admins: <strong>Categories → Apply</strong> or <strong>Onboarding</strong> before expecting matches.</li>
+<li>After every Relay restart, re-login and <strong>re-sync</strong> JWT to pubsub and edge.</li>
+<li>Never paste lab IPs into runbooks — use <code>&lt;host&gt;</code>.</li>
+</ol>
+<h2>Related</h2>
+<ul>
+<li><a href="getting-started.md">Getting Started</a></li>
+<li><a href="PAGE_INDEX.md">Page index</a></li>
+<li><a href="workflows.md">Workflows</a></li>
+</ul>
+<hr>
+<h2>Prove Accept → Verify in the console</h2>
+<ol>
+<li><a href="pages/auth/login.md">Login</a></li>
+<li><a href="pages/admin/onboarding.md">Onboarding</a> or <a href="pages/console/categories.md">Categories</a> → <strong>Apply</strong></li>
+<li><a href="pages/console/simulator.md">Simulator</a> → <strong>Run scenario</strong></li>
+<li><a href="pages/console/events.md">Events</a> → <a href="pages/console/event-detail.md">Event detail</a> → Acknowledge / <strong>Approve &amp; execute</strong></li>
+<li>Confirm <strong>Verified</strong> on Overview metrics</li>
+</ol>
+<h2>Critical event with Act (pubsub / edge)</h2>
+<ol>
+<li>Publish a critical type via relay-pubsub or relay-edge (JWT aligned).</li>
+<li>Relay Accept → Notify → awaiting ack.</li>
+<li>Operator <strong>Approve &amp; execute</strong> on Event detail.</li>
+<li>Relay POSTs Action Gateway → executed → Verify.</li>
+</ol>
+<h2>Advisory (notify-only)</h2>
+<p>Match an advisory policy (no Act) — confirm notify/ack without execute.</p>
+<h2>Clear the DLQ</h2>
+<ol>
+<li><a href="pages/console/dlq.md">DLQ</a> → <strong>Replay</strong> after fixing targets, or <strong>Resolve</strong> to drop.</li>
+<li>Re-check <a href="pages/console/providers.md">Providers</a> and <a href="pages/admin/settings.md">Settings</a> act URLs.</li>
+</ol>
+<h2>Related</h2>
+<ul>
+<li><a href="getting-started.md">Getting Started</a></li>
+<li><a href="using-the-dashboard.md">Using the Dashboard</a></li>
+</ul>
+</main></body></html>
