@@ -80,6 +80,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /v1/categories/{id}", s.authn(auth.Require(http.HandlerFunc(s.putCategory), auth.PermWritePolicies)))
 	mux.Handle("DELETE /v1/categories/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteCategory), auth.PermWritePolicies)))
 	mux.Handle("POST /v1/categories/{id}/apply", s.authn(auth.Require(http.HandlerFunc(s.applyCategory), auth.PermWritePolicies)))
+	mux.Handle("POST /v1/categories/{id}/purge", s.authn(auth.Require(http.HandlerFunc(s.purgeCategory), auth.PermWritePolicies)))
 	mux.Handle("GET /v1/scenarios", s.authn(auth.Require(http.HandlerFunc(s.scenarios), auth.PermReadPolicies)))
 	mux.Handle("PUT /v1/scenarios/{id}", s.authn(auth.Require(http.HandlerFunc(s.putScenario), auth.PermWritePolicies)))
 	mux.Handle("DELETE /v1/scenarios/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteScenario), auth.PermWritePolicies)))

@@ -127,9 +127,10 @@ Static mock: `frontend/preview.html` (keep aligned when tokens change).
 - Completion state links to Simulator (run the new scenario) or Dashboard.
 
 ### Categories
-- Cards for each generic onboarding template (built-in: Farm, Firewater, Remote Edge, Fleet) plus any admin-created custom category.
-- **Apply** does three things in one step: upserts the bundled Policy, merges the category's action target into Settings, and (when a relay-edge base URL is configured) best-effort seeds/enables the matching relay-edge family — each step reported independently so a relay-edge outage never blocks the Policy/action-target steps.
-- Built-in categories are read-only (edit the *resulting* policy after Apply instead); custom categories are fully admin-editable (`PUT`/`DELETE /v1/categories/{id}`).
+- Cards for each generic onboarding template — a "sensor kind" (built-in: Farm, Firewater, Remote Edge, Fleet) — plus any admin-created custom category.
+- **Apply** (deploy) does three things in one step: upserts the bundled Policy, merges the category's action target into Settings, and (when a relay-edge base URL is configured) best-effort seeds/enables the matching relay-edge family — each step reported independently so a relay-edge outage never blocks the Policy/action-target steps.
+- **Purge data** reverses that for this one category only (confirm dialog required): deletes its Policy, every event matching that policy's event types, and best-effort disables its relay-edge family — other categories and the rest of the tenant are untouched. See [MULTI_TENANCY.md](MULTI_TENANCY.md#category-scoped-deploy-and-purge-sensor-kinds).
+- Built-in categories are read-only (edit the *resulting* policy after Apply instead) but still purgeable/re-applyable; custom categories are fully admin-editable (`PUT`/`DELETE /v1/categories/{id}`).
 
 ### Tenants
 - **Superadmin-only** — see [MULTI_TENANCY.md](MULTI_TENANCY.md) for the full model. Not scoped to any tenant's data; the nav collapses to this single screen for a superadmin session.

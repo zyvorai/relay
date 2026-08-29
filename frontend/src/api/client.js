@@ -119,6 +119,9 @@ export class RelayAPI {
   applyCategory(id) {
     return this.request(`/v1/categories/${id}/apply`, { method: 'POST', body: '{}' });
   }
+  purgeCategory(id) {
+    return this.request(`/v1/categories/${id}/purge`, { method: 'POST', body: JSON.stringify({ confirm: id }) });
+  }
   tenants() {
     return this.request('/v1/tenants');
   }

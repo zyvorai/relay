@@ -5,6 +5,7 @@ package httpapi
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -77,27 +78,83 @@ func (s *Server) applyCategory(w http.ResponseWriter, r *http.Request) {
 	} else if relayEdgeBase == "" {
 		result["relay_edge"] = "skipped: no relay-edge base url configured"
 	} else {
-		result["relay_edge"] = applyRelayEdgeFamily(r.Context(), relayEdgeBase, cat.RelayEdgeFamily)
+		result["relay_edge"] = configureRelayEdgeFamily(r.Context(), relayEdgeBase, cat.RelayEdgeFamily, true)
 	}
 
 	jsonOut(w, 200, result)
 }
 
-// applyRelayEdgeFamily best-effort calls a relay-edge instance's /seed (if
-// present — only firewater has one today, a 404 there means "not
-// applicable" rather than failure) then /config to enable publishing.
-func applyRelayEdgeFamily(ctx context.Context, base, family string) string {
+// purgeCategory reverses applyCategory's effect for this one category only,
+// leaving every other category, the tenant's other events, and its
+// settings untouched: deletes the bundled Policy, deletes every event
+// matching that policy's event types (plus jobs/notifications/actions/
+// verifications referencing them — see store.DeleteEventsByType), and
+// best-effort disables the relay-edge family if one is configured. Requires
+// {"confirm": "<id>"} matching the path id, like tenant purge/delete.
+func (s *Server) purgeCategory(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !confirmBody(r, id) {
+		jsonOut(w, 400, map[string]any{"error": "request body must be {\"confirm\": \"" + id + "\"}"})
+		return
+	}
+	t := tenant(r)
+	cat, err := s.Service.Store.GetCategory(r.Context(), t, id)
+	if err != nil {
+		jsonOut(w, 404, map[string]any{"error": "category not found"})
+		return
+	}
+
+	result := map[string]any{}
+
+	policyID := cat.PolicyTemplate.ID
+	if policyID == "" {
+		policyID = cat.ID + "-policy"
+	}
+	if err := s.Service.Store.DeletePolicy(r.Context(), t, policyID); err != nil {
+		result["policy"] = "error: " + err.Error()
+	} else {
+		result["policy"] = "ok"
+	}
+
+	if len(cat.PolicyTemplate.EventTypes) == 0 {
+		result["events_deleted"] = 0
+	} else if n, err := s.Service.Store.DeleteEventsByType(r.Context(), t, cat.PolicyTemplate.EventTypes); err != nil {
+		result["events_deleted"] = "error: " + err.Error()
+	} else {
+		result["events_deleted"] = n
+	}
+
+	if cat.RelayEdgeFamily == "" {
+		result["relay_edge"] = "skipped: not applicable"
+	} else if s.Settings == nil {
+		result["relay_edge"] = "skipped: settings unavailable"
+	} else if cur, err := s.Settings.Get(r.Context(), t); err != nil || cur.Editable.RelayEdgeBaseURL == "" {
+		result["relay_edge"] = "skipped: no relay-edge base url configured"
+	} else {
+		result["relay_edge"] = configureRelayEdgeFamily(r.Context(), cur.Editable.RelayEdgeBaseURL, cat.RelayEdgeFamily, false)
+	}
+
+	jsonOut(w, 200, result)
+}
+
+// configureRelayEdgeFamily best-effort calls a relay-edge instance's /seed
+// (if present — only firewater has one today, a 404 there means "not
+// applicable" rather than failure; skipped when disabling) then /config to
+// enable or disable publishing.
+func configureRelayEdgeFamily(ctx context.Context, base, family string, publish bool) string {
 	base = strings.TrimRight(base, "/")
 
-	seedReq, _ := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/"+family+"/seed", nil)
-	if seedResp, err := applyCategoryClient.Do(seedReq); err == nil {
-		_ = seedResp.Body.Close()
-		if seedResp.StatusCode >= 500 {
-			return "error: seed failed (" + seedResp.Status + ")"
+	if publish {
+		seedReq, _ := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/"+family+"/seed", nil)
+		if seedResp, err := applyCategoryClient.Do(seedReq); err == nil {
+			_ = seedResp.Body.Close()
+			if seedResp.StatusCode >= 500 {
+				return "error: seed failed (" + seedResp.Status + ")"
+			}
 		}
 	}
 
-	cfgBody := strings.NewReader(`{"publish":true}`)
+	cfgBody := strings.NewReader(fmt.Sprintf(`{"publish":%t}`, publish))
 	cfgReq, _ := http.NewRequestWithContext(ctx, http.MethodPost, base+"/v1/"+family+"/config", cfgBody)
 	cfgReq.Header.Set("content-type", "application/json")
 	cfgResp, err := applyCategoryClient.Do(cfgReq)

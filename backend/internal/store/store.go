@@ -55,6 +55,11 @@ type Store interface {
 	GetTenant(ctx context.Context, id string) (domain.Tenant, error)
 	DeleteTenant(ctx context.Context, id string) error
 	PurgeTenantData(ctx context.Context, tenant string) error
+	// DeleteEventsByType deletes every event of the given types for tenant
+	// (plus jobs/outbox/audits/acks/notifications/actions/verifications that
+	// reference them), for a category-scoped purge — everything else for
+	// tenant is untouched. Returns the number of events deleted.
+	DeleteEventsByType(ctx context.Context, tenant string, types []string) (int, error)
 
 	// Category is a reusable onboarding template (see domain.Category).
 	PutCategory(ctx context.Context, c domain.Category) error

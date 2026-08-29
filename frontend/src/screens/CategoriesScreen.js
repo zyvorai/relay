@@ -24,7 +24,7 @@ function parseCsv(s) {
 // editor a category's resulting policy can be refined with after Apply.
 export function CategoriesScreen() {
   const { width } = useWindowDimensions();
-  const { C, categories, putCategory, deleteCategory, applyCategory, isAdmin, loading, setScreen, showToast } = useApp();
+  const { C, categories, putCategory, deleteCategory, applyCategory, purgeCategory, isAdmin, loading, setScreen, confirm, showToast } = useApp();
   const cols = width > 1000 ? 2 : 1;
   const [creating, setCreating] = useState(false);
 
@@ -36,6 +36,16 @@ export function CategoriesScreen() {
         .join(' · ');
       const anyError = Object.values(result).some((v) => String(v).startsWith('error'));
       showToast(anyError ? `Applied "${cat.name}" with issues — ${parts}` : `Applied "${cat.name}"`, anyError ? 'amber' : 'green');
+    } catch {
+      // error surfaced via AppContext's error banner already
+    }
+  };
+
+  const onPurge = async (cat) => {
+    if (!(await confirm('Purge category data?', `The "${cat.name}" policy, every event it matched, and its relay-edge publishing (if any) will be wiped. Other categories and the rest of this tenant are untouched. This cannot be undone.`))) return;
+    try {
+      const result = await purgeCategory(cat.id);
+      showToast(`Purged "${cat.name}" — ${result.events_deleted} event(s) removed`, 'amber');
     } catch {
       // error surfaced via AppContext's error banner already
     }
@@ -84,6 +94,9 @@ export function CategoriesScreen() {
                   <Button title="Apply" compact disabled={!isAdmin || loading} onPress={() => onApply(cat)} />
                   {isAdmin ? (
                     <Button title="Edit policy" kind="secondary" compact onPress={() => setScreen('policies')} />
+                  ) : null}
+                  {isAdmin ? (
+                    <Button title="Purge data" kind="secondary" compact disabled={loading} onPress={() => onPurge(cat)} />
                   ) : null}
                   {isAdmin && !cat.builtin ? (
                     <Button title="Delete" kind="danger" compact disabled={loading} onPress={() => deleteCategory(cat.id)} />

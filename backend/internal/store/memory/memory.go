@@ -475,6 +475,58 @@ func (s *Store) DeleteTenant(_ context.Context, id string) error {
 	delete(s.tenants, id)
 	return nil
 }
+
+// DeleteEventsByType deletes every event of the given types for tenant,
+// plus every row that references those events (jobs, outbox messages,
+// audits, acks, notifications, actions, verifications, and their
+// idempotency-key indexes) — everything CreateEvent/CreateNotification/
+// CreateAction wrote when the event first came in. Other events, policies,
+// categories, and settings for tenant are untouched. Used for a
+// category-scoped purge (see httpapi/categories.go purgeCategory), not a
+// full tenant purge.
+func (s *Store) DeleteEventsByType(_ context.Context, tenant string, types []string) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	wantType := map[string]bool{}
+	for _, t := range types {
+		wantType[t] = true
+	}
+	prefix := tenant + "/"
+	deletedIDs := map[string]bool{}
+	for key, e := range s.events {
+		if strings.HasPrefix(key, prefix) && wantType[e.Type] {
+			deletedIDs[e.ID] = true
+			delete(s.events, key)
+			delete(s.eventIdem, k(tenant, e.IdempotencyKey))
+			delete(s.audits, k(tenant, e.ID))
+			delete(s.acks, k(tenant, e.ID))
+			delete(s.verifications, k(tenant, e.ID))
+		}
+	}
+	for key, j := range s.jobs {
+		if strings.HasPrefix(key, prefix) && deletedIDs[j.EventID] {
+			delete(s.jobs, key)
+		}
+	}
+	for key, ob := range s.outbox {
+		if strings.HasPrefix(key, prefix) && deletedIDs[ob.EventID] {
+			delete(s.outbox, key)
+		}
+	}
+	for key, n := range s.notifications {
+		if strings.HasPrefix(key, prefix) && deletedIDs[n.EventID] {
+			delete(s.notifications, key)
+			delete(s.notificationIdem, k(tenant, n.IdempotencyKey))
+		}
+	}
+	for key, a := range s.actions {
+		if strings.HasPrefix(key, prefix) && deletedIDs[a.EventID] {
+			delete(s.actions, key)
+			delete(s.actionIdem, k(tenant, a.IdempotencyKey))
+		}
+	}
+	return len(deletedIDs), nil
+}
 func (s *Store) PutScenario(_ context.Context, sc domain.Scenario) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

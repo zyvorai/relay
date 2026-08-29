@@ -479,6 +479,53 @@ func (s *Store) DeleteTenant(ctx context.Context, id string) error {
 	}
 	return tx.Commit(ctx)
 }
+
+// DeleteEventsByType deletes every event of the given types for tenant,
+// plus every row referencing those events, within one transaction. See
+// store.Store.DeleteEventsByType.
+func (s *Store) DeleteEventsByType(ctx context.Context, tenant string, types []string) (int, error) {
+	if len(types) == 0 {
+		return 0, nil
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx)
+
+	rows, err := tx.Query(ctx, `SELECT id FROM relay_events WHERE tenant_id=$1 AND type=ANY($2)`, tenant, types)
+	if err != nil {
+		return 0, err
+	}
+	var ids []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	if len(ids) == 0 {
+		return 0, tx.Commit(ctx)
+	}
+
+	refTables := []string{"relay_jobs", "relay_outbox", "relay_audit", "relay_acks", "relay_notifications", "relay_actions", "relay_verifications"}
+	for _, tbl := range refTables {
+		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE tenant_id=$1 AND event_id=ANY($2)`, tenant, ids); err != nil {
+			return 0, fmt.Errorf("purge %s: %w", tbl, err)
+		}
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM relay_events WHERE tenant_id=$1 AND id=ANY($2)`, tenant, ids); err != nil {
+		return 0, fmt.Errorf("purge relay_events: %w", err)
+	}
+	return len(ids), tx.Commit(ctx)
+}
+
 func (s *Store) PutScenario(ctx context.Context, sc domain.Scenario) error {
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_scenarios(tenant_id,id,label,description,tag,type,severity,source,sample_data,policy_id,enabled,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant_id,id) DO UPDATE SET label=excluded.label,description=excluded.description,tag=excluded.tag,type=excluded.type,severity=excluded.severity,source=excluded.source,sample_data=excluded.sample_data,policy_id=excluded.policy_id,enabled=excluded.enabled,updated_at=excluded.updated_at`, sc.TenantID, sc.ID, sc.Label, sc.Description, sc.Tag, sc.Type, sc.Severity, sc.Source, js(sc.SampleData), sc.PolicyID, sc.Enabled, sc.CreatedAt, sc.UpdatedAt)
 	return err

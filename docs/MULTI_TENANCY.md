@@ -81,7 +81,19 @@ The generated demo password is returned **once**, in the `PUT` response body (`d
 
 `internal/demo/seed.go` ships a fixed, hardcoded set of "Fasal" / "farm-controller" branded simulator scenarios and sample events (`irrigation.required`, `"Fasal Demo Farm / Zone A4"`, etc.), gated behind `RELAY_DEMO` and independent of which tenant is active. This is Go code, not per-tenant data — purging a tenant does not and cannot change it. Running that simulator content against a tenant whose Settings don't configure a `farm-controller` action target (e.g. a `sensors`-template tenant using `firewater-controller` instead) will correctly fail with `unknown action target "farm-controller"` — that failure is the action-target guard working as intended, not a purge leak.
 
-**Known gap:** the simulator/demo-seed package was written for the original single-tenant Fasal proof-of-value and has not been generalized per sensor kind (fire/water/edge/fleet) or made purge-scoped to one category at a time. Tenant-wide purge/delete is implemented and verified; a category- or sensor-kind-scoped purge (and a matching per-kind deploy template) is tracked as follow-up work, not yet built.
+**Known gap:** the simulator/demo-seed package (`internal/demo/seed.go`) was written for the original single-tenant Fasal proof-of-value and still hardcodes Fasal-branded scenario content — it has not been generalized per sensor kind (fire/water/edge/fleet). That's separate from category deploy/purge below, which *is* sensor-kind-scoped and generic.
+
+## Category-scoped deploy and purge (sensor kinds)
+
+A Category (see [UX.md](UX.md#categories)) already *is* the "sensor kind" template — Farm, Firewater, Remote Edge, and Fleet ship built-in, each bundling a Policy + action target + (where applicable) a relay-edge family. **Apply** (`POST /v1/categories/{id}/apply`) is the deploy step: upserts the Policy, wires the action target into Settings, and best-effort seeds/enables the relay-edge family.
+
+**Purge** (`POST /v1/categories/{id}/purge`, `{"confirm": "<id>"}`) reverses that for one category only, leaving every other category and the rest of the tenant untouched:
+
+1. Deletes the category's Policy.
+2. Deletes every event matching that policy's event types, plus every job/outbox/audit/ack/notification/action/verification row that references them (`store.DeleteEventsByType` — same idempotency-key cleanup discipline as `PurgeTenantData`, just scoped to a set of event types instead of a whole tenant).
+3. Best-effort disables the relay-edge family (`POST {relay-edge}/v1/{family}/config {"publish":false}`) if one is configured.
+
+The category itself is **not** deleted by purge (only by the separate `DELETE /v1/categories/{id}`, and only for custom, non-builtin categories) — a built-in category stays applyable again immediately after a purge.
 
 ## Frontend
 

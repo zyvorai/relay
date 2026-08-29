@@ -451,6 +451,23 @@ export function AppProvider({ children }) {
     [refresh],
   );
 
+  const purgeCategory = useCallback(
+    async (id) => {
+      try {
+        setLoading(true);
+        const x = await api.purgeCategory(id);
+        await refresh();
+        return x;
+      } catch (e) {
+        setError(e.message);
+        throw e;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [refresh],
+  );
+
   const putScenario = useCallback(
     async (scenario) => {
       try {
@@ -727,6 +744,7 @@ export function AppProvider({ children }) {
       putCategory,
       deleteCategory,
       applyCategory,
+      purgeCategory,
       putScenario,
       deleteScenario,
       putTenant,
@@ -779,6 +797,7 @@ export function AppProvider({ children }) {
       putCategory,
       deleteCategory,
       applyCategory,
+      purgeCategory,
       putScenario,
       deleteScenario,
       putTenant,
