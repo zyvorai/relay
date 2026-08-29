@@ -19,7 +19,15 @@ import {DLQScreen} from './src/screens/DLQScreen';
 import {OnboardingScreen} from './src/screens/OnboardingScreen';
 import {SettingsScreen} from './src/screens/SettingsScreen';
 import {TenantsScreen} from './src/screens/TenantsScreen';
-function AppBody(){const {session,screen,needsOnboarding,isSuperAdmin,mode}=useApp();const barStyle=mode==='dark'?'light-content':'dark-content';if(!session)return <><StatusBar barStyle={barStyle}/><LoginScreen/></>;const screens={dashboard:needsOnboarding?<OnboardingScreen/>:<DashboardScreen/>,events:<EventsScreen/>,['event-detail']:<EventDetailScreen/>,dlq:<DLQScreen/>,categories:<CategoriesScreen/>,policies:<PoliciesScreen/>,providers:<ProvidersScreen/>,simulator:<SimulatorScreen/>,settings:<SettingsScreen/>,onboarding:<OnboardingScreen/>,tenants:<TenantsScreen/>};return <><StatusBar barStyle={barStyle}/><Shell>{screens[screen]||(isSuperAdmin?screens.tenants:screens.dashboard)}</Shell></>}
+function AppBody(){const {session,screen,needsOnboarding,isSuperAdmin,mode}=useApp();const barStyle=mode==='dark'?'light-content':'dark-content';if(!session)return <><StatusBar barStyle={barStyle}/><LoginScreen/></>;const screens={dashboard:needsOnboarding?<OnboardingScreen/>:<DashboardScreen/>,events:<EventsScreen/>,['event-detail']:<EventDetailScreen/>,dlq:<DLQScreen/>,categories:<CategoriesScreen/>,policies:<PoliciesScreen/>,providers:<ProvidersScreen/>,simulator:<SimulatorScreen/>,settings:<SettingsScreen/>,onboarding:<OnboardingScreen/>,tenants:<TenantsScreen/>};
+  // A superadmin session isn't scoped to any tenant, so every screen except
+  // Tenants is inapplicable (and its API calls would 403) — always render
+  // Tenants regardless of accumulated `screen` state (URL history, a
+  // restored/injected session, etc.), not just as a screens[screen] miss:
+  // 'dashboard' is always a valid key, so that fallback alone never fires
+  // for a returning superadmin session.
+  const resolvedScreen = isSuperAdmin ? 'tenants' : screen;
+  return <><StatusBar barStyle={barStyle}/><Shell>{screens[resolvedScreen]||screens.dashboard}</Shell></>}
 export default function App(){
   // Web loads Outfit / IBM Plex / JetBrains via theme.js Google Fonts inject.
   // Keep local fonts as native fallback so useFonts still resolves.

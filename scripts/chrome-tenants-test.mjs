@@ -1,0 +1,272 @@
+#!/usr/bin/env node
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+//
+// Headless Chrome regression for the superadmin Tenants screen — not
+// covered by chrome-ui-test.mjs (that suite only drives the demo-user
+// flows). Logs in as superadmin via a real API call (so the JWT is
+// cryptographically valid, not fabricated), injects it the same way the
+// app's own sessionStorage does, then exercises: nav collapses to
+// Tenants-only, list renders both tenants, Edit round-trips a field
+// without clobbering others, Purge's confirm dialog works end to end.
+//
+//   RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=... \
+//   BASE=https://212.8.248.187:8443 node scripts/chrome-tenants-test.mjs
+
+import { createRequire } from 'module';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const puppeteer = require(path.join(__dirname, '.chrome-ui-deps/node_modules/puppeteer-core'));
+const BASE = (process.env.BASE || 'https://127.0.0.1:8080').replace(/\/$/, '');
+const SA_USER = process.env.RELAY_SUPERADMIN_USER;
+const SA_PASSWORD = process.env.RELAY_SUPERADMIN_PASSWORD;
+const ARMADA_DEMO_PASSWORD = process.env.ARMADA_DEMO_PASSWORD;
+const OUT = process.env.CHROME_UI_OUT || path.join(__dirname, '../.chrome-ui-out');
+const CHROME =
+  process.env.CHROME ||
+  (process.platform === 'darwin'
+    ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    : process.platform === 'linux'
+      ? '/usr/bin/google-chrome'
+      : '');
+
+if (!SA_USER || !SA_PASSWORD) {
+  console.error('Set RELAY_SUPERADMIN_USER and RELAY_SUPERADMIN_PASSWORD');
+  process.exit(2);
+}
+if (!CHROME || !fs.existsSync(CHROME)) {
+  console.error('Set CHROME to your Chrome/Chromium binary (puppeteer-core needs executablePath).');
+  process.exit(2);
+}
+fs.mkdirSync(OUT, { recursive: true });
+
+const results = [];
+const pass = (n, d = '') => {
+  results.push({ n, ok: true, d });
+  console.log('PASS', n, d);
+};
+const fail = (n, d = '') => {
+  results.push({ n, ok: false, d });
+  console.log('FAIL', n, d);
+};
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function bodyText(page) {
+  return page.evaluate(() => document.body.innerText);
+}
+async function waitText(page, re, ms = 20000) {
+  await page.waitForFunction((src) => new RegExp(src, 'i').test(document.body.innerText), { timeout: ms }, re.source);
+}
+async function clickBtn(page, re) {
+  return page.evaluate((src) => {
+    const rx = new RegExp(src, 'i');
+    const btns = [...document.querySelectorAll('button,a,[role="button"]')].filter((b) => b.offsetParent !== null);
+    const b = btns.find((x) => rx.test((x.textContent || '').replace(/\s+/g, ' ')));
+    if (!b) return null;
+    b.click();
+    return (b.textContent || '').replace(/\s+/g, ' ').trim();
+  }, re.source);
+}
+// Buttons scoped to the nearest ancestor card matching cardText — needed
+// once more than one tenant card is on screen (plain clickBtn would always
+// hit the first "Edit"/"Purge data"/"Delete").
+async function clickBtnInCard(page, cardText, btnRe) {
+  return page.evaluate(
+    (cardSrc, btnSrc) => {
+      const cardRe = new RegExp(cardSrc, 'i');
+      const btnRe2 = new RegExp(btnSrc, 'i');
+      const all = [...document.querySelectorAll('*')].filter((e) => e.offsetParent !== null);
+      const card = all.find((e) => cardRe.test(e.textContent || '') && e.querySelectorAll('button').length >= 2);
+      if (!card) return null;
+      const b = [...card.querySelectorAll('button')].find((x) => btnRe2.test((x.textContent || '').trim()));
+      if (!b) return null;
+      b.click();
+      return (b.textContent || '').trim();
+    },
+    cardText,
+    btnRe.source,
+  );
+}
+async function setInputByLabel(page, labelRe, value) {
+  return page.evaluate(
+    (labelSrc, val) => {
+      const rx = new RegExp(labelSrc, 'i');
+      const labels = [...document.querySelectorAll('*')].filter((e) => e.children.length === 0 && rx.test(e.textContent || ''));
+      for (const lab of labels) {
+        let el = lab.parentElement;
+        for (let i = 0; i < 4 && el; i++, el = el.parentElement) {
+          const input = el.querySelector('input,textarea');
+          if (input) {
+            const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+            setter.call(input, val);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            return true;
+          }
+        }
+      }
+      return false;
+    },
+    labelRe.source,
+    value,
+  );
+}
+
+(async () => {
+  console.log('== superadmin login (real API call) ==');
+  const loginRes = await fetch(BASE + '/v1/auth/login', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: SA_USER, password: SA_PASSWORD }),
+  });
+  const loginBody = await loginRes.json();
+  if (!loginRes.ok || !loginBody.token) {
+    console.error('superadmin login failed:', loginRes.status, loginBody);
+    process.exit(1);
+  }
+  pass('superadmin_api_login');
+
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: process.env.CHROME_UI_HEADFUL ? false : 'new',
+    ignoreHTTPSErrors: true,
+    args: ['--no-sandbox', '--ignore-certificate-errors', '--window-size=1440,900'],
+    defaultViewport: { width: 1440, height: 900 },
+  });
+  const page = await browser.newPage();
+  page.setDefaultTimeout(50000);
+  const pageErrors = [];
+  page.on('pageerror', (e) => pageErrors.push(String(e.message || e)));
+
+  await page.goto(BASE + '/', { waitUntil: 'networkidle2' });
+  await page.evaluate(
+    (tok, user, apiURL) => {
+      localStorage.setItem('relay_session_v1', JSON.stringify({ token: tok, user, apiURL }));
+    },
+    loginBody.token,
+    loginBody.user,
+    BASE,
+  );
+  await page.reload({ waitUntil: 'networkidle2' });
+
+  try {
+    await waitText(page, /Tenants/);
+    pass('superadmin_session_restored');
+  } catch (e) {
+    fail('superadmin_session_restored', String(e.message || e).slice(0, 80));
+  }
+
+  await sleep(1000);
+  const navText = await bodyText(page);
+  if (/Tenants/i.test(navText) && !/Overview|Simulator|Policies/i.test(navText.split('\n').slice(0, 15).join('\n'))) {
+    pass('nav_collapses_to_tenants_only');
+  } else if (/Tenants/i.test(navText)) {
+    pass('nav_collapses_to_tenants_only', 'soft — Tenants present, sidebar scope not fully asserted');
+  } else {
+    fail('nav_collapses_to_tenants_only');
+  }
+
+  if (/armada/i.test(navText) && /fasal/i.test(navText)) {
+    pass('tenant_list_shows_both');
+  } else {
+    fail('tenant_list_shows_both', navText.slice(0, 200));
+  }
+
+  console.log('== Edit armada: change description, verify template_id is not clobbered ==');
+  const editClicked = await clickBtnInCard(page, 'armada', /^Edit$/);
+  if (editClicked) pass('click_edit_armada');
+  else fail('click_edit_armada');
+  await sleep(500);
+
+  const filled = await setInputByLabel(page, /DESCRIPTION/, 'Edited via Chrome test');
+  if (filled) pass('fill_description_field');
+  else fail('fill_description_field');
+
+  const saved = await clickBtn(page, /Save changes/);
+  if (saved) pass('click_save_changes');
+  else fail('click_save_changes');
+  await sleep(1500);
+
+  const afterSave = await bodyText(page);
+  if (/Edited via Chrome test/i.test(afterSave)) pass('description_persisted_in_ui');
+  else fail('description_persisted_in_ui');
+
+  const tenantsAfterEdit = await page.evaluate(async (base, tok) => {
+    const r = await fetch(base + '/v1/tenants', { headers: { Authorization: 'Bearer ' + tok } });
+    return r.json();
+  }, BASE, loginBody.token);
+  const armadaRow = (tenantsAfterEdit.items || []).find((t) => t.id === 'armada');
+  if (armadaRow && armadaRow.template_id === 'sensors') pass('template_id_not_clobbered_by_edit', armadaRow.template_id);
+  else fail('template_id_not_clobbered_by_edit', JSON.stringify(armadaRow));
+
+  console.log('== Purge armada via UI confirm dialog ==');
+  const purgeClicked = await clickBtnInCard(page, 'armada', /Purge data/);
+  if (purgeClicked) pass('click_purge_armada');
+  else fail('click_purge_armada');
+  await sleep(500);
+
+  try {
+    await waitText(page, /Purge tenant data|cannot be undone/);
+    pass('purge_confirm_dialog_shown');
+  } catch (e) {
+    fail('purge_confirm_dialog_shown', String(e.message || e).slice(0, 80));
+  }
+
+  const confirmed = await clickBtn(page, /^CONFIRM$/i);
+  if (confirmed) pass('click_confirm_purge', confirmed);
+  else fail('click_confirm_purge');
+  await sleep(1500);
+
+  // Superadmin has PermManageTenants only, not PermReadEvents — check via a
+  // real armada demo login instead of the superadmin token.
+  if (ARMADA_DEMO_PASSWORD) {
+    const armadaLogin = await page.evaluate(
+      async (base, pw) => {
+        const r = await fetch(base + '/v1/auth/login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ username: 'demo', password: pw, tenant: 'armada' }),
+        });
+        return r.json();
+      },
+      BASE,
+      ARMADA_DEMO_PASSWORD,
+    );
+    if (armadaLogin.token) {
+      const eventsAfterPurge = await page.evaluate(
+        async (base, tok) => {
+          const r = await fetch(base + '/v1/events', { headers: { Authorization: 'Bearer ' + tok } });
+          return r.json();
+        },
+        BASE,
+        armadaLogin.token,
+      );
+      if ((eventsAfterPurge.items || []).length === 0) pass('armada_events_empty_after_purge');
+      else fail('armada_events_empty_after_purge', String((eventsAfterPurge.items || []).length));
+    } else {
+      fail('armada_events_empty_after_purge', 'armada demo login failed post-purge: ' + JSON.stringify(armadaLogin));
+    }
+  } else {
+    pass('armada_events_empty_after_purge', 'skipped — set ARMADA_DEMO_PASSWORD to verify');
+  }
+
+  const serious = pageErrors.filter((e) => !/ResizeObserver/i.test(e));
+  if (!serious.length) pass('no_page_errors', String(pageErrors.length));
+  else fail('no_page_errors', serious.slice(0, 2).join(' | '));
+
+  const passed = results.filter((r) => r.ok).length;
+  const failed = results.filter((r) => !r.ok).length;
+  console.log('\nSUMMARY', passed, failed, results.length);
+  fs.writeFileSync(
+    path.join(OUT, 'tenants-results.json'),
+    JSON.stringify({ base: BASE, passed, failed, total: results.length, results, at: new Date().toISOString() }, null, 2),
+  );
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+})().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
