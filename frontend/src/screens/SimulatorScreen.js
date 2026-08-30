@@ -115,10 +115,10 @@ export function SimulatorScreen() {
           style={{ marginBottom: S[4] }}
         />
         <Card>
-          <Field label="TYPE" value={type} onChangeText={setType} />
-          <Field label="SEVERITY" value={severity} onChangeText={setSeverity} />
-          <Field label="SOURCE" value={source} onChangeText={setSource} />
-          <Field label="IDEMPOTENCY KEY" value={key} onChangeText={setKey} />
+          <Field label="TYPE" value={type} onChangeText={setType} mono />
+          <Field label="SEVERITY" value={severity} onChangeText={setSeverity} mono />
+          <Field label="SOURCE" value={source} onChangeText={setSource} mono />
+          <Field label="IDEMPOTENCY KEY" value={key} onChangeText={setKey} mono />
           <View style={{ marginTop: 16 }}>
             <Button
               title="Accept event"
@@ -176,9 +176,9 @@ export function NewScenarioForm({ onSaved, putScenario, loading }) {
     <Card>
       <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>New scenario</Text>
       <Field label="LABEL" value={label} onChangeText={setLabel} placeholder="Pump pressure low" />
-      <Field label="EVENT TYPE" value={type} onChangeText={setType} placeholder="pump.pressure.low" />
-      <Field label="SEVERITY" value={severity} onChangeText={setSeverity} placeholder="critical" />
-      <Field label="TAG" value={tag} onChangeText={setTag} placeholder="CUSTOM" />
+      <Field label="EVENT TYPE" value={type} onChangeText={setType} placeholder="pump.pressure.low" mono />
+      <Field label="SEVERITY" value={severity} onChangeText={setSeverity} placeholder="critical" mono />
+      <Field label="TAG" value={tag} onChangeText={setTag} placeholder="CUSTOM" mono />
       <Field label="DESCRIPTION" value={description} onChangeText={setDescription} multiline />
       <View style={{ marginTop: 16 }}>
         <Button title="Save scenario" disabled={loading || !label.trim() || !type.trim()} onPress={save} />

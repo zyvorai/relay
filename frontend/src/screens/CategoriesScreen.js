@@ -158,21 +158,22 @@ function CategoryForm({ putCategory, loading, onSaved }) {
   return (
     <Card>
       <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>New category</Text>
-      <Field label="ID (optional, derived from name)" value={id} onChangeText={setId} />
+      <Field label="ID (optional, derived from name)" value={id} onChangeText={setId} mono />
       <Field label="NAME" value={name} onChangeText={setName} placeholder="HVAC" />
       <Field label="DESCRIPTION" value={description} onChangeText={setDescription} multiline />
-      <Field label="EVENT TYPES (comma-separated)" value={eventTypes} onChangeText={setEventTypes} placeholder="hvac.filter.dirty, hvac.temp.critical" />
-      <Field label="SEVERITIES (comma-separated)" value={severities} onChangeText={setSeverities} />
-      <Field label="INITIAL CHANNELS (comma-separated)" value={channels} onChangeText={setChannels} />
+      <Field label="EVENT TYPES (comma-separated)" value={eventTypes} onChangeText={setEventTypes} placeholder="hvac.filter.dirty, hvac.temp.critical" mono />
+      <Field label="SEVERITIES (comma-separated)" value={severities} onChangeText={setSeverities} mono />
+      <Field label="INITIAL CHANNELS (comma-separated)" value={channels} onChangeText={setChannels} mono />
       <Toggle label="ACK required" value={ackRequired} onValueChange={setAckRequired} />
-      <Field label="ACK TIMEOUT (seconds)" value={ackTimeout} onChangeText={setAckTimeout} />
-      <Field label="ACTION TARGET KEY" value={actionTargetKey} onChangeText={setActionTargetKey} placeholder="hvac-controller" />
-      <Field label="ACTION TARGET URL (placeholder, edit later in Settings)" value={actionTargetURL} onChangeText={setActionTargetURL} />
+      <Field label="ACK TIMEOUT (seconds)" value={ackTimeout} onChangeText={setAckTimeout} mono />
+      <Field label="ACTION TARGET KEY" value={actionTargetKey} onChangeText={setActionTargetKey} placeholder="hvac-controller" mono />
+      <Field label="ACTION TARGET URL (placeholder, edit later in Settings)" value={actionTargetURL} onChangeText={setActionTargetURL} mono />
       <Field
         label="RELAY-EDGE FAMILY (optional — firewater|fleet|remote-edge)"
         value={relayEdgeFamily}
         onChangeText={setRelayEdgeFamily}
         placeholder="leave blank if this category has no relay-edge simulator"
+        mono
       />
       <View style={{ marginTop: 16 }}>
         <Button title="Save category" disabled={loading || !name.trim() || !parseCsv(eventTypes).length} onPress={save} />

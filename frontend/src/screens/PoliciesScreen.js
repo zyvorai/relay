@@ -175,23 +175,24 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>
         {isNew ? 'New policy' : `Edit ${policy.id}`}
       </Text>
-      {isNew ? <Field label="ID (optional, derived from name)" value={id} onChangeText={setId} /> : null}
+      {isNew ? <Field label="ID (optional, derived from name)" value={id} onChangeText={setId} mono /> : null}
       <Field label="NAME" value={name} onChangeText={setName} placeholder="Critical HVAC action" />
       <Field label="DESCRIPTION" value={description} onChangeText={setDescription} multiline />
-      <Field label="EVENT TYPES (comma-separated)" value={eventTypes} onChangeText={setEventTypes} placeholder="hvac.filter.dirty, hvac.temp.critical" />
-      <Field label="SEVERITIES (comma-separated)" value={severities} onChangeText={setSeverities} />
-      <Field label="INITIAL CHANNELS (comma-separated)" value={channels} onChangeText={setChannels} />
+      <Field label="EVENT TYPES (comma-separated)" value={eventTypes} onChangeText={setEventTypes} placeholder="hvac.filter.dirty, hvac.temp.critical" mono />
+      <Field label="SEVERITIES (comma-separated)" value={severities} onChangeText={setSeverities} mono />
+      <Field label="INITIAL CHANNELS (comma-separated)" value={channels} onChangeText={setChannels} mono />
       <Toggle label="ACK required" value={ackRequired} onValueChange={setAckRequired} />
-      <Field label="ACK TIMEOUT (seconds)" value={ackTimeout} onChangeText={setAckTimeout} />
+      <Field label="ACK TIMEOUT (seconds)" value={ackTimeout} onChangeText={setAckTimeout} mono />
       <Field
         label="ESCALATIONS (channel:seconds CSV)"
         value={escalations}
         onChangeText={setEscalations}
         placeholder="sms:300, email:900"
+        mono
       />
-      <Field label="DECISION BACKEND (native|forge)" value={decisionBackend} onChangeText={setDecisionBackend} />
-      <Field label="VERIFICATION TTL (seconds)" value={verifyTTL} onChangeText={setVerifyTTL} />
-      <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} />
+      <Field label="DECISION BACKEND (native|forge)" value={decisionBackend} onChangeText={setDecisionBackend} mono />
+      <Field label="VERIFICATION TTL (seconds)" value={verifyTTL} onChangeText={setVerifyTTL} mono />
+      <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} mono />
       <Toggle label="Require human approval before acting" value={requireApproval} onValueChange={setRequireApproval} />
       <Toggle label="Verify action outcome" value={verifyAction} onValueChange={setVerifyAction} />
       <Toggle label="Enabled" value={enabled} onValueChange={setEnabled} />

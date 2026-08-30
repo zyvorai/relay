@@ -74,7 +74,7 @@ export function SettingsScreen() {
 
   if (!isAdmin) {
     return (
-      <ScrollView contentContainerStyle={{ padding: 24 }}>
+      <ScrollView contentContainerStyle={{ padding: S[5] + 2 }}>
         <Empty title="Admin only" body="All configuration requires an admin role." />
       </ScrollView>
     );
@@ -125,21 +125,21 @@ export function SettingsScreen() {
         sub="Every Relay config is editable here. Act/notify/verify/OIDC/JWT apply live. Storage, TLS paths, listen addr, workers, and demo provider mode need a process restart after save."
       />
 
-      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Status</PanelLabel>
         <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, fontFamily: FONT.mono }}>
           source={data?.source || '—'} · process_demo={String(boot.process_demo)} · process_storage={String(boot.process_storage)} ·
           oidc_live={String(boot.oidc_live)}
         </Text>
-        <Text style={{ color: C.muted, fontSize: 12, marginTop: 8, lineHeight: 18 }}>{boot.note}</Text>
+        <Text style={{ color: C.muted, fontSize: 12, marginTop: S[2], lineHeight: 18 }}>{boot.note}</Text>
         {(data?.restart_required || []).length ? (
-          <Text style={{ color: C.amber, fontSize: 11, marginTop: 8, fontFamily: FONT.mono }}>
+          <Text style={{ color: C.amber, fontSize: 11, marginTop: S[2], fontFamily: FONT.mono }}>
             restart_required: {(data.restart_required || []).join(', ')}
           </Text>
         ) : null}
       </Card>
 
-      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Identity & access</PanelLabel>
         <Toggle label="Demo mode (mock notify providers — restart to rebuild providers)" value={!!form.demo} onValueChange={(v) => set('demo', v)} />
         <Field label="Demo user" value={form.demo_user || ''} onChangeText={(v) => set('demo_user', v)} />
@@ -149,6 +149,7 @@ export function SettingsScreen() {
           onChangeText={(v) => set('demo_password', v)}
           placeholder={secrets.demo_password ? '(unchanged)' : ''}
           secure
+          mono
         />
         <Field
           label="JWT secret (≥24 chars in production)"
@@ -156,70 +157,73 @@ export function SettingsScreen() {
           onChangeText={(v) => set('jwt_secret', v)}
           placeholder={secrets.jwt_secret ? '(unchanged)' : ''}
           secure
+          mono
         />
-        <Field label="Public base URL (https://…)" value={form.public_base_url || ''} onChangeText={(v) => set('public_base_url', v)} />
-        <Field label="OIDC issuer" value={form.oidc_issuer || ''} onChangeText={(v) => set('oidc_issuer', v)} />
-        <Field label="OIDC client ID" value={form.oidc_client_id || ''} onChangeText={(v) => set('oidc_client_id', v)} />
+        <Field label="Public base URL (https://…)" value={form.public_base_url || ''} onChangeText={(v) => set('public_base_url', v)} mono />
+        <Field label="OIDC issuer" value={form.oidc_issuer || ''} onChangeText={(v) => set('oidc_issuer', v)} mono />
+        <Field label="OIDC client ID" value={form.oidc_client_id || ''} onChangeText={(v) => set('oidc_client_id', v)} mono />
         <Field
           label="OIDC client secret"
           value={form.oidc_client_secret || ''}
           onChangeText={(v) => set('oidc_client_secret', v)}
           placeholder={secrets.oidc_client_secret ? '(unchanged)' : ''}
           secure
+          mono
         />
-        <Field label="OIDC redirect URI" value={form.oidc_redirect_uri || ''} onChangeText={(v) => set('oidc_redirect_uri', v)} />
-        <Field label="OIDC scopes" value={form.oidc_scopes || ''} onChangeText={(v) => set('oidc_scopes', v)} placeholder="openid profile email" />
-        <Field label="OIDC role claim" value={form.oidc_role_claim || ''} onChangeText={(v) => set('oidc_role_claim', v)} placeholder="groups" />
-        <Field label="OIDC admin groups (CSV)" value={form.oidc_admin_groups || ''} onChangeText={(v) => set('oidc_admin_groups', v)} />
-        <Field label="OIDC operator groups (CSV)" value={form.oidc_operator_groups || ''} onChangeText={(v) => set('oidc_operator_groups', v)} />
+        <Field label="OIDC redirect URI" value={form.oidc_redirect_uri || ''} onChangeText={(v) => set('oidc_redirect_uri', v)} mono />
+        <Field label="OIDC scopes" value={form.oidc_scopes || ''} onChangeText={(v) => set('oidc_scopes', v)} placeholder="openid profile email" mono />
+        <Field label="OIDC role claim" value={form.oidc_role_claim || ''} onChangeText={(v) => set('oidc_role_claim', v)} placeholder="groups" mono />
+        <Field label="OIDC admin groups (CSV)" value={form.oidc_admin_groups || ''} onChangeText={(v) => set('oidc_admin_groups', v)} mono />
+        <Field label="OIDC operator groups (CSV)" value={form.oidc_operator_groups || ''} onChangeText={(v) => set('oidc_operator_groups', v)} mono />
       </Card>
 
-      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Process / storage (restart after change)</PanelLabel>
-        <Field label="Listen addr" value={form.addr || ''} onChangeText={(v) => set('addr', v)} placeholder=":8443" />
-        <Field label="Storage (memory|postgres)" value={form.storage || ''} onChangeText={(v) => set('storage', v)} />
+        <Field label="Listen addr" value={form.addr || ''} onChangeText={(v) => set('addr', v)} placeholder=":8443" mono />
+        <Field label="Storage (memory|postgres)" value={form.storage || ''} onChangeText={(v) => set('storage', v)} mono />
         <Field
           label="Database URL"
           value={form.database_url || ''}
           onChangeText={(v) => set('database_url', v)}
           placeholder={secrets.database_url ? '(unchanged)' : 'postgres://…'}
           secure
+          mono
         />
-        <Field label="TLS cert path" value={form.tls_cert || ''} onChangeText={(v) => set('tls_cert', v)} />
-        <Field label="TLS key path" value={form.tls_key || ''} onChangeText={(v) => set('tls_key', v)} />
-        <Field label="GCP project ID" value={form.gcp_project_id || ''} onChangeText={(v) => set('gcp_project_id', v)} />
-        <Field label="Pub/Sub topic" value={form.pubsub_topic || ''} onChangeText={(v) => set('pubsub_topic', v)} />
+        <Field label="TLS cert path" value={form.tls_cert || ''} onChangeText={(v) => set('tls_cert', v)} mono />
+        <Field label="TLS key path" value={form.tls_key || ''} onChangeText={(v) => set('tls_key', v)} mono />
+        <Field label="GCP project ID" value={form.gcp_project_id || ''} onChangeText={(v) => set('gcp_project_id', v)} mono />
+        <Field label="Pub/Sub topic" value={form.pubsub_topic || ''} onChangeText={(v) => set('pubsub_topic', v)} mono />
       </Card>
 
-      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Worker pools (restart after change)</PanelLabel>
         <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <Field label="Notify workers" value={String(form.notify_workers ?? '')} onChangeText={(v) => set('notify_workers', v)} />
+            <Field label="Notify workers" value={String(form.notify_workers ?? '')} onChangeText={(v) => set('notify_workers', v)} mono />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <Field label="Escalate workers" value={String(form.escalate_workers ?? '')} onChangeText={(v) => set('escalate_workers', v)} />
-          </View>
-        </View>
-        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
-          <View style={{ flex: 1, minWidth: 200 }}>
-            <Field label="Action workers" value={String(form.action_workers ?? '')} onChangeText={(v) => set('action_workers', v)} />
-          </View>
-          <View style={{ flex: 1, minWidth: 200 }}>
-            <Field label="Outbox workers" value={String(form.outbox_workers ?? '')} onChangeText={(v) => set('outbox_workers', v)} />
+            <Field label="Escalate workers" value={String(form.escalate_workers ?? '')} onChangeText={(v) => set('escalate_workers', v)} mono />
           </View>
         </View>
         <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <Field label="Job batch size" value={String(form.job_batch_size ?? '')} onChangeText={(v) => set('job_batch_size', v)} />
+            <Field label="Action workers" value={String(form.action_workers ?? '')} onChangeText={(v) => set('action_workers', v)} mono />
           </View>
           <View style={{ flex: 1, minWidth: 200 }}>
-            <Field label="Worker interval" value={form.worker_interval || ''} onChangeText={(v) => set('worker_interval', v)} placeholder="750ms" />
+            <Field label="Outbox workers" value={String(form.outbox_workers ?? '')} onChangeText={(v) => set('outbox_workers', v)} mono />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Job batch size" value={String(form.job_batch_size ?? '')} onChangeText={(v) => set('job_batch_size', v)} mono />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Worker interval" value={form.worker_interval || ''} onChangeText={(v) => set('worker_interval', v)} placeholder="750ms" mono />
           </View>
         </View>
       </Card>
 
-      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Act · Verify (live)</PanelLabel>
         <Field
           label="Action targets (name=url)"
@@ -227,23 +231,26 @@ export function SettingsScreen() {
           onChangeText={setTargetsText}
           multiline
           placeholder="farm-controller=http://action-gateway:8090/v1/actions"
+          mono
         />
         <Field
           label="Default verify probe URL"
           value={form.verify_probe_url || ''}
           onChangeText={(v) => set('verify_probe_url', v)}
+          mono
         />
         <Field
           label="Relay-edge base URL (for Categories → Apply seed/config)"
           value={form.relay_edge_base_url || ''}
           onChangeText={(v) => set('relay_edge_base_url', v)}
           placeholder="http://relay-edge-host:18086"
+          mono
         />
       </Card>
 
-      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Notify (live when not using mock providers)</PanelLabel>
-        <Field label="SMTP addr" value={form.smtp_addr || ''} onChangeText={(v) => set('smtp_addr', v)} />
+        <Field label="SMTP addr" value={form.smtp_addr || ''} onChangeText={(v) => set('smtp_addr', v)} mono />
         <Field label="SMTP from" value={form.smtp_from || ''} onChangeText={(v) => set('smtp_from', v)} />
         <Field label="SMTP user" value={form.smtp_user || ''} onChangeText={(v) => set('smtp_user', v)} />
         <Field
@@ -252,24 +259,26 @@ export function SettingsScreen() {
           onChangeText={(v) => set('smtp_password', v)}
           placeholder={secrets.smtp_password ? '(unchanged)' : ''}
           secure
+          mono
         />
-        <Field label="SMS webhook URL" value={form.sms_webhook_url || ''} onChangeText={(v) => set('sms_webhook_url', v)} />
-        <Field label="WhatsApp webhook URL" value={form.whatsapp_webhook_url || ''} onChangeText={(v) => set('whatsapp_webhook_url', v)} />
-        <Field label="Slack webhook URL" value={form.slack_webhook_url || ''} onChangeText={(v) => set('slack_webhook_url', v)} />
-        <Field label="Teams webhook URL" value={form.teams_webhook_url || ''} onChangeText={(v) => set('teams_webhook_url', v)} />
-        <Field label="Ntfy base URL" value={form.ntfy_url || ''} onChangeText={(v) => set('ntfy_url', v)} />
-        <Field label="Firebase project ID" value={form.firebase_project_id || ''} onChangeText={(v) => set('firebase_project_id', v)} />
+        <Field label="SMS webhook URL" value={form.sms_webhook_url || ''} onChangeText={(v) => set('sms_webhook_url', v)} mono />
+        <Field label="WhatsApp webhook URL" value={form.whatsapp_webhook_url || ''} onChangeText={(v) => set('whatsapp_webhook_url', v)} mono />
+        <Field label="Slack webhook URL" value={form.slack_webhook_url || ''} onChangeText={(v) => set('slack_webhook_url', v)} mono />
+        <Field label="Teams webhook URL" value={form.teams_webhook_url || ''} onChangeText={(v) => set('teams_webhook_url', v)} mono />
+        <Field label="Ntfy base URL" value={form.ntfy_url || ''} onChangeText={(v) => set('ntfy_url', v)} mono />
+        <Field label="Firebase project ID" value={form.firebase_project_id || ''} onChangeText={(v) => set('firebase_project_id', v)} mono />
       </Card>
 
-      <Card elevated style={{ marginBottom: 16, padding: 18 }}>
+      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Forge (live)</PanelLabel>
-        <Field label="Forge base URL" value={form.forge_base_url || ''} onChangeText={(v) => set('forge_base_url', v)} />
+        <Field label="Forge base URL" value={form.forge_base_url || ''} onChangeText={(v) => set('forge_base_url', v)} mono />
         <Field
           label="Forge API key"
           value={form.forge_api_key || ''}
           onChangeText={(v) => set('forge_api_key', v)}
           placeholder={secrets.forge_api_key ? '(unchanged)' : ''}
           secure
+          mono
         />
       </Card>
 
