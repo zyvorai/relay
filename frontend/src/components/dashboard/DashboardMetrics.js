@@ -1,8 +1,8 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React from 'react';
-import { Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { MOTION, R, S } from '../../theme';
 import { GlassMetricTile } from '../GlassKit';
 
@@ -83,41 +83,51 @@ export function EventCapsuleStrip({ C, events, onOpen }) {
         LIVE EVENTS
       </Text>
       <View style={{ flexDirection: 'row', gap: S[2], overflow: 'scroll', paddingBottom: 4 }}>
-        {events.slice(0, 6).map((e) => {
-          const hot = ['awaiting_ack', 'escalated', 'failed'].includes(e.state);
-          return (
-            <View
-              key={e.id}
-              style={{
-                minWidth: 160,
-                padding: S[3],
-                borderRadius: R.md,
-                backgroundColor: hot ? C.amberSoft : C.panel2,
-                borderWidth: 1,
-                borderColor: hot ? C.amber + '55' : C.line,
-                ...(hot
-                  ? {
-                      shadowColor: C.amber,
-                      shadowOpacity: 0.25,
-                      shadowRadius: 12,
-                      shadowOffset: { width: 0, height: 0 },
-                    }
-                  : {}),
-              }}
-            >
-              <Text style={{ color: C.text, fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
-                {e.type}
-              </Text>
-              <Text style={{ color: C.muted, fontSize: 10, marginTop: 4 }} numberOfLines={1}>
-                {e.source}
-              </Text>
-              <Text onPress={() => onOpen(e.id)} style={{ color: C.accent, fontSize: 10, fontWeight: '700', marginTop: 8 }}>
-                Open →
-              </Text>
-            </View>
-          );
-        })}
+        {events.slice(0, 6).map((e) => (
+          <EventCapsule key={e.id} C={C} event={e} onOpen={onOpen} />
+        ))}
       </View>
     </View>
+  );
+}
+
+// Whole card is the tap target (not just the "Open →" text) — a bigger,
+// more forgiving hit area, with the same hover-lift/press-scale feedback
+// used everywhere else interactive.
+function EventCapsule({ C, event: e, onOpen }) {
+  const [hover, setHover] = useState(false);
+  const hot = ['awaiting_ack', 'escalated', 'failed'].includes(e.state);
+  return (
+    <Pressable
+      onPress={() => onOpen(e.id)}
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      style={({ pressed }) => ({
+        minWidth: 160,
+        padding: S[3],
+        borderRadius: R.md,
+        backgroundColor: hot ? C.amberSoft : C.panel2,
+        borderWidth: 1,
+        borderColor: hot ? C.amber + '55' : hover ? C.accent + '55' : C.line,
+        transform: [{ translateY: hover ? -1 : 0 }, { scale: pressed ? 0.98 : 1 }],
+        ...(hot
+          ? {
+              shadowColor: C.amber,
+              shadowOpacity: 0.25,
+              shadowRadius: 12,
+              shadowOffset: { width: 0, height: 0 },
+            }
+          : {}),
+        ...MOTION.fast,
+      })}
+    >
+      <Text style={{ color: C.text, fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
+        {e.type}
+      </Text>
+      <Text style={{ color: C.muted, fontSize: 10, marginTop: 4 }} numberOfLines={1}>
+        {e.source}
+      </Text>
+      <Text style={{ color: C.accent, fontSize: 10, fontWeight: '700', marginTop: 8 }}>Open →</Text>
+    </Pressable>
   );
 }

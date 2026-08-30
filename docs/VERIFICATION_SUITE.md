@@ -74,7 +74,7 @@ After chaos / multi-zone / provider-outage runs, fill [RELIABILITY_EVIDENCE.md](
 
 ## UX surfaces → API checks (L7)
 
-Visual design (Apple.com blue + iPhone 17 palette, button kinds) is specified in [UX.md](UX.md) and validated manually after deploy; L7 covers API contracts only.
+Visual design (dark lime-green "command deck" theme, button kinds) is specified in [UX.md](UX.md) and validated manually after deploy; L7 covers API contracts only.
 
 | Console surface | API assertions |
 |-----------------|----------------|

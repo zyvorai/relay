@@ -26,7 +26,7 @@ The React Native / Expo console is a **reliability command center** that operato
 | — | **Tenants** | Superadmin-only — the tenant registry: add/modify/purge/delete, see [MULTI_TENANCY.md](MULTI_TENANCY.md) |
 | — | **Login** | Demo credentials; optional tenant field; API base URL; OIDC status when configured |
 
-**Relay shell layout** (Emergent / Zeus neon, `frontend/src/components/Shell.js`):
+**Relay shell layout** (edge-reliability deck, `frontend/src/components/Shell.js`):
 
 | Region | Component | Job |
 |--------|-----------|-----|
@@ -38,33 +38,33 @@ The React Native / Expo console is a **reliability command center** that operato
 
 ## Visual language
 
-Dark-first neon command deck (reference: relay-control-9 Emergent preview). Tokens in `frontend/src/theme.js`. Theme toggle persists via `localStorage`; default is **dark**.
+Dark-first edge-reliability command deck (reference: `edge-reliability.preview.emergentagent.com`). Tokens in `frontend/src/theme.js`. Theme toggle persists via `localStorage`; default is **dark**.
 
 ### Dual theme
 
 | Mode | Feel | Surfaces |
 |------|------|----------|
-| **Dark** (default) | Zeus command-deck — `#03040B`, cyan `#00E5FF` → purple `#8B5CF6` aurora | `zeus-glass`, aurora radial glows, grain overlay |
-| **Light** | Soft alternate with cyan accents | Glass panels on `#F4F6FA` |
+| **Dark** (default) | Flat edge-reliability deck — `#0A0A0D`, lime-green `#BEF264` → `#A3E635` aurora | Flat glass panels, aurora gradients, subtle hairline borders |
+| **Light** | Soft alternate with olive-green accents | Glass panels on `#F4F6FA` |
 
 ### Palette — neon primary
 
 | Token | Dark | Meaning |
 |-------|------|---------|
-| `accent` / aurora | `#00E5FF` → `#8B5CF6` | Primary CTAs (`.aurora-btn`), links, active nav |
-| `green` | `#00E676` | Healthy / verified |
-| `amber` | `#FFB300` | Attention / ACK backlog |
-| `red` | `#FF3D57` | DLQ / critical |
-| `escalated` | `#D500F9` | Escalated chips |
-| `notifying` | `#40C4FF` | Notifying state |
+| `accent` / aurora | `#BEF264` → `#A3E635` | Primary CTAs (`.aurora-btn`), links, active nav |
+| `green` | `#34D399` | Healthy / verified |
+| `amber` | `#FACC15` | Attention / ACK backlog |
+| `red` | `#F43F5E` | DLQ / critical |
+| `escalated` | `#A78BFA` | Escalated chips |
+| `notifying` | `#2DD4BF` | Notifying state |
 
-Fonts: **Outfit** (display), **IBM Plex Sans** (body), **JetBrains Mono** (mono). Login is a split hero with fiber glow + SSO stack + demo form.
+Fonts: **Bricolage Grotesque** (display), **Inter** (body), **JetBrains Mono** (mono). Login is a split hero with brand mark + SSO stack + demo form.
 
 ### Buttons (`components/UI.js` → `Button`)
 
 | `kind` | Appearance | Use |
 |--------|------------|-----|
-| `primary` (default) | Aurora cyan→purple gradient, dark label | Sign in, Simulate, Approve |
+| `primary` (default) | Aurora lime-green gradient, dark label | Sign in, Simulate, Approve |
 | `secondary` | `border-white/10` surface | Refresh, Fill demo, Edit |
 | `ghost` | Muted text | Inactive filters |
 | `danger` | Soft red | Reject / resolve destructive |
@@ -89,11 +89,11 @@ Static mock: `frontend/preview.html` (keep aligned when tokens change).
 - Search; live/poll badge; empty states per filter.
 
 ### Event detail / DLQ / Policies / Providers / Simulator / Onboarding
-- Same neon surfaces and aurora primary actions; onboarding hero: “Bring a tenant online”.
+- Same flat glass surfaces and aurora primary actions; onboarding hero: “Bring a tenant online”.
 
 ---
 
-*(Earlier Apple.com / Aurora ProductConsoleShell notes superseded by the Emergent neon shell above. Control-loop product semantics unchanged.)*
+*(Earlier Apple.com / Aurora ProductConsoleShell and Zeus/cyan-purple neon notes superseded by the edge-reliability lime-green deck above. Control-loop product semantics unchanged.)*
 
 ### Policies
 - Grid of contracts: match rules, delivery steps, ACK window, escalations, approval + verify flags.

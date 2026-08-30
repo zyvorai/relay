@@ -54,7 +54,7 @@ export function LoginScreen() {
       <Text style={{ color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 1.6, fontFamily: FONT.mono }}>
         ACCESS · SECURE
       </Text>
-      <Text style={{ color: C.text, fontSize: 28, fontWeight: '600', marginTop: 10, fontFamily: FONT.display, letterSpacing: -0.6 }}>
+      <Text style={{ color: C.text, fontSize: 28, fontWeight: '600', marginTop: S[2] + 2, fontFamily: FONT.display, letterSpacing: -0.6 }}>
         Sign in to relay
       </Text>
       <Text style={{ color: C.muted, fontSize: 14, marginTop: S[2], lineHeight: 20 }}>
@@ -151,8 +151,8 @@ export function LoginScreen() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, flexDirection: 'row', backgroundColor: C.bg }}>
-      <View style={{ flex: 1.15, position: 'relative', padding: 48, justifyContent: 'space-between' }} className="login-fiber">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <View style={{ flex: 1.15, position: 'relative', padding: S[7] + 4, justifyContent: 'space-between' }} className="login-fiber">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[3] }}>
           <View
             style={{
               width: 36,
@@ -186,26 +186,26 @@ export function LoginScreen() {
               fontSize: 42,
               fontWeight: '600',
               letterSpacing: -1.4,
-              marginTop: 16,
+              marginTop: S[4],
               lineHeight: 48,
               fontFamily: FONT.display,
             }}
           >
             Reliability you can <Text style={auroraText(C.accent)}>prove</Text>,{'\n'}not just hope for.
           </Text>
-          <Text style={{ color: C.muted, fontSize: 15, lineHeight: 22, marginTop: 16, maxWidth: 480 }}>
+          <Text style={{ color: C.muted, fontSize: 15, lineHeight: 22, marginTop: S[4], maxWidth: 480 }}>
             Every event tracked from acceptance through verification — durable events, ACK, idempotent actions, verified
             outcomes.
           </Text>
 
-          <View style={{ flexDirection: 'row', gap: 40, marginTop: 40 }}>
+          <View style={{ flexDirection: 'row', gap: S[7] - 4, marginTop: S[7] - 4 }}>
             <Stat value={accepted} label="ACCEPTED" C={C} />
             <Stat value={verified} label="VERIFIED" C={C} />
             <Stat value={dlq} label="DLQ" C={C} />
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[2] }}>
           <Dot tone="green" pulse size={7} label="live" />
           <Text style={{ color: C.muted2, fontSize: 11, fontFamily: FONT.mono }}>
             LIVE · {hostLabel} · self-signed TLS · single binary
@@ -247,14 +247,14 @@ function SSOButton({ C, label, icon, onPress, disabled }) {
       onHoverOut={() => setHover(false)}
       style={({ pressed }) => ({
         height: 44,
-        borderRadius: 12,
+        borderRadius: R.md,
         borderWidth: 1,
         borderColor: C.line,
         backgroundColor: hover ? C.navHover : C.surface1,
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 14,
-        gap: 12,
+        paddingHorizontal: S[3] + 2,
+        gap: S[3],
         opacity: disabled ? 0.55 : pressed ? 0.82 : 1,
         transform: [{ translateY: hover && !disabled ? -1 : 0 }, { scale: pressed && !disabled ? 0.98 : 1 }],
         ...MOTION.fast,
