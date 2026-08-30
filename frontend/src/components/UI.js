@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { AURORA, FONT, MOTION, R, S, SHADOW, glassSection, hairline, skeletonShimmer } from '../theme';
+import { AURORA, FONT, MOTION, R, S, SHADOW, focusRing, glassSection, hairline, skeletonShimmer } from '../theme';
 import { useApp } from '../state/AppContext';
 import { humanState, stateTone } from '../utils/reliability.mjs';
 
@@ -244,7 +244,7 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
         paddingVertical: compact ? S[2] + 1 : S[3],
         minHeight: compact ? undefined : 44,
         opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
-        transform: [{ translateY: hover && isAurora && !disabled ? -1 : 0 }, { scale: pressed && !disabled ? 0.98 : 1 }],
+        transform: [{ translateY: hover && !disabled && kind !== 'ghost' ? -1 : 0 }, { scale: pressed && !disabled ? 0.98 : 1 }],
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
@@ -290,7 +290,7 @@ export function Empty({ title, body }) {
   );
 }
 
-export function Field({ label, value, onChangeText, placeholder, multiline = false, secure = false, onBlur }) {
+export function Field({ label, value, onChangeText, placeholder, multiline = false, secure = false, onBlur, mono = false }) {
   const { C } = useApp();
   const [focused, setFocused] = useState(false);
   return (
@@ -321,9 +321,10 @@ export function Field({ label, value, onChangeText, placeholder, multiline = fal
           paddingHorizontal: S[3],
           paddingTop: multiline ? S[2] + 2 : 0,
           fontSize: 13,
-          fontFamily: FONT.mono,
+          fontFamily: mono ? FONT.mono : FONT.body,
           textAlignVertical: multiline ? 'top' : 'center',
           ...MOTION.fast,
+          ...(focused ? focusRing(C) : {}),
         }}
       />
     </View>

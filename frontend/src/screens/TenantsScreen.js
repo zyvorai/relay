@@ -60,11 +60,11 @@ export function TenantsScreen() {
       />
 
       {creating ? (
-        <View style={{ marginBottom: 20 }}>
+        <View style={{ marginBottom: S[5] - 2 }}>
           <TenantForm putTenant={putTenant} templates={tenantTemplates} loading={loading} showToast={showToast} onSaved={() => setCreating(false)} />
         </View>
       ) : editingTenant ? (
-        <View style={{ marginBottom: 20 }}>
+        <View style={{ marginBottom: S[5] - 2 }}>
           <TenantForm
             putTenant={putTenant}
             templates={tenantTemplates}
@@ -82,12 +82,12 @@ export function TenantsScreen() {
           {tenants.map((t, i) => (
             <View key={t.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
               <Card style={staggerIn(i)}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S[3] }}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', fontFamily: FONT.display }}>{t.name || t.id}</Text>
-                    <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>{t.description || t.id}</Text>
+                    <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: S[1] + 2 }}>{t.description || t.id}</Text>
                   </View>
-                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <View style={{ flexDirection: 'row', gap: S[1] + 2 }}>
                     <Badge state={t.status === 'purged' ? 'failed' : 'healthy'} label={t.status?.toUpperCase() || 'ACTIVE'} />
                     {t.builtin ? <Badge state="notifying" label="TEMPLATE" /> : null}
                   </View>
@@ -100,7 +100,7 @@ export function TenantsScreen() {
                   created: {t.created_at ? new Date(t.created_at).toLocaleString() : '—'}
                 </Text>
 
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+                <View style={{ flexDirection: 'row', gap: S[2], marginTop: S[4], flexWrap: 'wrap' }}>
                   <Button
                     title="Edit"
                     kind="secondary"
@@ -158,7 +158,7 @@ function TenantForm({ putTenant, templates, loading, showToast, editing, onSaved
         {isEdit ? `Edit "${editing.id}"` : 'New tenant'}
       </Text>
       {isEdit ? (
-        <Text style={{ color: C.muted, fontSize: 11, fontFamily: FONT.mono, marginTop: 10 }}>id: {editing.id} (fixed — delete and re-add to change it)</Text>
+        <Text style={{ color: C.muted, fontSize: 11, fontFamily: FONT.mono, marginTop: S[2] + 2 }}>id: {editing.id} (fixed — delete and re-add to change it)</Text>
       ) : (
         <Field label="ID (lowercase, digits, hyphens)" value={id} onChangeText={setId} placeholder="acme" />
       )}
@@ -170,7 +170,7 @@ function TenantForm({ putTenant, templates, loading, showToast, editing, onSaved
         onChangeText={setTemplateId}
         placeholder="leave blank for a bare tenant"
       />
-      <View style={{ marginTop: 16, flexDirection: 'row', gap: 8 }}>
+      <View style={{ marginTop: S[4], flexDirection: 'row', gap: S[2] }}>
         <Button title={isEdit ? 'Save changes' : 'Create tenant'} disabled={loading || !idValid} onPress={save} />
         {isEdit ? <Button title="Cancel" kind="secondary" disabled={loading} onPress={onCancel} /> : null}
       </View>

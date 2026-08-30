@@ -217,6 +217,17 @@ export const MOTION = {
   theatre: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow', transitionDuration: '350ms', transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' },
 };
 
+// Springier easing for interactive lift/press feedback (button hover/press,
+// card lift) — distinct from MOTION's Material-ish curves above.
+export const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+
+// Soft focus glow for inputs — a wash + a crisp inner ring, layered on top of
+// (not replacing) the existing border-color tint. `MOTION.fast`/`base`
+// already list box-shadow in transitionProperty, so this animates for free.
+export function focusRing(C, color = C.accent) {
+  return { boxShadow: `0 0 0 3px ${color}33, 0 0 0 1px ${color}88` };
+}
+
 export function glassNav(C, open = false) {
   return {
     backgroundColor: open ? C.navBgOpen : C.navBg,

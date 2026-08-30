@@ -83,7 +83,7 @@ export function DashboardScreen() {
         actions={simulateActions}
       />
 
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 12, marginBottom: 8 }}>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[3], marginBottom: S[2] }}>
         {attention.esc > 0 ? (
           <PriorityActionCard
             C={C}
@@ -122,7 +122,7 @@ export function DashboardScreen() {
         ) : null}
       </View>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: S[4] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[3], marginTop: S[4] }}>
         {d == null ? (
           [0, 1, 2, 3].map((i) => <SkeletonCard key={i} style={{ flex: 1, minWidth: 150 }} />)
         ) : (
@@ -147,7 +147,7 @@ export function DashboardScreen() {
         )}
       </View>
 
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 18, marginTop: 24 }}>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2, marginTop: S[5] + 2 }}>
         <View style={{ flex: 1 }}>
           <PageHeader eyebrow="Reliability signals" title="What matters" style={{ marginBottom: S[3] }} />
           <GlassPanel style={{ paddingVertical: S[2], ...theatreEnter(0) }}>
@@ -211,7 +211,7 @@ export function DashboardScreen() {
         </GlassPanel>
       </View>
 
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: 18, marginTop: 24 }}>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2, marginTop: S[5] + 2 }}>
         <View style={{ flex: 1.45 }}>
           <PageHeader
             eyebrow="Live estate"
@@ -221,13 +221,13 @@ export function DashboardScreen() {
           />
           {d && events.length ? <EventCapsuleStrip C={C} events={events} onOpen={openEvent} /> : null}
           {d == null ? (
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: S[2] + 2 }}>
               {[0, 1, 2].map((i) => (
                 <SkeletonCard key={i} />
               ))}
             </View>
           ) : events.length ? (
-            <View style={{ gap: 10 }}>
+            <View style={{ gap: S[2] + 2 }}>
               {events.map((e) => (
                 <EventCard key={e.id} event={e} onPress={() => openEvent(e.id)} />
               ))}

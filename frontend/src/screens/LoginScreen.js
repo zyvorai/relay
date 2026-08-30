@@ -44,7 +44,7 @@ export function LoginScreen() {
       contentContainerStyle={{
         flexGrow: 1,
         justifyContent: 'center',
-        padding: wide ? 48 : 28,
+        padding: wide ? S[7] + 4 : S[6] - 4,
         maxWidth: 460,
         width: '100%',
         alignSelf: 'center',
@@ -57,11 +57,11 @@ export function LoginScreen() {
       <Text style={{ color: C.text, fontSize: 28, fontWeight: '600', marginTop: 10, fontFamily: FONT.display, letterSpacing: -0.6 }}>
         Sign in to relay
       </Text>
-      <Text style={{ color: C.muted, fontSize: 14, marginTop: 8, lineHeight: 20 }}>
+      <Text style={{ color: C.muted, fontSize: 14, marginTop: S[2], lineHeight: 20 }}>
         SSO through your identity provider, or use demo credentials.
       </Text>
 
-      <View style={{ marginTop: 24, gap: 10 }}>
+      <View style={{ marginTop: S[5] + 2, gap: S[2] + 2 }}>
         {SSO.map((s) => (
           <SSOButton
             key={s.id}
@@ -77,24 +77,24 @@ export function LoginScreen() {
         ))}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 22 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[3], marginVertical: S[5] }}>
         <View style={{ flex: 1, height: 1, backgroundColor: C.hairline }} />
         <Text style={{ color: C.muted2, fontSize: 10, fontWeight: '700', letterSpacing: 1.4 }}>OR DEMO</Text>
         <View style={{ flex: 1, height: 1, backgroundColor: C.hairline }} />
       </View>
 
-      <Field label="API BASE URL" value={url} onChangeText={setUrl} onBlur={() => applyBase(url)} placeholder="http://localhost:8080" />
+      <Field label="API BASE URL" value={url} onChangeText={setUrl} onBlur={() => applyBase(url)} placeholder="http://localhost:8080" mono />
       <Field label="EMAIL OR USER" value={u} onChangeText={setU} placeholder="demo" />
       <Field label="PASSWORD" value={p} onChangeText={setP} placeholder="demo" secure />
       <Field label="TENANT (optional — leave blank for the default tenant)" value={t} onChangeText={setT} placeholder="acme" />
 
       {error ? (
-        <View style={{ backgroundColor: C.redSoft, borderRadius: R.md, padding: 12, marginTop: 12, borderWidth: 1, borderColor: C.red + '44' }}>
+        <View style={{ backgroundColor: C.redSoft, borderRadius: R.md, padding: S[3], marginTop: S[3], borderWidth: 1, borderColor: C.red + '44' }}>
           <Text style={{ color: C.red, fontSize: 12 }}>{error}</Text>
         </View>
       ) : null}
 
-      <View style={{ marginTop: 16, gap: 10 }}>
+      <View style={{ marginTop: S[4], gap: S[2] + 2 }}>
         <Button
           title={loading ? 'Signing in…' : 'Sign in'}
           disabled={loading}
@@ -115,12 +115,12 @@ export function LoginScreen() {
       </View>
 
       {oidcOn && !oidcBrowser ? (
-        <View style={{ marginTop: 20, paddingTop: 16, borderTopWidth: 1, borderColor: C.hairline }}>
-          <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16, marginBottom: 8 }}>
+        <View style={{ marginTop: S[5] - 2, paddingTop: S[4], borderTopWidth: 1, borderColor: C.hairline }}>
+          <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16, marginBottom: S[2] }}>
             Paste an ID token from your IdP to exchange for a Relay session.
           </Text>
-          <Field label="ID TOKEN" value={idToken} onChangeText={setIdToken} placeholder="eyJ…" multiline />
-          <View style={{ marginTop: 12 }}>
+          <Field label="ID TOKEN" value={idToken} onChangeText={setIdToken} placeholder="eyJ…" multiline mono />
+          <View style={{ marginTop: S[3] }}>
             <Button
               title="Exchange OIDC token"
               kind="secondary"
@@ -135,7 +135,7 @@ export function LoginScreen() {
         </View>
       ) : null}
 
-      <Text style={{ color: C.muted2, fontSize: 11, textAlign: 'center', marginTop: 28, fontFamily: FONT.body }}>
+      <Text style={{ color: C.muted2, fontSize: 11, textAlign: 'center', marginTop: S[6] - 4, fontFamily: FONT.body }}>
         Apache-2.0 · Copyright 2026 Zyvor AI Labs
       </Text>
     </ScrollView>
@@ -245,7 +245,7 @@ function SSOButton({ C, label, icon, onPress, disabled }) {
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
-      style={{
+      style={({ pressed }) => ({
         height: 44,
         borderRadius: 12,
         borderWidth: 1,
@@ -255,9 +255,10 @@ function SSOButton({ C, label, icon, onPress, disabled }) {
         alignItems: 'center',
         paddingHorizontal: 14,
         gap: 12,
-        opacity: disabled ? 0.55 : 1,
+        opacity: disabled ? 0.55 : pressed ? 0.82 : 1,
+        transform: [{ translateY: hover && !disabled ? -1 : 0 }, { scale: pressed && !disabled ? 0.98 : 1 }],
         ...MOTION.fast,
-      }}
+      })}
     >
       <Feather name={icon} size={16} color={C.text} />
       <Text style={{ color: C.text, fontSize: 13, fontWeight: '500', flex: 1, fontFamily: FONT.body }}>{label}</Text>
