@@ -10,4 +10,4 @@ Downloadable Zyvor marks for decks, READMEs, and customer PoVs.
 
 Also mirrored on the marketing site under `hypersdk-web/static/img/`.
 
-**Operator console vs marketing:** the embedded Relay web UI uses its own token palette in `frontend/src/theme.js` — a dark "command deck" console with a lime-green (`#BEF264`) accent for primary actions. It does **not** use legacy zyvor.dev orange/green. See [UX.md](../UX.md). Fasal sales decks under [presentations/fasal/](../presentations/fasal/) use a separate colorful deck theme for PDF export.
+**Operator console vs marketing:** the embedded Relay web UI uses its own token palette in `frontend/src/theme.js` — an Apple Store–inspired **light console** (paper `#f5f5f7`, Action Blue `#0071e3`) with optional dark mode. It does **not** use legacy zyvor.dev orange/green. See [UX.md](../UX.md). Fasal sales decks under [presentations/fasal/](../presentations/fasal/) use a separate colorful deck theme for PDF export.

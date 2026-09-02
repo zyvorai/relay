@@ -49,7 +49,7 @@ export function dashboardRingsFromData(d, C) {
     { id: 'notify', label: 'Notify', value: notify, color: C.accent },
     { id: 'ack', label: 'Ack', value: ack, color: C.amber },
     { id: 'act', label: 'Act', value: verifyShare != null ? Math.min(100, verifyShare + 20) : notify * 0.8, color: C.mistBlue },
-    { id: 'verify', label: 'Verify', value: verifyShare, color: C.escalated || C.red },
+    { id: 'verify', label: 'Verify', value: verifyShare, color: C.green },
     { id: 'queue', label: 'Queue', value: queueHealth, color: dlq > 0 ? C.amber : C.green },
   ];
 }

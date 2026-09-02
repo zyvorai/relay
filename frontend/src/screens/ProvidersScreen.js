@@ -14,9 +14,8 @@ export function ProvidersScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
-        eyebrow="Delivery fabric"
-        title="Providers"
-        sub="Cloud services stay replaceable. Reliability stays in Relay — provider state is separate from acknowledgement and verified action state."
+        title="Providers."
+        sub="Notification and delivery dependencies — provider health is separate from verified action state."
       />
       {providers.length ? (
         <Card elevated style={{ padding: 0, overflow: 'hidden' }}>

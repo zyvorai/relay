@@ -5,8 +5,9 @@ import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Empty, Field, Toggle, tagColor } from '../components/UI';
+import { Button, Card, Empty, Field, Toggle, tagColor } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
+import { PolicyStoreCard } from '../components/StoreCard';
 
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
@@ -17,9 +18,8 @@ export function PoliciesScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
-        eyebrow="Reliability policy · CRD"
-        title="Policies"
-        sub="Policies decide what must be durable, which channel goes first, when to escalate, whether human approval is mandatory, and whether an action may close without verification."
+        title="Policies."
+        sub="Decide what must be durable, which channel goes first, when to escalate, and whether actions need approval or verification."
         right={
           isAdmin ? (
             <Button
@@ -42,14 +42,7 @@ export function PoliciesScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
           {policies.map((p, i) => (
             <View key={p.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
-              <Card style={staggerIn(i)}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', fontFamily: FONT.display }}>{p.name}</Text>
-                    <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>{p.description}</Text>
-                  </View>
-                  <Badge state={p.enabled ? 'verified' : 'failed'} label={p.enabled ? 'ENABLED' : 'DISABLED'} />
-                </View>
+              <PolicyStoreCard policy={p} style={staggerIn(i)}>
                 <PanelLabel>Match</PanelLabel>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                   {[...(p.event_types || []), ...(p.severities || [])].map((x) => {
@@ -93,7 +86,7 @@ export function PoliciesScreen() {
                     />
                   </View>
                 ) : null}
-              </Card>
+              </PolicyStoreCard>
             </View>
           ))}
         </View>

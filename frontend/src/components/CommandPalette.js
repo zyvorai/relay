@@ -104,7 +104,7 @@ export function CommandPalette({ open, onClose, items, title = 'Jump to…' }) {
         right: 0,
         bottom: 0,
         zIndex: 100,
-        backgroundColor: '#00000099',
+        backgroundColor: 'rgba(0,0,0,0.25)',
         backdropFilter: 'blur(4px)',
         WebkitBackdropFilter: 'blur(4px)',
         alignItems: 'center',
@@ -119,7 +119,7 @@ export function CommandPalette({ open, onClose, items, title = 'Jump to…' }) {
         style={{
           width: '100%',
           maxWidth: 512,
-          backgroundColor: C.glassStrong,
+          backgroundColor: C.panel,
           borderWidth: 1,
           borderColor: C.glassBorder,
           borderRadius: 20,

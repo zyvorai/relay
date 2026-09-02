@@ -100,7 +100,7 @@ export function EventDetailScreen() {
           </Card>
 
           <View style={{ marginTop: 22 }}>
-            <PageHeader eyebrow="Forensic trail" title="Immutable timeline" style={{ marginBottom: S[3] }} />
+            <PageHeader title="Timeline." sub="Immutable audit trail for this event." style={{ marginBottom: S[3] }} />
             <Card>
               {(x.timeline || []).length ? (
                 <Timeline items={x.timeline || []} />
@@ -112,7 +112,7 @@ export function EventDetailScreen() {
         </View>
 
         <View style={{ flex: 1 }}>
-          <PageHeader eyebrow="Event contract" title="Evidence" style={{ marginBottom: S[3] }} />
+          <PageHeader title="Evidence." sub="Contract fields and verification proof." style={{ marginBottom: S[3] }} />
           <Card>
             <KV k="Severity" v={e.severity} />
             <KV k="Policy" v={e.policy_id || 'unmatched'} />

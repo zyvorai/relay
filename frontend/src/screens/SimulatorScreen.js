@@ -5,8 +5,9 @@ import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Button, Card, Field, tagColor } from '../components/UI';
+import { Button, Card, Field } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
+import { ScenarioStoreCard } from '../components/StoreCard';
 
 export function SimulatorScreen() {
   const { width } = useWindowDimensions();
@@ -21,8 +22,7 @@ export function SimulatorScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
-        eyebrow="Verification harness · L0–L11"
-        title="Simulator"
+        title="Simulator."
         sub="Inject failures, floods, and forge freezes to prove the loop under duress. Scenarios are admin-editable event templates."
         right={
           isAdmin ? (
@@ -44,33 +44,10 @@ export function SimulatorScreen() {
 
       {scenarios.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
-          {scenarios.map((s) => {
-            const tone = tagColor(C, s.tag || s.type);
-            return (
+          {scenarios.map((s) => (
               <View key={s.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
-                <Card style={{ minHeight: 210, opacity: s.enabled ? 1 : 0.5 }}>
-                  <View
-                    style={{
-                      alignSelf: 'flex-start',
-                      paddingHorizontal: 8,
-                      paddingVertical: 4,
-                      borderRadius: 8,
-                      backgroundColor: tone.bg,
-                      borderWidth: 1,
-                      borderColor: tone.fg + '44',
-                    }}
-                  >
-                    <Text style={{ color: tone.fg, fontSize: 9, fontWeight: '800', letterSpacing: 1.1, fontFamily: FONT.mono }}>
-                      {(s.tag || s.type || 'SCENARIO').toUpperCase()}
-                    </Text>
-                  </View>
-                  <Text style={{ color: C.text, fontSize: 20, fontWeight: '700', letterSpacing: -0.4, marginTop: 12, fontFamily: FONT.display }}>
-                    {s.label}
-                  </Text>
-                  <Text style={{ color: C.muted, fontSize: 12, lineHeight: 19, marginTop: 8, flex: 1 }}>
-                    {s.description || s.type}
-                  </Text>
-                  <View style={{ marginTop: 18, flexDirection: 'row', gap: 8 }}>
+                <ScenarioStoreCard scenario={s}>
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
                     <Button
                       title="Run scenario"
                       icon="play"
@@ -93,10 +70,9 @@ export function SimulatorScreen() {
                       />
                     ) : null}
                   </View>
-                </Card>
+                </ScenarioStoreCard>
               </View>
-            );
-          })}
+            ))}
         </View>
       ) : (
         <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
@@ -109,8 +85,7 @@ export function SimulatorScreen() {
 
       <View style={{ marginTop: 32 }}>
         <PageHeader
-          eyebrow="Manual intake"
-          title="Accept a custom event"
+          title="Custom event."
           sub="Posts through the same durable accept path as Pub/Sub push — including idempotency suppression."
           style={{ marginBottom: S[4] }}
         />

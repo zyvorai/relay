@@ -330,14 +330,15 @@ else
     export RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller'
   fi
   [[ -n "${RELAY_VERIFY_PROBE_URL:-}" ]] && export RELAY_VERIFY_PROBE_URL
+  # PoV/demo deploys seed one tenant so demo login and smoke tests work out of the box.
+  export RELAY_TENANT="${RELAY_TENANT:-fasal-demo}"
 fi
 export RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-remote-demo-change-me}"
 export RELAY_ADDR=":${RELAY_PORT}"
-# No product-branded default (was "fasal-demo") — leave RELAY_TENANT unset
-# for a genuinely empty tenant registry at boot (main.go guards its
-# auto-registration/seed calls on this); set it to bootstrap exactly one
-# tenant the old single-tenant way.
-export RELAY_TENANT="${RELAY_TENANT:-}"
+# Prod: leave RELAY_TENANT as-set (may be empty for superadmin-only boot).
+if [[ "${PROD_MODE:-false}" == "true" ]]; then
+  export RELAY_TENANT="${RELAY_TENANT:-}"
+fi
 
 # TLS — always on for remote deploy (self-signed, reused across redeploys).
 SCHEME="https"

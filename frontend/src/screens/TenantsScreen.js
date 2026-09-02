@@ -43,9 +43,8 @@ export function TenantsScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
-        eyebrow="Platform"
-        title="Tenants"
-        sub="Provision, modify, purge, or delete tenants. Each tenant's events, policies, categories, and dispatch settings are fully isolated from every other tenant."
+        title="Tenants."
+        sub="Provision, modify, purge, or delete tenants. Each tenant's data is fully isolated."
         right={
           <Button
             title={creating ? 'Cancel' : '+ New tenant'}

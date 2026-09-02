@@ -45,7 +45,7 @@ export function GlassPanel({ children, style, tone, elevated = false, onPress })
           borderColor: hover && onPress ? C.accent + '55' : border,
           padding: S[5] - 2,
           overflow: 'hidden',
-          ...glassSection(C, mode === 'dark'),
+          ...glassSection(C),
           ...(elevated ? (mode === 'dark' ? SHADOW.cardDark : SHADOW.card) : SHADOW.e1),
           transform: hover && onPress ? [{ translateY: -1 }] : [{ translateY: 0 }],
           ...MOTION.theatre,
@@ -65,51 +65,24 @@ export function GlassPanel({ children, style, tone, elevated = false, onPress })
 }
 
 export function GlassHero({ children, variant = 'healthy', style }) {
-  const { C, mode } = useApp();
+  const { C } = useApp();
   const borderKey = HERO_BORDER[variant] || 'line';
   const glow = finishTone(C, borderKey === 'accent' ? 'blue' : borderKey === 'line' ? 'mistBlue' : borderKey);
   return (
     <View
       style={[
         {
-          borderRadius: R.lg,
+          borderRadius: R.card,
           borderWidth: 1,
-          borderColor: glow.fg + '66',
+          borderColor: glow.fg + '33',
           overflow: 'hidden',
-          position: 'relative',
-          ...glassSection(C, mode === 'dark'),
-          ...(mode === 'dark' ? SHADOW.cardDark : SHADOW.card),
+          ...glassSection(C),
+          ...SHADOW.card,
         },
         style,
       ]}
     >
-      <View
-        style={{
-          position: 'absolute',
-          top: -60,
-          right: -40,
-          width: 220,
-          height: 220,
-          borderRadius: 110,
-          backgroundColor: glow.fg,
-          opacity: mode === 'dark' ? 0.14 : 0.1,
-          filter: 'blur(50px)',
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          bottom: -30,
-          left: -30,
-          width: 140,
-          height: 140,
-          borderRadius: 70,
-          backgroundColor: C.lavender,
-          opacity: 0.06,
-          filter: 'blur(40px)',
-        }}
-      />
-      <View style={{ position: 'relative', zIndex: 1 }}>{children}</View>
+      {children}
     </View>
   );
 }
@@ -132,7 +105,7 @@ export function GlassMetricTile({ label, value, sub, tone = 'blue', index = 0, i
           borderWidth: 1,
           borderColor: C.hairline || C.glassBorder,
           padding: S[4] + 2,
-          ...glassSection(C, mode === 'dark'),
+          ...glassSection(C),
           ...(mode === 'dark' ? SHADOW.cardDark : SHADOW.card),
           ...theatreEnter(index),
         },

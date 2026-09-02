@@ -54,9 +54,8 @@ export function CategoriesScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
-        eyebrow="Onboarding"
-        title="Categories"
-        sub="Pick a generic category and apply it — creates the reliability policy, wires the action target, and (when relay-edge is configured) seeds the matching simulator family, all in one step. Edit the resulting policy or delete a custom category anytime."
+        title="Categories."
+        sub="Apply a generic category in one step — policy, action target, and optional simulator family."
         right={
           isAdmin ? (
             <Button title={creating ? 'Cancel' : '+ New category'} kind="secondary" compact onPress={() => setCreating((v) => !v)} />

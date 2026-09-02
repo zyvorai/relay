@@ -99,8 +99,8 @@ export function Sidebar({
         borderRightWidth: 1,
         borderColor: C.navBorder,
         height: '100%',
-        ...glassSection(C, mode === 'dark'),
-        backgroundColor: mode === 'dark' ? 'rgba(10,13,21,0.72)' : C.glassBg,
+        ...glassSection(C),
+        backgroundColor: C.glassBg,
         ...MOTION.base,
       }}
     >
@@ -119,24 +119,22 @@ export function Sidebar({
           style={{
             width: 36,
             height: 36,
-            borderRadius: 12,
+            borderRadius: 10,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: C.panel,
+            backgroundColor: C.accentTint,
             borderWidth: 1,
-            borderColor: C.line,
-            position: 'relative',
-            className: 'aurora-ring',
+            borderColor: C.accent + '33',
           }}
-          accessibilityLabel="Zyvor Relay"
+          accessibilityLabel="Relay"
         >
-          <Text style={{ color: C.text, fontWeight: '700', fontSize: 13, fontFamily: FONT.mono }}>R</Text>
+          <Text style={{ color: C.accent, fontWeight: '700', fontSize: 13, fontFamily: FONT.mono }}>R</Text>
         </View>
         {!collapsed ? (
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: C.text, fontWeight: '600', fontSize: 14, fontFamily: FONT.display }}>zyvor / relay</Text>
-            <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '600', letterSpacing: 1.2, marginTop: 2, fontFamily: FONT.body }}>
-              RELIABILITY CONTROL PLANE
+            <Text style={{ color: C.text, fontWeight: '600', fontSize: 14, fontFamily: FONT.display }}>Relay</Text>
+            <Text style={{ color: C.muted2, fontSize: 11, marginTop: 2, fontFamily: FONT.body }}>
+              Reliability control plane
             </Text>
           </View>
         ) : null}
@@ -408,9 +406,8 @@ function NavRow({ C, label, icon, active, badge, collapsed, onPress }) {
         paddingVertical: 10,
         paddingHorizontal: 10,
         borderRadius: R.md,
-        backgroundColor: active ? C.surface2 : hover ? C.navHover : 'transparent',
-        borderLeftWidth: active ? 2 : 0,
-        borderLeftColor: C.accent,
+        backgroundColor: active ? C.accentTint : hover ? C.navHover : 'transparent',
+        borderLeftWidth: 0,
         marginBottom: 2,
         ...MOTION.fast,
       }}
@@ -529,10 +526,10 @@ export function MobileNavStrip({ C, active, onNavigate, badges = {}, isAdmin, is
               gap: 6,
               paddingHorizontal: 12,
               paddingVertical: 8,
-              borderRadius: R.md,
+              borderRadius: 980,
               backgroundColor: isActive ? C.accentTint : C.surface1,
               borderWidth: 1,
-              borderColor: isActive ? C.accent + '55' : C.hairline,
+              borderColor: isActive ? C.accent + '44' : C.hairline,
             }}
           >
             <Feather name={NAV_ICONS[item.id] || 'circle'} size={14} color={isActive ? C.accent : C.muted} />

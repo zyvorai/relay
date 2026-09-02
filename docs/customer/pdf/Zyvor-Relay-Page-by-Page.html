@@ -199,7 +199,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <ol>
 <li>Open <code>https://&lt;host&gt;:&lt;port&gt;/</code> (commonly <code>:8443</code> or <code>:18080</code> with TLS). Accept self-signed cert once if needed.</li>
 <li>Set <strong>API base URL</strong> if the UI is reached through a different origin than the API.</li>
-<li>Demo mode (<code>RELAY_DEMO=true</code>): <strong>Fill demo / demo</strong> then <strong>Sign in</strong> (default <code>demo</code> / <code>demo</code>).</li>
+<li>Demo mode (<code>RELAY_DEMO=true</code>): tap <strong>Demo sign in</strong>, enter <code>demo</code>, <strong>Continue</strong>, then password <code>demo</code> and <strong>Sign In</strong>.</li>
 <li>Or use SSO (Google / GitHub / Okta / Microsoft) when OIDC is configured; <strong>Exchange OIDC token</strong> if needed.</li>
 <li>Optional tenant field when multi-tenant login is enabled.</li>
 <li><strong>Empty / fail:</strong> Wrong API URL → health fails; 401 → check demo flags / JWT secret / IdP.</li>
