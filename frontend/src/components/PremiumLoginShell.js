@@ -12,9 +12,13 @@ export function PremiumLoginShell({
   panelSubtitle = 'Sign in',
   panelHint,
   showSignInChapter = true,
+  middleChapters,
+  themeSwitcher,
   children,
 }) {
   return (
+    <>
+      {themeSwitcher}
     <div className="login-page login-store-page relay-login">
       <main className="login-store-scroll" aria-label="Sign in">
         <section className="login-chapter login-chapter-hero" aria-label="Relay">
@@ -26,6 +30,8 @@ export function PremiumLoginShell({
             {chapterNote ? <p className="login-chapter-note">{chapterNote}</p> : null}
           </div>
         </section>
+
+        {middleChapters}
 
         {showSignInChapter && children ? (
           <section id="login-sign-in" className="login-chapter login-chapter-sign-in" aria-label="Credentials">
