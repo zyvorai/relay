@@ -2,8 +2,59 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React from 'react';
-import {Text, View} from 'react-native';
-import {useApp} from '../state/AppContext';
-import {progressForState} from '../utils/reliability.mjs';
-const steps=['Accept','Notify','Ack','Act','Verify'];
-export function FlowProgress({state,compact=false}){const {C}=useApp();const p=progressForState(state);return <View style={{flexDirection:'row',alignItems:'center',width:'100%',gap:4}}>{steps.map((s,i)=>{const active=i<p;const current=i===p-1;return <React.Fragment key={s}><View style={{alignItems:'center',minWidth:compact?24:42}}><View style={{width:compact?7:9,height:compact?7:9,borderRadius:10,backgroundColor:active?C.green:C.line,borderWidth:current?3:0,borderColor:current?C.greenSoft:'transparent'}}/>{compact?null:<Text style={{color:active?C.text:C.muted2,fontSize:9,fontWeight:'700',marginTop:5}}>{s}</Text>}</View>{i<steps.length-1?<View style={{flex:1,height:2,backgroundColor:i<p-1?C.green:C.line}}/>:null}</React.Fragment>})}</View>}
+import { Text, View } from 'react-native';
+import { FONT } from '../theme';
+import { useApp } from '../state/AppContext';
+import { progressForState } from '../utils/reliability.mjs';
+
+const steps = ['Accept', 'Notify', 'Ack', 'Act', 'Verify'];
+
+export function FlowProgress({ state, compact = false }) {
+  const { C } = useApp();
+  const p = progressForState(state);
+  const failed = state === 'failed';
+  const verified = state === 'verified';
+  const activeColor = failed ? C.red : verified ? C.green : C.accent;
+  const activeSoft = failed ? C.red + '33' : verified ? C.greenSoft : C.accent + '33';
+
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', gap: 4 }}>
+      {steps.map((s, i) => {
+        const active = i < p;
+        const current = i === p - 1;
+        return (
+          <React.Fragment key={s}>
+            <View style={{ alignItems: 'center', minWidth: compact ? 24 : 44 }}>
+              <View
+                style={{
+                  width: compact ? 8 : 10,
+                  height: compact ? 8 : 10,
+                  borderRadius: 10,
+                  backgroundColor: active ? activeColor : C.line,
+                  borderWidth: current ? 2 : 0,
+                  borderColor: current ? activeSoft : 'transparent',
+                }}
+              />
+              {compact ? null : (
+                <Text
+                  style={{
+                    color: active ? C.text : C.muted2,
+                    fontSize: 10,
+                    fontWeight: '600',
+                    marginTop: 6,
+                    fontFamily: FONT.body,
+                  }}
+                >
+                  {s}
+                </Text>
+              )}
+            </View>
+            {i < steps.length - 1 ? (
+              <View style={{ flex: 1, height: 2, backgroundColor: i < p - 1 ? activeColor : C.line, borderRadius: 1 }} />
+            ) : null}
+          </React.Fragment>
+        );
+      })}
+    </View>
+  );
+}

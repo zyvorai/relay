@@ -6,7 +6,7 @@ import { Text, View } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 
-/** Neon preview-style page header: mono eyebrow + display title + muted sub. */
+/** Apple Store–style page header: large title + muted lede. */
 export function PageHeader({ eyebrow, title, sub, right, style }) {
   const { C } = useApp();
   return (
@@ -24,24 +24,22 @@ export function PageHeader({ eyebrow, title, sub, right, style }) {
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         {eyebrow ? (
-          <Text style={{ color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 1.6, fontFamily: FONT.mono }}>
-            {String(eyebrow).toUpperCase()}
-          </Text>
+          <Text style={{ color: C.muted, fontSize: 12, fontWeight: '500', fontFamily: FONT.body }}>{eyebrow}</Text>
         ) : null}
         <Text
           style={{
             color: C.text,
-            fontSize: 36,
+            fontSize: 32,
             fontWeight: '600',
-            marginTop: eyebrow ? 6 : 0,
-            letterSpacing: -1,
+            marginTop: eyebrow ? 4 : 0,
+            letterSpacing: -0.8,
             fontFamily: FONT.display,
           }}
         >
           {title}
         </Text>
         {sub ? (
-          <Text style={{ color: C.muted, fontSize: 14, lineHeight: 21, marginTop: 10, maxWidth: 720 }}>{sub}</Text>
+          <Text style={{ color: C.muted, fontSize: 17, lineHeight: 1.47, marginTop: 8, maxWidth: 720 }}>{sub}</Text>
         ) : null}
       </View>
       {right ? <View style={{ flexShrink: 0, paddingTop: 4 }}>{right}</View> : null}
@@ -54,16 +52,15 @@ export function PanelLabel({ children }) {
   return (
     <Text
       style={{
-        color: C.muted2,
-        fontSize: 10,
-        fontWeight: '700',
-        letterSpacing: 1.4,
+        color: C.muted,
+        fontSize: 12,
+        fontWeight: '600',
         marginTop: 18,
         marginBottom: 9,
-        fontFamily: FONT.mono,
+        fontFamily: FONT.body,
       }}
     >
-      {String(children).toUpperCase()}
+      {children}
     </Text>
   );
 }

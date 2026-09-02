@@ -31,8 +31,7 @@ export function EventsScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
-        eyebrow="Reliability ledger"
-        title="Events"
+        title="Events."
         sub={`${shown.length} shown · ${live === 'live' ? 'live stream' : 'polling'}`}
       />
       <TextInput

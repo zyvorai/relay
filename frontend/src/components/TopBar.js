@@ -16,14 +16,15 @@ export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout })
         height: NAV_H,
         borderBottomWidth: 1,
         borderColor: C.navBorder,
-        paddingHorizontal: 32,
+        paddingHorizontal: 20,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 16,
+        gap: 12,
         zIndex: 30,
         ...glassNav(C),
       }}
     >
+      <Text style={{ color: C.text, fontWeight: '600', fontSize: 15, fontFamily: FONT.display, marginRight: 8 }}>Relay</Text>
       <Pressable
         onPress={onSearchClick}
         onHoverIn={() => setHoverSearch(true)}
@@ -32,9 +33,9 @@ export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout })
           flex: 1,
           maxWidth: 560,
           height: 40,
-          borderRadius: 12,
+          borderRadius: 980,
           borderWidth: 1,
-          borderColor: hoverSearch ? C.accent + '55' : C.line,
+          borderColor: hoverSearch ? C.accent + '55' : 'transparent',
           backgroundColor: C.surface1,
           flexDirection: 'row',
           alignItems: 'center',

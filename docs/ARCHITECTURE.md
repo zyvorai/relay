@@ -91,7 +91,7 @@ Custom JWT auth with per-token revocation (logout invalidates immediately, not a
 
 ## Operator console
 
-React Native / Expo command center — [UX.md](UX.md) (dark lime-green "command deck" theme). Live `/readyz`; SSE `/v1/stream` with poll fallback. The compiled web build is embedded into the Relay binary itself (`backend/internal/webui/`, `go:embed dist/`) and served at `/` — there is no separately hosted frontend to deploy or keep in sync.
+React Native / Expo command center — [UX.md](UX.md) (Apple Store–inspired light console; Action Blue `#0071e3`, default light theme). Live `/readyz`; SSE `/v1/stream` with poll fallback. The compiled web build is embedded into the Relay binary itself (`backend/internal/webui/`, `go:embed dist/`) and served at `/` — there is no separately hosted frontend to deploy or keep in sync.
 
 ## Verification
 

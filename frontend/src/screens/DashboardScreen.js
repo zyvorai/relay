@@ -6,19 +6,19 @@ import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { FONT, S, theatreEnter } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Button, Empty, SkeletonCard } from '../components/UI';
 import { GlassPanel } from '../components/GlassKit';
-import { EventCard } from '../components/EventCard';
 import { ControlLoopRings, dashboardRingsFromData } from '../components/dashboard/ControlLoopRings';
-import { PriorityActionCard, StatusRibbon } from '../components/dashboard/DashboardHero';
-import { EventCapsuleStrip, MetricTile, ProviderHealthRow, SignalBar } from '../components/dashboard/DashboardMetrics';
+import { PriorityActionCard } from '../components/dashboard/DashboardHero';
+import { MetricTile, ProviderHealthRow, SignalBar } from '../components/dashboard/DashboardMetrics';
 import { PageHeader } from '../components/PageHeader';
+import { EventStoreCard, StoreCardSkeleton, StoreCarousel, StoreCategoryRail } from '../components/StoreCard';
+import { GlassChip } from '../components/GlassKit';
+import { Button, Empty, SkeletonCard } from '../components/UI';
 import { integrityScore, pct } from '../utils/reliability.mjs';
 
 export function DashboardScreen() {
   const { width } = useWindowDimensions();
-  const { C, dashboard: d, openEvent, simulate, loading, goEvents, attention, scenarios, isAdmin, setScreen, live, ready } =
-    useApp();
+  const { C, dashboard: d, openEvent, simulate, loading, goEvents, attention, scenarios, isAdmin, setScreen, live, ready } = useApp();
   const wide = width > 1050;
   const events = d?.recent_events || [];
   const score = d ? integrityScore(d) : null;
@@ -38,10 +38,6 @@ export function DashboardScreen() {
     queue: 'failed',
   };
 
-  const integrityLine =
-    score != null
-      ? `Integrity ${Math.round(score)}% — ${attention.total ? 'attention items open' : 'loop within tolerance'}.`
-      : undefined;
 
   function openEventsFilter(filter) {
     goEvents(filter);
@@ -72,16 +68,37 @@ export function DashboardScreen() {
     </>
   );
 
+  const categoryRail = [
+    { id: 'events', label: 'Events' },
+    { id: 'dlq', label: 'DLQ' },
+    { id: 'policies', label: 'Policies' },
+    { id: 'simulator', label: 'Simulator' },
+  ];
+
+  const liveOn = live === 'live' || live === 'on' || live === true;
+  const readyOk = ready?.status === 'ready' || ready?.status === 'ok' || ready?.ok;
+
   return (
     <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
-      <StatusRibbon
-        attention={attention}
-        live={live}
-        ready={ready}
-        integrityLine={integrityLine}
-        onChipPress={openEventsFilter}
-        actions={simulateActions}
-      />
+      <PageHeader
+            title="Overview"
+            sub="The best way to prove reliability across your control loop."
+            right={simulateActions}
+            style={{ marginBottom: S[3] }}
+          />
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: S[3] }}>
+        <GlassChip label={liveOn ? 'Live stream' : live === 'poll' ? 'Polling' : 'Idle'} tone={liveOn ? 'green' : 'muted'} />
+        <GlassChip label={readyOk ? 'API ready' : 'Checking API'} tone={readyOk ? 'green' : 'warning'} />
+        {attention.total > 0 ? (
+          <GlassChip label={`${attention.total} attention`} tone="warning" onPress={() => goEvents('attention')} />
+        ) : null}
+        {score != null ? (
+          <GlassChip label={`Integrity ${Math.round(score)}%`} tone={score >= 75 ? 'green' : score >= 50 ? 'warning' : 'critical'} />
+        ) : null}
+      </View>
+
+      <StoreCategoryRail items={categoryRail} />
 
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[3], marginBottom: S[2] }}>
         {attention.esc > 0 ? (
@@ -149,7 +166,7 @@ export function DashboardScreen() {
 
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2, marginTop: S[5] + 2 }}>
         <View style={{ flex: 1 }}>
-          <PageHeader eyebrow="Reliability signals" title="What matters" style={{ marginBottom: S[3] }} />
+          <PageHeader title="Attention." sub="Items that need operator action." style={{ marginBottom: S[3] }} />
           <GlassPanel style={{ paddingVertical: S[2], ...theatreEnter(0) }}>
             <SignalBar
               C={C}
@@ -186,8 +203,8 @@ export function DashboardScreen() {
         <GlassPanel elevated style={{ flex: 1, minHeight: 280, ...theatreEnter(1) }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: S[2] }}>
             <View>
-              <Text style={{ color: C.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1 }}>CONTROL LOOP PULSE</Text>
-              <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', marginTop: 4, fontFamily: FONT.display }}>
+              <Text style={{ color: C.muted, fontSize: 12, fontWeight: '500', fontFamily: FONT.body }}>Control loop</Text>
+              <Text style={{ color: C.text, fontSize: 20, fontWeight: '600', marginTop: 4, fontFamily: FONT.display }}>
                 Integrity {score != null ? `${Math.round(score)}%` : '—'}
               </Text>
             </View>
@@ -213,31 +230,30 @@ export function DashboardScreen() {
 
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2, marginTop: S[5] + 2 }}>
         <View style={{ flex: 1.45 }}>
-          <PageHeader
-            eyebrow="Live estate"
-            title="Recent reliability events"
-            sub={`${d?.active_events || 0} active`}
-            style={{ marginBottom: S[3] }}
-          />
-          {d && events.length ? <EventCapsuleStrip C={C} events={events} onOpen={openEvent} /> : null}
+          <PageHeader title="The latest." sub="Take a look at what's happening right now." style={{ marginBottom: S[3] }} />
           {d == null ? (
-            <View style={{ gap: S[2] + 2 }}>
+            <StoreCarousel>
               {[0, 1, 2].map((i) => (
-                <SkeletonCard key={i} />
+                <StoreCardSkeleton key={i} />
               ))}
-            </View>
+            </StoreCarousel>
           ) : events.length ? (
-            <View style={{ gap: S[2] + 2 }}>
+            <StoreCarousel>
               {events.map((e) => (
-                <EventCard key={e.id} event={e} onPress={() => openEvent(e.id)} />
+                <EventStoreCard key={e.id} event={e} onPress={() => openEvent(e.id)} />
               ))}
-            </View>
+            </StoreCarousel>
           ) : (
             <Empty title="No events yet" body="Run a simulator scenario to exercise Accept → Notify → Ack → Act → Verify." />
           )}
+          {events.length ? (
+            <View style={{ marginTop: S[3] }}>
+              <Button title="View all events" kind="secondary" compact onPress={() => setScreen('events')} />
+            </View>
+          ) : null}
         </View>
         <View style={{ flex: 1 }}>
-          <PageHeader eyebrow="Delivery" title="Provider health" style={{ marginBottom: S[3] }} />
+          <PageHeader title="Health." sub="Notification and delivery providers." style={{ marginBottom: S[3] }} />
           <GlassPanel>
             {(d?.providers || []).length ? (
               d.providers.map((p, i) => (

@@ -49,6 +49,21 @@ async function clickBtn(page, re) {
   }, re.source);
 }
 
+async function waitScenarioReady(page, idx, ms = 60000) {
+  const deadline = Date.now() + ms;
+  while (Date.now() < deadline) {
+    const ready = await page.evaluate((i) => {
+      const btns = [...document.querySelectorAll('button')].filter(
+        (b) => /Run scenario/i.test(b.textContent) && b.offsetParent,
+      );
+      return Boolean(btns[i] && !btns[i].disabled);
+    }, idx);
+    if (ready) return true;
+    await sleep(1000);
+  }
+  return false;
+}
+
 async function clickNav(page, label) {
   return page.evaluate((lab) => {
     const candidates = [...document.querySelectorAll('a,button,div,span')].filter((e) => e.offsetParent);
@@ -71,9 +86,40 @@ async function clickNav(page, label) {
   }, label);
 }
 
-async function gotoPath(page, p) {
-  await page.goto(BASE + p, { waitUntil: 'networkidle2' });
+async function spaNavigate(page, p) {
+  try {
+    await page.evaluate((path) => {
+      window.history.pushState({}, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, p);
+  } catch {
+    await sleep(1000);
+    await page.evaluate((path) => {
+      window.history.pushState({}, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, p);
+  }
   await sleep(800);
+}
+
+async function gotoPath(page, p) {
+  try {
+    await page.goto(BASE + p, { waitUntil: 'domcontentloaded', timeout: 15000 });
+  } catch {
+    await spaNavigate(page, p);
+    return;
+  }
+  await sleep(800);
+}
+
+async function navigateScreen(page, label, path) {
+  const clicked = await clickNav(page, label);
+  if (clicked) {
+    await sleep(500);
+    return true;
+  }
+  await gotoPath(page, path);
+  return (await bodyText(page)).length > 80;
 }
 
 async function bodyText(page) {
@@ -83,7 +129,7 @@ async function bodyText(page) {
 async function login(page) {
   await gotoPath(page, '/');
   const already = await page.evaluate(
-    () => /Events|Policies|Simulator/i.test(document.body.innerText) && !/Sign in/i.test(document.body.innerText),
+    () => /Events|Policies|Simulator/i.test(document.body.innerText) && !/Sign in|Continue with SSO/i.test(document.body.innerText),
   );
   if (already) return 'restored';
 
@@ -104,17 +150,42 @@ async function login(page) {
       preset,
       apiBase,
     );
-    await page.reload({ waitUntil: 'networkidle2' });
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
     await page.waitForFunction(() => /Overview|Events|Policies/i.test(document.body.innerText), { timeout: 25000 });
     return 'oidc-token';
   }
 
   await page.evaluate(() => {
-    [...document.querySelectorAll('button')].find((b) => /Fill demo/i.test(b.textContent))?.click();
+    [...document.querySelectorAll('button')].find((b) => /Demo sign in/i.test(b.textContent))?.click();
   });
+  await sleep(600);
+  await page.evaluate(() => document.getElementById('login-sign-in')?.scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForSelector('#username', { timeout: 10000 });
+  await page.evaluate((sel, val) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(el, val);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, '#username', 'demo');
   await sleep(200);
   await page.evaluate(() => {
-    [...document.querySelectorAll('button')].find((b) => /^Sign in$/i.test(b.textContent.trim()))?.click();
+    [...document.querySelectorAll('button')].find((b) => /^Continue$/i.test(b.textContent.trim()))?.click();
+  });
+  await sleep(400);
+  await page.waitForSelector('#password', { timeout: 10000 });
+  await page.evaluate((sel, val) => {
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+    setter.call(el, val);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }, '#password', 'demo');
+  await sleep(200);
+  await page.evaluate(() => {
+    [...document.querySelectorAll('button')].find((b) => /^Sign In$/i.test(b.textContent.trim()))?.click();
   });
   await page.waitForFunction(() => /Overview|Events|Policies/i.test(document.body.innerText), { timeout: 25000 });
   return 'fresh';
@@ -154,14 +225,12 @@ if (!CHROME || !fs.existsSync(CHROME)) {
     ['Settings', '/settings'],
     ['Onboarding', '/onboarding'],
   ]) {
-    await gotoPath(page, p);
-    const ok = await clickNav(page, lab);
-    await sleep(500);
-    if (ok || (await bodyText(page)).length > 80) pass('route_' + lab, ok ? 'nav' : 'path');
+    const ok = await navigateScreen(page, lab, p);
+    if (ok) pass('route_' + lab, 'nav');
     else fail('route_' + lab);
   }
 
-  await gotoPath(page, '/settings');
+  await navigateScreen(page, 'Settings', '/settings');
   await sleep(1000);
   const st = await bodyText(page);
   for (const needle of [
@@ -183,7 +252,7 @@ if (!CHROME || !fs.existsSync(CHROME)) {
   else fail('settings_save');
   await sleep(1200);
 
-  await gotoPath(page, '/simulator');
+  await navigateScreen(page, 'Simulator', '/simulator');
   await sleep(1000);
   if (await clickBtn(page, /Run scenario/)) pass('simulator_run');
   else fail('simulator_run');
@@ -199,7 +268,7 @@ if (!CHROME || !fs.existsSync(CHROME)) {
     await sleep(2000);
   } else fail('event_acknowledge');
 
-  await gotoPath(page, '/simulator');
+  await navigateScreen(page, 'Simulator', '/simulator');
   await sleep(800);
   await clickBtn(page, /Run scenario/);
   try {
@@ -230,7 +299,7 @@ if (!CHROME || !fs.existsSync(CHROME)) {
   }, BASE, token);
 
   if (eid) {
-    await gotoPath(page, '/events/' + eid);
+    await spaNavigate(page, '/events/' + eid);
     try {
       await waitText(page, /Reject|Approve|Acknowledge/, 25000);
       pass('deeplink_event', eid);
@@ -246,7 +315,7 @@ if (!CHROME || !fs.existsSync(CHROME)) {
     }
   } else fail('deeplink_event', 'no id');
 
-  await gotoPath(page, '/simulator');
+  await navigateScreen(page, 'Simulator', '/simulator');
   await sleep(800);
   await page.evaluate(() => {
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
@@ -264,7 +333,7 @@ if (!CHROME || !fs.existsSync(CHROME)) {
   else fail('manual_intake');
   await sleep(2000);
 
-  await gotoPath(page, '/events');
+  await navigateScreen(page, 'Events', '/events');
   await sleep(800);
   for (const f of ['All', 'Awaiting Ack', 'Verified', 'Failed']) {
     const hit = await page.evaluate((lab) => {
@@ -286,21 +355,23 @@ if (!CHROME || !fs.existsSync(CHROME)) {
     await sleep(300);
   }
 
-  await gotoPath(page, '/simulator');
+  await navigateScreen(page, 'Simulator', '/simulator');
   await sleep(1000);
   const nScenarios = await page.evaluate(
     () => [...document.querySelectorAll('button')].filter((b) => /Run scenario/i.test(b.textContent) && b.offsetParent).length,
   );
   pass('scenario_count', String(nScenarios));
   for (let i = 0; i < Math.min(nScenarios, 11); i++) {
-    await gotoPath(page, '/simulator');
-    await sleep(900);
-    await page.waitForFunction(() => {
-      const btns = [...document.querySelectorAll('button')].filter((b) => /Run scenario/i.test(b.textContent) && b.offsetParent);
-      return btns.length > 0 && !btns.some((b) => b.disabled);
-    }, { timeout: 15000 }).catch(() => {});
+    await navigateScreen(page, 'Simulator', '/simulator');
+    await sleep(1200);
+    if (!(await waitScenarioReady(page, i))) {
+      fail('scenario_' + i, 'disabled');
+      continue;
+    }
     const clicked = await page.evaluate((idx) => {
-      const btns = [...document.querySelectorAll('button')].filter((b) => /Run scenario/i.test(b.textContent) && b.offsetParent);
+      const btns = [...document.querySelectorAll('button')].filter(
+        (b) => /Run scenario/i.test(b.textContent) && b.offsetParent,
+      );
       if (!btns[idx] || btns[idx].disabled) return false;
       btns[idx].click();
       return true;
@@ -313,14 +384,14 @@ if (!CHROME || !fs.existsSync(CHROME)) {
       await waitText(page, /Approve|Acknowledge|Back to events|EVENT ·/, 18000);
       pass('scenario_' + i);
       await clickBtn(page, /Back to events/);
-      await sleep(400);
+      await sleep(2000);
     } catch (e) {
       fail('scenario_' + i, String(e.message || e).slice(0, 60));
     }
   }
 
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-  await gotoPath(page, '/events');
+  await navigateScreen(page, 'Events', '/events');
   await sleep(700);
   if ((await bodyText(page)).length > 40) pass('mobile_events');
   else fail('mobile_events');

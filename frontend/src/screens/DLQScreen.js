@@ -5,12 +5,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Empty } from '../components/UI';
+import { Button, Empty } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
+import { DLQStoreCard } from '../components/StoreCard';
 
 export function DLQScreen() {
   const { width } = useWindowDimensions();
-  const { C, api, setError, showToast, confirm } = useApp();
+  const { api, setError, showToast, confirm } = useApp();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState(null);
@@ -61,8 +62,7 @@ export function DLQScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
-        eyebrow="Dead-letter queue"
-        title="DLQ · investigate & replay"
+        title="DLQ."
         sub="Dead-lettered jobs need replay or resolution before the loop can recover."
         right={<Button title={loading ? '…' : 'Refresh'} kind="secondary" compact onPress={load} />}
       />
@@ -71,20 +71,8 @@ export function DLQScreen() {
       ) : (
         <View style={{ gap: S[3] }}>
           {items.map((j) => (
-            <Card key={j.id} style={{ padding: S[4] }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S[3] }}>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.text, fontWeight: '800' }}>{j.kind}</Text>
-                  <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }}>
-                    job {j.id} · event {j.event_id} · attempts {j.attempts}/{j.max_attempts}
-                  </Text>
-                  {j.last_error ? (
-                    <Text style={{ color: C.red, fontSize: 12, marginTop: S[2] }}>{j.last_error}</Text>
-                  ) : null}
-                </View>
-                <Badge state="failed" label="DLQ" />
-              </View>
-              <View style={{ flexDirection: 'row', gap: S[2] + 2, marginTop: S[3] + 2 }}>
+            <DLQStoreCard key={j.id} job={j}>
+              <View style={{ flexDirection: 'row', gap: S[2] + 2 }}>
                 <Button
                   title="Replay"
                   icon="refresh-cw"
@@ -101,7 +89,7 @@ export function DLQScreen() {
                   onPress={() => resolve(j.id)}
                 />
               </View>
-            </Card>
+            </DLQStoreCard>
           ))}
         </View>
       )}

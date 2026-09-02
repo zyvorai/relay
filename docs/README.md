@@ -19,7 +19,7 @@
 | [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md) | Primary deployment strategy |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to run local, SSH edge, Compose, k3s · lab prod + notify |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Control loop, topologies, async multi-queue workers |
-| [UX.md](UX.md) | Operator console — dark lime-green "command deck" theme, screen contracts |
+| [UX.md](UX.md) | Operator console — Apple Store light theme, screen contracts |
 | [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) | L0–L13 + lab-prod-all test plan |
 | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) | Chaos evidence checklist (lab filled) |
 | [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) | Production hardening gates |

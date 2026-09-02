@@ -5,200 +5,104 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Zyvor Relay — neon command deck preview</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet"/>
+<title>Relay — Apple Store UX preview</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#03040B;color:#F5F5F7;font-family:'IBM Plex Sans',system-ui,sans-serif}
-.aurora-bg{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(60% 40% at 15% 10%,rgba(0,229,255,.12),transparent 60%),radial-gradient(50% 40% at 85% 20%,rgba(139,92,246,.14),transparent 60%),#03040B}
-header{position:relative;z-index:1;padding:22px 28px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:rgba(3,4,11,.7);backdrop-filter:blur(20px)}
-header b{font-family:Outfit,sans-serif;font-size:15px;letter-spacing:.2px}
-header span{color:rgba(255,255,255,.45);font-size:12px;font-family:'JetBrains Mono',monospace}
-.tabs{position:relative;z-index:1;display:flex;gap:8px;flex-wrap:wrap;padding:16px 28px;border-bottom:1px solid rgba(255,255,255,.06)}
-.tab{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:rgba(255,255,255,.55);padding:10px 14px;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer}
-.tab.on{background:linear-gradient(120deg,#00E5FF,#00F0FF 40%,#8B5CF6 90%);color:#04060F;border-color:transparent}
-.stage{position:relative;z-index:1;padding:28px;max-width:1400px}
-.frame{height:860px;border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;display:flex;background:rgba(10,13,21,.6);backdrop-filter:blur(20px)}
-.side{width:260px;border-right:1px solid rgba(255,255,255,.05);padding:20px 14px;display:flex;flex-direction:column;background:rgba(10,13,21,.72)}
-.brand{display:flex;align-items:center;gap:10px;padding:0 10px 16px}
-.mark{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.1);display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-weight:700;background:#0A0D15;position:relative}
-.mark::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(120deg,#00E5FF,#8B5CF6);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.55}
-.brand b{font-family:Outfit,sans-serif;font-size:14px}
-.brand small{display:block;color:rgba(255,255,255,.35);font-size:9px;letter-spacing:1.2px;margin-top:2px}
-.nav-label{color:rgba(255,255,255,.35);font-size:10px;font-weight:700;letter-spacing:1.4px;padding:8px 12px}
-.nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;color:rgba(255,255,255,.55);font-size:13px;text-decoration:none;margin-bottom:2px}
-.nav a.on{background:rgba(255,255,255,.06);color:#F5F5F7;border-left:2px solid #00E5FF}
-.badge{margin-left:auto;background:rgba(255,179,0,.12);color:#FFB300;border:1px solid rgba(255,179,0,.28);border-radius:99px;font-size:10px;padding:2px 7px;font-weight:700}
-.stage-row{display:flex;align-items:center;gap:10px;padding:8px 12px;font-size:13px;color:rgba(255,255,255,.8)}
-.dot{width:8px;height:8px;border-radius:50%}
-.main{flex:1;min-width:0;display:flex;flex-direction:column}
-.top{height:64px;border-bottom:1px solid rgba(255,255,255,.05);display:flex;align-items:center;padding:0 28px;gap:12px;background:rgba(3,4,11,.7)}
-.search{flex:1;max-width:480px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);display:flex;align-items:center;padding:0 12px;color:rgba(255,255,255,.35);font-size:13px}
-.sub{height:44px;border-bottom:1px solid rgba(255,255,255,.05);display:flex;align-items:flex-end;padding:0 28px;gap:4px}
-.sub a{padding:10px 14px;font-size:13px;color:rgba(255,255,255,.55);border-bottom:2px solid transparent;text-decoration:none}
-.sub a.on{color:#F5F5F7;border-bottom-color:#00E5FF}
-.content{padding:28px;overflow:auto;flex:1}
-.eyebrow{color:#00E5FF;font-size:11px;font-weight:700;letter-spacing:1.6px;font-family:'JetBrains Mono',monospace}
-h1{font-family:Outfit,sans-serif;font-size:34px;font-weight:600;letter-spacing:-1px;margin:8px 0 10px}
-.muted{color:rgba(255,255,255,.55);font-size:14px;line-height:1.5}
-.btn{display:inline-block;padding:11px 16px;border-radius:12px;background:linear-gradient(120deg,#00E5FF,#00F0FF 40%,#8B5CF6 90%);color:#04060F;font-size:12px;font-weight:700;border:none;cursor:pointer;box-shadow:0 10px 30px -10px rgba(0,229,255,.45)}
-.btn.sec{background:rgba(255,255,255,.03);color:#F5F5F7;border:1px solid rgba(255,255,255,.1);box-shadow:none}
-.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
-.metric{background:rgba(10,13,21,.72);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px}
-.metric label{display:block;color:rgba(255,255,255,.45);font-size:10px;font-weight:700;letter-spacing:.8px}
-.metric strong{display:block;font-family:Outfit,sans-serif;font-size:28px;margin-top:8px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.chip{padding:6px 10px;border-radius:999px;border:1px solid;font-size:10px;font-weight:800}
-.attn{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.card{background:rgba(10,13,21,.72);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px}
-.card.p2{border-color:rgba(213,0,249,.3);background:rgba(213,0,249,.12)}
-.card.p1{border-color:rgba(255,61,87,.3);background:rgba(255,61,87,.12)}
-.login{display:grid;grid-template-columns:1.15fr .9fr;height:100%}
-.login-hero{padding:48px;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(ellipse 80% 50% at 20% 80%,rgba(139,92,246,.18),transparent 55%),#03040B;border-right:1px solid rgba(255,255,255,.06)}
-.login-form{padding:40px;display:grid;align-content:center}
-.prove{background:linear-gradient(90deg,#00E5FF,#8B5CF6);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sso{display:grid;gap:10px;margin:20px 0}
-.sso button{height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#F5F5F7;text-align:left;padding:0 14px;cursor:pointer}
-input{width:100%;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#F5F5F7;padding:0 12px;margin:6px 0 12px}
-.panel label{font-size:10px;font-weight:700;letter-spacing:1px;color:rgba(255,255,255,.35)}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Helvetica Neue',sans-serif;background:#f5f5f7;color:#1d1d1f;-webkit-font-smoothing:antialiased}
+header{padding:16px 24px;background:#fff;border-bottom:1px solid rgba(0,0,0,.08);font-size:13px;color:#6e6e73}
+.tabs{display:flex;gap:8px;padding:12px 24px;background:#fff;border-bottom:1px solid rgba(0,0,0,.06)}
+.tab{border:1px solid #d2d2d7;background:#fff;color:#1d1d1f;padding:8px 14px;border-radius:980px;font-size:12px;cursor:pointer}
+.tab.on{background:#0071e3;color:#fff;border-color:#0071e3}
+.stage{padding:24px;max-width:1200px;margin:0 auto}
 .hidden{display:none}
-.footer{margin-top:auto;padding-top:16px;border-top:1px solid rgba(255,255,255,.05);font-size:11px;color:rgba(255,255,255,.45);font-family:'JetBrains Mono',monospace;display:flex;align-items:center;gap:8px}
+.login-hero{min-height:420px;background:#fff;border-radius:20px;padding:48px 32px;text-align:center;margin-bottom:16px}
+.login-hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:600;letter-spacing:-.03em;margin:12px 0}
+.login-hero p{color:#6e6e73;font-size:1.1rem;max-width:34rem;margin:0 auto}
+.cta{display:flex;gap:12px;justify-content:center;margin-top:28px;flex-wrap:wrap}
+.pill{padding:12px 22px;border-radius:980px;font-size:15px;cursor:pointer;border:none}
+.pill-primary{background:#0071e3;color:#fff}
+.pill-secondary{background:#fff;color:#0071e3;border:1px solid #0071e3}
+.login-form{background:#f5f5f7;border-radius:20px;padding:32px;max-width:400px;margin:0 auto}
+.login-form h2{font-size:1.25rem;font-weight:600;margin:0 0 16px;text-align:center}
+.card{background:#fff;border-radius:18px;padding:20px;border:1px solid rgba(0,0,0,.06);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+input{width:100%;padding:12px;border-radius:12px;border:1px solid #d2d2d7;margin:8px 0 12px;font-size:15px}
+.shell{display:flex;min-height:520px;background:#fff;border-radius:20px;overflow:hidden;border:1px solid rgba(0,0,0,.08)}
+.side{width:220px;border-right:1px solid rgba(0,0,0,.08);padding:16px 12px;background:#fff}
+.side a{display:block;padding:8px 12px;border-radius:10px;color:#1d1d1f;text-decoration:none;font-size:14px;margin-bottom:2px}
+.side a.on{background:rgba(0,113,227,.08);color:#0071e3;font-weight:600}
+.main{flex:1;background:#f5f5f7;padding:24px}
+.main h1{font-size:2rem;font-weight:600;letter-spacing:-.02em;margin:0}
+.main p{color:#6e6e73;margin-top:8px}
+.carousel{display:flex;gap:16px;overflow-x:auto;margin-top:20px;padding-bottom:8px}
+.event-card{flex:0 0 280px;background:#fff;border-radius:18px;padding:16px;border:1px solid rgba(0,0,0,.06)}
+.event-card small{color:#0071e3;font-weight:600;text-transform:uppercase;font-size:11px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+.metric{background:#fff;border-radius:16px;padding:16px;border:1px solid rgba(0,0,0,.06)}
 </style>
 </head>
 <body>
-<div class="aurora-bg"></div>
-<header>
-  <div><b>ZYVOR RELAY · NEON COMMAND DECK</b><div class="muted" style="margin-top:4px;font-size:12px">Static catalog matching docs/UX.md — open Expo app for live data</div></div>
-  <span>Accept → Notify → Ack → Act → Verify</span>
-</header>
+<header>Static preview — matches live Expo app (Apple Store light theme). Open <code>npm run web</code> for live data.</header>
 <div class="tabs" id="tabs">
   <button class="tab on" data-s="login">Login</button>
-  <button class="tab" data-s="overview">01 Overview</button>
-  <button class="tab" data-s="events">02 Events</button>
-  <button class="tab" data-s="dlq">03 DLQ</button>
-  <button class="tab" data-s="policies">04 Policies</button>
-  <button class="tab" data-s="providers">05 Providers</button>
-  <button class="tab" data-s="sim">06 Simulator</button>
+  <button class="tab" data-s="overview">Overview</button>
 </div>
-
 <section class="stage">
-  <div class="frame" id="login">
-    <div class="login" style="width:100%">
-      <div class="login-hero">
-        <div class="brand"><div class="mark">R</div><div><b>zyvor · relay</b><small>RELIABILITY CONTROL PLANE</small></div></div>
-        <div>
-          <div class="eyebrow">OPERATOR CONSOLE · V2.4</div>
-          <h1 style="font-size:42px;line-height:1.1">Reliability you can <span class="prove">prove</span>, not just hope for.</h1>
-          <p class="muted">Every event tracked from acceptance through verification — durable events, ACK, idempotent actions, verified outcomes.</p>
-          <div style="display:flex;gap:40px;margin-top:36px">
-            <div><strong style="font-family:Outfit;font-size:32px">16</strong><div class="muted" style="font-size:11px;letter-spacing:1px">ACCEPTED</div></div>
-            <div><strong style="font-family:Outfit;font-size:32px">4</strong><div class="muted" style="font-size:11px;letter-spacing:1px">VERIFIED</div></div>
-            <div><strong style="font-family:Outfit;font-size:32px">2</strong><div class="muted" style="font-size:11px;letter-spacing:1px">DLQ</div></div>
-          </div>
-        </div>
-        <div class="footer"><span class="dot" style="background:#00E676"></span> LIVE · localhost:8080 · self-signed TLS · single binary</div>
+  <div id="login">
+    <div class="login-hero">
+      <div style="font-weight:600;font-size:1.5rem">Relay</div>
+      <h1>Reliability you can prove.</h1>
+      <p>Every event tracked from acceptance through verification — durable, idempotent, verified.</p>
+      <div class="cta">
+        <button class="pill pill-primary">Continue with SSO</button>
+        <button class="pill pill-secondary">Demo sign in</button>
       </div>
-      <div class="login-form">
-        <div class="eyebrow">ACCESS · SECURE</div>
-        <h1 style="font-size:28px">Sign in to relay</h1>
-        <p class="muted" style="font-size:13px">SSO through your identity provider, or use demo credentials.</p>
-        <div class="sso">
-          <button>Continue with Google →</button>
-          <button>Continue with GitHub →</button>
-          <button>Continue with Okta SSO →</button>
-          <button>Continue with Microsoft →</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;margin:8px 0 16px"><div style="flex:1;height:1px;background:rgba(255,255,255,.08)"></div><span style="font-size:10px;letter-spacing:1.4px;color:rgba(255,255,255,.35)">OR DEMO</span><div style="flex:1;height:1px;background:rgba(255,255,255,.08)"></div></div>
-        <label>EMAIL OR USER</label><input value="demo"/>
-        <label>PASSWORD</label><input type="password" value="demo"/>
-        <button class="btn" style="width:100%;margin-top:8px">Sign in</button>
-        <button class="btn sec" style="width:100%;margin-top:10px">Fill demo / demo</button>
+      <p style="margin-top:32px;font-size:12px;color:#86868b">Event reliability control plane · sign in to continue</p>
+    </div>
+    <div class="login-form">
+      <h2>Sign in</h2>
+      <div class="card">
+        <label>Username</label><input value="demo"/>
+        <button class="pill pill-primary" style="width:100%">Continue</button>
       </div>
     </div>
   </div>
-
-  <div class="frame hidden" id="overview">
-    <aside class="side">
-      <div class="brand"><div class="mark">R</div><div><b>zyvor / relay</b><small>RELIABILITY CONTROL PLANE</small></div></div>
-      <div class="nav-label">NAVIGATE</div>
-      <div class="nav">
+  <div id="overview" class="hidden">
+    <div class="shell">
+      <aside class="side">
+        <div style="font-weight:600;margin-bottom:16px;padding:0 8px">Relay</div>
         <a class="on" href="#">Overview</a>
-        <a href="#">Events <span class="badge">5</span></a>
-        <a href="#">DLQ <span class="badge">2</span></a>
+        <a href="#">Events</a>
+        <a href="#">DLQ</a>
         <a href="#">Policies</a>
         <a href="#">Providers</a>
         <a href="#">Simulator</a>
-      </div>
-      <div class="nav-label" style="margin-top:16px">CONTROL LOOP</div>
-      <div class="stage-row"><span style="width:20px;font-family:JetBrains Mono;font-size:11px;color:rgba(255,255,255,.35)">01</span><span class="dot" style="background:#00E676"></span>Accept<span style="margin-left:auto;color:#00E676;font-family:JetBrains Mono;font-size:11px">100%</span></div>
-      <div class="stage-row"><span style="width:20px;font-family:JetBrains Mono;font-size:11px;color:rgba(255,255,255,.35)">02</span><span class="dot" style="background:#00E5FF"></span>Notify<span style="margin-left:auto;color:#00E5FF;font-family:JetBrains Mono;font-size:11px">79%</span></div>
-      <div class="stage-row"><span style="width:20px;font-family:JetBrains Mono;font-size:11px;color:rgba(255,255,255,.35)">03</span><span class="dot" style="background:#FFB300"></span>Ack<span style="margin-left:auto;color:#FFB300;font-family:JetBrains Mono;font-size:11px">38%</span></div>
-      <div class="stage-row"><span style="width:20px;font-family:JetBrains Mono;font-size:11px;color:rgba(255,255,255,.35)">04</span><span class="dot" style="background:#40C4FF"></span>Act<span style="margin-left:auto;color:#40C4FF;font-family:JetBrains Mono;font-size:11px">62%</span></div>
-      <div class="stage-row"><span style="width:20px;font-family:JetBrains Mono;font-size:11px;color:rgba(255,255,255,.35)">05</span><span class="dot" style="background:#D500F9"></span>Verify<span style="margin-left:auto;color:#D500F9;font-family:JetBrains Mono;font-size:11px">25%</span></div>
-      <div class="footer"><span class="dot" style="background:#00E676"></span> LIVE · SYSTEM READY <span style="margin-left:auto">relay</span></div>
-    </aside>
-    <div class="main">
-      <div class="top"><div class="search">Search events, correlation IDs, providers… ⌘K</div></div>
-      <div class="sub"><a class="on" href="#">Overview</a><a href="#">Events 5</a><a href="#">DLQ 2</a><a href="#">Policies</a><a href="#">Providers</a><a href="#">Simulator</a></div>
-      <div class="content">
-        <div class="eyebrow">TENANT</div>
-        <h1>fasal-demo</h1>
-        <p class="muted">Integrity 85% — attention items open.</p>
-        <div class="chips">
-          <span class="chip" style="background:rgba(255,179,0,.12);color:#FFB300;border-color:rgba(255,179,0,.28)">5 ATTENTION</span>
-          <span class="chip" style="background:rgba(255,61,87,.12);color:#FF3D57;border-color:rgba(255,61,87,.3)">2 DLQ</span>
-          <span class="chip" style="background:rgba(0,230,118,.12);color:#00E676;border-color:rgba(0,230,118,.28)">LIVE</span>
-          <span class="chip" style="background:rgba(0,229,255,.12);color:#00E5FF;border-color:rgba(0,229,255,.3)">READY</span>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 8px">
-          <button class="btn">simulate: action verification timeout</button>
-          <button class="btn sec">simulate: FCM failure &amp; retry</button>
-        </div>
-        <div class="attn">
-          <div class="card p2"><b style="color:#D500F9">P2</b><div style="margin-top:6px;font-weight:700">3 escalated events</div><div class="muted" style="font-size:12px;margin-top:4px">Escalated events bypass normal ACK windows.</div></div>
-          <div class="card p1"><b style="color:#FF3D57">P1</b><div style="margin-top:6px;font-weight:700">2 jobs in DLQ</div><div class="muted" style="font-size:12px;margin-top:4px">Need replay or resolution before the loop recovers.</div></div>
-        </div>
+      </aside>
+      <div class="main">
+        <h1>Overview.</h1>
+        <p>The best way to prove reliability across your control loop.</p>
         <div class="metrics">
-          <div class="metric"><label>ACCEPTED</label><strong>16</strong><span class="muted" style="font-size:11px">durably tracked</span></div>
-          <div class="metric"><label>AWAITING ACK</label><strong>0</strong><span class="muted" style="font-size:11px">operator attention</span></div>
-          <div class="metric"><label>VERIFIED</label><strong>4</strong><span class="muted" style="font-size:11px">closed loop</span></div>
-          <div class="metric"><label>DLQ</label><strong>2</strong><span class="muted" style="font-size:11px">investigate</span></div>
+          <div class="metric"><small style="color:#6e6e73">Accepted</small><strong style="font-size:28px">16</strong></div>
+          <div class="metric"><small style="color:#6e6e73">Awaiting ACK</small><strong style="font-size:28px">3</strong></div>
+          <div class="metric"><small style="color:#6e6e73">Verified</small><strong style="font-size:28px">4</strong></div>
+          <div class="metric"><small style="color:#6e6e73">DLQ</small><strong style="font-size:28px">2</strong></div>
+        </div>
+        <h2 style="margin-top:32px;font-size:1.5rem;font-weight:600">The latest.</h2>
+        <p style="color:#6e6e73">Take a look at what's happening right now.</p>
+        <div class="carousel">
+          <div class="event-card"><small>ACCEPTED</small><div style="font-weight:600;margin-top:6px">order.created</div><div style="color:#6e6e73;font-size:13px;margin-top:4px">pubsub-gateway</div></div>
+          <div class="event-card"><small>AWAITING ACK</small><div style="font-weight:600;margin-top:6px">payment.failed</div><div style="color:#6e6e73;font-size:13px;margin-top:4px">stripe-webhook</div></div>
+          <div class="event-card"><small>VERIFIED</small><div style="font-weight:600;margin-top:6px">refund.completed</div><div style="color:#6e6e73;font-size:13px;margin-top:4px">edge-stamp</div></div>
         </div>
       </div>
     </div>
   </div>
-
-  <div class="frame hidden" id="events">
-    <aside class="side"><div class="brand"><div class="mark">R</div><div><b>zyvor / relay</b><small>RELIABILITY CONTROL PLANE</small></div></div><div class="nav-label">NAVIGATE</div><div class="nav"><a href="#">Overview</a><a class="on" href="#">Events <span class="badge">5</span></a><a href="#">DLQ</a><a href="#">Policies</a></div></aside>
-    <div class="main"><div class="top"><div class="search">Search…</div></div><div class="content"><div class="eyebrow">RELIABILITY LEDGER</div><h1>Events</h1><div class="chips"><span class="chip" style="background:rgba(0,229,255,.14);color:#00E5FF;border-color:rgba(0,229,255,.3)">ALL</span><span class="chip" style="border-color:rgba(255,255,255,.1);color:rgba(255,255,255,.55)">ATTENTION</span><span class="chip" style="border-color:rgba(255,255,255,.1);color:rgba(255,255,255,.55)">AWAITING ACK</span><span class="chip" style="border-color:rgba(255,255,255,.1);color:rgba(255,255,255,.55)">ESCALATED</span><span class="chip" style="border-color:rgba(255,255,255,.1);color:rgba(255,255,255,.55)">VERIFIED</span></div><div class="card" style="margin-top:12px"><b>disease.risk.critical</b><div class="muted" style="font-size:12px;margin-top:4px">Fasal Demo · awaiting_ack</div></div></div></div>
-  </div>
-
-  <div class="frame hidden" id="dlq">
-    <aside class="side"><div class="brand"><div class="mark">R</div><div><b>zyvor / relay</b><small>RELIABILITY CONTROL PLANE</small></div></div></aside>
-    <div class="main"><div class="content"><div class="eyebrow">DEAD-LETTER QUEUE</div><h1>DLQ · investigate &amp; replay</h1><p class="muted">Jobs that failed past max attempts.</p><div class="card" style="margin-top:16px"><b>notify · job_42</b><div class="muted" style="font-size:12px;margin-top:6px">attempts 5/5</div><div style="margin-top:12px"><button class="btn">Replay</button> <button class="btn sec">Resolve</button></div></div></div></div>
-  </div>
-
-  <div class="frame hidden" id="policies">
-    <aside class="side"><div class="brand"><div class="mark">R</div><div><b>zyvor / relay</b><small>RELIABILITY CONTROL PLANE</small></div></div></aside>
-    <div class="main"><div class="content"><div class="eyebrow">RELIABILITY POLICY · CRD</div><h1>Policies</h1><p class="muted">Match rules, ACK windows, escalations, approval + verify.</p><div class="card" style="margin-top:16px"><b>Critical disease action</b><div class="muted" style="font-size:12px;margin-top:6px">ACK within 300s · verify required</div></div></div></div>
-  </div>
-
-  <div class="frame hidden" id="providers">
-    <aside class="side"><div class="brand"><div class="mark">R</div><div><b>zyvor / relay</b><small>RELIABILITY CONTROL PLANE</small></div></div></aside>
-    <div class="main"><div class="content"><div class="eyebrow">DELIVERY FABRIC</div><h1>Providers</h1><p class="muted">Explicit, replaceable dependencies.</p><div class="card" style="margin-top:16px;display:flex;justify-content:space-between;align-items:center"><div><b>fcm-mock</b><div class="muted" style="font-size:12px">push · 99.1% uptime</div></div><span class="chip" style="background:rgba(0,230,118,.12);color:#00E676;border-color:rgba(0,230,118,.28)">HEALTHY</span></div></div></div>
-  </div>
-
-  <div class="frame hidden" id="sim">
-    <aside class="side"><div class="brand"><div class="mark">R</div><div><b>zyvor / relay</b><small>RELIABILITY CONTROL PLANE</small></div></div></aside>
-    <div class="main"><div class="content"><div class="eyebrow">VERIFICATION HARNESS · L0–L11</div><h1>Simulator</h1><p class="muted">Inject failures, floods, and forge freezes to prove the loop under duress.</p><div class="card" style="margin-top:16px"><div class="eyebrow" style="font-size:9px">PROVIDER FAILURE</div><b style="display:block;margin-top:8px">FCM failure &amp; retry</b><div style="margin-top:14px"><button class="btn">Run scenario</button></div></div></div></div>
-  </div>
 </section>
 <script>
-document.getElementById('tabs').onclick=e=>{
-  const b=e.target.closest('.tab'); if(!b) return;
-  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t===b));
-  document.querySelectorAll('.frame').forEach(f=>f.classList.toggle('hidden',f.id!==b.dataset.s));
-};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+  t.classList.add('on');
+  ['login','overview'].forEach(id=>document.getElementById(id).classList.toggle('hidden',t.dataset.s!==id));
+});
 </script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { AURORA, FONT, MOTION, R, S, SHADOW, focusRing, glassSection, hairline, skeletonShimmer } from '../theme';
+import { FONT, MOTION, R, S, SHADOW, focusRing, glassSection, hairline, skeletonShimmer } from '../theme';
 import { useApp } from '../state/AppContext';
 import { humanState, stateTone } from '../utils/reliability.mjs';
 
@@ -121,10 +121,10 @@ export function Card({ children, style, onPress, elevated = false }) {
       style={[
         {
           borderWidth: 1,
-          borderColor: interactive && hover ? C.accent + '55' : hairline(C, mode),
+          borderColor: interactive && hover ? C.accent + '55' : hairline(C),
           borderRadius: R.lg,
           padding: S[5] - 2,
-          ...(elevated ? glassSection(C, mode === 'dark') : { backgroundColor: C.glassBg }),
+          ...(elevated ? glassSection(C) : { backgroundColor: C.glassBg }),
           ...(interactive && hover ? SHADOW.e2 : elevated ? (mode === 'dark' ? SHADOW.cardDark : SHADOW.card) : SHADOW.e1),
           transform: interactive && hover ? [{ translateY: -1 }] : [{ translateY: 0 }],
           ...MOTION.theatre,
@@ -210,16 +210,16 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
   } else {
     cfg = {
       bg: C.accent,
-      fg: '#04060F',
+      fg: '#ffffff',
       border: 'transparent',
       hoverBorder: 'transparent',
-      hoverBg: C.accent,
-      radius: R.lg,
-      aurora: true,
+      hoverBg: C.accentDeep,
+      radius: R.pill,
+      storePrimary: true,
     };
   }
   const radius = cfg.radius ?? R.lg;
-  const isAurora = !!cfg.aurora;
+  const isStorePrimary = !!cfg.storePrimary;
   return (
     <Pressable
       disabled={disabled}
@@ -229,16 +229,11 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled }}
-      className={isAurora ? 'aurora-btn' : undefined}
+      className={isStorePrimary ? 'store-btn-primary' : kind === 'secondary' ? 'store-btn-secondary' : undefined}
       style={({ pressed }) => ({
-        backgroundColor: isAurora
-          ? undefined
-          : hover && !disabled && cfg.hoverBg
-            ? cfg.hoverBg
-            : cfg.bg,
-        backgroundImage: isAurora ? AURORA : undefined,
+        backgroundColor: isStorePrimary && typeof document !== 'undefined' ? undefined : hover && !disabled && cfg.hoverBg ? cfg.hoverBg : cfg.bg,
         borderColor: hover && !disabled ? cfg.hoverBorder : cfg.border,
-        borderWidth: kind === 'ghost' || isAurora ? 0 : 1,
+        borderWidth: kind === 'ghost' || isStorePrimary ? 0 : 1,
         borderRadius: radius,
         paddingHorizontal: compact ? S[4] : S[5],
         paddingVertical: compact ? S[2] + 1 : S[3],
@@ -249,12 +244,11 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
         alignItems: 'center',
         justifyContent: 'center',
         gap: S[1] + 3,
-        boxShadow: isAurora ? '0 1px 2px rgba(0,0,0,0.25)' : undefined,
         ...MOTION.fast,
       })}
     >
       {icon ? <Feather name={icon} size={compact ? 13 : 14} color={cfg.fg} /> : null}
-      <Text style={{ color: cfg.fg, fontSize: compact ? 12 : 13, fontWeight: '700', letterSpacing: 0.2, fontFamily: FONT.body }}>{title}</Text>
+      <Text style={{ color: isStorePrimary && typeof document !== 'undefined' ? '#ffffff' : cfg.fg, fontSize: compact ? 12 : 13, fontWeight: '600', letterSpacing: 0.1, fontFamily: FONT.body }}>{title}</Text>
     </Pressable>
   );
 }

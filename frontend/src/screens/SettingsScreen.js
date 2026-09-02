@@ -120,9 +120,8 @@ export function SettingsScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 120 }}>
       <PageHeader
-        eyebrow="Tenant config"
-        title="Settings"
-        sub="Every Relay config is editable here. Act/notify/verify/OIDC/JWT apply live. Storage, TLS paths, listen addr, workers, and demo provider mode need a process restart after save."
+        title="Settings."
+        sub="Tenant configuration — most changes apply live; storage, TLS, and listen addr need a restart after save."
       />
 
       <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>

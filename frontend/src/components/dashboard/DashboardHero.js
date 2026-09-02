@@ -96,7 +96,7 @@ export function PriorityActionCard({ C, priority, title, body, actionLabel, onPr
         marginTop: S[3],
         flex: 1,
         minWidth: 260,
-        ...glassSection(C, mode === 'dark'),
+        ...glassSection(C),
         boxShadow: mode === 'dark' ? '0 1px 0 rgba(255,255,255,0.04) inset' : undefined,
         ...MOTION.theatre,
       }}

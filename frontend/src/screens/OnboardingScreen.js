@@ -21,9 +21,8 @@ export function OnboardingScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
-        eyebrow="Field guide"
-        title="Bring a tenant online"
-        sub="Relay ships with no assumptions about your domain. Define the event types you care about and the reliability contract that governs them."
+        title="Onboarding."
+        sub="Define the event types you care about and the reliability contract that governs them."
       />
 
       <View style={{ gap: 18 }}>
