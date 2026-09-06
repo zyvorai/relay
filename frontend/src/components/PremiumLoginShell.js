@@ -1,68 +1,91 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-// apple.com/airpods-style chapter login shell: a hero chapter (wordmark,
-// headline, tagline, CTA), optional middle "story" chapters, then a
-// sign-in chapter hosting the credentials form. Web-only — imported only
-// by LoginScreen.web.js, so it never reaches the native bundle.
+// Fabric-style Apple Store chapter login: white hero → parchment credentials.
+// Web-only — imported only by LoginScreen.web.js.
 
 import React from 'react';
 
 export function PremiumLoginShell({
-  productWordmark = 'Relay',
+  logo,
+  productName = 'Zyvor Relay',
+  productWordmark,
+  productSubtitle,
   heroTitle = 'Reliability you can prove.',
   heroSubheadline,
   heroCta,
-  chapterNote = 'Event reliability control plane · sign in to continue',
+  accent = 'orange',
+  chapterNote = 'Zyvor Relay · sign in to continue',
+  pills,
+  panelTitle,
   panelSubtitle = 'Sign in',
   panelHint,
+  footer,
+  formClassName = '',
+  className = '',
   showSignInChapter = true,
-  middleChapters,
-  themeSwitcher,
   children,
 }) {
+  const tagline =
+    heroSubheadline ??
+    productSubtitle ??
+    'Every event tracked from acceptance through verification.';
+  const formHeading =
+    panelSubtitle ?? (panelTitle && panelTitle !== 'Sign in' ? panelTitle : 'Sign in');
+  const wordmark =
+    productWordmark !== undefined
+      ? String(productWordmark).trim()
+      : String(productName || 'Zyvor Relay').trim();
+  const pageClass = [
+    'login-page',
+    'login-store-page',
+    accent === 'orange' ? 'login-accent-orange' : '',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <>
-      {themeSwitcher}
-      <div className="login-page">
-        <main className="login-store-scroll" aria-label="Sign in">
-          <section className="login-chapter login-chapter-hero" aria-label="Relay">
-            <div className="login-chapter-inner">
-              <div className="login-brand-row">
-                <a
-                  className="login-brand-mark"
-                  href="https://zyvor.dev"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="zyvor.dev"
-                  title="zyvor.dev"
-                >
-                  Z
-                </a>
-                <span className="login-brand-zyvor">zyvor</span>
-                <p className="login-wordmark">{productWordmark}</p>
+    <div className={pageClass} data-tone={accent}>
+      <main className="login-store-scroll" aria-label="Sign in">
+        <section className="login-chapter login-chapter-hero" data-tone={accent} aria-label={productName}>
+          <div className="login-chapter-inner">
+            {logo ? <div className="login-logo">{logo}</div> : null}
+            {wordmark ? (
+              <p className="login-wordmark" aria-label={productName}>
+                {wordmark}
+              </p>
+            ) : null}
+            <h1 className="login-hero-title">{heroTitle}</h1>
+            {tagline ? <p className="login-tagline">{tagline}</p> : null}
+            {pills?.length ? (
+              <div className="login-pill-row">
+                {pills.map((pill) => (
+                  <span key={pill.label} data-tone={pill.tone ?? accent} className="login-pill">
+                    <span className="login-pill-dot" aria-hidden="true" />
+                    {pill.icon}
+                    {pill.label}
+                  </span>
+                ))}
               </div>
-              <h1 className="login-hero-title">{heroTitle}</h1>
-              {heroSubheadline ? <p className="login-tagline">{heroSubheadline}</p> : null}
-              {heroCta ? <div className="login-cta">{heroCta}</div> : null}
-              {chapterNote ? <p className="login-chapter-note">{chapterNote}</p> : null}
+            ) : null}
+            {heroCta ? <div className="login-cta">{heroCta}</div> : null}
+            {chapterNote ? <p className="login-chapter-note">{chapterNote}</p> : null}
+          </div>
+        </section>
+
+        {showSignInChapter && children ? (
+          <section id="login-sign-in" className="login-chapter login-chapter-sign-in" aria-label="Credentials">
+            <div className="login-chapter-inner login-sign-in-inner">
+              <p className="login-form-heading">{formHeading}</p>
+              <div className={`login-card ${formClassName}`.trim()}>{children}</div>
+              {panelHint ? <p className="login-hint">{panelHint}</p> : null}
             </div>
           </section>
-
-          {middleChapters}
-
-          {showSignInChapter && children ? (
-            <section id="login-sign-in" className="login-chapter login-chapter-sign-in" aria-label="Credentials">
-              <div className="login-chapter-inner login-sign-in-inner">
-                <p className="login-form-heading">{panelSubtitle}</p>
-                <div className="login-card">{children}</div>
-                {panelHint ? <p className="login-hint">{panelHint}</p> : null}
-              </div>
-            </section>
-          ) : null}
-        </main>
-      </div>
-    </>
+        ) : null}
+      </main>
+      {footer}
+    </div>
   );
 }
 

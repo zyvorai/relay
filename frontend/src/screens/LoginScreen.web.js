@@ -3,6 +3,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../state/AppContext';
+import { ZyvorLockup } from '../components/BrandMark';
 import {
   PremiumLoginShell,
   LoginError,
@@ -13,6 +14,13 @@ import {
 
 const REMEMBER_USER_KEY = 'relay-login-remember-username';
 const REMEMBER_FLAG_KEY = 'relay-login-remember-me';
+
+const PILLS = [
+  { label: 'Zyvor', tone: 'orange' },
+  { label: 'Events', tone: 'emerald' },
+  { label: 'Verify', tone: 'violet' },
+  { label: 'Idempotent', tone: 'sky' },
+];
 
 function formatLoginError(message) {
   const lower = String(message || '').toLowerCase();
@@ -61,8 +69,8 @@ export function LoginScreen() {
     };
   }, []);
 
-  const scrollToChapter = (id) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToForm = () => {
+    document.getElementById('login-sign-in')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleSubmit = async (e) => {
@@ -97,76 +105,78 @@ export function LoginScreen() {
   const loginError = error ? formatLoginError(error) : null;
 
   const heroCta = (
-    <button type="button" className="login-cta-primary" onClick={() => scrollToChapter('login-machine')}>
-      See this machine
-    </button>
-  );
-
-  const loginLocalNav = (
-    <nav className="login-localnav" aria-label="Login chapters">
-      <a href="#login-machine" onClick={(e) => { e.preventDefault(); scrollToChapter('login-machine'); }}>
-        This machine
-      </a>
-      <a href="#login-sign-in" onClick={(e) => { e.preventDefault(); scrollToChapter('login-sign-in'); }}>
+    <>
+      <a
+        href="#login-sign-in"
+        className="login-cta-primary"
+        onClick={(e) => {
+          e.preventDefault();
+          scrollToForm();
+        }}
+      >
         Sign in
       </a>
-      {loginDest.host ? (
-        <span className="login-localnav-host" title={loginDest.origin}>{loginDest.host}</span>
-      ) : null}
-    </nav>
+      <a
+        href="https://zyvor.dev"
+        className="login-cta-secondary"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Learn more
+      </a>
+    </>
   );
 
-  const loginMiddleChapters = (
-    <section id="login-machine" className="login-chapter login-chapter-destination" aria-label="This machine">
-      <div className="login-chapter-inner">
-        <p className="login-chapter-kicker">This machine</p>
-        <h2 className="login-dest-title">{loginDest.host || 'localhost'}.</h2>
-        <p className="login-tagline">
-          You are signing in to <strong style={{ color: '#fff', fontWeight: 600 }}>Relay</strong> on this host —
-          not a public cloud console.
-        </p>
-        <ul className="login-dest-facts">
-          <li className="login-dest-fact">
-            <span className="login-dest-fact-label">Product</span>
-            <span className="login-dest-fact-value is-display">Relay</span>
-          </li>
-          <li className="login-dest-fact">
-            <span className="login-dest-fact-label">Host</span>
-            <span className="login-dest-fact-value">{loginDest.host || '—'}</span>
-          </li>
-          <li className="login-dest-fact">
-            <span className="login-dest-fact-label">Origin</span>
-            <span className="login-dest-fact-value">{loginDest.origin || '—'}</span>
-          </li>
-          <li className="login-dest-fact">
-            <span className="login-dest-fact-label">Protocol</span>
-            <span className="login-dest-fact-value">
-              {loginDest.protocol || '—'}
-              {loginDest.port ? ` · ${loginDest.port}` : ''}
-            </span>
-          </li>
-        </ul>
-        <div className="login-cta">
-          <button type="button" className="login-cta-primary" onClick={() => scrollToChapter('login-sign-in')}>
-            Continue to sign in
-          </button>
-        </div>
-      </div>
-    </section>
-  );
+  const chapterNote = loginDest.host
+    ? `Zyvor Relay · ${loginDest.host}${loginDest.port ? ` · :${loginDest.port}` : ''}`
+    : 'Zyvor Relay · sign in to continue';
 
   return (
     <PremiumLoginShell
-      themeSwitcher={loginLocalNav}
-      middleChapters={loginMiddleChapters}
+      logo={
+        <a
+          href="https://zyvor.dev"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="login-zyvor-mark"
+          aria-label="zyvor.dev"
+          title="zyvor.dev"
+        >
+          <span className="login-brand-lockup">
+            <ZyvorLockup size={36} wordmarkColor="#1d1d1f" />
+            <span className="login-brand-product">Relay</span>
+          </span>
+        </a>
+      }
+      productName="Zyvor Relay"
+      productWordmark=""
+      heroTitle="Reliability you can prove."
       heroSubheadline="Every event tracked from acceptance through verification — durable, idempotent, verified."
+      accent="orange"
+      pills={PILLS}
       heroCta={heroCta}
+      chapterNote={chapterNote}
+      panelSubtitle="Sign in to Zyvor Relay"
       panelHint="Use demo / demo for local deployments, or SSO when configured."
+      footer={
+        <p className="login-hint" style={{ marginTop: 0, marginBottom: '1.25rem', textAlign: 'center' }}>
+          © 2026 Zyvor ·{' '}
+          <a href="https://zyvor.dev" target="_blank" rel="noopener noreferrer" className="login-zyvor-link">
+            zyvor.dev
+          </a>
+        </p>
+      }
     >
       {loginError ? <LoginError message={loginError} /> : null}
 
       {oidcBrowser ? (
-        <button type="button" className="login-secondary-btn" disabled={loading} onClick={handleOidcBrowser} style={{ marginTop: 0, marginBottom: '0.75rem' }}>
+        <button
+          type="button"
+          className="login-secondary-btn"
+          disabled={loading}
+          onClick={handleOidcBrowser}
+          style={{ marginTop: 0, marginBottom: '0.75rem' }}
+        >
           {loading ? 'Opening…' : 'Continue with SSO'}
         </button>
       ) : null}
@@ -257,12 +267,6 @@ export function LoginScreen() {
           ) : null}
         </div>
       ) : null}
-
-      <p className="login-foot">
-        <a href="https://zyvor.dev" target="_blank" rel="noopener noreferrer">
-          zyvor.dev
-        </a>
-      </p>
     </PremiumLoginShell>
   );
 }
