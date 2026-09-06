@@ -45,61 +45,87 @@ export function LoginScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+    <View style={{ flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
       <View
         style={{
           width: '100%',
           maxWidth: 400,
-          backgroundColor: C.panel,
+          backgroundColor: '#0c0c0c',
           borderRadius: R.xl,
           borderWidth: 1,
           borderColor: C.line,
-          padding: 24,
+          overflow: 'hidden',
         }}
       >
-        <View style={{ alignItems: 'center', gap: 8, marginBottom: 20 }}>
-          <BrandMark size={40} />
-          <Text style={{ color: C.text, fontFamily: FONT.display, fontSize: 22, fontWeight: '600' }}>Relay</Text>
-          <Text style={{ color: C.muted, fontSize: 13, textAlign: 'center' }}>Reliability control plane by Zyvor</Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            backgroundColor: '#1a1a1a',
+            borderBottomWidth: 1,
+            borderColor: C.line,
+          }}
+        >
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#ff5f57' }} />
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#febc2e' }} />
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: '#28c840' }} />
+          <Text style={{ flex: 1, textAlign: 'center', color: C.muted2, fontSize: 12, fontFamily: FONT.mono, marginRight: 48 }}>
+            relay — bash
+          </Text>
         </View>
 
-        {error ? (
-          <View style={{ backgroundColor: C.redSoft, padding: 10, borderRadius: 10, marginBottom: 12 }}>
-            <Text style={{ color: C.red, fontSize: 13 }}>{error}</Text>
+        <View style={{ padding: 20 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 }}>
+            <BrandMark size={28} />
+            <View>
+              <Text style={{ color: C.accent, fontFamily: FONT.mono, fontSize: 14, fontWeight: '600' }}>zyvor@relay</Text>
+              <Text style={{ color: C.muted2, fontSize: 11, fontFamily: FONT.mono }}>auth --interactive</Text>
+            </View>
           </View>
-        ) : null}
 
-        <Field label="Username" value={username} onChangeText={setUsername} />
-        <Field label="Password" value={password} onChangeText={setPassword} secure />
+          {error ? (
+            <View style={{ backgroundColor: C.redSoft, padding: 10, borderRadius: 8, marginBottom: 12, borderWidth: 1, borderColor: C.red + '55' }}>
+              <Text style={{ color: C.red, fontSize: 12, fontFamily: FONT.mono }}>{error}</Text>
+            </View>
+          ) : null}
 
-        <Pressable
-          onPress={() => setRememberMe((v) => !v)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginBottom: 14 }}
-        >
-          <View
-            style={{
-              width: 16,
-              height: 16,
-              borderRadius: 4,
-              borderWidth: 1,
-              borderColor: C.line,
-              backgroundColor: rememberMe ? C.accent : 'transparent',
-            }}
-          />
-          <Text style={{ color: C.muted, fontSize: 13 }}>Remember username</Text>
-        </Pressable>
+          <Field label="username" value={username} onChangeText={setUsername} />
+          <Field label="password" value={password} onChangeText={setPassword} secure />
 
-        <Button title={loading ? 'Signing in…' : 'Sign in'} onPress={submit} disabled={loading} />
+          <Pressable
+            onPress={() => setRememberMe((v) => !v)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginBottom: 14 }}
+          >
+            <View
+              style={{
+                width: 16,
+                height: 16,
+                borderRadius: 4,
+                borderWidth: 1,
+                borderColor: C.line,
+                backgroundColor: rememberMe ? C.accent : 'transparent',
+              }}
+            />
+            <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.mono }}>remember username</Text>
+          </Pressable>
 
-        <Pressable onPress={() => setAdvanced((v) => !v)} style={{ marginTop: 16 }}>
-          <Text style={{ color: C.accent, fontSize: 13 }}>{advanced ? 'Hide advanced' : 'Advanced'}</Text>
-        </Pressable>
-        {advanced ? (
-          <View style={{ marginTop: 8 }}>
-            <Field label="API base URL" value={url} onChangeText={setUrl} />
-            <Field label="Tenant (optional)" value={tenant} onChangeText={setTenant} />
-          </View>
-        ) : null}
+          <Button title={loading ? 'signing in…' : './sign-in'} onPress={submit} disabled={loading} />
+
+          <Pressable onPress={() => setAdvanced((v) => !v)} style={{ marginTop: 16 }}>
+            <Text style={{ color: C.lavender, fontSize: 12, fontFamily: FONT.mono }}>
+              {advanced ? '# hide advanced' : '# advanced'}
+            </Text>
+          </Pressable>
+          {advanced ? (
+            <View style={{ marginTop: 8 }}>
+              <Field label="api base url" value={url} onChangeText={setUrl} />
+              <Field label="tenant (optional)" value={tenant} onChangeText={setTenant} />
+            </View>
+          ) : null}
+        </View>
       </View>
     </View>
   );

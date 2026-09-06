@@ -21,8 +21,6 @@ export function OnboardingScreen() {
   );
 }
 
-// Extracted so OnboardingScreen.web.js can mount the real, functional wizard
-// as the final "console" chapter of its apple.com/airpods-style scroll story.
 export function OnboardingConsole() {
   const { C, policies, scenarios, putPolicy, putScenario, loading, setScreen } = useApp();
   const [policyDone, setPolicyDone] = useState(policies.length > 0);
@@ -31,6 +29,7 @@ export function OnboardingConsole() {
   return (
     <>
       <PageHeader
+        eyebrow="Setup"
         title="Onboarding"
         sub="Define the event types you care about and the reliability contract that governs them."
       />

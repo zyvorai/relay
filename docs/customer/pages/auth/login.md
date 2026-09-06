@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Sign in to the embedded operator console — Apple Store–style chapter login with demo credentials, API base URL, or OIDC SSO.
+Sign in to the embedded operator console — Terminal.app-style auth window with demo credentials, API base URL, or OIDC SSO.
 
 ## When to use it
 
@@ -18,12 +18,12 @@ Sign in to the embedded operator console — Apple Store–style chapter login w
 ## Operate from the console (UX)
 
 1. Open `https://<host>:<port>/` (commonly `:8443` or `:18080` with TLS). Accept self-signed cert once if needed.
-2. **Hero chapter:** Read the Relay headline; use **Continue with SSO** when OIDC browser flow is configured, or **Demo sign in** to scroll to credentials.
-3. **Sign-in chapter:** Enter username → **Continue** → password → **Sign In** (default demo credentials `demo` / `demo`).
-4. Optional: open **Advanced options** for API base URL, tenant, or manual OIDC token exchange.
+2. In the Terminal login window, enter username and password (default demo credentials `demo` / `demo`), then **./sign-in**.
+3. When OIDC is configured, use **Sign in with SSO** (or paste an ID token under **Advanced**).
+4. Optional **Advanced**: API base URL, tenant, or manual OIDC token exchange.
 5. **Remember username** stores only the username locally — never the password.
 6. **Empty / fail:** Wrong API URL → health fails; 401 → check demo flags / JWT secret / IdP.
-7. **Success:** Light console shell with Overview · Events · … subnav; Health / LIVE indicators populate.
+7. **Success:** Black Terminal console shell with Overview · Events · … rail; Health / LIVE indicators populate.
 
 Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Relay → pubsub → edge (see website Relay stack onboarding).
 

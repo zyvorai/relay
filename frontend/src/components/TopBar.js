@@ -17,7 +17,7 @@ export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, s
         height: NAV_H,
         borderBottomWidth: 1,
         borderColor: C.navBorder,
-        paddingHorizontal: 20,
+        paddingHorizontal: showMobileBrand ? 14 : 20,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
@@ -26,54 +26,62 @@ export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, s
       }}
     >
       {showMobileBrand ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginRight: 'auto' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 'auto', minWidth: 0 }}>
           <BrandMark size={24} />
-          <Text style={{ color: C.text, fontFamily: FONT.display, fontSize: 14, fontWeight: '600' }}>Relay</Text>
+          <Text style={{ color: C.text, fontFamily: FONT.display, fontSize: 14, fontWeight: '600' }} numberOfLines={1}>
+            Relay
+          </Text>
         </View>
       ) : (
         <View style={{ flex: 1 }} />
       )}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: showMobileBrand ? 0 : 'auto' }}>
-        <Pressable
-          onPress={onSearchClick}
-          onHoverIn={() => setHoverSearch(true)}
-          onHoverOut={() => setHoverSearch(false)}
-          accessibilityLabel="Open search"
-          style={{
-            width: 240,
-            maxWidth: '40vw',
-            height: 32,
-            borderRadius: 10,
-            borderWidth: 1,
-            borderColor: hoverSearch ? C.accent + '66' : C.line,
-            backgroundColor: C.panel,
-            flexDirection: 'row',
-            alignItems: 'center',
-            paddingHorizontal: 10,
-            gap: 8,
-            ...MOTION.fast,
-            ...(hoverSearch ? { boxShadow: `0 0 0 3px ${C.accent}18` } : {}),
-          }}
-        >
-          <Feather name="search" size={13} color={C.muted2} />
-          <Text style={{ color: C.muted2, fontSize: 13, flex: 1, fontFamily: FONT.body }}>Search…</Text>
-          <View
+        {showMobileBrand ? (
+          <IconBtn C={C} onPress={onSearchClick} title="Search">
+            <Feather name="search" size={14} color={C.muted} />
+          </IconBtn>
+        ) : (
+          <Pressable
+            onPress={onSearchClick}
+            onHoverIn={() => setHoverSearch(true)}
+            onHoverOut={() => setHoverSearch(false)}
+            accessibilityLabel="Open search"
             style={{
-              paddingHorizontal: 6,
-              paddingVertical: 2,
-              borderRadius: 6,
+              width: 240,
+              maxWidth: 280,
+              height: 32,
+              borderRadius: 10,
               borderWidth: 1,
-              borderColor: C.hairline,
-              backgroundColor: C.surface1,
+              borderColor: hoverSearch ? C.accent + '66' : C.line,
+              backgroundColor: C.panel,
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: 10,
+              gap: 8,
+              ...MOTION.fast,
+              ...(hoverSearch ? { boxShadow: `0 0 0 3px ${C.accent}18` } : {}),
             }}
           >
-            <Text style={{ color: C.muted2, fontSize: 10, fontWeight: '600', fontFamily: FONT.mono }}>⌘K</Text>
-          </View>
-        </Pressable>
+            <Feather name="search" size={13} color={C.muted2} />
+            <Text style={{ color: C.muted2, fontSize: 13, flex: 1, fontFamily: FONT.body }}>Search…</Text>
+            <View
+              style={{
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                borderRadius: 6,
+                borderWidth: 1,
+                borderColor: C.hairline,
+                backgroundColor: C.surface1,
+              }}
+            >
+              <Text style={{ color: C.muted2, fontSize: 10, fontWeight: '600', fontFamily: FONT.mono }}>⌘K</Text>
+            </View>
+          </Pressable>
+        )}
 
-        <IconBtn C={C} onPress={toggleTheme} title="Theme">
-          <Feather name={mode === 'dark' ? 'moon' : 'sun'} size={14} color={mode === 'dark' ? C.accent : C.amber} />
+        <IconBtn C={C} onPress={toggleTheme} title={mode === 'dark' ? 'Light theme' : 'Dark theme'}>
+          <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={14} color={mode === 'dark' ? C.amber : C.muted} />
         </IconBtn>
 
         <Pressable
@@ -86,11 +94,11 @@ export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, s
             borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundImage: 'linear-gradient(145deg, #ff5a15, #cc420a)',
-            backgroundColor: C.accent,
+            backgroundImage: 'linear-gradient(145deg, #ffb340, #ff9f0a)',
+            backgroundColor: '#ff9f0a',
           }}
         >
-          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 11, fontFamily: FONT.display }}>{initial}</Text>
+          <Text style={{ color: '#000', fontWeight: '700', fontSize: 11, fontFamily: FONT.display }}>{initial}</Text>
         </Pressable>
       </View>
     </View>

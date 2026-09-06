@@ -2,26 +2,26 @@
 
 The Expo / React Native Web operator console is embedded in the Go binary (`backend/internal/webui/`) and served at `/`.
 
-**Visual system:** Zyvor / Kryton-aligned — orange accent (`#cc420a` light / `#f97316` dark), Z mark, Outfit + Source Sans 3, cool gray surfaces. Reference: Kryton operator UI and [zyvor.dev](https://zyvor.dev).
+**Visual system:** macOS Terminal–inspired — black canvas, ANSI greens/cyans/ambers/magentas, SF Mono / JetBrains Mono. Default theme is **dark**. Brand mark stays Zyvor orange.
 
 ## Shell
 
 | Region | Job |
 |--------|-----|
-| **Sidebar** (220 / 64) | Z mark + Relay by Zyvor (links to zyvor.dev), primary nav, control-loop shortcuts, attention, live status |
-| **TopBar** | Right cluster: compact Search… (⌘K) + theme + avatar sign-out; mobile brand when rail hidden |
+| **Sidebar** (220 / 64) | Z mark + Relay by zyvor, primary nav, control-loop shortcuts, attention, live status |
+| **TopBar** | Right cluster: compact Search… (⌘K) + theme + avatar; mobile brand when rail hidden |
 | **Command palette** | Jump to screens / filters |
 | **Mobile strip** | Horizontal nav when viewport &lt; 1000px |
 
 ## Tokens
 
-See `frontend/src/theme.js`. Primary CTA and active nav use Zyvor orange. Status greens/ambers/reds stay semantic.
+See `frontend/src/theme.js`. Primary accent `#32d74b` (terminal green). Status uses bright ANSI colors.
 
 ## Screens
 
 Overview · Events · Event detail · DLQ · Categories · Policies · Providers · Simulator · Settings · Onboarding · Tenants · Login.
 
-Login is a centered Zyvor auth card (not Apple Store chapter scroll).
+Login is a Terminal.app-style window (traffic lights + prompt).
 
 ## Product lines
 

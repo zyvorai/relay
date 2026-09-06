@@ -174,7 +174,7 @@ export function SectionTitle({ eyebrow, title, right }) {
 }
 
 export function Button({ title, onPress, kind = 'primary', tone, disabled = false, compact = false, icon }) {
-  const { C } = useApp();
+  const { C, mode } = useApp();
   const [hover, setHover] = useState(false);
   let cfg;
   if (kind === 'danger') {
@@ -210,7 +210,7 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
   } else {
     cfg = {
       bg: C.accent,
-      fg: '#ffffff',
+      fg: mode === 'dark' ? '#000000' : '#ffffff',
       border: 'transparent',
       hoverBorder: 'transparent',
       hoverBg: C.accentDeep,

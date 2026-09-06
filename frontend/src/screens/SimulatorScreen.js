@@ -86,6 +86,7 @@ export function SimulatorScreen() {
 
       <View style={{ marginTop: 32 }}>
         <PageHeader
+          eyebrow="Intake"
           title="Custom event"
           sub="Posts through the same durable accept path as Pub/Sub push — including idempotency suppression."
           style={{ marginBottom: S[4] }}

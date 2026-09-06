@@ -53,7 +53,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Private Kubernetes helpers (`deploy-k8s.sh`) | Done |
 | Postgres + memory stores | Done |
 | OpenAPI | Done |
-| Operator console (complete UX) | Done — Apple Store light theme — [UX.md](UX.md) |
+| Operator console (complete UX) | Done — black Terminal UX — [UX.md](UX.md) |
 | Admin **Settings** (full config UX) | Done — [UX_SETTINGS.md](UX_SETTINGS.md) · migration `006_settings.sql` |
 | Remote customer handoff (no site visit) | Done — [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) |
 | Atlas storage integration (optional) | Done — [ATLAS_STORAGE.md](ATLAS_STORAGE.md) |

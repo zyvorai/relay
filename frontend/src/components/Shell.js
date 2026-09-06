@@ -11,6 +11,7 @@ import { Sidebar, MobileNavStrip, useSidebarCollapse } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
 import { dashboardRingsFromData } from './dashboard/ControlLoopRings';
+import { FONT } from '../theme';
 
 export function Shell({ children }) {
   const { width } = useWindowDimensions();
@@ -149,14 +150,14 @@ export function Shell({ children }) {
               color: C.muted2,
               fontSize: 10,
               paddingVertical: 12,
-              fontFamily: 'Source Sans 3, system-ui, sans-serif',
+              fontFamily: FONT.mono,
             }}
           >
-            Relay by Zyvor ·{' '}
+            relay@zyvor ~{' '}
             <Text
               accessibilityRole="link"
               onPress={() => typeof window !== 'undefined' && window.open('https://zyvor.dev', '_blank', 'noopener')}
-              style={{ color: C.accent }}
+              style={{ color: C.amber || C.accent }}
             >
               zyvor.dev
             </Text>

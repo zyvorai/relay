@@ -28,9 +28,6 @@ export function EventDetailScreen() {
   );
 }
 
-// Extracted so EventDetailScreen.web.js can mount the real, functional event
-// detail view as the final "console" chapter of its scroll story. Assumes a
-// selected event already exists — callers must guard the empty state themselves.
 export function EventDetailConsole() {
   const { width } = useWindowDimensions();
   const { C, selectedEvent: x, setScreen, ack, execute, confirm, loading } = useApp();
@@ -42,33 +39,22 @@ export function EventDetailConsole() {
 
   return (
     <>
-      <Button title="← Back to events" kind="secondary" compact onPress={() => setScreen('events')} />
+      <PageHeader
+        eyebrow="Event detail"
+        title={e.type}
+        sub={`${e.source} · ${e.id}`}
+        right={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Badge state={e.state} />
+            <Button title="Back" kind="secondary" compact onPress={() => setScreen('events')} />
+          </View>
+        }
+      />
 
-      <View style={{ marginTop: S[5], flexDirection: wide ? 'row' : 'column', gap: S[4] + 2 }}>
+      <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2 }}>
         <View style={{ flex: 1.5 }}>
           <Card elevated style={{ padding: S[6] - 4 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 1.4, fontFamily: FONT.mono }}>
-                  EVENT · {e.id}
-                </Text>
-                <Text
-                  style={{
-                    color: C.text,
-                    fontSize: 30,
-                    fontWeight: '600',
-                    letterSpacing: -1,
-                    marginTop: 10,
-                    fontFamily: FONT.display,
-                  }}
-                >
-                  {e.type}
-                </Text>
-                <Text style={{ color: C.muted, fontSize: 13, marginTop: 8, fontFamily: FONT.mono }}>{e.source}</Text>
-              </View>
-              <Badge state={e.state} />
-            </View>
-            <View style={{ marginTop: 28 }}>
+            <View style={{ marginTop: 4 }}>
               <FlowProgress state={e.state} />
             </View>
             {terminal ? (
@@ -114,7 +100,7 @@ export function EventDetailConsole() {
           </Card>
 
           <View style={{ marginTop: 22 }}>
-            <PageHeader title="Timeline" sub="Immutable audit trail for this event." style={{ marginBottom: S[3] }} />
+            <PageHeader eyebrow="Audit" title="Timeline" sub="Immutable audit trail for this event." style={{ marginBottom: S[3] }} />
             <Card>
               {(x.timeline || []).length ? (
                 <Timeline items={x.timeline || []} />
@@ -126,7 +112,7 @@ export function EventDetailConsole() {
         </View>
 
         <View style={{ flex: 1 }}>
-          <PageHeader title="Evidence" sub="Contract fields and verification proof." style={{ marginBottom: S[3] }} />
+          <PageHeader eyebrow="Proof" title="Evidence" sub="Contract fields and verification proof." style={{ marginBottom: S[3] }} />
           <Card>
             <KV k="Severity" v={e.severity} />
             <KV k="Policy" v={e.policy_id || 'unmatched'} />

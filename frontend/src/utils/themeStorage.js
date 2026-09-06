@@ -4,7 +4,7 @@
 // Persists an explicit light/dark choice across reloads. Web-only (same
 // localStorage-guarded pattern as sessionStorage.js) — until the user picks
 // one, AppContext falls back to the system color scheme.
-const KEY = 'relay_theme_v1';
+const KEY = 'relay_theme_v2';
 
 export function loadStoredTheme() {
   try {

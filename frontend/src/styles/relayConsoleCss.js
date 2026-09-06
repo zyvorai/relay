@@ -1,26 +1,31 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-/** Lean console CSS: fonts, ambient, a11y. Tokens live in theme.js. */
+/** Terminal console CSS: mono fonts, black canvas, ANSI accents. */
 
 export default `
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 :root {
-  --accent: #cc420a;
-  --accent2: #e04f12;
-  --accent-glow: rgba(204, 66, 10, 0.2);
-  --font-display: "Outfit", "Source Sans 3", system-ui, sans-serif;
-  --font-text: "Source Sans 3", "Outfit", system-ui, sans-serif;
-  --font-mono: ui-monospace, "JetBrains Mono", Consolas, monospace;
-  color-scheme: light;
+  --accent: #32d74b;
+  --accent2: #30db5b;
+  --accent-glow: rgba(50, 215, 75, 0.28);
+  --cyan: #64d2ff;
+  --amber: #ffd60a;
+  --magenta: #bf5af2;
+  --red: #ff453a;
+  --orange: #ff9f0a;
+  --font-display: "SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, monospace;
+  --font-text: "SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, monospace;
+  --font-mono: "SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, monospace;
+  color-scheme: dark;
 }
 
-[data-theme="dark"] {
-  --accent: #f97316;
-  --accent2: #ff7a2e;
-  --accent-glow: rgba(249, 115, 22, 0.22);
-  color-scheme: dark;
+[data-theme="light"] {
+  --accent: #248a3d;
+  --accent2: #1b6b30;
+  --accent-glow: rgba(40, 205, 65, 0.2);
+  color-scheme: light;
 }
 
 html, body, #root {
@@ -29,47 +34,58 @@ html, body, #root {
   font-family: var(--font-text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  letter-spacing: -0.01em;
 }
 
 .relay-console-body {
-  background: #f0f2f5;
+  background: #000;
+  color: #f5f5f7;
 }
-[data-theme="dark"] .relay-console-body {
-  background: #12161e;
+[data-theme="light"] .relay-console-body {
+  background: #f5f5f7;
+  color: #1c1c1e;
 }
 
 .relay-ambient {
   position: fixed;
   pointer-events: none;
   z-index: 0;
-  width: 520px;
-  height: 520px;
-  right: -180px;
-  top: -220px;
+  width: 480px;
+  height: 480px;
+  right: -160px;
+  top: -200px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 90, 21, 0.14), transparent 68%);
+  background: radial-gradient(circle, rgba(50, 215, 75, 0.12), transparent 68%);
   filter: blur(2px);
-  opacity: 0.45;
+  opacity: 0.55;
+}
+[data-theme="light"] .relay-ambient {
+  background: radial-gradient(circle, rgba(40, 205, 65, 0.1), transparent 68%);
+  opacity: 0.4;
 }
 
 @keyframes relay-fade-up {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes relay-shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
-@keyframes relay-view-in {
-  from { opacity: 0; transform: translateY(3px); }
-  to { opacity: 1; transform: none; }
+@keyframes relay-cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
-.relay-fade-up {
-  animation: relay-fade-up 0.28s ease both;
-}
-.relay-view-in {
-  animation: relay-view-in 0.28s ease both;
+.relay-fade-up { animation: relay-fade-up 0.22s ease both; }
+.relay-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  animation: relay-cursor-blink 1s step-end infinite;
 }
 
 button, input, select, textarea {
@@ -77,10 +93,11 @@ button, input, select, textarea {
 }
 
 *:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
   outline-offset: 2px;
 }
 
+/* —— Login: Terminal.app window —— */
 .relay-login-page {
   min-height: 100dvh;
   display: flex;
@@ -89,8 +106,8 @@ button, input, select, textarea {
   padding: 24px;
   position: relative;
   isolation: isolate;
-  background: #f0f2f5;
-  color: #1a2332;
+  background: #000;
+  color: #f5f5f7;
   font-family: var(--font-text);
 }
 .relay-login-page::before {
@@ -98,126 +115,165 @@ button, input, select, textarea {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(60% 45% at 50% 8%, rgba(255, 90, 21, 0.1), transparent 70%);
+  background:
+    radial-gradient(50% 40% at 20% 10%, rgba(50, 215, 75, 0.08), transparent 60%),
+    radial-gradient(40% 35% at 85% 80%, rgba(100, 210, 255, 0.06), transparent 55%);
 }
 .relay-login-card {
   position: relative;
   z-index: 1;
-  width: min(400px, 100%);
-  background: #fff;
-  border: 1px solid rgba(26, 35, 50, 0.12);
-  border-radius: 16px;
-  padding: 28px 24px;
-  box-shadow: 0 12px 36px rgba(26, 35, 50, 0.08);
+  width: min(420px, 100%);
+  background: #0c0c0c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 0;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(50, 215, 75, 0.08);
+  overflow: hidden;
+}
+.relay-login-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  background: #1a1a1a;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.relay-login-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.relay-login-dot.r { background: #ff5f57; }
+.relay-login-dot.y { background: #febc2e; }
+.relay-login-dot.g { background: #28c840; }
+.relay-login-titlebar span {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: #8e8e93;
+  margin-right: 48px;
+}
+.relay-login-body {
+  padding: 22px 20px 20px;
 }
 .relay-login-brand {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 22px;
-  text-align: center;
-}
-.relay-login-brand img {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  box-shadow: 0 6px 16px rgba(255, 90, 21, 0.28);
+  align-items: flex-start;
+  gap: 6px;
+  margin-bottom: 18px;
+  text-align: left;
 }
 .relay-login-brand strong {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 15px;
   font-weight: 600;
+  color: var(--accent);
   letter-spacing: -0.02em;
 }
 .relay-login-brand span {
-  font-size: 13px;
-  color: #5a6578;
+  font-size: 12px;
+  color: #8e8e93;
+}
+.relay-login-prompt {
+  color: var(--cyan);
+  font-size: 12px;
+  margin-bottom: 14px;
+}
+.relay-login-prompt em {
+  color: var(--amber);
+  font-style: normal;
 }
 .relay-login-field {
   display: grid;
   gap: 6px;
   margin-bottom: 12px;
   font-size: 11px;
-  font-weight: 600;
-  color: #5a6578;
+  font-weight: 500;
+  color: #8e8e93;
 }
 .relay-login-field input {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid rgba(26, 35, 50, 0.18);
-  background: #f7f8fa;
-  color: #1a2332;
-  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #000;
+  color: #f5f5f7;
+  border-radius: 8px;
   padding: 10px 12px;
-  font-size: 14px;
+  font-size: 13px;
+  font-family: var(--font-mono);
   outline: none;
+  caret-color: var(--accent);
 }
 .relay-login-field input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 .relay-login-error {
   margin: 0 0 12px;
   padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(196, 60, 60, 0.1);
-  color: #c43c3c;
-  font-size: 13px;
+  border-radius: 8px;
+  background: rgba(255, 69, 58, 0.12);
+  border: 1px solid rgba(255, 69, 58, 0.35);
+  color: var(--red);
+  font-size: 12px;
 }
 .relay-login-primary {
   width: 100%;
   border: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   padding: 11px 16px;
   background: var(--accent);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
+  color: #000;
+  font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 18px var(--accent-glow);
+  font-family: var(--font-mono);
+  box-shadow: 0 0 20px var(--accent-glow);
 }
 .relay-login-primary:hover { background: var(--accent2); }
-.relay-login-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.relay-login-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 .relay-login-secondary {
   width: 100%;
   margin-top: 8px;
-  border: 1px solid rgba(26, 35, 50, 0.12);
-  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
   padding: 10px 16px;
-  background: #fff;
-  color: #1a2332;
-  font-size: 14px;
+  background: transparent;
+  color: var(--cyan);
+  font-size: 13px;
   cursor: pointer;
+  font-family: var(--font-mono);
 }
-.relay-login-secondary:hover { background: #eef1f4; }
+.relay-login-secondary:hover { background: rgba(100, 210, 255, 0.08); }
 .relay-login-advanced {
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px solid rgba(26, 35, 50, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 .relay-login-toggle {
   background: none;
   border: 0;
-  color: var(--accent);
-  font-size: 13px;
+  color: var(--magenta);
+  font-size: 12px;
   cursor: pointer;
   padding: 0;
   margin-bottom: 10px;
+  font-family: var(--font-mono);
 }
 .relay-login-row {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 10px 0 14px;
-  font-size: 13px;
-  color: #5a6578;
+  font-size: 12px;
+  color: #8e8e93;
 }
 .relay-login-foot {
-  margin-top: 18px;
-  text-align: center;
+  margin-top: 16px;
+  text-align: left;
   font-size: 11px;
-  color: #8490a3;
+  color: #6e6e73;
 }
-.relay-login-foot a { color: var(--accent); text-decoration: none; }
+.relay-login-foot a { color: var(--orange); text-decoration: none; }
 `;

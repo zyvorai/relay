@@ -5,7 +5,7 @@ import React from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { FONT } from '../theme';
 
-/** Zyvor Z mark — orange gradient tile (matches zyvor.dev / Kryton). */
+/** Zyvor Z mark — bright brand tile on terminal black. */
 export function BrandMark({ size = 28, style }) {
   return (
     <View
@@ -14,20 +14,19 @@ export function BrandMark({ size = 28, style }) {
         {
           width: size,
           height: size,
-          borderRadius: Math.round(size * 0.28),
+          borderRadius: Math.round(size * 0.22),
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#cc420a',
-          // web
-          backgroundImage: 'linear-gradient(145deg, #ff5a15, #cc420a)',
-          boxShadow: '0 4px 12px rgba(255,90,21,0.22)',
+          backgroundColor: '#ff9f0a',
+          backgroundImage: 'linear-gradient(145deg, #ffb340, #ff9f0a)',
+          boxShadow: '0 0 14px rgba(255,159,10,0.35)',
         },
         style,
       ]}
     >
       <Text
         style={{
-          color: '#fff',
+          color: '#000',
           fontWeight: '800',
           fontSize: Math.round(size * 0.48),
           fontFamily: FONT.display,
@@ -63,10 +62,10 @@ export function BrandLink({ C, collapsed = false, product = 'Relay', size = 28 }
       <BrandMark size={size} />
       {!collapsed ? (
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={{ color: C.text, fontFamily: FONT.display, fontSize: 14, fontWeight: '600', letterSpacing: -0.2 }}>
+          <Text style={{ color: C.muted, fontFamily: FONT.display, fontSize: 14, fontWeight: '600', letterSpacing: -0.2 }}>
             {product}
           </Text>
-          <Text style={{ color: C.muted, fontFamily: FONT.body, fontSize: 12, marginTop: 1 }}>by Zyvor</Text>
+          <Text style={{ color: C.muted2, fontFamily: FONT.mono, fontSize: 11, marginTop: 1 }}>by zyvor</Text>
         </View>
       ) : null}
     </Pressable>

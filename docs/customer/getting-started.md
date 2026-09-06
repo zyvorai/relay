@@ -31,7 +31,7 @@ Full stack (Relay → pubsub → edge → first Accept/Act): use the public **Re
 | **Onboarding** | First policy + scenario (admin) |
 | **Tenants** | Superadmin registry only |
 
-Shell: sidebar NAVIGATE · CONTROL LOOP · ATTENTION · TopBar ⌘K · theme toggle · subnav tabs.
+Shell: sidebar nav · CONTROL LOOP · ATTENTION · TopBar ⌘K search · theme toggle · black Terminal chrome (ANSI green).
 
 ## 3. First Accept checklist
 

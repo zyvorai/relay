@@ -68,7 +68,7 @@ export function GlassHero({ children, variant = 'healthy', style }) {
           overflow: 'hidden',
           backgroundColor: C.panel,
           ...SHADOW.card,
-          backgroundImage: `radial-gradient(circle at 82% 14%, ${C.accent}28, transparent 42%)`,
+          backgroundImage: `radial-gradient(circle at 82% 14%, ${C.accent}22, transparent 42%), radial-gradient(circle at 12% 80%, ${C.cyan || C.mistBlue}14, transparent 40%)`,
         },
         style,
       ]}

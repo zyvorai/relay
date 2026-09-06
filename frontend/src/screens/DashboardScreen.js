@@ -25,8 +25,6 @@ export function DashboardScreen() {
   );
 }
 
-// Extracted so DashboardScreen.web.js can mount the real, functional dashboard
-// as the final "console" chapter of its apple.com/airpods-style scroll story.
 export function DashboardConsole() {
   const { width } = useWindowDimensions();
   const { C, dashboard: d, openEvent, simulate, loading, goEvents, attention, scenarios, isAdmin, setScreen, live, ready } = useApp();

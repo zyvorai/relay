@@ -74,7 +74,7 @@ After chaos / multi-zone / provider-outage runs, fill [RELIABILITY_EVIDENCE.md](
 
 ## UX surfaces → API checks (L7)
 
-Visual design (Apple Store light theme, Action Blue CTAs, button kinds) is specified in [UX.md](UX.md) and validated via L13 `scripts/chrome-ui-test.sh` after deploy; L7 covers API contracts only.
+Visual design (black Terminal console, ANSI accents, button kinds) is specified in [UX.md](UX.md) and validated via L13 `scripts/chrome-ui-test.sh` after deploy; L7 covers API contracts only.
 
 | Console surface | API assertions |
 |-----------------|----------------|

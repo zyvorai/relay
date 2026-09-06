@@ -7,7 +7,7 @@ import { S } from '../theme';
 import { eventStoreCardProps, StoreCard } from './StoreCard';
 import { FlowProgress } from './FlowProgress';
 
-/** Event list card — Store product card + control-loop stepper. */
+/** Event list card with control-loop stepper. */
 export function EventCard({ event, onPress, style }) {
   const props = eventStoreCardProps(event);
   return (

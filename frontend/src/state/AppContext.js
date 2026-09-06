@@ -18,7 +18,7 @@ import { DARK, LIGHT, SHADOW, syncDocumentTheme } from '../theme';
 const AppContext = createContext(null);
 
 function initialThemeMode() {
-  return loadStoredTheme() || 'light';
+  return loadStoredTheme() || 'dark';
 }
 
 function restoreSession() {

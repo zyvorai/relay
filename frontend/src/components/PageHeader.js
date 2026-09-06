@@ -6,7 +6,7 @@ import { Text, View } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 
-/** Kryton-style page header: accent eyebrow + title + lead + right CTA. */
+/** Terminal-style page header: accent prompt eyebrow + mono title. */
 export function PageHeader({ eyebrow, title, sub, right, style }) {
   const { C } = useApp();
   return (
@@ -16,9 +16,9 @@ export function PageHeader({ eyebrow, title, sub, right, style }) {
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'flex-end',
-          gap: 24,
-          paddingTop: 14,
-          paddingBottom: 18,
+          gap: 20,
+          paddingTop: 10,
+          paddingBottom: 16,
           marginBottom: S[2],
         },
         style,
@@ -28,39 +28,38 @@ export function PageHeader({ eyebrow, title, sub, right, style }) {
         {eyebrow ? (
           <Text
             style={{
-              color: C.accent,
-              fontSize: 12,
+              color: C.cyan || C.mistBlue,
+              fontSize: 11,
               fontWeight: '600',
-              letterSpacing: 0.8,
-              textTransform: 'uppercase',
-              opacity: 0.85,
-              fontFamily: FONT.body,
+              letterSpacing: 0.4,
+              fontFamily: FONT.mono,
               marginBottom: 6,
             }}
           >
-            {eyebrow}
+            {`› ${String(eyebrow).toLowerCase()}`}
           </Text>
         ) : null}
         <Text
           style={{
             color: C.text,
-            fontSize: 32,
+            fontSize: 26,
             fontWeight: '600',
-            letterSpacing: -0.5,
+            letterSpacing: -0.4,
             fontFamily: FONT.display,
-            lineHeight: 36,
+            lineHeight: 32,
           }}
         >
           {title}
+          <Text style={{ color: C.accent }}>_</Text>
         </Text>
         {sub ? (
           <Text
             style={{
               color: C.muted,
-              fontSize: 16,
-              lineHeight: 24,
-              marginTop: 10,
-              maxWidth: 560,
+              fontSize: 13,
+              lineHeight: 20,
+              marginTop: 8,
+              maxWidth: 640,
               fontFamily: FONT.body,
             }}
           >
@@ -79,12 +78,12 @@ export function PanelLabel({ children, style }) {
     <Text
       style={[
         {
-          color: C.muted2,
-          fontSize: 11,
-          fontWeight: '700',
-          letterSpacing: 1,
+          color: C.amber,
+          fontSize: 10,
+          fontWeight: '600',
+          letterSpacing: 0.8,
           textTransform: 'uppercase',
-          fontFamily: FONT.body,
+          fontFamily: FONT.mono,
           marginBottom: 8,
         },
         style,

@@ -90,7 +90,7 @@ export function StoreCard({ eyebrow, eyebrowColor, title, tagline, meta, onPress
   );
 }
 
-/** Horizontal scroll row — Apple Store “The latest.” carousel. */
+/** Horizontal scroll row for recent items. */
 export function StoreCarousel({ children, style }) {
   return (
     <ScrollView
@@ -129,7 +129,7 @@ export function eventStoreCardProps(event) {
   };
 }
 
-/** Recent event as a Store product card. */
+/** Recent event card. */
 export function EventStoreCard({ event, onPress, width = 280 }) {
   const props = eventStoreCardProps(event);
   return <StoreCard {...props} onPress={onPress} width={width} />;
@@ -139,7 +139,7 @@ export function policyStoreCardProps(policy) {
   const match = [...(policy.event_types || []), ...(policy.severities || [])].slice(0, 4);
   return {
     eyebrow: policy.enabled ? 'ENABLED' : 'DISABLED',
-    eyebrowColor: policy.enabled ? undefined : '#ff3b30',
+    eyebrowColor: policy.enabled ? undefined : '#c43c3c',
     title: policy.name || policy.id,
     tagline: policy.description || 'Reliability contract',
     meta: match.length ? match.join(' · ') : 'No match rules',
