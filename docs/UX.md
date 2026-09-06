@@ -2,7 +2,7 @@
 
 The Expo / React Native Web operator console is embedded in the Go binary (`backend/internal/webui/`) and served at `/`.
 
-**Visual system:** Matches **Zyvor Fabric** / [zyvor.dev](https://zyvor.dev) — Apple AirPods palette (`--zf-*`), SF Pro, Fabric link blues. Brand mark is the open orange **Z** (`#ff5a15`) + lowercase **zyvor** lockup. Default theme is **dark**.
+**Visual system:** Matches **Zyvor Fabric** / [zyvor.dev](https://zyvor.dev) — Apple AirPods palette (`--zf-*`), SF Pro, Fabric link blues. Brand mark is the open orange **Z** (`#ff5a15`) + lowercase **zyvor** lockup. Default theme is **light**.
 
 ## Shell
 

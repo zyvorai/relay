@@ -32,7 +32,7 @@ export const ZYVOR_ORANGE = '#ff5a15';
 export const ZYVOR_ORANGE_HOT = '#ff7340';
 export const ACTION_BLUE = '#0066cc';
 
-/** Light mode — Fabric --zf-* light. */
+/** Light mode — Fabric --zf-* light. Default. */
 export const LIGHT = {
   bg: '#f5f5f7',
   bg2: '#e8e8ed',
@@ -98,7 +98,7 @@ export const LIGHT = {
   brand: '#ff5a15',
 };
 
-/** Dark mode — Fabric --zf-* dark. Default. */
+/** Dark mode — Fabric --zf-* dark. */
 export const DARK = {
   bg: '#000000',
   bg2: '#1c1c1e',

@@ -56,8 +56,10 @@ export function Badge({ state, label }) {
         alignSelf: 'flex-start',
         paddingHorizontal: S[3] - 1,
         paddingVertical: S[1] + 1,
-        borderRadius: R.sm,
-        backgroundColor: C.panel2,
+        borderRadius: R.pill,
+        backgroundColor: t.bg,
+        borderWidth: 1,
+        borderColor: t.fg + '59',
         ...MOTION.fast,
       }}
     >
@@ -278,7 +280,7 @@ export function Empty({ title, body, icon }) {
       {icon ? (
         <IconTile icon={icon} size={56} iconSize={24} fg={C.muted} bg={C.surface1} style={{ marginBottom: S[3] }} />
       ) : null}
-      <Text style={{ color: C.text, fontSize: 17, fontWeight: '800', fontFamily: FONT.display }}>{title}</Text>
+      <Text style={{ color: C.text, fontSize: 21, fontWeight: '600', letterSpacing: -0.34, fontFamily: FONT.display }}>{title}</Text>
       <Text style={{ color: C.muted, fontSize: 13, textAlign: 'center', maxWidth: 420, marginTop: S[1] + 3, lineHeight: 19 }}>
         {body}
       </Text>
@@ -286,8 +288,9 @@ export function Empty({ title, body, icon }) {
   );
 }
 
-export function Field({ label, value, onChangeText, placeholder, multiline = false, secure = false, onBlur, mono = false }) {
-  const { C } = useApp();
+export function Field({ label, value, onChangeText, placeholder, multiline = false, secure = false, onBlur, mono = false, colors }) {
+  const { C: appC } = useApp();
+  const C = colors || appC;
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ marginTop: S[3] }}>

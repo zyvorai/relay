@@ -7,27 +7,6 @@ export default `
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 :root {
-  --zf-ink: #f5f5f7;
-  --zf-muted: #98989d;
-  --zf-canvas: #000000;
-  --zf-surface: #1c1c1e;
-  --zf-hairline: #38383a;
-  --zf-link: #2997ff;
-  --accent: #2997ff;
-  --accent2: #6cb6ff;
-  --accent-glow: rgba(41, 151, 255, 0.28);
-  --cyan: #64d2ff;
-  --amber: #ff9f0a;
-  --magenta: #bf5af2;
-  --red: #ff453a;
-  --orange: #ff5a15;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
-  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
-  --font-mono: "SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, monospace;
-  color-scheme: dark;
-}
-
-[data-theme="light"] {
   --zf-ink: #1d1d1f;
   --zf-muted: #6e6e73;
   --zf-canvas: #f5f5f7;
@@ -37,7 +16,28 @@ export default `
   --accent: #0066cc;
   --accent2: #0077ed;
   --accent-glow: rgba(0, 102, 204, 0.2);
+  --cyan: #64d2ff;
+  --amber: #ff9f0a;
+  --magenta: #bf5af2;
+  --red: #ff453a;
+  --orange: #ff5a15;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, monospace;
   color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --zf-ink: #f5f5f7;
+  --zf-muted: #98989d;
+  --zf-canvas: #000000;
+  --zf-surface: #1c1c1e;
+  --zf-hairline: #38383a;
+  --zf-link: #2997ff;
+  --accent: #2997ff;
+  --accent2: #6cb6ff;
+  --accent-glow: rgba(41, 151, 255, 0.28);
+  color-scheme: dark;
 }
 
 html, body, #root {
@@ -50,12 +50,12 @@ html, body, #root {
 }
 
 .relay-console-body {
-  background: #000;
-  color: #f5f5f7;
-}
-[data-theme="light"] .relay-console-body {
   background: #f5f5f7;
   color: #1c1c1e;
+}
+[data-theme="dark"] .relay-console-body {
+  background: #000;
+  color: #f5f5f7;
 }
 
 .relay-ambient {
@@ -67,13 +67,13 @@ html, body, #root {
   right: -160px;
   top: -200px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(41, 151, 255, 0.1), transparent 68%);
-  filter: blur(2px);
-  opacity: 0.45;
-}
-[data-theme="light"] .relay-ambient {
   background: radial-gradient(circle, rgba(0, 102, 204, 0.08), transparent 68%);
+  filter: blur(2px);
   opacity: 0.35;
+}
+[data-theme="dark"] .relay-ambient {
+  background: radial-gradient(circle, rgba(41, 151, 255, 0.1), transparent 68%);
+  opacity: 0.45;
 }
 
 @keyframes relay-fade-up {
@@ -312,7 +312,36 @@ button, input, select, textarea {
 }
 .login-secondary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
+.login-input-shell { position: relative; }
+.login-input-icon { padding-left: 2.5rem; }
+.login-input-icon-right { padding-right: 2.5rem; }
+.login-field-icon {
+  position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%);
+  color: #86868b; opacity: 0.75; pointer-events: none;
+}
+.login-eye-toggle {
+  position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%);
+  background: none; border: none; padding: 0.25rem; margin: 0; cursor: pointer;
+  color: #86868b; display: flex; align-items: center; justify-content: center;
+}
+.login-eye-toggle:hover { color: #1d1d1f; }
+.login-apple-step { animation: login-apple-step-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes login-apple-step-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.login-apple-host { font-weight: 600; color: #1d1d1f; }
+.login-apple-identity {
+  display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%;
+  margin: 0 0 1rem; padding: 0.45rem 0.75rem 0.45rem 0.4rem; border-radius: 999px;
+  border: 1px solid #d2d2d7; background: #fff; color: #1d1d1f;
+  font-size: 0.8125rem; font-weight: 550; line-height: 1.2; cursor: pointer; font-family: inherit;
+}
+.login-apple-identity:hover { background: #f5f5f7; }
+.login-apple-identity-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 @media (prefers-reduced-motion: reduce) {
+  .login-apple-step { animation: none !important; }
   .login-chapter, .login-shake { animation: none !important; }
   .login-store-scroll { scroll-snap-type: none; }
 }

@@ -40,10 +40,10 @@ export function PageHeader({ eyebrow, title, sub, right, style }) {
         <Text
           style={{
             color: C.text,
-            fontSize: 40,
-            fontWeight: '700',
+            fontSize: 32,
+            fontWeight: '600',
             marginTop: eyebrow ? 6 : 0,
-            letterSpacing: -1.2,
+            letterSpacing: -0.7,
             fontFamily: FONT.display,
           }}
         >

@@ -4,7 +4,7 @@
     "slug": "zyvor-relay",
     "version": "1.0.0",
     "orientation": "default",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": {"supportsTablet": true, "bundleIdentifier": "dev.zyvor.relay"},
     "android": {"package": "dev.zyvor.relay", "edgeToEdgeEnabled": true},

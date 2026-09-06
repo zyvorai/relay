@@ -160,7 +160,7 @@ RELAY_TLS_INSECURE=1 BASE=https://HOST:18080 ./scripts/chrome-ui-test.sh   # L13
 ```text
 backend/cmd/relay, action-gateway
 backend/internal/webui/   go:embed dist/ — built frontend, served at / (see build-webui.sh)
-frontend/                 Expo console; theme in src/theme.js; static mock preview.html
+frontend/                 Expo console; theme in src/theme.js
 config/ports.yaml         Single source of truth for default ports
 k8s/                      namespace zyvor-relay, postgres, gateway, relay, overlays/edge
 scripts/                  smoke, matrix, ux-api, fasal-scenarios, verify-all,

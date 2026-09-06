@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
 import { useApp } from '../state/AppContext';
 import { ZyvorLockup } from '../components/BrandMark';
 import {
@@ -32,8 +33,10 @@ function formatLoginError(message) {
 
 export function LoginScreen() {
   const { login, loginOidc, startOidcBrowser, loading, error, apiURL, applyBase, oidc } = useApp();
+  const [step, setStep] = useState('identify'); // 'identify' | 'password'
   const [username, setUsername] = useState('demo');
   const [password, setPassword] = useState('demo');
+  const [showPassword, setShowPassword] = useState(false);
   const [tenant, setTenant] = useState('');
   const [url, setUrl] = useState(apiURL);
   const [idToken, setIdToken] = useState('');
@@ -62,6 +65,7 @@ export function LoginScreen() {
     if (remembered && saved) {
       setUsername(saved);
       setRememberMe(true);
+      setStep('password');
     }
     document.querySelector('.login-store-scroll')?.scrollTo({ top: 0 });
     return () => {
@@ -71,6 +75,18 @@ export function LoginScreen() {
 
   const scrollToForm = () => {
     document.getElementById('login-sign-in')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleContinue = (e) => {
+    e.preventDefault();
+    if (!username.trim()) return;
+    setStep('password');
+  };
+
+  const handleBack = () => {
+    setStep('identify');
+    setPassword('');
+    setShowPassword(false);
   };
 
   const handleSubmit = async (e) => {
@@ -131,6 +147,16 @@ export function LoginScreen() {
     ? `Zyvor Relay · ${loginDest.host}${loginDest.port ? ` · :${loginDest.port}` : ''}`
     : 'Zyvor Relay · sign in to continue';
 
+  const panelSubtitle =
+    step === 'password' ? (
+      <>Enter the password for <span className="login-apple-host">{username.trim()}</span></>
+    ) : (
+      'Sign in to Zyvor Relay'
+    );
+
+  const panelHint =
+    step === 'identify' ? 'Use demo / demo for local deployments, or SSO when configured.' : null;
+
   return (
     <PremiumLoginShell
       logo={
@@ -156,8 +182,8 @@ export function LoginScreen() {
       pills={PILLS}
       heroCta={heroCta}
       chapterNote={chapterNote}
-      panelSubtitle="Sign in to Zyvor Relay"
-      panelHint="Use demo / demo for local deployments, or SSO when configured."
+      panelSubtitle={panelSubtitle}
+      panelHint={panelHint}
       footer={
         <p className="login-hint" style={{ marginTop: 0, marginBottom: '1.25rem', textAlign: 'center' }}>
           © 2026 Zyvor ·{' '}
@@ -169,104 +195,147 @@ export function LoginScreen() {
     >
       {loginError ? <LoginError message={loginError} /> : null}
 
-      {oidcBrowser ? (
-        <button
-          type="button"
-          className="login-secondary-btn"
-          disabled={loading}
-          onClick={handleOidcBrowser}
-          style={{ marginTop: 0, marginBottom: '0.75rem' }}
-        >
-          {loading ? 'Opening…' : 'Continue with SSO'}
-        </button>
-      ) : null}
+      {step === 'identify' ? (
+        <form key="identify" className="login-apple-step" onSubmit={handleContinue} aria-label="Account">
+          {oidcBrowser ? (
+            <button
+              type="button"
+              className="login-secondary-btn"
+              disabled={loading}
+              onClick={handleOidcBrowser}
+              style={{ marginTop: 0, marginBottom: '0.75rem' }}
+            >
+              {loading ? 'Opening…' : 'Continue with SSO'}
+            </button>
+          ) : null}
 
-      <form onSubmit={handleSubmit}>
-        <LoginField label="Username" id="username">
-          <input
-            id="username"
-            name="username"
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            className="login-input"
-            placeholder="demo"
-            autoComplete="username"
-            autoFocus
-            required
-          />
-        </LoginField>
-        <LoginField label="Password" id="password">
-          <input
-            id="password"
-            name="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="login-input"
-            placeholder="Enter your password"
-            autoComplete="current-password"
-            required
-            disabled={loading}
-          />
-        </LoginField>
-        <LoginRemember checked={rememberMe} onChange={setRememberMe} label="Remember username on this device" />
-        <LoginSubmit loading={loading} disabled={!username.trim() || !password}>
-          {loading ? 'Signing in…' : 'Sign In'}
-        </LoginSubmit>
-      </form>
+          <LoginField label="Username" id="username">
+            <div className="login-input-shell">
+              <span className="login-field-icon" aria-hidden="true">
+                <Feather name="user" size={14} color="#86868b" />
+              </span>
+              <input
+                id="username"
+                name="username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="login-input login-input-icon"
+                placeholder="demo"
+                autoComplete="username"
+                autoFocus
+                required
+              />
+            </div>
+          </LoginField>
 
-      <button type="button" className="login-advanced-toggle" onClick={() => setAdvanced((v) => !v)}>
-        {advanced ? 'Hide advanced' : 'Advanced options'}
-      </button>
-      {advanced ? (
-        <div className="login-advanced">
-          <LoginField label="API base URL" id="api-url">
-            <input
-              id="api-url"
-              type="text"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              onBlur={() => applyBase(url)}
-              className="login-input"
-              placeholder="http://localhost:8080"
-            />
-          </LoginField>
-          <LoginField label="Tenant (optional)" id="tenant">
-            <input
-              id="tenant"
-              type="text"
-              value={tenant}
-              onChange={(e) => setTenant(e.target.value)}
-              className="login-input"
-              placeholder="acme"
-            />
-          </LoginField>
-          {oidcOn && !oidcBrowser ? (
-            <>
-              <LoginField label="OIDC ID token" id="id-token">
-                <textarea
-                  id="id-token"
-                  value={idToken}
-                  onChange={(e) => setIdToken(e.target.value)}
+          <LoginSubmit loading={false} disabled={!username.trim()}>
+            <span>Continue</span>
+            <Feather name="arrow-right" size={14} color="#fff" />
+          </LoginSubmit>
+
+          <button type="button" className="login-advanced-toggle" onClick={() => setAdvanced((v) => !v)}>
+            {advanced ? 'Hide advanced' : 'Advanced options'}
+          </button>
+          {advanced ? (
+            <div className="login-advanced">
+              <LoginField label="API base URL" id="api-url">
+                <input
+                  id="api-url"
+                  type="text"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  onBlur={() => applyBase(url)}
                   className="login-input"
-                  rows={3}
-                  placeholder="eyJ…"
-                  style={{ padding: '0.75rem 1rem', resize: 'vertical' }}
+                  placeholder="http://localhost:8080"
                 />
               </LoginField>
+              <LoginField label="Tenant (optional)" id="tenant">
+                <input
+                  id="tenant"
+                  type="text"
+                  value={tenant}
+                  onChange={(e) => setTenant(e.target.value)}
+                  className="login-input"
+                  placeholder="acme"
+                />
+              </LoginField>
+              {oidcOn && !oidcBrowser ? (
+                <>
+                  <LoginField label="OIDC ID token" id="id-token">
+                    <textarea
+                      id="id-token"
+                      value={idToken}
+                      onChange={(e) => setIdToken(e.target.value)}
+                      className="login-input"
+                      rows={3}
+                      placeholder="eyJ…"
+                      style={{ padding: '0.75rem 1rem', resize: 'vertical' }}
+                    />
+                  </LoginField>
+                  <button
+                    type="button"
+                    className="login-secondary-btn"
+                    disabled={loading || !idToken.trim()}
+                    onClick={handleOidcToken}
+                  >
+                    Exchange OIDC token
+                  </button>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+        </form>
+      ) : (
+        <form key="password" className="login-apple-step" onSubmit={handleSubmit} aria-label="Password">
+          <button type="button" onClick={handleBack} className="login-apple-identity" aria-label="Change account">
+            <Feather name="chevron-left" size={14} color="#1d1d1f" />
+            <span className="login-apple-identity-name">{username.trim()}</span>
+          </button>
+          <input type="text" name="username" value={username} autoComplete="username" readOnly hidden />
+
+          <LoginField label="Password" id="password">
+            <div className="login-input-shell">
+              <span className="login-field-icon" aria-hidden="true">
+                <Feather name="lock" size={14} color="#86868b" />
+              </span>
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="login-input login-input-icon login-input-icon-right"
+                placeholder="Enter your password"
+                autoComplete="current-password"
+                autoFocus
+                required
+                disabled={loading}
+              />
               <button
                 type="button"
-                className="login-secondary-btn"
-                disabled={loading || !idToken.trim()}
-                onClick={handleOidcToken}
+                onClick={() => setShowPassword((v) => !v)}
+                className="login-eye-toggle"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
-                Exchange OIDC token
+                <Feather name={showPassword ? 'eye-off' : 'eye'} size={14} color="#86868b" />
               </button>
-            </>
-          ) : null}
-        </div>
-      ) : null}
+            </div>
+          </LoginField>
+
+          <LoginRemember checked={rememberMe} onChange={setRememberMe} label="Remember username on this device" />
+          <LoginSubmit loading={loading} disabled={!password}>
+            {loading ? (
+              'Signing in…'
+            ) : (
+              <>
+                <span>Sign In</span>
+                <Feather name="arrow-right" size={14} color="#fff" />
+              </>
+            )}
+          </LoginSubmit>
+        </form>
+      )}
     </PremiumLoginShell>
   );
 }

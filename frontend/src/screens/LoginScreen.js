@@ -4,15 +4,19 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useApp } from '../state/AppContext';
-import { Button, Field } from '../components/UI';
+import { Field } from '../components/UI';
 import { ZyvorLockup } from '../components/BrandMark';
-import { FONT, R } from '../theme';
+import { FONT, LIGHT, R, ZYVOR_ORANGE } from '../theme';
 
 const REMEMBER_USER_KEY = 'relay-login-remember-username';
 const REMEMBER_FLAG_KEY = 'relay-login-remember-me';
 
+// Always light + brand orange here, regardless of the app's dark/light
+// toggle — mirrors the web login, which is likewise pinned to light chrome.
+const C = LIGHT;
+
 export function LoginScreen() {
-  const { C, login, loading, error, apiURL, applyBase } = useApp();
+  const { login, loading, error, apiURL, applyBase } = useApp();
   const [username, setUsername] = useState('demo');
   const [password, setPassword] = useState('demo');
   const [tenant, setTenant] = useState('');
@@ -58,10 +62,13 @@ export function LoginScreen() {
         }}
       >
         <View style={{ padding: 24 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-            <ZyvorLockup size={28} wordmarkColor={C.text} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+            <ZyvorLockup size={36} wordmarkColor={C.text} />
             <Text style={{ color: C.muted, fontFamily: FONT.display, fontSize: 15, fontWeight: '500' }}>Relay</Text>
           </View>
+          <Text style={{ color: C.text, fontFamily: FONT.display, fontSize: 20, fontWeight: '600', letterSpacing: -0.4, marginBottom: 18 }}>
+            Reliability you can prove.
+          </Text>
 
           {error ? (
             <View style={{ backgroundColor: C.redSoft, padding: 10, borderRadius: 8, marginBottom: 12, borderWidth: 1, borderColor: C.red + '55' }}>
@@ -69,8 +76,8 @@ export function LoginScreen() {
             </View>
           ) : null}
 
-          <Field label="Username" value={username} onChangeText={setUsername} />
-          <Field label="Password" value={password} onChangeText={setPassword} secure />
+          <Field label="Username" value={username} onChangeText={setUsername} colors={C} />
+          <Field label="Password" value={password} onChangeText={setPassword} secure colors={C} />
 
           <Pressable
             onPress={() => setRememberMe((v) => !v)}
@@ -83,23 +90,38 @@ export function LoginScreen() {
                 borderRadius: 4,
                 borderWidth: 1,
                 borderColor: C.line,
-                backgroundColor: rememberMe ? C.accent : 'transparent',
+                backgroundColor: rememberMe ? ZYVOR_ORANGE : 'transparent',
               }}
             />
             <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.body }}>Remember username</Text>
           </Pressable>
 
-          <Button title={loading ? 'Signing in…' : 'Sign In'} onPress={submit} disabled={loading} />
+          <Pressable
+            onPress={submit}
+            disabled={loading}
+            style={{
+              minHeight: 44,
+              borderRadius: R.pill,
+              backgroundColor: ZYVOR_ORANGE,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: loading ? 0.6 : 1,
+            }}
+          >
+            <Text style={{ color: '#fff', fontSize: 14, fontWeight: '600', fontFamily: FONT.body }}>
+              {loading ? 'Signing in…' : 'Sign In'}
+            </Text>
+          </Pressable>
 
           <Pressable onPress={() => setAdvanced((v) => !v)} style={{ marginTop: 16 }}>
-            <Text style={{ color: C.accent, fontSize: 12, fontFamily: FONT.body }}>
+            <Text style={{ color: ZYVOR_ORANGE, fontSize: 12, fontFamily: FONT.body }}>
               {advanced ? 'Hide advanced' : 'Advanced options'}
             </Text>
           </Pressable>
           {advanced ? (
             <View style={{ marginTop: 8 }}>
-              <Field label="API base URL" value={url} onChangeText={setUrl} />
-              <Field label="Tenant (optional)" value={tenant} onChangeText={setTenant} />
+              <Field label="API base URL" value={url} onChangeText={setUrl} colors={C} />
+              <Field label="Tenant (optional)" value={tenant} onChangeText={setTenant} colors={C} />
             </View>
           ) : null}
         </View>
