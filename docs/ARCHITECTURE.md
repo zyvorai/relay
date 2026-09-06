@@ -162,6 +162,7 @@ Relay never calls device SDKs directly — the gateway/adapter owns side effects
 | **OPA / Gatekeeper** | Approve/deny only | Optional *around* ack; does not replace notify/act/verify |
 | **Forge Decision Records** | Human freeze/attest | `decision_backend=forge` then Action Gateway still acts |
 | **Alertmanager / OnCall** | Paging upstream | [examples/alertmanager-webhook](../examples/alertmanager-webhook) → Accept |
+| **Nodra (edge runtime)** | Offline MQTT/HTTP + WAL at the site | [NODRA.md](NODRA.md) · `nodra-relay-bridge` → Accept |
 
 Full matrix: [COMPARISON.md](COMPARISON.md).
 
