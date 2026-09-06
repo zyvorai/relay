@@ -52,7 +52,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Explained.pdf](docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Explained.pdf) | Non-tech PDF: what Relay does, simulation diagrams, talk track |
 | [docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Technical.pdf](docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Technical.pdf) | Technical PDF: topology, wire contract, state machine, SQL, redeploy |
 | [agentops/](agentops/) | Adjacent AgentOps POC (event→incident→agent→approval); separate binary |
-| [docs/UX.md](docs/UX.md) | Operator console — dark lime-green "command deck" theme, screens, buttons |
+| [docs/UX.md](docs/UX.md) | Operator console — Fabric / zyvor.dev chrome, screens, buttons |
 | [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L13 test layers |
 | [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |
 | [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md) | Production hardening gates |
@@ -101,7 +101,7 @@ Verified reference lab: `https://<ephemeral-ip>:18080` (Postgres, self-signed TL
 - Fasal Pub/Sub gateway catalog (all 10 event types) + `scripts/fasal-pubsub-catalog-smoke.sh` (L12)  
 - Decision backend scenarios + `scripts/decision-backend-scenarios.sh` (L11)  
 - Notify flood regression + `scripts/notify-flood.sh`  
-- **Embedded operator console** — Expo web build compiled into the Go binary (`backend/internal/webui/`, `go:embed dist/`), served at `/`. Admin **Settings** edits full tenant config ([docs/UX_SETTINGS.md](docs/UX_SETTINGS.md)). Visual system: dark lime-green "command deck" theme — [docs/UX.md](docs/UX.md). Build with `scripts/build-webui.sh` before deploy (`deploy-remote.sh` runs this automatically)  
+- **Embedded operator console** — Expo web build compiled into the Go binary (`backend/internal/webui/`, `go:embed dist/`), served at `/`. Admin **Settings** edits full tenant config ([docs/UX_SETTINGS.md](docs/UX_SETTINGS.md)). Visual system: matches Fabric / zyvor.dev (orange Z lockup, AirPods palette) — [docs/UX.md](docs/UX.md). Build with `scripts/build-webui.sh` before deploy (`deploy-remote.sh` runs this automatically)  
 - Operator UX — [docs/UX.md](docs/UX.md)  
 - Verification suite — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
 
