@@ -8,6 +8,6 @@
     "newArchEnabled": true,
     "ios": {"supportsTablet": true, "bundleIdentifier": "dev.zyvor.relay"},
     "android": {"package": "dev.zyvor.relay", "edgeToEdgeEnabled": true},
-    "web": {"bundler": "metro"}
+    "web": {"bundler": "metro", "favicon": "./assets/zyvor-mark.png"}
   }
 }
