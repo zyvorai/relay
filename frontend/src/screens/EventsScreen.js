@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT, MOTION, R, S } from '../theme';
+import { FONT, MOTION, R, S, gridCols } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
 import { Empty, SkeletonCard } from '../components/UI';
@@ -27,7 +27,11 @@ export function EventsScreen() {
   const [q, setQ] = useState('');
   const [focused, setFocused] = useState(false);
   const shown = useMemo(() => filterEvents(events, eventFilter, q), [events, eventFilter, q]);
-  const cols = width > 1800 ? 4 : width > 1200 ? 3 : width > 760 ? 2 : 1;
+  const cols = gridCols(width, [
+    [1800, 4],
+    [1200, 3],
+    [760, 2],
+  ]);
 
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>

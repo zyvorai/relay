@@ -155,6 +155,20 @@ export function bleed(padding, innerPadding = padding) {
   return { outer: { marginHorizontal: -padding }, inner: { paddingHorizontal: innerPadding } };
 }
 
+// Shared column-count breakpoints for card grids, so ultra-wide monitors add
+// columns instead of over-stretching cards. Tiers are [minWidth, cols] pairs,
+// checked widest-first; falls through to 1 column below the last tier.
+export const GRID_COLS_DEFAULT = [
+  [1700, 3],
+  [1000, 2],
+];
+export function gridCols(width, tiers = GRID_COLS_DEFAULT) {
+  for (const [minWidth, cols] of tiers) {
+    if (width > minWidth) return cols;
+  }
+  return 1;
+}
+
 export const SHADOW = {
   e1: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   e2: { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },

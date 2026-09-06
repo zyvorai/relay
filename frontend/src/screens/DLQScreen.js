@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { S } from '../theme';
+import { S, gridCols } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Empty } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
@@ -16,7 +16,7 @@ export function DLQScreen() {
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const wide = width > 900;
-  const cols = width > 1700 ? 3 : width > 1000 ? 2 : 1;
+  const cols = gridCols(width);
 
   const load = useCallback(async () => {
     setLoading(true);

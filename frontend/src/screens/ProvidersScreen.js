@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S } from '../theme';
+import { FONT, S, gridCols } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Card, Dot, Empty } from '../components/UI';
 import { GlassChip } from '../components/GlassKit';
@@ -12,7 +12,10 @@ import { PageHeader } from '../components/PageHeader';
 export function ProvidersScreen() {
   const { width } = useWindowDimensions();
   const { C, providers } = useApp();
-  const cols = width > 1400 ? 3 : width > 900 ? 2 : 1;
+  const cols = gridCols(width, [
+    [1400, 3],
+    [900, 2],
+  ]);
   const healthy = providers.filter((p) => p.state === 'healthy').length;
   const unconfigured = providers.filter((p) => p.state === 'unconfigured').length;
   const degraded = providers.length - healthy - unconfigured;

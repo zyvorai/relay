@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S, staggerIn } from '../theme';
+import { FONT, S, gridCols, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Empty, Field, Toggle, tagColor } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
@@ -12,7 +12,7 @@ import { PolicyStoreCard } from '../components/StoreCard';
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
   const { C, policies, putPolicy, isAdmin, loading } = useApp();
-  const cols = width > 1700 ? 3 : width > 1000 ? 2 : 1;
+  const cols = gridCols(width);
   const [editing, setEditing] = useState(null);
 
   return (

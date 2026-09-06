@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S, staggerIn } from '../theme';
+import { FONT, S, gridCols, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, Field } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
@@ -15,7 +15,7 @@ import { PageHeader, PanelLabel } from '../components/PageHeader';
 export function TenantsScreen() {
   const { width } = useWindowDimensions();
   const { C, tenants, tenantTemplates, putTenant, deleteTenant, purgeTenant, confirm, loading, showToast } = useApp();
-  const cols = width > 1700 ? 3 : width > 1000 ? 2 : 1;
+  const cols = gridCols(width);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const editingTenant = tenants.find((t) => t.id === editingId) || null;

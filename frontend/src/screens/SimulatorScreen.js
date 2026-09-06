@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S } from '../theme';
+import { FONT, S, gridCols } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Field } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
@@ -12,7 +12,7 @@ import { ScenarioStoreCard } from '../components/StoreCard';
 export function SimulatorScreen() {
   const { width } = useWindowDimensions();
   const { C, scenarios, simulate, createEvent, putScenario, deleteScenario, confirm, isAdmin, loading } = useApp();
-  const cols = width > 1700 ? 3 : width > 1000 ? 2 : 1;
+  const cols = gridCols(width);
   const [type, setType] = useState('crop.advisory');
   const [severity, setSeverity] = useState('info');
   const [source, setSource] = useState('console-intake');
