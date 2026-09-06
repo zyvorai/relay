@@ -3,10 +3,9 @@
 
 import React, { useMemo } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 import { FONT, S, bleed, theatreEnter } from '../theme';
 import { useApp } from '../state/AppContext';
-import { GlassPanel } from '../components/GlassKit';
+import { GlassPanel, IconTile } from '../components/GlassKit';
 import { ControlLoopRings, dashboardRingsFromData } from '../components/dashboard/ControlLoopRings';
 import { DashboardHero, PriorityActionCard, StatusRibbon } from '../components/dashboard/DashboardHero';
 import { MetricTile, ProviderHealthRow, SignalBar } from '../components/dashboard/DashboardMetrics';
@@ -222,7 +221,7 @@ export function DashboardConsole() {
                 Integrity {score != null ? `${Math.round(score)}%` : '—'}
               </Text>
             </View>
-            <Feather name="activity" size={20} color={C.accent} />
+            <IconTile icon="activity" size={32} iconSize={16} tone="blue" />
           </View>
           {d ? (
             <ControlLoopRings
@@ -258,7 +257,7 @@ export function DashboardConsole() {
               ))}
             </StoreCarousel>
           ) : (
-            <Empty title="No events yet" body="Run a simulator scenario to exercise Accept → Notify → Ack → Act → Verify." />
+            <Empty icon="list" title="No events yet" body="Run a simulator scenario to exercise Accept → Notify → Ack → Act → Verify." />
           )}
           {events.length ? (
             <View style={{ marginTop: S[3] }}>

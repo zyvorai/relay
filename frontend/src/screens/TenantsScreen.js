@@ -119,7 +119,7 @@ export function TenantsScreen() {
           ))}
         </View>
       ) : (
-        <Empty title="No tenants yet" body="Add one above, optionally starting from a built-in template." />
+        <Empty icon="users" title="No tenants yet" body="Add one above, optionally starting from a built-in template." />
       )}
     </ScrollView>
   );

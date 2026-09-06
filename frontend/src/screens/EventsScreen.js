@@ -122,6 +122,7 @@ export function EventsScreen() {
         </View>
       ) : (
         <Empty
+          icon={q ? 'search' : 'list'}
           title="Nothing in this view"
           body={
             q

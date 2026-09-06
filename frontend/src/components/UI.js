@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, R, S, SHADOW, focusRing, glassSection, hairline, skeletonShimmer } from '../theme';
+import { IconTile } from './GlassKit';
 import { useApp } from '../state/AppContext';
 import { humanState, stateTone } from '../utils/reliability.mjs';
 
@@ -270,10 +271,13 @@ export function Metric({ label, value, sub, tone = 'green', style }) {
   );
 }
 
-export function Empty({ title, body }) {
+export function Empty({ title, body, icon }) {
   const { C } = useApp();
   return (
     <Card style={{ alignItems: 'center', paddingVertical: S[6] + 4, borderStyle: 'dashed' }}>
+      {icon ? (
+        <IconTile icon={icon} size={56} iconSize={24} fg={C.muted} bg={C.surface1} style={{ marginBottom: S[3] }} />
+      ) : null}
       <Text style={{ color: C.text, fontSize: 17, fontWeight: '800', fontFamily: FONT.display }}>{title}</Text>
       <Text style={{ color: C.muted, fontSize: 13, textAlign: 'center', maxWidth: 420, marginTop: S[1] + 3, lineHeight: 19 }}>
         {body}

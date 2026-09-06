@@ -73,7 +73,7 @@ export function ProvidersScreen() {
           </View>
         </>
       ) : (
-        <Empty title="No providers reported" body="Provider health appears after the dashboard refresh completes." />
+        <Empty icon="share-2" title="No providers reported" body="Provider health appears after the dashboard refresh completes." />
       )}
     </ScrollView>
   );

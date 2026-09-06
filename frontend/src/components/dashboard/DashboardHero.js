@@ -3,9 +3,8 @@
 
 import React from 'react';
 import { Text, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, R, S, glassSection, statusToneColors } from '../../theme';
-import { GlassChip, GlassHero } from '../GlassKit';
+import { GlassChip, GlassHero, IconTile } from '../GlassKit';
 import { scoreVariant } from './ControlLoopRings';
 import { useApp } from '../../state/AppContext';
 
@@ -102,20 +101,15 @@ export function PriorityActionCard({ C, priority, title, body, actionLabel, onPr
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: S[3] }}>
-        <View
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: R.md,
-            backgroundColor: C.panel,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderWidth: 1,
-            borderColor: border + '44',
-          }}
-        >
-          <Feather name={icon} size={18} color={border} />
-        </View>
+        <IconTile
+          icon={icon}
+          size={36}
+          iconSize={18}
+          bg={C.panel}
+          fg={border}
+          borderColor={border + '44'}
+          style={{ borderRadius: R.md }}
+        />
         <View style={{ flex: 1 }}>
           <Text style={{ color: border, fontSize: 10, fontWeight: '900', letterSpacing: 1, fontFamily: FONT.mono }}>P{priority}</Text>
           <Text style={{ color: C.text, fontSize: 15, fontWeight: '700', marginTop: 2, fontFamily: FONT.display }}>{title}</Text>

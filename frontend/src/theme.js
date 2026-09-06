@@ -166,6 +166,8 @@ export const R = { sm: 6, md: 8, lg: 10, xl: 12, xxl: 16, pill: 980, card: 10 };
 
 export const S = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 22, 6: 32, 7: 44, 8: 64, 9: 88, 10: 120 };
 
+export const ICON_SIZE = { xs: 14, sm: 16, md: 20, lg: 24 };
+
 export function bleed(padding, innerPadding = padding) {
   return { outer: { marginHorizontal: -padding }, inner: { paddingHorizontal: innerPadding } };
 }
@@ -292,12 +294,12 @@ export function finishTone(C, tone) {
 
 export function statusToneColors(C, tone) {
   const map = {
-    healthy: { text: C.green, chip: C.greenSoft, border: 'rgba(50,215,75,0.35)' },
+    healthy: { text: C.green, chip: C.greenSoft, border: 'rgba(48,209,88,0.35)' },
     attention: { text: C.amber, chip: C.amberSoft, border: 'rgba(255,214,10,0.35)' },
     critical: { text: C.red, chip: C.redSoft, border: 'rgba(255,69,58,0.35)' },
     notifying: { text: C.notifying, chip: C.notifyingSoft, border: 'rgba(100,210,255,0.35)' },
     escalated: { text: C.escalated, chip: C.escalatedSoft, border: 'rgba(191,90,242,0.35)' },
-    verified: { text: C.accent, chip: C.accentTint, border: 'rgba(50,215,75,0.4)' },
+    verified: { text: C.accent, chip: C.accentTint, border: 'rgba(10,132,255,0.4)' },
     info: { text: C.muted, chip: C.surface1, border: C.line },
   };
   return map[tone] || map.info;

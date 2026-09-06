@@ -92,7 +92,7 @@ export function PoliciesScreen() {
           ))}
         </View>
       ) : (
-        <Empty title="No policies loaded" body="Policies appear after sign-in when the Relay API is reachable." />
+        <Empty icon="shield" title="No policies loaded" body="Policies appear after sign-in when the Relay API is reachable." />
       )}
     </ScrollView>
   );

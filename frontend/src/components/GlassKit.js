@@ -23,6 +23,36 @@ const TONE_ICON = {
   red: 'x-circle',
 };
 
+/** Icon in a tinted rounded-square background — the "icon tile" idiom used
+ * for stat cards, section headers, and empty states (not nav/button icons,
+ * which stay bare by design). Accepts explicit pixel sizes so existing
+ * call sites can match their current look exactly. */
+export function IconTile({ icon, size = 32, iconSize, tone = 'blue', bg, fg, borderColor, style }) {
+  const { C } = useApp();
+  const t = bg || fg ? null : finishTone(C, tone);
+  const resolvedFg = fg || t.fg;
+  const resolvedBg = bg || t.bg;
+  return (
+    <View
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: R.sm,
+          backgroundColor: resolvedBg,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: 1,
+          borderColor: borderColor || resolvedFg + '33',
+        },
+        style,
+      ]}
+    >
+      <Feather name={icon} size={iconSize ?? Math.round(size * 0.5)} color={resolvedFg} />
+    </View>
+  );
+}
+
 export function GlassPanel({ children, style, tone, elevated = false, onPress }) {
   const { C, mode } = useApp();
   const [hover, setHover] = useState(false);
@@ -104,20 +134,7 @@ export function GlassMetricTile({ label, value, sub, tone = 'blue', index = 0, i
       ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: S[2], marginBottom: S[3] }}>
-        <View
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: R.sm,
-            backgroundColor: t.bg,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderWidth: 1,
-            borderColor: t.fg + '33',
-          }}
-        >
-          <Feather name={iconName} size={16} color={t.fg} />
-        </View>
+        <IconTile icon={iconName} size={32} iconSize={16} tone={tone} />
         <Text style={{ color: C.muted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6, flex: 1, textTransform: 'uppercase' }}>
           {label}
         </Text>

@@ -75,7 +75,7 @@ export function SettingsScreen() {
   if (!isAdmin) {
     return (
       <ScrollView contentContainerStyle={{ padding: S[5] + 2 }}>
-        <Empty title="Admin only" body="All configuration requires an admin role." />
+        <Empty icon="lock" title="Admin only" body="All configuration requires an admin role." />
       </ScrollView>
     );
   }

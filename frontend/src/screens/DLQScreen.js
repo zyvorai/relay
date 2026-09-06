@@ -69,7 +69,7 @@ export function DLQScreen() {
         right={<Button title={loading ? '…' : 'Refresh'} kind="secondary" compact onPress={load} />}
       />
       {!items.length ? (
-        <Empty title="DLQ empty" body="No dead-lettered jobs for this tenant." />
+        <Empty icon="archive" title="DLQ empty" body="No dead-lettered jobs for this tenant." />
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
           {items.map((j) => (

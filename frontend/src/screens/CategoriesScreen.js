@@ -107,7 +107,7 @@ export function CategoriesScreen() {
           ))}
         </View>
       ) : (
-        <Empty title="No categories yet" body="Categories appear after sign-in when the Relay API is reachable." />
+        <Empty icon="layers" title="No categories yet" body="Categories appear after sign-in when the Relay API is reachable." />
       )}
     </ScrollView>
   );

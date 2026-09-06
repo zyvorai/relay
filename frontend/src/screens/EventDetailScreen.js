@@ -16,7 +16,7 @@ export function EventDetailScreen() {
   if (!x) {
     return (
       <ScrollView contentContainerStyle={{ padding: 28 }}>
-        <Empty title="No event selected" body="Open an event from the ledger or run a simulator scenario." />
+        <Empty icon="inbox" title="No event selected" body="Open an event from the ledger or run a simulator scenario." />
       </ScrollView>
     );
   }
