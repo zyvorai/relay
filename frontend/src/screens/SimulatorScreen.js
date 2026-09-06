@@ -22,6 +22,7 @@ export function SimulatorScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
+        eyebrow="Testing"
         title="Simulator."
         sub="Inject failures, floods, and forge freezes to prove the loop under duress. Scenarios are admin-editable event templates."
         right={

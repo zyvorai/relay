@@ -14,12 +14,22 @@ import { NewScenarioForm } from './SimulatorScreen';
 // policies/scenarios yet (see needsOnboarding in AppContext).
 export function OnboardingScreen() {
   const { width } = useWindowDimensions();
+  return (
+    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+      <OnboardingConsole />
+    </ScrollView>
+  );
+}
+
+// Extracted so OnboardingScreen.web.js can mount the real, functional wizard
+// as the final "console" chapter of its apple.com/airpods-style scroll story.
+export function OnboardingConsole() {
   const { C, policies, scenarios, putPolicy, putScenario, loading, setScreen } = useApp();
   const [policyDone, setPolicyDone] = useState(policies.length > 0);
   const [scenarioDone, setScenarioDone] = useState(scenarios.length > 0);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+    <>
       <PageHeader
         title="Onboarding."
         sub="Define the event types you care about and the reliability contract that governs them."
@@ -81,7 +91,7 @@ export function OnboardingScreen() {
           </Card>
         ) : null}
       </View>
-    </ScrollView>
+    </>
   );
 }
 

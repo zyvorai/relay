@@ -5,11 +5,12 @@
 
 import premiumLoginCss from './styles/premiumLoginCss';
 import relayStoreCss from './styles/relayStoreCss';
+import chapterCss from './styles/chapterCss';
 
 if (typeof document !== 'undefined' && !document.getElementById('relay-store-styles')) {
   const style = document.createElement('style');
   style.id = 'relay-store-styles';
-  style.textContent = premiumLoginCss + relayStoreCss + `
+  style.textContent = premiumLoginCss + relayStoreCss + chapterCss + `
     @keyframes relay-fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes relay-shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
     .relay-fade-up { animation: relay-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }

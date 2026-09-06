@@ -3,6 +3,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, R, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
@@ -31,29 +32,38 @@ export function EventsScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
+        eyebrow="Event ledger"
         title="Events."
         sub={`${shown.length} shown · ${live === 'live' ? 'live stream' : 'polling'}`}
       />
-      <TextInput
-        value={q}
-        onChangeText={setQ}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        placeholder="Search type, source, id, policy…"
-        placeholderTextColor={C.muted2}
-        style={{
-          height: 44,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: focused ? C.accent : C.line,
-          backgroundColor: C.surface1,
-          color: C.text,
-          paddingHorizontal: S[3] + 2,
-          fontSize: 13,
-          marginBottom: S[3] + 2,
-          ...MOTION.fast,
-        }}
-      />
+      <View style={{ position: 'relative', justifyContent: 'center', marginBottom: S[3] + 2 }}>
+        <Feather
+          name="search"
+          size={15}
+          color={C.muted2}
+          style={{ position: 'absolute', left: S[4], zIndex: 1 }}
+        />
+        <TextInput
+          value={q}
+          onChangeText={setQ}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder="Search type, source, id, policy…"
+          placeholderTextColor={C.muted2}
+          style={{
+            height: 48,
+            borderRadius: R.pill,
+            borderWidth: 1,
+            borderColor: focused ? C.accent : C.line,
+            backgroundColor: C.surface1,
+            color: C.text,
+            paddingLeft: S[4] + 22,
+            paddingRight: S[4],
+            fontSize: 13,
+            ...MOTION.fast,
+          }}
+        />
+      </View>
       <View style={{ flexDirection: 'row', gap: S[2], flexWrap: 'wrap', marginBottom: S[4] + 2 }}>
         {FILTERS.map(([id, label]) => (
           <FilterChip key={id} id={id} active={eventFilter === id} label={label} onPress={() => setEventFilter(id)} />

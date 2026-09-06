@@ -12,7 +12,7 @@ import { Timeline } from '../components/Timeline';
 
 export function EventDetailScreen() {
   const { width } = useWindowDimensions();
-  const { C, selectedEvent: x, setScreen, ack, execute, confirm, loading } = useApp();
+  const { selectedEvent: x } = useApp();
   if (!x) {
     return (
       <ScrollView contentContainerStyle={{ padding: 28 }}>
@@ -20,6 +20,20 @@ export function EventDetailScreen() {
       </ScrollView>
     );
   }
+  const wide = width > 980;
+  return (
+    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 110 }}>
+      <EventDetailConsole />
+    </ScrollView>
+  );
+}
+
+// Extracted so EventDetailScreen.web.js can mount the real, functional event
+// detail view as the final "console" chapter of its scroll story. Assumes a
+// selected event already exists — callers must guard the empty state themselves.
+export function EventDetailConsole() {
+  const { width } = useWindowDimensions();
+  const { C, selectedEvent: x, setScreen, ack, execute, confirm, loading } = useApp();
   const e = x.event;
   const wide = width > 980;
   const canAck = ['awaiting_ack', 'notifying', 'accepted'].includes(e.state);
@@ -27,7 +41,7 @@ export function EventDetailScreen() {
   const terminal = ['verified', 'failed', 'escalated'].includes(e.state);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 110 }}>
+    <>
       <Button title="← Back to events" kind="secondary" compact onPress={() => setScreen('events')} />
 
       <View style={{ marginTop: S[5], flexDirection: wide ? 'row' : 'column', gap: S[4] + 2 }}>
@@ -202,7 +216,7 @@ export function EventDetailScreen() {
           </View>
         </View>
       </View>
-    </ScrollView>
+    </>
   );
 }
 

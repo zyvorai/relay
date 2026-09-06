@@ -1,7 +1,7 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../state/AppContext';
 import {
   PremiumLoginShell,
@@ -129,8 +129,6 @@ export function LoginScreen() {
       'Sign in'
     );
 
-  return (
-
   const loginDest = useMemo(() => {
     if (typeof window === 'undefined') return { host: '', origin: '', port: '', protocol: '' }
     const { hostname, origin, port, protocol } = window.location
@@ -214,6 +212,7 @@ export function LoginScreen() {
     </>
   )
 
+  return (
     <PremiumLoginShell
       themeSwitcher={loginLocalNav}
       middleChapters={loginMiddleChapters}

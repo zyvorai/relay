@@ -44,6 +44,7 @@ export function PremiumLoginShell({
         ) : null}
       </main>
     </div>
+    </>
   );
 }
 

@@ -54,6 +54,7 @@ export function CategoriesScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
+        eyebrow="Policy templates"
         title="Categories."
         sub="Apply a generic category in one step — policy, action target, and optional simulator family."
         right={

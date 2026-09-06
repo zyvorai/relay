@@ -17,22 +17,33 @@ export function PageHeader({ eyebrow, title, sub, right, style }) {
           justifyContent: 'space-between',
           alignItems: 'flex-start',
           gap: 16,
-          marginBottom: S[5],
+          marginBottom: S[6],
         },
         style,
       ]}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
         {eyebrow ? (
-          <Text style={{ color: C.muted, fontSize: 12, fontWeight: '500', fontFamily: FONT.body }}>{eyebrow}</Text>
+          <Text
+            style={{
+              color: C.muted,
+              fontSize: 11,
+              fontWeight: '700',
+              letterSpacing: 1,
+              textTransform: 'uppercase',
+              fontFamily: FONT.body,
+            }}
+          >
+            {eyebrow}
+          </Text>
         ) : null}
         <Text
           style={{
             color: C.text,
-            fontSize: 32,
-            fontWeight: '600',
-            marginTop: eyebrow ? 4 : 0,
-            letterSpacing: -0.8,
+            fontSize: 40,
+            fontWeight: '700',
+            marginTop: eyebrow ? 6 : 0,
+            letterSpacing: -1.2,
             fontFamily: FONT.display,
           }}
         >

@@ -62,6 +62,7 @@ export function DLQScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
+        eyebrow="Recovery queue"
         title="DLQ."
         sub="Dead-lettered jobs need replay or resolution before the loop can recover."
         right={<Button title={loading ? '…' : 'Refresh'} kind="secondary" compact onPress={load} />}

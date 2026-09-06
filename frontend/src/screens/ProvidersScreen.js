@@ -14,6 +14,7 @@ export function ProvidersScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
+        eyebrow="Delivery health"
         title="Providers."
         sub="Notification and delivery dependencies — provider health is separate from verified action state."
       />

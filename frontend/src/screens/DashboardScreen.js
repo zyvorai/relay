@@ -18,6 +18,18 @@ import { integrityScore, pct } from '../utils/reliability.mjs';
 
 export function DashboardScreen() {
   const { width } = useWindowDimensions();
+  const wide = width > 1050;
+  return (
+    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+      <DashboardConsole />
+    </ScrollView>
+  );
+}
+
+// Extracted so DashboardScreen.web.js can mount the real, functional dashboard
+// as the final "console" chapter of its apple.com/airpods-style scroll story.
+export function DashboardConsole() {
+  const { width } = useWindowDimensions();
   const { C, dashboard: d, openEvent, simulate, loading, goEvents, attention, scenarios, isAdmin, setScreen, live, ready } = useApp();
   const wide = width > 1050;
   const events = d?.recent_events || [];
@@ -79,7 +91,7 @@ export function DashboardScreen() {
   const readyOk = ready?.status === 'ready' || ready?.status === 'ok' || ready?.ok;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+    <>
       <PageHeader
             title="Overview"
             sub="The best way to prove reliability across your control loop."
@@ -265,6 +277,6 @@ export function DashboardScreen() {
           </GlassPanel>
         </View>
       </View>
-    </ScrollView>
+    </>
   );
 }
