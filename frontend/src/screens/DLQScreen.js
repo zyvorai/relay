@@ -16,6 +16,7 @@ export function DLQScreen() {
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const wide = width > 900;
+  const cols = width > 1700 ? 3 : width > 1000 ? 2 : 1;
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,27 +71,29 @@ export function DLQScreen() {
       {!items.length ? (
         <Empty title="DLQ empty" body="No dead-lettered jobs for this tenant." />
       ) : (
-        <View style={{ gap: S[3] }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
           {items.map((j) => (
-            <DLQStoreCard key={j.id} job={j}>
-              <View style={{ flexDirection: 'row', gap: S[2] + 2 }}>
-                <Button
-                  title="Replay"
-                  icon="refresh-cw"
-                  compact
-                  disabled={busyId === j.id}
-                  onPress={() => replay(j.id)}
-                />
-                <Button
-                  title="Resolve"
-                  icon="check"
-                  kind="danger"
-                  compact
-                  disabled={busyId === j.id}
-                  onPress={() => resolve(j.id)}
-                />
-              </View>
-            </DLQStoreCard>
+            <View key={j.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
+              <DLQStoreCard job={j} style={{ height: '100%' }}>
+                <View style={{ flexDirection: 'row', gap: S[2] + 2 }}>
+                  <Button
+                    title="Replay"
+                    icon="refresh-cw"
+                    compact
+                    disabled={busyId === j.id}
+                    onPress={() => replay(j.id)}
+                  />
+                  <Button
+                    title="Resolve"
+                    icon="check"
+                    kind="danger"
+                    compact
+                    disabled={busyId === j.id}
+                    onPress={() => resolve(j.id)}
+                  />
+                </View>
+              </DLQStoreCard>
+            </View>
           ))}
         </View>
       )}
