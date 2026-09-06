@@ -25,7 +25,7 @@ function parseCsv(s) {
 export function CategoriesScreen() {
   const { width } = useWindowDimensions();
   const { C, categories, putCategory, deleteCategory, applyCategory, purgeCategory, isAdmin, loading, setScreen, confirm, showToast } = useApp();
-  const cols = width > 1000 ? 2 : 1;
+  const cols = width > 1700 ? 3 : width > 1000 ? 2 : 1;
   const [creating, setCreating] = useState(false);
 
   const onApply = async (cat) => {

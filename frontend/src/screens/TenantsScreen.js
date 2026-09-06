@@ -15,7 +15,7 @@ import { PageHeader, PanelLabel } from '../components/PageHeader';
 export function TenantsScreen() {
   const { width } = useWindowDimensions();
   const { C, tenants, tenantTemplates, putTenant, deleteTenant, purgeTenant, confirm, loading, showToast } = useApp();
-  const cols = width > 1000 ? 2 : 1;
+  const cols = width > 1700 ? 3 : width > 1000 ? 2 : 1;
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const editingTenant = tenants.find((t) => t.id === editingId) || null;

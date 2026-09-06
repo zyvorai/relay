@@ -149,6 +149,12 @@ export const R = { sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, pill: 980, card: 18 }
 
 export const S = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 22, 6: 32, 7: 44, 8: 64, 9: 88, 10: 120 };
 
+// Cancels a ScrollView's own horizontal padding so a section bleeds edge-to-edge,
+// while keeping its inner content aligned to that same padding.
+export function bleed(padding, innerPadding = padding) {
+  return { outer: { marginHorizontal: -padding }, inner: { paddingHorizontal: innerPadding } };
+}
+
 export const SHADOW = {
   e1: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
   e2: { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },

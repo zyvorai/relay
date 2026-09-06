@@ -4,15 +4,14 @@
 import React, { useMemo } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT, S, theatreEnter } from '../theme';
+import { FONT, S, bleed, theatreEnter } from '../theme';
 import { useApp } from '../state/AppContext';
 import { GlassPanel } from '../components/GlassKit';
 import { ControlLoopRings, dashboardRingsFromData } from '../components/dashboard/ControlLoopRings';
-import { PriorityActionCard } from '../components/dashboard/DashboardHero';
+import { DashboardHero, PriorityActionCard, StatusRibbon } from '../components/dashboard/DashboardHero';
 import { MetricTile, ProviderHealthRow, SignalBar } from '../components/dashboard/DashboardMetrics';
 import { PageHeader } from '../components/PageHeader';
 import { EventStoreCard, StoreCardSkeleton, StoreCarousel, StoreCategoryRail } from '../components/StoreCard';
-import { GlassChip } from '../components/GlassKit';
 import { Button, Empty, SkeletonCard } from '../components/UI';
 import { integrityScore, pct } from '../utils/reliability.mjs';
 
@@ -87,27 +86,31 @@ export function DashboardConsole() {
     { id: 'simulator', label: 'Simulator' },
   ];
 
-  const liveOn = live === 'live' || live === 'on' || live === true;
-  const readyOk = ready?.status === 'ready' || ready?.status === 'ok' || ready?.ok;
+  const pad = wide ? S[6] : S[4] + 2;
 
   return (
     <>
       <PageHeader
             title="Overview"
             sub="The best way to prove reliability across your control loop."
-            right={simulateActions}
             style={{ marginBottom: S[3] }}
           />
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: S[3] }}>
-        <GlassChip label={liveOn ? 'Live stream' : live === 'poll' ? 'Polling' : 'Idle'} tone={liveOn ? 'green' : 'muted'} />
-        <GlassChip label={readyOk ? 'API ready' : 'Checking API'} tone={readyOk ? 'green' : 'warning'} />
-        {attention.total > 0 ? (
-          <GlassChip label={`${attention.total} attention`} tone="warning" onPress={() => goEvents('attention')} />
-        ) : null}
-        {score != null ? (
-          <GlassChip label={`Integrity ${Math.round(score)}%`} tone={score >= 75 ? 'green' : score >= 50 ? 'warning' : 'critical'} />
-        ) : null}
+      <View style={[bleed(pad).outer, { marginBottom: S[4] + 2 }]}>
+        <DashboardHero score={score} attention={attention} wide={wide} style={bleed(pad).inner}>
+          <StatusRibbon
+            attention={attention}
+            live={live}
+            ready={ready}
+            integrityLine={
+              score != null
+                ? `Integrity ${Math.round(score)}% — control loop ${score >= 75 ? 'holding' : 'needs attention'}.`
+                : undefined
+            }
+            onChipPress={goEvents}
+            actions={simulateActions}
+          />
+        </DashboardHero>
       </View>
 
       <StoreCategoryRail items={categoryRail} />

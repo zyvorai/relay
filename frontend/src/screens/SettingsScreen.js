@@ -142,56 +142,110 @@ export function SettingsScreen() {
       <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Identity & access</PanelLabel>
         <Toggle label="Demo mode (mock notify providers — restart to rebuild providers)" value={!!form.demo} onValueChange={(v) => set('demo', v)} />
-        <Field label="Demo user" value={form.demo_user || ''} onChangeText={(v) => set('demo_user', v)} />
-        <Field
-          label="Demo password"
-          value={form.demo_password || ''}
-          onChangeText={(v) => set('demo_password', v)}
-          placeholder={secrets.demo_password ? '(unchanged)' : ''}
-          secure
-          mono
-        />
-        <Field
-          label="JWT secret (≥24 chars in production)"
-          value={form.jwt_secret || ''}
-          onChangeText={(v) => set('jwt_secret', v)}
-          placeholder={secrets.jwt_secret ? '(unchanged)' : ''}
-          secure
-          mono
-        />
-        <Field label="Public base URL (https://…)" value={form.public_base_url || ''} onChangeText={(v) => set('public_base_url', v)} mono />
-        <Field label="OIDC issuer" value={form.oidc_issuer || ''} onChangeText={(v) => set('oidc_issuer', v)} mono />
-        <Field label="OIDC client ID" value={form.oidc_client_id || ''} onChangeText={(v) => set('oidc_client_id', v)} mono />
-        <Field
-          label="OIDC client secret"
-          value={form.oidc_client_secret || ''}
-          onChangeText={(v) => set('oidc_client_secret', v)}
-          placeholder={secrets.oidc_client_secret ? '(unchanged)' : ''}
-          secure
-          mono
-        />
-        <Field label="OIDC redirect URI" value={form.oidc_redirect_uri || ''} onChangeText={(v) => set('oidc_redirect_uri', v)} mono />
-        <Field label="OIDC scopes" value={form.oidc_scopes || ''} onChangeText={(v) => set('oidc_scopes', v)} placeholder="openid profile email" mono />
-        <Field label="OIDC role claim" value={form.oidc_role_claim || ''} onChangeText={(v) => set('oidc_role_claim', v)} placeholder="groups" mono />
-        <Field label="OIDC admin groups (CSV)" value={form.oidc_admin_groups || ''} onChangeText={(v) => set('oidc_admin_groups', v)} mono />
-        <Field label="OIDC operator groups (CSV)" value={form.oidc_operator_groups || ''} onChangeText={(v) => set('oidc_operator_groups', v)} mono />
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Demo user" value={form.demo_user || ''} onChangeText={(v) => set('demo_user', v)} />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field
+              label="Demo password"
+              value={form.demo_password || ''}
+              onChangeText={(v) => set('demo_password', v)}
+              placeholder={secrets.demo_password ? '(unchanged)' : ''}
+              secure
+              mono
+            />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field
+              label="JWT secret (≥24 chars in production)"
+              value={form.jwt_secret || ''}
+              onChangeText={(v) => set('jwt_secret', v)}
+              placeholder={secrets.jwt_secret ? '(unchanged)' : ''}
+              secure
+              mono
+            />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Public base URL (https://…)" value={form.public_base_url || ''} onChangeText={(v) => set('public_base_url', v)} mono />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="OIDC issuer" value={form.oidc_issuer || ''} onChangeText={(v) => set('oidc_issuer', v)} mono />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="OIDC client ID" value={form.oidc_client_id || ''} onChangeText={(v) => set('oidc_client_id', v)} mono />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field
+              label="OIDC client secret"
+              value={form.oidc_client_secret || ''}
+              onChangeText={(v) => set('oidc_client_secret', v)}
+              placeholder={secrets.oidc_client_secret ? '(unchanged)' : ''}
+              secure
+              mono
+            />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="OIDC redirect URI" value={form.oidc_redirect_uri || ''} onChangeText={(v) => set('oidc_redirect_uri', v)} mono />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="OIDC scopes" value={form.oidc_scopes || ''} onChangeText={(v) => set('oidc_scopes', v)} placeholder="openid profile email" mono />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="OIDC role claim" value={form.oidc_role_claim || ''} onChangeText={(v) => set('oidc_role_claim', v)} placeholder="groups" mono />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="OIDC admin groups (CSV)" value={form.oidc_admin_groups || ''} onChangeText={(v) => set('oidc_admin_groups', v)} mono />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="OIDC operator groups (CSV)" value={form.oidc_operator_groups || ''} onChangeText={(v) => set('oidc_operator_groups', v)} mono />
+          </View>
+        </View>
       </Card>
 
       <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Process / storage (restart after change)</PanelLabel>
-        <Field label="Listen addr" value={form.addr || ''} onChangeText={(v) => set('addr', v)} placeholder=":8443" mono />
-        <Field label="Storage (memory|postgres)" value={form.storage || ''} onChangeText={(v) => set('storage', v)} mono />
-        <Field
-          label="Database URL"
-          value={form.database_url || ''}
-          onChangeText={(v) => set('database_url', v)}
-          placeholder={secrets.database_url ? '(unchanged)' : 'postgres://…'}
-          secure
-          mono
-        />
-        <Field label="TLS cert path" value={form.tls_cert || ''} onChangeText={(v) => set('tls_cert', v)} mono />
-        <Field label="TLS key path" value={form.tls_key || ''} onChangeText={(v) => set('tls_key', v)} mono />
-        <Field label="GCP project ID" value={form.gcp_project_id || ''} onChangeText={(v) => set('gcp_project_id', v)} mono />
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Listen addr" value={form.addr || ''} onChangeText={(v) => set('addr', v)} placeholder=":8443" mono />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="Storage (memory|postgres)" value={form.storage || ''} onChangeText={(v) => set('storage', v)} mono />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field
+              label="Database URL"
+              value={form.database_url || ''}
+              onChangeText={(v) => set('database_url', v)}
+              placeholder={secrets.database_url ? '(unchanged)' : 'postgres://…'}
+              secure
+              mono
+            />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="TLS cert path" value={form.tls_cert || ''} onChangeText={(v) => set('tls_cert', v)} mono />
+          </View>
+        </View>
+        <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="TLS key path" value={form.tls_key || ''} onChangeText={(v) => set('tls_key', v)} mono />
+          </View>
+          <View style={{ flex: 1, minWidth: 200 }}>
+            <Field label="GCP project ID" value={form.gcp_project_id || ''} onChangeText={(v) => set('gcp_project_id', v)} mono />
+          </View>
+        </View>
         <Field label="Pub/Sub topic" value={form.pubsub_topic || ''} onChangeText={(v) => set('pubsub_topic', v)} mono />
       </Card>
 

@@ -27,7 +27,7 @@ export function EventsScreen() {
   const [q, setQ] = useState('');
   const [focused, setFocused] = useState(false);
   const shown = useMemo(() => filterEvents(events, eventFilter, q), [events, eventFilter, q]);
-  const cols = width > 1200 ? 3 : width > 760 ? 2 : 1;
+  const cols = width > 1800 ? 4 : width > 1200 ? 3 : width > 760 ? 2 : 1;
 
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>

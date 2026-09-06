@@ -101,6 +101,7 @@ export function GlassMetricTile({ label, value, sub, tone = 'blue', index = 0, i
         {
           flex: 1,
           minWidth: 150,
+          maxWidth: 320,
           borderRadius: R.lg,
           borderWidth: 1,
           borderColor: C.hairline || C.glassBorder,

@@ -9,10 +9,10 @@ import { GlassChip, GlassHero } from '../GlassKit';
 import { scoreVariant } from './ControlLoopRings';
 import { useApp } from '../../state/AppContext';
 
-export function DashboardHero({ score, attention, wide, children }) {
+export function DashboardHero({ score, attention, wide, style, children }) {
   const variant = scoreVariant(score);
   return (
-    <GlassHero variant={variant} style={{ padding: S[6] - 4, minHeight: wide ? 280 : 240 }}>
+    <GlassHero variant={variant} style={[{ padding: S[6] - 4, minHeight: wide ? 280 : 240 }, style]}>
       {children}
     </GlassHero>
   );
