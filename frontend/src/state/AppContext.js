@@ -13,7 +13,7 @@ import React, {
 import { api } from '../api/client';
 import { clearStoredSession, jwtExpiryMs, loadStoredSession, saveStoredSession } from '../utils/sessionStorage';
 import { loadStoredTheme, saveStoredTheme } from '../utils/themeStorage';
-import { DARK, LIGHT, SHADOW } from '../theme';
+import { DARK, LIGHT, SHADOW, syncDocumentTheme } from '../theme';
 
 const AppContext = createContext(null);
 
@@ -41,6 +41,7 @@ const SCREEN_PATHS = {
   dashboard: '/',
   events: '/events',
   dlq: '/dlq',
+  categories: '/categories',
   policies: '/policies',
   providers: '/providers',
   simulator: '/simulator',
@@ -119,10 +120,15 @@ export function AppProvider({ children }) {
     setMode((m) => {
       const next = m === 'dark' ? 'light' : 'dark';
       saveStoredTheme(next);
+      syncDocumentTheme(next);
       return next;
     });
   }, []);
   const C = mode === 'dark' ? DARK : LIGHT;
+
+  useEffect(() => {
+    syncDocumentTheme(mode);
+  }, [mode]);
 
   const applyBase = useCallback((url) => {
     const next = (url || '').trim() || api.baseURL;

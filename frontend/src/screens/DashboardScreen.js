@@ -91,8 +91,9 @@ export function DashboardConsole() {
   return (
     <>
       <PageHeader
+            eyebrow="Control plane"
             title="Overview"
-            sub="The best way to prove reliability across your control loop."
+            sub="Prove reliability across Accept → Notify → Ack → Act → Verify."
             style={{ marginBottom: S[3] }}
           />
 
@@ -181,7 +182,7 @@ export function DashboardConsole() {
 
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2, marginTop: S[5] + 2 }}>
         <View style={{ flex: 1 }}>
-          <PageHeader title="Attention." sub="Items that need operator action." style={{ marginBottom: S[3] }} />
+          <PageHeader eyebrow="Needs action" title="Attention" sub="Items that need operator action." style={{ marginBottom: S[3] }} />
           <GlassPanel style={{ paddingVertical: S[2], ...theatreEnter(0) }}>
             <SignalBar
               C={C}
@@ -245,7 +246,7 @@ export function DashboardConsole() {
 
       <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2, marginTop: S[5] + 2 }}>
         <View style={{ flex: 1.45 }}>
-          <PageHeader title="The latest." sub="Take a look at what's happening right now." style={{ marginBottom: S[3] }} />
+          <PageHeader eyebrow="Recent" title="Latest events" sub="What's happening right now." style={{ marginBottom: S[3] }} />
           {d == null ? (
             <StoreCarousel>
               {[0, 1, 2].map((i) => (
@@ -268,7 +269,7 @@ export function DashboardConsole() {
           ) : null}
         </View>
         <View style={{ flex: 1 }}>
-          <PageHeader title="Health." sub="Notification and delivery providers." style={{ marginBottom: S[3] }} />
+          <PageHeader eyebrow="Providers" title="Health" sub="Notification and delivery providers." style={{ marginBottom: S[3] }} />
           <GlassPanel>
             {(d?.providers || []).length ? (
               d.providers.map((p, i) => (

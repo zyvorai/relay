@@ -6,7 +6,7 @@ import { Text, View } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 
-/** Apple Store–style page header: large title + muted lede. */
+/** Kryton-style page header: accent eyebrow + title + lead + right CTA. */
 export function PageHeader({ eyebrow, title, sub, right, style }) {
   const { C } = useApp();
   return (
@@ -15,9 +15,11 @@ export function PageHeader({ eyebrow, title, sub, right, style }) {
         {
           flexDirection: 'row',
           justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: 16,
-          marginBottom: S[6],
+          alignItems: 'flex-end',
+          gap: 24,
+          paddingTop: 14,
+          paddingBottom: 18,
+          marginBottom: S[2],
         },
         style,
       ]}
@@ -26,12 +28,14 @@ export function PageHeader({ eyebrow, title, sub, right, style }) {
         {eyebrow ? (
           <Text
             style={{
-              color: C.muted,
-              fontSize: 11,
-              fontWeight: '700',
-              letterSpacing: 1,
+              color: C.accent,
+              fontSize: 12,
+              fontWeight: '600',
+              letterSpacing: 0.8,
               textTransform: 'uppercase',
+              opacity: 0.85,
               fontFamily: FONT.body,
+              marginBottom: 6,
             }}
           >
             {eyebrow}
@@ -40,36 +44,51 @@ export function PageHeader({ eyebrow, title, sub, right, style }) {
         <Text
           style={{
             color: C.text,
-            fontSize: 40,
-            fontWeight: '700',
-            marginTop: eyebrow ? 6 : 0,
-            letterSpacing: -1.2,
+            fontSize: 32,
+            fontWeight: '600',
+            letterSpacing: -0.5,
             fontFamily: FONT.display,
+            lineHeight: 36,
           }}
         >
           {title}
         </Text>
         {sub ? (
-          <Text style={{ color: C.muted, fontSize: 17, lineHeight: 1.47, marginTop: 8, maxWidth: 720 }}>{sub}</Text>
+          <Text
+            style={{
+              color: C.muted,
+              fontSize: 16,
+              lineHeight: 24,
+              marginTop: 10,
+              maxWidth: 560,
+              fontFamily: FONT.body,
+            }}
+          >
+            {sub}
+          </Text>
         ) : null}
       </View>
-      {right ? <View style={{ flexShrink: 0, paddingTop: 4 }}>{right}</View> : null}
+      {right ? <View style={{ flexShrink: 0, paddingBottom: 2 }}>{right}</View> : null}
     </View>
   );
 }
 
-export function PanelLabel({ children }) {
+export function PanelLabel({ children, style }) {
   const { C } = useApp();
   return (
     <Text
-      style={{
-        color: C.muted,
-        fontSize: 12,
-        fontWeight: '600',
-        marginTop: 18,
-        marginBottom: 9,
-        fontFamily: FONT.body,
-      }}
+      style={[
+        {
+          color: C.muted2,
+          fontSize: 11,
+          fontWeight: '700',
+          letterSpacing: 1,
+          textTransform: 'uppercase',
+          fontFamily: FONT.body,
+          marginBottom: 8,
+        },
+        style,
+      ]}
     >
       {children}
     </Text>

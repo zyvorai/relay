@@ -23,14 +23,6 @@ const TONE_ICON = {
   red: 'x-circle',
 };
 
-const HERO_BORDER = {
-  healthy: 'accent',
-  good: 'blue',
-  warn: 'amber',
-  critical: 'red',
-  neutral: 'line',
-};
-
 export function GlassPanel({ children, style, tone, elevated = false, onPress }) {
   const { C, mode } = useApp();
   const [hover, setHover] = useState(false);
@@ -66,18 +58,17 @@ export function GlassPanel({ children, style, tone, elevated = false, onPress })
 
 export function GlassHero({ children, variant = 'healthy', style }) {
   const { C } = useApp();
-  const borderKey = HERO_BORDER[variant] || 'line';
-  const glow = finishTone(C, borderKey === 'accent' ? 'blue' : borderKey === 'line' ? 'mistBlue' : borderKey);
   return (
     <View
       style={[
         {
           borderRadius: R.card,
           borderWidth: 1,
-          borderColor: glow.fg + '33',
+          borderColor: C.line,
           overflow: 'hidden',
-          ...glassSection(C),
+          backgroundColor: C.panel,
           ...SHADOW.card,
+          backgroundImage: `radial-gradient(circle at 82% 14%, ${C.accent}28, transparent 42%)`,
         },
         style,
       ]}

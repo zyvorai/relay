@@ -74,7 +74,7 @@ export default `
 }
 .chapter--ink .chapter-spec-value { color: hsl(0 0% 100%); }
 .chapter-console {
-  min-height: 100dvh; scroll-snap-align: start; background: hsl(240 5% 96%); animation: none;
+  scroll-snap-align: start; animation: none;
   display: block; text-align: left;
   padding: clamp(1.125rem, 3vw, 2rem) clamp(1.125rem, 3vw, 2rem) 6rem;
 }

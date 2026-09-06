@@ -7,25 +7,32 @@ import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, R, SIDEBAR_W, SIDEBAR_W_COLLAPSED, glassSection, statusToneColors } from '../theme';
 import { ATTENTION_RAIL_ITEMS, CONTROL_LOOP_STAGES, getSubnavItems } from '../lib/nav';
 import { Dot } from './UI';
+import { BrandLink } from './BrandMark';
 
 const NAV_ICONS = {
   dashboard: 'grid',
   events: 'list',
   dlq: 'archive',
+  categories: 'layers',
   policies: 'shield',
   providers: 'share-2',
   simulator: 'activity',
   onboarding: 'rocket',
+  settings: 'settings',
+  tenants: 'users',
 };
 
 const COLLAPSE_KEY = 'relay-sidebar-collapsed';
+const NARROW_MQ = 1080;
 
 function loadCollapsed() {
-  if (typeof localStorage === 'undefined') return false;
+  if (typeof localStorage === 'undefined') return true;
   try {
-    return localStorage.getItem(COLLAPSE_KEY) === '1';
+    const saved = localStorage.getItem(COLLAPSE_KEY);
+    if (typeof window !== 'undefined' && window.matchMedia(`(max-width:${NARROW_MQ}px)`).matches) return true;
+    return saved === '1' || saved == null;
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -47,7 +54,6 @@ function stageTone(value) {
 
 export function Sidebar({
   C,
-  mode,
   active,
   onNavigate,
   session,
@@ -81,12 +87,19 @@ export function Sidebar({
     if (collapsedProp != null) saveCollapsed(collapsedProp);
   }, [collapsedProp]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia(`(max-width:${NARROW_MQ}px)`);
+    const onChange = () => {
+      if (mq.matches) setCollapsed(true);
+    };
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, [setCollapsed]);
+
   if (!wide) return null;
 
   const navItems = getSubnavItems(isAdmin, isSuperAdmin);
-  const tenantName = session?.tenant || session?.tenant_id || session?.username || 'tenant';
-  const region = session?.region || session?.environment || 'edge';
-  const initial = String(tenantName).charAt(0).toUpperCase();
   const liveOn = live === 'live' || live === 'on' || live === true;
   const readyOk = ready?.status === 'ready' || ready?.status === 'ok' || ready?.ok;
   const width = collapsed ? SIDEBAR_W_COLLAPSED : SIDEBAR_W;
@@ -100,131 +113,56 @@ export function Sidebar({
         borderColor: C.navBorder,
         height: '100%',
         ...glassSection(C),
-        backgroundColor: C.glassBg,
+        backgroundColor: C.bg2,
+        paddingTop: 16,
+        paddingBottom: 16,
+        paddingHorizontal: collapsed ? 8 : 8,
+        overflow: 'visible',
+        zIndex: 12,
         ...MOTION.base,
       }}
     >
-      {/* Brand + collapse toggle */}
       <View
         style={{
-          paddingHorizontal: collapsed ? 10 : 16,
-          paddingTop: 20,
-          paddingBottom: 12,
           flexDirection: collapsed ? 'column' : 'row',
           alignItems: 'center',
           gap: 8,
+          paddingHorizontal: collapsed ? 0 : 6,
+          marginBottom: collapsed ? 14 : 20,
+          minHeight: 40,
         }}
       >
-        <View
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 10,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: C.accentTint,
-            borderWidth: 1,
-            borderColor: C.accent + '33',
-          }}
-          accessibilityLabel="Relay"
-        >
-          <Text style={{ color: C.accent, fontWeight: '700', fontSize: 13, fontFamily: FONT.mono }}>R</Text>
-        </View>
-        {!collapsed ? (
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: C.text, fontWeight: '600', fontSize: 14, fontFamily: FONT.display }}>Relay</Text>
-            <Text style={{ color: C.muted2, fontSize: 11, marginTop: 2, fontFamily: FONT.body }}>
-              Reliability control plane
-            </Text>
-          </View>
-        ) : null}
+        <BrandLink C={C} collapsed={collapsed} size={28} />
         <Pressable
           onPress={() => setCollapsed(!collapsed)}
           accessibilityLabel={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           accessibilityRole="button"
+          accessibilityState={{ expanded: !collapsed }}
           title={collapsed ? 'Expand ([)' : 'Collapse (])'}
           style={({ hovered }) => ({
-            width: 28,
-            height: 28,
-            borderRadius: 8,
+            width: 24,
+            height: 24,
+            borderRadius: 7,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: hovered ? C.navHover : 'transparent',
+            backgroundColor: hovered ? C.navHover : C.panel,
             borderWidth: 1,
-            borderColor: C.hairline,
+            borderColor: C.line,
             ...MOTION.fast,
           })}
         >
-          <Feather name={collapsed ? 'chevrons-right' : 'chevrons-left'} size={14} color={C.muted} />
+          <Feather
+            name="chevron-left"
+            size={12}
+            color={C.muted}
+            style={{ transform: [{ rotate: collapsed ? '180deg' : '0deg' }] }}
+          />
         </Pressable>
       </View>
 
-      {/* Tenant */}
-      {!collapsed ? (
-        <View
-          style={{
-            marginHorizontal: 12,
-            marginBottom: 12,
-            padding: 12,
-            borderRadius: R.lg,
-            borderWidth: 1,
-            borderColor: C.hairline,
-            backgroundColor: C.surface1,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-          }}
-        >
-          <View
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 16,
-              backgroundColor: C.accentTint,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ color: C.accent, fontWeight: '700', fontSize: 13, fontFamily: FONT.mono }}>{initial}</Text>
-          </View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ color: C.text, fontWeight: '600', fontSize: 13, fontFamily: FONT.body }}>
-              {tenantName}
-            </Text>
-            <Text numberOfLines={1} style={{ color: C.muted2, fontSize: 11, marginTop: 1 }}>
-              tenant · {region}
-            </Text>
-          </View>
-        </View>
-      ) : (
-        <View style={{ alignItems: 'center', marginBottom: 8 }}>
-          <View
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 16,
-              backgroundColor: C.accentTint,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            accessibilityLabel={tenantName}
-          >
-            <Text style={{ color: C.accent, fontWeight: '700', fontSize: 12, fontFamily: FONT.mono }}>{initial}</Text>
-          </View>
-        </View>
-      )}
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: collapsed ? 8 : 10, paddingBottom: 16 }}>
-        {!collapsed ? (
-          <Text style={{ color: C.muted2, fontSize: 10, fontWeight: '700', letterSpacing: 1.4, paddingHorizontal: 10, marginBottom: 8 }}>
-            NAVIGATE
-          </Text>
-        ) : (
-          <View style={{ height: 8 }} />
-        )}
+      <ScrollView style={{ flex: 1, overflow: 'visible' }} contentContainerStyle={{ paddingBottom: 12, gap: 2 }}>
         {navItems.map((item) => {
           const isActive = active === item.id || (active === 'event-detail' && item.id === 'events');
-          const badge = badges[item.id];
           return (
             <NavRow
               key={item.id}
@@ -232,37 +170,37 @@ export function Sidebar({
               label={item.label}
               icon={NAV_ICONS[item.id] || 'circle'}
               active={isActive}
-              badge={badge}
+              badge={badges[item.id]}
               collapsed={collapsed}
               onPress={() => onNavigate(item.id)}
             />
           );
         })}
 
-        {!isSuperAdmin && (
+        {!isSuperAdmin ? (
           <>
-            {!collapsed ? (
+            {collapsed ? (
+              <View style={{ height: 1, backgroundColor: C.hairline, marginVertical: 10, marginHorizontal: 6 }} />
+            ) : (
               <Text
                 style={{
                   color: C.muted2,
                   fontSize: 10,
                   fontWeight: '700',
-                  letterSpacing: 1.4,
-                  paddingHorizontal: 10,
-                  marginTop: 18,
-                  marginBottom: 8,
+                  letterSpacing: 1.2,
+                  paddingHorizontal: 12,
+                  marginTop: 16,
+                  marginBottom: 6,
+                  fontFamily: FONT.body,
                 }}
               >
                 CONTROL LOOP
               </Text>
-            ) : (
-              <View style={{ height: 1, backgroundColor: C.hairline, marginVertical: 10, marginHorizontal: 6 }} />
             )}
             {CONTROL_LOOP_STAGES.map((stage, i) => {
               const value = stageValues[stage.id];
               const displayValue = value == null ? null : Math.min(100, Math.max(0, value));
-              const tone = stageTone(value);
-              const colors = statusToneColors(C, tone);
+              const colors = statusToneColors(C, stageTone(value));
               if (collapsed) {
                 return (
                   <IconBtn
@@ -284,8 +222,8 @@ export function Sidebar({
                     alignItems: 'center',
                     gap: 10,
                     paddingVertical: 8,
-                    paddingHorizontal: 10,
-                    borderRadius: R.md,
+                    paddingHorizontal: 12,
+                    borderRadius: 10,
                     backgroundColor: hovered || pressed ? C.navHover : 'transparent',
                     ...MOTION.fast,
                   })}
@@ -293,8 +231,10 @@ export function Sidebar({
                   <Text style={{ color: C.muted2, fontSize: 11, fontFamily: FONT.mono, width: 20 }}>
                     {String(i + 1).padStart(2, '0')}
                   </Text>
-                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.text }} />
-                  <Text style={{ color: C.text, fontSize: 13, fontWeight: '500', flex: 1, fontFamily: FONT.body }}>{stage.label}</Text>
+                  <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.text }} />
+                  <Text style={{ color: C.text, fontSize: 13, fontWeight: '500', flex: 1, fontFamily: FONT.body }}>
+                    {stage.label}
+                  </Text>
                   <Text style={{ color: colors.text, fontSize: 11, fontWeight: '600', fontFamily: FONT.mono }}>
                     {displayValue == null ? '—' : `${Math.round(displayValue)}%`}
                   </Text>
@@ -302,26 +242,27 @@ export function Sidebar({
               );
             })}
           </>
-        )}
+        ) : null}
 
         {(attention.total > 0 || attention.dlq > 0) && (
           <>
-            {!collapsed ? (
+            {collapsed ? (
+              <View style={{ height: 1, backgroundColor: C.hairline, marginVertical: 10, marginHorizontal: 6 }} />
+            ) : (
               <Text
                 style={{
                   color: C.muted2,
                   fontSize: 10,
                   fontWeight: '700',
-                  letterSpacing: 1.4,
-                  paddingHorizontal: 10,
-                  marginTop: 18,
-                  marginBottom: 8,
+                  letterSpacing: 1.2,
+                  paddingHorizontal: 12,
+                  marginTop: 16,
+                  marginBottom: 6,
+                  fontFamily: FONT.body,
                 }}
               >
                 ATTENTION
               </Text>
-            ) : (
-              <View style={{ height: 1, backgroundColor: C.hairline, marginVertical: 10, marginHorizontal: 6 }} />
             )}
             {ATTENTION_RAIL_ITEMS.map((item) => {
               const count = attention[item.countKey] || 0;
@@ -340,14 +281,27 @@ export function Sidebar({
                 );
               }
               return (
-                <AttentionRow
+                <Pressable
                   key={item.id}
-                  C={C}
-                  label={item.id === 'dlq' ? `${count} jobs in DLQ` : `${count} attention`}
-                  priority={item.id === 'dlq' ? 'P1' : 'P2'}
-                  tone={item.id === 'dlq' ? 'critical' : 'escalated'}
                   onPress={() => onAttentionPress?.(item.target)}
-                />
+                  style={({ hovered }) => ({
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                    paddingVertical: 8,
+                    paddingHorizontal: 12,
+                    borderRadius: 10,
+                    backgroundColor: hovered ? C.navHover : 'transparent',
+                    ...MOTION.fast,
+                  })}
+                >
+                  <Text
+                    style={{ color: item.id === 'dlq' ? C.red : C.amber, fontSize: 12, flex: 1, fontFamily: FONT.body }}
+                    numberOfLines={1}
+                  >
+                    {item.id === 'dlq' ? `${count} jobs in DLQ` : `${count} attention`}
+                  </Text>
+                </Pressable>
               );
             })}
           </>
@@ -356,24 +310,35 @@ export function Sidebar({
 
       <View
         style={{
-          borderTopWidth: 1,
-          borderColor: C.navBorder,
-          paddingHorizontal: collapsed ? 8 : 14,
-          paddingVertical: 12,
-          flexDirection: collapsed ? 'column' : 'row',
-          alignItems: 'center',
-          gap: 8,
+          marginTop: 'auto',
+          paddingHorizontal: collapsed ? 0 : 8,
+          paddingTop: 10,
+          alignItems: collapsed ? 'center' : 'stretch',
         }}
       >
-        <Dot tone={liveOn ? 'green' : 'amber'} pulse={liveOn} size={7} label="live" />
-        {!collapsed ? (
-          <>
-            <Text style={{ color: C.muted, fontSize: 11, fontWeight: '600', flex: 1, fontFamily: FONT.mono }}>
-              {liveOn ? 'LIVE' : live === 'poll' ? 'POLL' : 'IDLE'} · {readyOk ? 'SYSTEM READY' : String(ready?.status || 'UNKNOWN').toUpperCase()}
-            </Text>
-            <Text style={{ color: C.muted2, fontSize: 11, fontFamily: FONT.display }}>relay</Text>
-          </>
-        ) : null}
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: collapsed ? 'center' : 'flex-start',
+            gap: collapsed ? 0 : 10,
+            paddingVertical: collapsed ? 8 : 10,
+            paddingHorizontal: collapsed ? 0 : 8,
+          }}
+        >
+          <Dot tone={liveOn ? 'green' : 'amber'} pulse={liveOn} size={8} label="live" />
+          {!collapsed ? (
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ color: C.text, fontSize: 11, fontWeight: '600', fontFamily: FONT.body }}>
+                {liveOn ? 'Live' : live === 'poll' ? 'Polling' : 'Idle'}
+              </Text>
+              <Text style={{ color: C.muted2, fontSize: 10, fontFamily: FONT.body }} numberOfLines={1}>
+                {readyOk ? 'System ready' : String(ready?.status || 'Unknown')}
+                {session?.tenant || session?.tenant_id ? ` · ${session.tenant || session.tenant_id}` : ''}
+              </Text>
+            </View>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -383,15 +348,7 @@ function NavRow({ C, label, icon, active, badge, collapsed, onPress }) {
   const [hover, setHover] = useState(false);
   if (collapsed) {
     return (
-      <IconBtn
-        C={C}
-        icon={icon}
-        color={active ? C.accent : C.muted}
-        active={active}
-        badge={badge}
-        title={label}
-        onPress={onPress}
-      />
+      <IconBtn C={C} icon={icon} color={active ? C.accent : C.muted} active={active} badge={badge} title={label} onPress={onPress} />
     );
   }
   return (
@@ -405,30 +362,38 @@ function NavRow({ C, label, icon, active, badge, collapsed, onPress }) {
         alignItems: 'center',
         gap: 10,
         paddingVertical: 10,
-        paddingHorizontal: 10,
-        borderRadius: R.md,
+        paddingHorizontal: 12,
+        borderRadius: 10,
         backgroundColor: active ? C.accentTint : hover ? C.navHover : 'transparent',
-        borderLeftWidth: 0,
-        marginBottom: 2,
+        marginBottom: 0,
         ...MOTION.fast,
       }}
     >
-      <Feather name={icon} size={16} color={active ? C.accent : C.muted} />
-      <Text style={{ color: active ? C.text : C.muted, fontSize: 13, fontWeight: active ? '600' : '500', flex: 1, fontFamily: FONT.body }}>
+      <Feather name={icon} size={18} color={active ? C.accent : hover ? C.text : C.muted} />
+      <Text
+        style={{
+          color: active ? C.accent : hover ? C.text : C.muted,
+          fontSize: 13,
+          fontWeight: active ? '600' : '500',
+          flex: 1,
+          fontFamily: FONT.body,
+        }}
+      >
         {label}
       </Text>
       {badge > 0 ? (
         <View
           style={{
-            backgroundColor: C.amberSoft,
-            borderRadius: 99,
-            paddingHorizontal: 7,
-            paddingVertical: 2,
-            borderWidth: 1,
-            borderColor: C.amber + '44',
+            minWidth: 16,
+            height: 16,
+            borderRadius: 8,
+            paddingHorizontal: 4,
+            backgroundColor: C.accent,
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          <Text style={{ color: C.amber, fontSize: 10, fontWeight: '700' }}>{badge}</Text>
+          <Text style={{ color: '#fff', fontSize: 9, fontWeight: '700' }}>{badge > 99 ? '99+' : badge}</Text>
         </View>
       ) : null}
     </Pressable>
@@ -445,63 +410,61 @@ function IconBtn({ C, icon, color, active, badge, title, onPress }) {
       accessibilityLabel={title}
       title={title}
       style={{
-        width: 44,
+        width: '100%',
         height: 44,
-        borderRadius: 12,
+        borderRadius: 10,
         alignItems: 'center',
         justifyContent: 'center',
-        alignSelf: 'center',
-        marginBottom: 4,
-        backgroundColor: active ? C.surface2 : hover ? C.navHover : 'transparent',
-        borderWidth: active ? 1 : 0,
-        borderColor: active ? C.accent + '55' : 'transparent',
+        marginBottom: 2,
+        backgroundColor: active ? C.accentTint : hover ? C.navHover : 'transparent',
         position: 'relative',
+        overflow: 'visible',
         ...MOTION.fast,
       }}
     >
-      <Feather name={icon} size={18} color={color || C.muted} />
+      <Feather name={icon} size={22} color={color || C.muted} />
       {badge > 0 ? (
         <View
           style={{
             position: 'absolute',
             top: 4,
-            right: 4,
-            minWidth: 16,
-            height: 16,
-            borderRadius: 8,
-            backgroundColor: C.amber,
+            right: 8,
+            minWidth: 14,
+            height: 14,
+            borderRadius: 7,
+            backgroundColor: C.accent,
             alignItems: 'center',
             justifyContent: 'center',
             paddingHorizontal: 3,
+            zIndex: 2,
           }}
         >
-          <Text style={{ color: '#04060F', fontSize: 9, fontWeight: '800' }}>{badge > 99 ? '99+' : badge}</Text>
+          <Text style={{ color: '#fff', fontSize: 8, fontWeight: '700' }}>{badge > 99 ? '99+' : badge}</Text>
         </View>
       ) : null}
-    </Pressable>
-  );
-}
-
-function AttentionRow({ C, label, priority, tone, onPress }) {
-  const colors = statusToneColors(C, tone);
-  return (
-    <Pressable
-      onPress={onPress}
-      style={({ hovered }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        paddingVertical: 8,
-        paddingHorizontal: 10,
-        borderRadius: R.md,
-        backgroundColor: hovered ? C.navHover : 'transparent',
-        ...MOTION.fast,
-      })}
-    >
-      <Text style={{ color: colors.text, fontSize: 12, flex: 1 }} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text style={{ color: colors.text, fontSize: 10, fontWeight: '800', fontFamily: FONT.mono }}>{priority}</Text>
+      {hover ? (
+        <View
+          style={{
+            position: 'absolute',
+            left: '100%',
+            marginLeft: 10,
+            top: '50%',
+            transform: [{ translateY: -12 }],
+            paddingHorizontal: 10,
+            paddingVertical: 5,
+            borderRadius: 8,
+            backgroundColor: C.panel,
+            borderWidth: 1,
+            borderColor: C.line,
+            boxShadow: '0 4px 14px rgba(26,35,50,0.08)',
+            zIndex: 40,
+            whiteSpace: 'nowrap',
+          }}
+          pointerEvents="none"
+        >
+          <Text style={{ color: C.text, fontSize: 12, fontWeight: '500', fontFamily: FONT.body }}>{title}</Text>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -512,8 +475,8 @@ export function MobileNavStrip({ C, active, onNavigate, badges = {}, isAdmin, is
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ borderBottomWidth: 1, borderColor: C.navBorder, maxHeight: 52 }}
-      contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8, gap: 6, alignItems: 'center' }}
+      style={{ borderBottomWidth: 1, borderColor: C.navBorder, maxHeight: 48 }}
+      contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8, gap: 4, alignItems: 'center' }}
     >
       {items.map((item) => {
         const isActive = active === item.id;
@@ -525,18 +488,18 @@ export function MobileNavStrip({ C, active, onNavigate, badges = {}, isAdmin, is
               flexDirection: 'row',
               alignItems: 'center',
               gap: 6,
-              paddingHorizontal: 12,
-              paddingVertical: 8,
-              borderRadius: 980,
-              backgroundColor: isActive ? C.accentTint : C.surface1,
-              borderWidth: 1,
-              borderColor: isActive ? C.accent + '44' : C.hairline,
+              paddingHorizontal: 10,
+              paddingVertical: 7,
+              borderRadius: 10,
+              backgroundColor: isActive ? C.accentTint : 'transparent',
             }}
           >
             <Feather name={NAV_ICONS[item.id] || 'circle'} size={14} color={isActive ? C.accent : C.muted} />
-            <Text style={{ color: isActive ? C.accent : C.muted, fontSize: 12, fontWeight: '600' }}>{item.label}</Text>
+            <Text style={{ color: isActive ? C.accent : C.muted, fontSize: 12, fontWeight: isActive ? '600' : '500' }}>
+              {item.label}
+            </Text>
             {badges[item.id] > 0 ? (
-              <Text style={{ color: C.amber, fontSize: 10, fontWeight: '700' }}>{badges[item.id]}</Text>
+              <Text style={{ color: C.accent, fontSize: 10, fontWeight: '700' }}>{badges[item.id]}</Text>
             ) : null}
           </Pressable>
         );
@@ -545,7 +508,6 @@ export function MobileNavStrip({ C, active, onNavigate, badges = {}, isAdmin, is
   );
 }
 
-/** Hook for Shell: collapsed state + [ / ] shortcuts. */
 export function useSidebarCollapse() {
   const [collapsed, setCollapsed] = useState(loadCollapsed);
   const collapse = useCallback(() => {

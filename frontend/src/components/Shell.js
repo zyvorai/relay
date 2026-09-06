@@ -120,6 +120,7 @@ export function Shell({ children }) {
             onSearchClick={() => setPaletteOpen(true)}
             session={session}
             logout={logout}
+            showMobileBrand={!wide}
           />
 
           {!wide ? (
@@ -142,6 +143,24 @@ export function Shell({ children }) {
           ) : null}
 
           <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+          <Text
+            style={{
+              textAlign: 'center',
+              color: C.muted2,
+              fontSize: 10,
+              paddingVertical: 12,
+              fontFamily: 'Source Sans 3, system-ui, sans-serif',
+            }}
+          >
+            Relay by Zyvor ·{' '}
+            <Text
+              accessibilityRole="link"
+              onPress={() => typeof window !== 'undefined' && window.open('https://zyvor.dev', '_blank', 'noopener')}
+              style={{ color: C.accent }}
+            >
+              zyvor.dev
+            </Text>
+          </Text>
         </View>
       </View>
 

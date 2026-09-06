@@ -1,40 +1,106 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { useApp } from '../state/AppContext';
 import { Button, Field } from '../components/UI';
-import { FONT, S } from '../theme';
+import { BrandMark } from '../components/BrandMark';
+import { FONT, R } from '../theme';
 
-/** Native fallback — web uses LoginScreen.web.js (Apple Store chapter login). */
+const REMEMBER_USER_KEY = 'relay-login-remember-username';
+const REMEMBER_FLAG_KEY = 'relay-login-remember-me';
+
 export function LoginScreen() {
-  const { login, loading, error, apiURL, applyBase } = useApp();
-  const [u, setU] = useState('demo');
-  const [p, setP] = useState('demo');
-  const [t, setT] = useState('');
+  const { C, login, loading, error, apiURL, applyBase } = useApp();
+  const [username, setUsername] = useState('demo');
+  const [password, setPassword] = useState('demo');
+  const [tenant, setTenant] = useState('');
   const [url, setUrl] = useState(apiURL);
+  const [rememberMe, setRememberMe] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+
+  useEffect(() => {
+    if (typeof localStorage === 'undefined') return;
+    const remembered = localStorage.getItem(REMEMBER_FLAG_KEY) === 'true';
+    const saved = localStorage.getItem(REMEMBER_USER_KEY);
+    if (remembered && saved) {
+      setUsername(saved);
+      setRememberMe(true);
+    }
+  }, []);
+
+  const submit = async () => {
+    applyBase(url);
+    const ok = await login(username.trim(), password, tenant.trim());
+    if (ok && typeof localStorage !== 'undefined') {
+      if (rememberMe) {
+        localStorage.setItem(REMEMBER_USER_KEY, username.trim());
+        localStorage.setItem(REMEMBER_FLAG_KEY, 'true');
+      } else {
+        localStorage.removeItem(REMEMBER_USER_KEY);
+        localStorage.removeItem(REMEMBER_FLAG_KEY);
+      }
+    }
+  };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: '#f5f5f7' }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: S[6], maxWidth: 420, width: '100%', alignSelf: 'center' }}>
-        <Text style={{ fontSize: 28, fontWeight: '600', color: '#1d1d1f', fontFamily: FONT.display, letterSpacing: -0.5 }}>Relay</Text>
-        <Text style={{ fontSize: 15, color: '#6e6e73', marginTop: S[2], lineHeight: 22 }}>Sign in to continue.</Text>
-        <View style={{ marginTop: S[5] }}>
-          <Field label="API BASE URL" value={url} onChangeText={setUrl} onBlur={() => applyBase(url)} placeholder="http://localhost:8080" mono />
-          <Field label="USERNAME" value={u} onChangeText={setU} placeholder="demo" />
-          <Field label="PASSWORD" value={p} onChangeText={setP} placeholder="demo" secure />
-          <Field label="TENANT (optional)" value={t} onChangeText={setT} placeholder="acme" />
-          {error ? (
-            <View style={{ backgroundColor: 'rgba(255,59,48,0.12)', borderRadius: 12, padding: S[3], marginTop: S[3] }}>
-              <Text style={{ color: '#ff3b30', fontSize: 12 }}>{error}</Text>
-            </View>
-          ) : null}
-          <View style={{ marginTop: S[4], gap: S[2] }}>
-            <Button title={loading ? 'Signing in…' : 'Sign in'} disabled={loading} onPress={() => { applyBase(url); login(u, p, t.trim()); }} />
-          </View>
+    <View style={{ flex: 1, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      <View
+        style={{
+          width: '100%',
+          maxWidth: 400,
+          backgroundColor: C.panel,
+          borderRadius: R.xl,
+          borderWidth: 1,
+          borderColor: C.line,
+          padding: 24,
+        }}
+      >
+        <View style={{ alignItems: 'center', gap: 8, marginBottom: 20 }}>
+          <BrandMark size={40} />
+          <Text style={{ color: C.text, fontFamily: FONT.display, fontSize: 22, fontWeight: '600' }}>Relay</Text>
+          <Text style={{ color: C.muted, fontSize: 13, textAlign: 'center' }}>Reliability control plane by Zyvor</Text>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+        {error ? (
+          <View style={{ backgroundColor: C.redSoft, padding: 10, borderRadius: 10, marginBottom: 12 }}>
+            <Text style={{ color: C.red, fontSize: 13 }}>{error}</Text>
+          </View>
+        ) : null}
+
+        <Field label="Username" value={username} onChangeText={setUsername} />
+        <Field label="Password" value={password} onChangeText={setPassword} secure />
+
+        <Pressable
+          onPress={() => setRememberMe((v) => !v)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, marginBottom: 14 }}
+        >
+          <View
+            style={{
+              width: 16,
+              height: 16,
+              borderRadius: 4,
+              borderWidth: 1,
+              borderColor: C.line,
+              backgroundColor: rememberMe ? C.accent : 'transparent',
+            }}
+          />
+          <Text style={{ color: C.muted, fontSize: 13 }}>Remember username</Text>
+        </Pressable>
+
+        <Button title={loading ? 'Signing in…' : 'Sign in'} onPress={submit} disabled={loading} />
+
+        <Pressable onPress={() => setAdvanced((v) => !v)} style={{ marginTop: 16 }}>
+          <Text style={{ color: C.accent, fontSize: 13 }}>{advanced ? 'Hide advanced' : 'Advanced'}</Text>
+        </Pressable>
+        {advanced ? (
+          <View style={{ marginTop: 8 }}>
+            <Field label="API base URL" value={url} onChangeText={setUrl} />
+            <Field label="Tenant (optional)" value={tenant} onChangeText={setTenant} />
+          </View>
+        ) : null}
+      </View>
+    </View>
   );
 }

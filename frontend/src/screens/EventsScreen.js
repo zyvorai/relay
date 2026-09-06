@@ -4,7 +4,7 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT, MOTION, R, S, gridCols } from '../theme';
+import { FONT, MOTION, S, gridCols } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
 import { Empty, SkeletonCard } from '../components/UI';
@@ -37,41 +37,72 @@ export function EventsScreen() {
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
         eyebrow="Event ledger"
-        title="Events."
+        title="Events"
         sub={`${shown.length} shown · ${live === 'live' ? 'live stream' : 'polling'}`}
       />
-      <View style={{ position: 'relative', justifyContent: 'center', marginBottom: S[3] + 2 }}>
-        <Feather
-          name="search"
-          size={15}
-          color={C.muted2}
-          style={{ position: 'absolute', left: S[4], zIndex: 1 }}
-        />
-        <TextInput
-          value={q}
-          onChangeText={setQ}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          placeholder="Search type, source, id, policy…"
-          placeholderTextColor={C.muted2}
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: 10,
+          marginBottom: S[4],
+        }}
+      >
+        <View
           style={{
-            height: 48,
-            borderRadius: R.pill,
+            flex: 1,
+            minWidth: 200,
+            maxWidth: 360,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            height: 40,
+            borderRadius: 12,
             borderWidth: 1,
-            borderColor: focused ? C.accent : C.line,
-            backgroundColor: C.surface1,
-            color: C.text,
-            paddingLeft: S[4] + 22,
-            paddingRight: S[4],
-            fontSize: 13,
+            borderColor: focused ? C.accent + '88' : C.line,
+            backgroundColor: C.panel,
+            paddingHorizontal: 12,
+            ...(focused ? { boxShadow: `0 0 0 3px ${C.accent}18` } : {}),
             ...MOTION.fast,
           }}
-        />
-      </View>
-      <View style={{ flexDirection: 'row', gap: S[2], flexWrap: 'wrap', marginBottom: S[4] + 2 }}>
-        {FILTERS.map(([id, label]) => (
-          <FilterChip key={id} id={id} active={eventFilter === id} label={label} onPress={() => setEventFilter(id)} />
-        ))}
+        >
+          <Feather name="search" size={13} color={C.muted2} />
+          <TextInput
+            value={q}
+            onChangeText={setQ}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            placeholder="Search events…"
+            placeholderTextColor={C.muted2}
+            style={{
+              flex: 1,
+              height: 38,
+              borderWidth: 0,
+              backgroundColor: 'transparent',
+              color: C.text,
+              fontSize: 13,
+              outlineStyle: 'none',
+              fontFamily: FONT.body,
+            }}
+          />
+        </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 2,
+            padding: 3,
+            borderRadius: 12,
+            backgroundColor: C.surface1,
+            borderWidth: 1,
+            borderColor: C.line,
+          }}
+        >
+          {FILTERS.map(([id, label]) => (
+            <FilterChip key={id} id={id} active={eventFilter === id} label={label} onPress={() => setEventFilter(id)} />
+          ))}
+        </View>
       </View>
       {loading && !shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
@@ -107,25 +138,22 @@ function FilterChip({ id, active, label, onPress }) {
   const { C } = useApp();
   const [hover, setHover] = useState(false);
   const isAttention = id === 'attention';
-  const fg = active && isAttention ? C.amber : active ? C.accent : C.muted;
-  const bg = active && isAttention ? C.amberSoft : active ? C.accentTint : hover ? C.navHover : 'transparent';
-  const border = active && isAttention ? C.amber + '55' : active ? C.accent + '44' : 'transparent';
+  const fg = active && isAttention ? C.amber : active ? C.text : hover ? C.text : C.muted;
   return (
     <Pressable
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
       style={{
-        paddingHorizontal: S[3],
-        paddingVertical: S[2],
-        borderRadius: R.pill,
-        backgroundColor: bg,
-        borderWidth: active ? 1 : 0,
-        borderColor: border,
+        paddingHorizontal: 12,
+        paddingVertical: 7,
+        borderRadius: 9,
+        backgroundColor: active ? C.panel : 'transparent',
+        ...(active ? { boxShadow: '0 2px 8px rgba(0,0,0,0.06)' } : {}),
         ...MOTION.fast,
       }}
     >
-      <Text style={{ color: fg, fontWeight: '700', fontSize: 11, letterSpacing: 0.3 }}>{label.toUpperCase()}</Text>
+      <Text style={{ color: fg, fontWeight: active ? '600' : '500', fontSize: 12, fontFamily: FONT.body }}>{label}</Text>
     </Pressable>
   );
 }

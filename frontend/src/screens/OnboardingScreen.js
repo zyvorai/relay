@@ -31,7 +31,7 @@ export function OnboardingConsole() {
   return (
     <>
       <PageHeader
-        title="Onboarding."
+        title="Onboarding"
         sub="Define the event types you care about and the reliability contract that governs them."
       />
 

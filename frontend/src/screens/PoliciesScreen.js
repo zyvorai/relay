@@ -19,7 +19,7 @@ export function PoliciesScreen() {
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
         eyebrow="Reliability contracts"
-        title="Policies."
+        title="Policies"
         sub="Decide what must be durable, which channel goes first, when to escalate, and whether actions need approval or verification."
         right={
           isAdmin ? (

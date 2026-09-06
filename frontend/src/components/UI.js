@@ -214,12 +214,10 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
       border: 'transparent',
       hoverBorder: 'transparent',
       hoverBg: C.accentDeep,
-      radius: R.pill,
-      storePrimary: true,
+      radius: R.md,
     };
   }
-  const radius = cfg.radius ?? R.lg;
-  const isStorePrimary = !!cfg.storePrimary;
+  const radius = cfg.radius ?? R.md;
   return (
     <Pressable
       disabled={disabled}
@@ -229,26 +227,26 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled }}
-      className={isStorePrimary ? 'store-btn-primary' : kind === 'secondary' ? 'store-btn-secondary' : undefined}
       style={({ pressed }) => ({
-        backgroundColor: isStorePrimary && typeof document !== 'undefined' ? undefined : hover && !disabled && cfg.hoverBg ? cfg.hoverBg : cfg.bg,
+        backgroundColor: hover && !disabled && cfg.hoverBg ? cfg.hoverBg : cfg.bg,
         borderColor: hover && !disabled ? cfg.hoverBorder : cfg.border,
-        borderWidth: kind === 'ghost' || isStorePrimary ? 0 : 1,
+        borderWidth: kind === 'ghost' ? 0 : 1,
         borderRadius: radius,
-        paddingHorizontal: compact ? S[4] : S[5],
-        paddingVertical: compact ? S[2] + 1 : S[3],
-        minHeight: compact ? undefined : 44,
-        opacity: disabled ? 0.45 : pressed ? 0.82 : 1,
-        transform: [{ translateY: hover && !disabled && kind !== 'ghost' ? -1 : 0 }, { scale: pressed && !disabled ? 0.98 : 1 }],
+        paddingHorizontal: compact ? S[3] : S[4],
+        paddingVertical: compact ? S[2] : 9,
+        minHeight: compact ? undefined : 36,
+        opacity: disabled ? 0.45 : pressed ? 0.88 : 1,
+        transform: [{ translateY: hover && !disabled && kind !== 'ghost' ? -1 : 0 }],
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: S[1] + 3,
+        ...(kind === 'primary' && !disabled ? { boxShadow: `0 6px 18px ${C.accentGlow}` } : {}),
         ...MOTION.fast,
       })}
     >
       {icon ? <Feather name={icon} size={compact ? 13 : 14} color={cfg.fg} /> : null}
-      <Text style={{ color: isStorePrimary && typeof document !== 'undefined' ? '#ffffff' : cfg.fg, fontSize: compact ? 12 : 13, fontWeight: '600', letterSpacing: 0.1, fontFamily: FONT.body }}>{title}</Text>
+      <Text style={{ color: cfg.fg, fontSize: compact ? 12 : 14, fontWeight: '600', letterSpacing: -0.1, fontFamily: FONT.body }}>{title}</Text>
     </Pressable>
   );
 }

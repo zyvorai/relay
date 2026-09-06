@@ -1,163 +1,173 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-// Apple Store design system — light-first, Action Blue accent (#0071e3).
+// Zyvor Relay console — Kryton-aligned design system (orange accent, cool surfaces).
 
-import premiumLoginCss from './styles/premiumLoginCss';
-import relayStoreCss from './styles/relayStoreCss';
-import chapterCss from './styles/chapterCss';
+import relayConsoleCss from './styles/relayConsoleCss';
 
-if (typeof document !== 'undefined' && !document.getElementById('relay-store-styles')) {
+if (typeof document !== 'undefined' && !document.getElementById('relay-console-styles')) {
   const style = document.createElement('style');
-  style.id = 'relay-store-styles';
-  style.textContent = premiumLoginCss + relayStoreCss + chapterCss + `
-    @keyframes relay-fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes relay-shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-    .relay-fade-up { animation: relay-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  `;
+  style.id = 'relay-console-styles';
+  style.textContent = relayConsoleCss;
   document.head.appendChild(style);
-  document.body?.classList.add('relay-store-body');
+  document.body?.classList.add('relay-console-body');
+  if (!document.querySelector('.relay-ambient')) {
+    const ambient = document.createElement('div');
+    ambient.className = 'relay-ambient';
+    ambient.setAttribute('aria-hidden', 'true');
+    document.body.prepend(ambient);
+  }
 }
 
-export const NAV_H = 52;
-export const SUBNAV_H = 40;
-export const NAV_TOTAL = NAV_H + SUBNAV_H;
+export const NAV_H = 56;
+export const SUBNAV_H = 0;
+export const NAV_TOTAL = NAV_H;
 export const SIDEBAR_W = 220;
 export const SIDEBAR_W_COLLAPSED = 64;
-export const CONTENT_MAX = 1280;
-export const GUTTER = 32;
+export const CONTENT_MAX = 1400;
+export const GUTTER = 24;
 
-export const ACTION_BLUE = '#0071e3';
+export const ZYVOR_ORANGE = '#cc420a';
+export const ZYVOR_ORANGE_HOT = '#ff5a15';
+/** @deprecated use ZYVOR_ORANGE — kept for any leftover imports */
+export const ACTION_BLUE = ZYVOR_ORANGE;
 
 export const LIGHT = {
-  bg: '#f5f5f7',
+  bg: '#f0f2f5',
+  bg2: '#f7f8fa',
   panel: '#ffffff',
-  panel2: '#f5f5f7',
-  panel3: '#e8e8ed',
-  line: '#d2d2d7',
-  hairline: 'rgba(0,0,0,0.06)',
-  surface1: '#f5f5f7',
-  surface2: 'rgba(0,113,227,0.08)',
-  text: '#1d1d1f',
-  muted: '#6e6e73',
-  muted2: '#86868b',
-  accent: '#0071e3',
-  accentFill: '#0071e3',
-  accentDeep: '#0066cc',
-  accentTint: 'rgba(0,113,227,0.08)',
-  ctaBlue: '#0071e3',
-  navBg: 'rgba(255,255,255,0.82)',
-  navBgOpen: '#ffffff',
-  navBorder: 'rgba(0,0,0,0.08)',
-  navHover: 'rgba(0,0,0,0.04)',
+  panel2: '#f7f8fa',
+  panel3: '#eef1f4',
+  line: 'rgba(26,35,50,0.12)',
+  lineStrong: 'rgba(26,35,50,0.18)',
+  hairline: 'rgba(26,35,50,0.08)',
+  surface1: '#f7f8fa',
+  surface2: 'rgba(204,66,10,0.08)',
+  text: '#1a2332',
+  muted: '#5a6578',
+  muted2: '#8490a3',
+  soft: '#5a6578',
+  faint: '#8490a3',
+  accent: '#cc420a',
+  accentFill: '#cc420a',
+  accentDeep: '#e04f12',
+  accent2: '#e04f12',
+  accentTint: 'rgba(204,66,10,0.08)',
+  accentGlow: 'rgba(204,66,10,0.2)',
+  ctaBlue: '#cc420a',
+  navBg: 'rgba(247,248,250,0.88)',
+  navBgOpen: '#f7f8fa',
+  navBorder: 'rgba(26,35,50,0.12)',
+  navHover: 'rgba(26,35,50,0.04)',
   glassBg: '#ffffff',
   glassElevated: '#ffffff',
   glassStrong: '#ffffff',
-  glassBorder: 'rgba(0,0,0,0.08)',
-  glassShadow: '0 1px 2px rgba(0,0,0,0.04)',
-  green: '#34c759',
-  greenSoft: 'rgba(52,199,89,0.12)',
-  amber: '#ff9500',
-  amberSoft: 'rgba(255,149,0,0.12)',
-  red: '#ff3b30',
-  redSoft: 'rgba(255,59,48,0.12)',
-  blue: '#0071e3',
-  blueSoft: 'rgba(0,113,227,0.12)',
-  cyan: '#5ac8fa',
-  pink: '#ff2d55',
-  teal: '#5ac8fa',
-  purple: '#af52de',
-  dark: '#1d1d1f',
-  darkDeep: '#000000',
-  heroText: '#1d1d1f',
-  heroMuted: '#6e6e73',
+  glassBorder: 'rgba(26,35,50,0.12)',
+  glassShadow: '0 4px 14px rgba(26,35,50,0.06)',
+  green: '#1f8f5f',
+  greenSoft: 'rgba(31,143,95,0.12)',
+  amber: '#c8881a',
+  amberSoft: 'rgba(200,136,26,0.12)',
+  red: '#c43c3c',
+  redSoft: 'rgba(196,60,60,0.12)',
+  blue: '#3b6fd9',
+  blueSoft: 'rgba(59,111,217,0.12)',
+  cyan: '#2a9bb5',
+  pink: '#c43c6e',
+  teal: '#2a9bb5',
+  purple: '#7a5af2',
+  dark: '#1a2332',
+  darkDeep: '#0d1118',
+  heroText: '#1a2332',
+  heroMuted: '#5a6578',
   white: '#ffffff',
   black: '#000000',
-  lavender: '#af52de',
-  lavenderSoft: 'rgba(175,82,222,0.12)',
-  sage: '#34c759',
-  sageSoft: 'rgba(52,199,89,0.12)',
-  mistBlue: '#5ac8fa',
-  mistBlueSoft: 'rgba(90,200,250,0.12)',
-  deepBlue: '#0071e3',
-  deepBlueSoft: 'rgba(0,113,227,0.12)',
-  escalated: '#af52de',
-  escalatedSoft: 'rgba(175,82,222,0.12)',
-  notifying: '#5ac8fa',
-  notifyingSoft: 'rgba(90,200,250,0.12)',
+  lavender: '#7a5af2',
+  lavenderSoft: 'rgba(122,90,242,0.12)',
+  sage: '#1f8f5f',
+  sageSoft: 'rgba(31,143,95,0.12)',
+  mistBlue: '#2a9bb5',
+  mistBlueSoft: 'rgba(42,155,181,0.12)',
+  deepBlue: '#3b6fd9',
+  deepBlueSoft: 'rgba(59,111,217,0.12)',
+  escalated: '#7a5af2',
+  escalatedSoft: 'rgba(122,90,242,0.12)',
+  notifying: '#2a9bb5',
+  notifyingSoft: 'rgba(42,155,181,0.12)',
 };
 
 export const DARK = {
-  bg: '#1d1d1f',
-  panel: '#2c2c2e',
-  panel2: '#3a3a3c',
-  panel3: '#48484a',
-  line: '#48484a',
-  hairline: 'rgba(255,255,255,0.08)',
-  surface1: 'rgba(255,255,255,0.06)',
-  surface2: 'rgba(0,113,227,0.15)',
-  text: '#f5f5f7',
-  muted: '#98989d',
-  muted2: '#636366',
-  accent: '#0a84ff',
-  accentFill: '#0a84ff',
-  accentDeep: '#409cff',
-  accentTint: 'rgba(10,132,255,0.15)',
-  ctaBlue: '#0a84ff',
-  navBg: 'rgba(29,29,31,0.92)',
-  navBgOpen: '#1d1d1f',
-  navBorder: 'rgba(255,255,255,0.08)',
+  bg: '#12161e',
+  bg2: '#181d27',
+  panel: '#1e2532',
+  panel2: '#232b3a',
+  panel3: '#2c3548',
+  line: 'rgba(232,236,242,0.1)',
+  lineStrong: 'rgba(232,236,242,0.16)',
+  hairline: 'rgba(232,236,242,0.08)',
+  surface1: 'rgba(255,255,255,0.04)',
+  surface2: 'rgba(249,115,22,0.15)',
+  text: '#e8ecf2',
+  muted: '#a8b2c3',
+  muted2: '#7d8a9e',
+  soft: '#a8b2c3',
+  faint: '#7d8a9e',
+  accent: '#f97316',
+  accentFill: '#f97316',
+  accentDeep: '#ff7a2e',
+  accent2: '#ff7a2e',
+  accentTint: 'rgba(249,115,22,0.15)',
+  accentGlow: 'rgba(249,115,22,0.22)',
+  ctaBlue: '#f97316',
+  navBg: 'rgba(24,29,39,0.92)',
+  navBgOpen: '#181d27',
+  navBorder: 'rgba(232,236,242,0.1)',
   navHover: 'rgba(255,255,255,0.06)',
-  glassBg: '#2c2c2e',
-  glassElevated: '#2c2c2e',
-  glassStrong: '#1d1d1f',
-  glassBorder: 'rgba(255,255,255,0.10)',
-  glassShadow: 'none',
-  green: '#30d158',
-  greenSoft: 'rgba(48,209,88,0.15)',
-  amber: '#ffd60a',
-  amberSoft: 'rgba(255,214,10,0.15)',
-  red: '#ff453a',
-  redSoft: 'rgba(255,69,58,0.15)',
-  blue: '#0a84ff',
-  blueSoft: 'rgba(10,132,255,0.15)',
-  cyan: '#64d2ff',
-  pink: '#ff375f',
-  teal: '#64d2ff',
-  purple: '#bf5af2',
-  dark: '#1d1d1f',
-  darkDeep: '#000000',
-  heroText: '#f5f5f7',
-  heroMuted: '#98989d',
+  glassBg: '#1e2532',
+  glassElevated: '#1e2532',
+  glassStrong: '#181d27',
+  glassBorder: 'rgba(232,236,242,0.1)',
+  glassShadow: '0 4px 14px rgba(0,0,0,0.25)',
+  green: '#3db87a',
+  greenSoft: 'rgba(61,184,122,0.15)',
+  amber: '#e0a03a',
+  amberSoft: 'rgba(224,160,58,0.15)',
+  red: '#e05a5a',
+  redSoft: 'rgba(224,90,90,0.15)',
+  blue: '#5b8def',
+  blueSoft: 'rgba(91,141,239,0.15)',
+  cyan: '#4ec4d9',
+  pink: '#e05a8a',
+  teal: '#4ec4d9',
+  purple: '#9b7af5',
+  dark: '#12161e',
+  darkDeep: '#0a0d12',
+  heroText: '#e8ecf2',
+  heroMuted: '#a8b2c3',
   white: '#ffffff',
   black: '#000000',
-  lavender: '#bf5af2',
-  lavenderSoft: 'rgba(191,90,242,0.15)',
-  sage: '#30d158',
-  sageSoft: 'rgba(48,209,88,0.15)',
-  mistBlue: '#64d2ff',
-  mistBlueSoft: 'rgba(100,210,255,0.15)',
-  deepBlue: '#0a84ff',
-  deepBlueSoft: 'rgba(10,132,255,0.15)',
-  escalated: '#bf5af2',
-  escalatedSoft: 'rgba(191,90,242,0.15)',
-  notifying: '#64d2ff',
-  notifyingSoft: 'rgba(100,210,255,0.15)',
+  lavender: '#9b7af5',
+  lavenderSoft: 'rgba(155,122,245,0.15)',
+  sage: '#3db87a',
+  sageSoft: 'rgba(61,184,122,0.15)',
+  mistBlue: '#4ec4d9',
+  mistBlueSoft: 'rgba(78,196,217,0.15)',
+  deepBlue: '#5b8def',
+  deepBlueSoft: 'rgba(91,141,239,0.15)',
+  escalated: '#9b7af5',
+  escalatedSoft: 'rgba(155,122,245,0.15)',
+  notifying: '#4ec4d9',
+  notifyingSoft: 'rgba(78,196,217,0.15)',
 };
 
-export const R = { sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, pill: 980, card: 18 };
+export const R = { sm: 8, md: 10, lg: 12, xl: 16, xxl: 20, pill: 980, card: 12 };
 
 export const S = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 22, 6: 32, 7: 44, 8: 64, 9: 88, 10: 120 };
 
-// Cancels a ScrollView's own horizontal padding so a section bleeds edge-to-edge,
-// while keeping its inner content aligned to that same padding.
 export function bleed(padding, innerPadding = padding) {
   return { outer: { marginHorizontal: -padding }, inner: { paddingHorizontal: innerPadding } };
 }
 
-// Shared column-count breakpoints for card grids, so ultra-wide monitors add
-// columns instead of over-stretching cards. Tiers are [minWidth, cols] pairs,
-// checked widest-first; falls through to 1 column below the last tier.
 export const GRID_COLS_DEFAULT = [
   [1700, 3],
   [1000, 2],
@@ -170,23 +180,23 @@ export function gridCols(width, tiers = GRID_COLS_DEFAULT) {
 }
 
 export const SHADOW = {
-  e1: { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  e2: { shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  e3: { shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  card: { shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  cardDark: { shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  e1: { shadowColor: '#1a2332', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  e2: { shadowColor: '#1a2332', shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  e3: { shadowColor: '#1a2332', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 3 },
+  card: { shadowColor: '#1a2332', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 1 },
+  cardDark: { shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
 };
 
 export const MOTION = {
-  fast: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow', transitionDuration: '160ms', transitionTimingFunction: 'cubic-bezier(.4,0,.2,1)' },
-  base: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow', transitionDuration: '200ms', transitionTimingFunction: 'cubic-bezier(.4,0,.2,1)' },
-  theatre: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow', transitionDuration: '350ms', transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+  fast: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow, color', transitionDuration: '150ms', transitionTimingFunction: 'ease' },
+  base: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow, width', transitionDuration: '180ms', transitionTimingFunction: 'ease' },
+  theatre: { transitionProperty: 'background-color, border-color, opacity, transform, box-shadow', transitionDuration: '280ms', transitionTimingFunction: 'ease' },
 };
 
 export const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 
 export function focusRing(C, color = C.accent) {
-  return { boxShadow: `0 0 0 3px ${color}33, 0 0 0 1px ${color}88` };
+  return { boxShadow: `0 0 0 3px ${color}22` };
 }
 
 export function glassNav(C, open = false) {
@@ -195,7 +205,7 @@ export function glassNav(C, open = false) {
 
 export function glassSection(C) {
   return {
-    backgroundColor: C.glassElevated,
+    backgroundColor: C.panel,
     boxShadow: C.glassShadow,
   };
 }
@@ -205,9 +215,9 @@ export function hairline(C) {
 }
 
 export const FONT = {
-  display: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', system-ui, sans-serif",
-  body: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif",
-  mono: "'JetBrains Mono', ui-monospace, monospace",
+  display: '"Outfit", "Source Sans 3", system-ui, sans-serif',
+  body: '"Source Sans 3", "Outfit", system-ui, sans-serif',
+  mono: 'ui-monospace, "JetBrains Mono", Consolas, monospace',
 };
 
 export function prefersReducedMotion() {
@@ -223,10 +233,10 @@ export function staggerIn(index = 0) {
   if (prefersReducedMotion()) return {};
   return {
     animationName: 'relay-fade-up',
-    animationDuration: '500ms',
-    animationTimingFunction: 'ease-out',
+    animationDuration: '280ms',
+    animationTimingFunction: 'ease',
     animationFillMode: 'backwards',
-    animationDelay: `${Math.min(index, 12) * 50 + 50}ms`,
+    animationDelay: `${Math.min(index, 12) * 30}ms`,
   };
 }
 
@@ -258,7 +268,7 @@ export function gradientText(from, to, fallback) {
   };
 }
 
-export function auroraText(fallback = '#0071e3') {
+export function auroraText(fallback = ZYVOR_ORANGE) {
   return { color: fallback };
 }
 
@@ -280,13 +290,18 @@ export function finishTone(C, tone) {
 
 export function statusToneColors(C, tone) {
   const map = {
-    healthy: { text: C.green, chip: C.greenSoft, border: 'rgba(52,199,89,0.28)' },
-    attention: { text: C.amber, chip: C.amberSoft, border: 'rgba(255,149,0,0.28)' },
-    critical: { text: C.red, chip: C.redSoft, border: 'rgba(255,59,48,0.30)' },
-    notifying: { text: C.notifying, chip: C.notifyingSoft, border: 'rgba(90,200,250,0.28)' },
-    escalated: { text: C.escalated, chip: C.escalatedSoft, border: 'rgba(175,82,222,0.30)' },
-    verified: { text: C.accent, chip: C.blueSoft, border: 'rgba(0,113,227,0.30)' },
-    info: { text: C.muted, chip: C.surface1, border: 'rgba(0,0,0,0.08)' },
+    healthy: { text: C.green, chip: C.greenSoft, border: 'rgba(31,143,95,0.28)' },
+    attention: { text: C.amber, chip: C.amberSoft, border: 'rgba(200,136,26,0.28)' },
+    critical: { text: C.red, chip: C.redSoft, border: 'rgba(196,60,60,0.30)' },
+    notifying: { text: C.notifying, chip: C.notifyingSoft, border: 'rgba(42,155,181,0.28)' },
+    escalated: { text: C.escalated, chip: C.escalatedSoft, border: 'rgba(122,90,242,0.30)' },
+    verified: { text: C.accent, chip: C.accentTint, border: 'rgba(204,66,10,0.30)' },
+    info: { text: C.muted, chip: C.surface1, border: C.line },
   };
   return map[tone] || map.info;
+}
+
+export function syncDocumentTheme(mode) {
+  if (typeof document === 'undefined') return;
+  document.documentElement.dataset.theme = mode === 'dark' ? 'dark' : 'light';
 }

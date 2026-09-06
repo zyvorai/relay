@@ -114,7 +114,7 @@ export function EventDetailConsole() {
           </Card>
 
           <View style={{ marginTop: 22 }}>
-            <PageHeader title="Timeline." sub="Immutable audit trail for this event." style={{ marginBottom: S[3] }} />
+            <PageHeader title="Timeline" sub="Immutable audit trail for this event." style={{ marginBottom: S[3] }} />
             <Card>
               {(x.timeline || []).length ? (
                 <Timeline items={x.timeline || []} />
@@ -126,7 +126,7 @@ export function EventDetailConsole() {
         </View>
 
         <View style={{ flex: 1 }}>
-          <PageHeader title="Evidence." sub="Contract fields and verification proof." style={{ marginBottom: S[3] }} />
+          <PageHeader title="Evidence" sub="Contract fields and verification proof." style={{ marginBottom: S[3] }} />
           <Card>
             <KV k="Severity" v={e.severity} />
             <KV k="Policy" v={e.policy_id || 'unmatched'} />

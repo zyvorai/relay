@@ -4,7 +4,6 @@
 import '@expo/metro-runtime';
 import React from 'react';
 import { StatusBar } from 'react-native';
-import { useFonts } from 'expo-font';
 import { AppProvider, useApp } from './src/state/AppContext';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { Shell } from './src/components/Shell';
@@ -19,6 +18,7 @@ import { DLQScreen } from './src/screens/DLQScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TenantsScreen } from './src/screens/TenantsScreen';
+import './src/theme';
 
 function AppBody() {
   const { session, screen, needsOnboarding, isSuperAdmin, mode } = useApp();
@@ -53,11 +53,6 @@ function AppBody() {
 }
 
 export default function App() {
-  const [fontsLoaded] = useFonts({
-    Archivo: require('./assets/fonts/archivo-latin-600.woff2'),
-    Inter: require('./assets/fonts/inter-latin.woff2'),
-  });
-  if (!fontsLoaded) return null;
   return (
     <AppProvider>
       <AppBody />

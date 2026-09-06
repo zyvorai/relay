@@ -121,7 +121,7 @@ export function SettingsScreen() {
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 120 }}>
       <PageHeader
         eyebrow="Configuration"
-        title="Settings."
+        title="Settings"
         sub="Tenant configuration — most changes apply live; storage, TLS, and listen addr need a restart after save."
       />
 

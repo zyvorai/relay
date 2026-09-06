@@ -2,38 +2,34 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React from 'react';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { FONT, MOTION, R, S, SHADOW } from '../theme';
 import { useApp } from '../state/AppContext';
 import { ago, humanState } from '../utils/reliability.mjs';
 
-/** Apple Store category rail — quick nav pills on Overview. */
+/** Quick nav chips on Overview. */
 export function StoreCategoryRail({ items }) {
   const { C, screen, setScreen } = useApp();
   return (
-    <View
-      className={Platform.OS === 'web' ? 'store-category-rail' : undefined}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: S[4] }}
-    >
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: S[4] }}>
       {items.map((item) => {
         const active = screen === item.id;
         return (
           <Pressable
             key={item.id}
             onPress={() => setScreen(item.id)}
-            className={Platform.OS === 'web' && active ? 'store-category-pill store-category-pill-active' : Platform.OS === 'web' ? 'store-category-pill' : undefined}
             style={({ pressed, hovered }) => ({
-              paddingHorizontal: 14,
-              paddingVertical: 8,
-              borderRadius: 980,
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+              borderRadius: 10,
               borderWidth: 1,
-              borderColor: active ? C.accent : C.hairline,
+              borderColor: active ? C.accent + '55' : C.line,
               backgroundColor: active ? C.accentTint : hovered ? C.panel2 : C.panel,
               opacity: pressed ? 0.85 : 1,
               ...MOTION.fast,
             })}
           >
-            <Text style={{ color: active ? C.accent : C.text, fontSize: 13, fontWeight: '600', fontFamily: FONT.body }}>
+            <Text style={{ color: active ? C.accent : C.text, fontSize: 13, fontWeight: active ? '600' : '500', fontFamily: FONT.body }}>
               {item.label}
             </Text>
           </Pressable>
@@ -100,7 +96,6 @@ export function StoreCarousel({ children, style }) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      className={Platform.OS === 'web' ? 'store-carousel' : undefined}
       contentContainerStyle={{ flexDirection: 'row', gap: S[4], paddingBottom: S[2], paddingRight: S[4] }}
       style={[{ marginHorizontal: -4 }, style]}
     >

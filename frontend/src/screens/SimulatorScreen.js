@@ -23,7 +23,7 @@ export function SimulatorScreen() {
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
         eyebrow="Testing"
-        title="Simulator."
+        title="Simulator"
         sub="Inject failures, floods, and forge freezes to prove the loop under duress. Scenarios are admin-editable event templates."
         right={
           isAdmin ? (
@@ -86,7 +86,7 @@ export function SimulatorScreen() {
 
       <View style={{ marginTop: 32 }}>
         <PageHeader
-          title="Custom event."
+          title="Custom event"
           sub="Posts through the same durable accept path as Pub/Sub push — including idempotency suppression."
           style={{ marginBottom: S[4] }}
         />

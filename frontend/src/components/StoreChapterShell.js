@@ -7,6 +7,7 @@
 // ever imported from <Screen>.web.js files, so it never reaches native.
 
 import React from 'react';
+import { useApp } from '../state/AppContext';
 
 export function scrollToChapter(id) {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -22,6 +23,11 @@ export function StoreChapterShell({
   consoleId,
   children,
 }) {
+  // The console section mounts the real, functional app UI, which follows
+  // the app's own light/dark theme (not the story chapters' fixed look) —
+  // give it the app's actual background so text colors always have contrast.
+  const { C } = useApp();
+
   return (
     <>
       <nav className="chapter-localnav" aria-label="Chapters">
@@ -76,7 +82,12 @@ export function StoreChapterShell({
             </section>
           ))}
 
-          <section id={consoleId} className="chapter chapter-console" aria-label="Console">
+          <section
+            id={consoleId}
+            className="chapter chapter-console"
+            aria-label="Console"
+            style={{ backgroundColor: C.bg, minHeight: 0 }}
+          >
             {children}
           </section>
         </main>
