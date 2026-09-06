@@ -39,7 +39,9 @@ export function dashboardRingsFromData(d, C) {
   const accepted = Number(d?.accepted_events || 0);
   const verified = Number(d?.verified_actions || 0);
   const ack = Number(d?.ack_rate || 0);
-  const notify = Number(d?.notification_success || 0) * 100;
+  // notification_success is already a 0-100 percentage (see pct() usage in
+  // DashboardScreen) — do not re-scale it here.
+  const notify = Number(d?.notification_success || 0);
   const verifyShare = accepted > 0 ? Math.min(100, (verified / accepted) * 100) : null;
   const dlq = Number(d?.dlq || 0);
   const queueHealth = Math.max(0, 100 - dlq * 12);

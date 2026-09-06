@@ -260,6 +260,7 @@ export function Sidebar({
             )}
             {CONTROL_LOOP_STAGES.map((stage, i) => {
               const value = stageValues[stage.id];
+              const displayValue = value == null ? null : Math.min(100, Math.max(0, value));
               const tone = stageTone(value);
               const colors = statusToneColors(C, tone);
               if (collapsed) {
@@ -269,7 +270,7 @@ export function Sidebar({
                     C={C}
                     icon={stage.icon}
                     color={colors.text}
-                    title={`${stage.label}${value != null ? ` ${Math.round(value)}%` : ''}`}
+                    title={`${stage.label}${displayValue != null ? ` ${Math.round(displayValue)}%` : ''}`}
                     onPress={() => onStagePress?.(stage.filter)}
                   />
                 );
@@ -295,7 +296,7 @@ export function Sidebar({
                   <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.text }} />
                   <Text style={{ color: C.text, fontSize: 13, fontWeight: '500', flex: 1, fontFamily: FONT.body }}>{stage.label}</Text>
                   <Text style={{ color: colors.text, fontSize: 11, fontWeight: '600', fontFamily: FONT.mono }}>
-                    {value == null ? '—' : `${Math.round(value)}%`}
+                    {displayValue == null ? '—' : `${Math.round(displayValue)}%`}
                   </Text>
                 </Pressable>
               );

@@ -30,7 +30,20 @@ export default `
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   padding: clamp(2rem, 6vh, 4rem) clamp(1.25rem, 5vw, 3rem);
 }
-.login-chapter-hero { background: hsl(0 0% 100%); text-align: center; animation: login-fade-in-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.login-chapter-hero {
+  background: hsl(0 0% 100%) radial-gradient(60% 45% at 50% 12%, rgba(255, 90, 21, 0.07), transparent 70%);
+  text-align: center;
+  animation: login-fade-in-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.login-brand-row { display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.login-brand-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2rem; height: 2rem; border-radius: 0.6rem; flex-shrink: 0;
+  background: linear-gradient(145deg, #ff5a15, #cc420a);
+  color: #fff; font-weight: 800; font-size: 1rem;
+  font-family: var(--font-display, -apple-system, BlinkMacSystemFont, sans-serif);
+  box-shadow: 0 6px 16px rgba(255, 90, 21, 0.28);
+}
 .login-chapter-sign-in { background: hsl(240 5% 96%); justify-content: center; }
 .login-chapter-inner { width: 100%; max-width: 44rem; margin-inline: auto; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .login-sign-in-inner { max-width: 26rem; }

@@ -5,10 +5,10 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
 import { useApp } from '../state/AppContext';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
-import { getCommandPaletteItems, getSubnavItems } from '../lib/nav';
+import { getCommandPaletteItems } from '../lib/nav';
 import { ConfirmDialog, Toast } from './UI';
 import { Sidebar, MobileNavStrip, useSidebarCollapse } from './Sidebar';
-import { TopBar, SubnavTabs } from './TopBar';
+import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
 import { dashboardRingsFromData } from './dashboard/ControlLoopRings';
 
@@ -89,8 +89,6 @@ export function Shell({ children }) {
     return map;
   }, [dashboard, C]);
 
-  const subnavItems = useMemo(() => getSubnavItems(isAdmin, isSuperAdmin), [isAdmin, isSuperAdmin]);
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, position: 'relative' }}>
       <View style={{ flex: 1, flexDirection: 'row', minHeight: 0, position: 'relative', zIndex: 10 }}>
@@ -126,9 +124,7 @@ export function Shell({ children }) {
 
           {!wide ? (
             <MobileNavStrip C={C} active={active} onNavigate={go} badges={badges} isAdmin={isAdmin} isSuperAdmin={isSuperAdmin} />
-          ) : (
-            <SubnavTabs C={C} items={subnavItems} active={active} onNavigate={go} badges={badges} />
-          )}
+          ) : null}
 
           {error ? (
             <Pressable
