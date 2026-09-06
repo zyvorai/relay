@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useApp } from '../state/AppContext';
 import { Button, Field } from '../components/UI';
-import { BrandMark } from '../components/BrandMark';
+import { ZyvorLockup } from '../components/BrandMark';
 import { FONT, R } from '../theme';
 
 const REMEMBER_USER_KEY = 'relay-login-remember-username';
@@ -59,11 +59,8 @@ export function LoginScreen() {
       >
         <View style={{ padding: 24 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 18 }}>
-            <BrandMark size={32} />
-            <View>
-              <Text style={{ color: C.text, fontFamily: FONT.display, fontSize: 16, fontWeight: '600' }}>Relay</Text>
-              <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.body }}>Sign in to continue</Text>
-            </View>
+            <ZyvorLockup size={28} wordmarkColor={C.text} />
+            <Text style={{ color: C.muted, fontFamily: FONT.display, fontSize: 15, fontWeight: '500' }}>Relay</Text>
           </View>
 
           {error ? (

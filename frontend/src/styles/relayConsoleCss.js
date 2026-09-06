@@ -1,20 +1,26 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-/** Apple Store console CSS: system sans, Action Blue accent. */
+/** Fabric / zyvor.dev console CSS — SF Pro stack, link-blue accent, brand orange #ff5a15. */
 
 export default `
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
 :root {
-  --accent: #0a84ff;
-  --accent2: #409cff;
-  --accent-glow: rgba(10, 132, 255, 0.28);
+  --zf-ink: #f5f5f7;
+  --zf-muted: #98989d;
+  --zf-canvas: #000000;
+  --zf-surface: #1c1c1e;
+  --zf-hairline: #38383a;
+  --zf-link: #2997ff;
+  --accent: #2997ff;
+  --accent2: #6cb6ff;
+  --accent-glow: rgba(41, 151, 255, 0.28);
   --cyan: #64d2ff;
-  --amber: #ffd60a;
+  --amber: #ff9f0a;
   --magenta: #bf5af2;
   --red: #ff453a;
-  --orange: #ff9f0a;
+  --orange: #ff5a15;
   --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif;
   --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
   --font-mono: "SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, monospace;
@@ -22,9 +28,15 @@ export default `
 }
 
 [data-theme="light"] {
-  --accent: #0071e3;
-  --accent2: #0058b9;
-  --accent-glow: rgba(0, 113, 227, 0.2);
+  --zf-ink: #1d1d1f;
+  --zf-muted: #6e6e73;
+  --zf-canvas: #f5f5f7;
+  --zf-surface: #ffffff;
+  --zf-hairline: #d2d2d7;
+  --zf-link: #0066cc;
+  --accent: #0066cc;
+  --accent2: #0077ed;
+  --accent-glow: rgba(0, 102, 204, 0.2);
   color-scheme: light;
 }
 
@@ -55,13 +67,13 @@ html, body, #root {
   right: -160px;
   top: -200px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(10, 132, 255, 0.12), transparent 68%);
+  background: radial-gradient(circle, rgba(41, 151, 255, 0.1), transparent 68%);
   filter: blur(2px);
-  opacity: 0.55;
+  opacity: 0.45;
 }
 [data-theme="light"] .relay-ambient {
-  background: radial-gradient(circle, rgba(0, 113, 227, 0.1), transparent 68%);
-  opacity: 0.4;
+  background: radial-gradient(circle, rgba(0, 102, 204, 0.08), transparent 68%);
+  opacity: 0.35;
 }
 
 @keyframes relay-fade-up {
@@ -123,15 +135,27 @@ button, input, select, textarea {
 }
 .login-chapter-hero { background: #ffffff; text-align: center; }
 .login-chapter-inner { width: 100%; max-width: 44rem; margin-inline: auto; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.login-brand-row { display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+.login-brand-row { display: flex; align-items: center; justify-content: center; gap: 0.65rem; }
 .login-brand-mark {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 2rem; height: 2rem; border-radius: 0.6rem; flex-shrink: 0;
-  background: linear-gradient(145deg, #ffb340, #ff9f0a);
-  color: #000; font-weight: 800; font-size: 1rem; font-family: var(--font-display);
-  box-shadow: 0 6px 16px rgba(255, 159, 10, 0.32);
+  width: 2.25rem; height: 2.25rem; flex-shrink: 0; line-height: 0;
+  background: transparent; box-shadow: none; border-radius: 0;
+  color: transparent; font-size: 0; text-decoration: none;
 }
-.login-wordmark { margin: 0; font-size: clamp(1.5rem, 3.5vw, 2rem); font-weight: 600; letter-spacing: -0.03em; color: #1d1d1f; }
+.login-brand-mark::before {
+  content: '';
+  display: block;
+  width: 2.25rem; height: 2.25rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M2 2h14L6.6 16H16' fill='none' stroke='%23ff5a15' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.login-brand-zyvor {
+  margin: 0; font-size: clamp(1.35rem, 3vw, 1.75rem); font-weight: 600;
+  letter-spacing: -0.02em; color: #1d1d1f; line-height: 1;
+}
+.login-wordmark {
+  margin: 0; font-size: clamp(1.05rem, 2.2vw, 1.25rem); font-weight: 500;
+  letter-spacing: -0.02em; color: #6e6e73;
+}
 .login-hero-title { margin: 0.55rem 0 0; font-size: clamp(2.75rem, 8vw, 5rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; color: #1d1d1f; }
 .login-tagline { margin: 1rem auto 0; max-width: 34rem; color: #6e6e73; font-size: clamp(1.05rem, 2.1vw, 1.3125rem); line-height: 1.47; }
 .login-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; margin-top: 2rem; }

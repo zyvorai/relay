@@ -29,7 +29,17 @@ export function PremiumLoginShell({
           <section className="login-chapter login-chapter-hero" aria-label="Relay">
             <div className="login-chapter-inner">
               <div className="login-brand-row">
-                <span className="login-brand-mark" aria-hidden="true">Z</span>
+                <a
+                  className="login-brand-mark"
+                  href="https://zyvor.dev"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="zyvor.dev"
+                  title="zyvor.dev"
+                >
+                  Z
+                </a>
+                <span className="login-brand-zyvor">zyvor</span>
                 <p className="login-wordmark">{productWordmark}</p>
               </div>
               <h1 className="login-hero-title">{heroTitle}</h1>

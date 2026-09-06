@@ -2,26 +2,26 @@
 
 The Expo / React Native Web operator console is embedded in the Go binary (`backend/internal/webui/`) and served at `/`.
 
-**Visual system:** macOS Terminal–inspired — black canvas, ANSI greens/cyans/ambers/magentas, SF Mono / JetBrains Mono. Default theme is **dark**. Brand mark stays Zyvor orange.
+**Visual system:** Matches **Zyvor Fabric** / [zyvor.dev](https://zyvor.dev) — Apple AirPods palette (`--zf-*`), SF Pro, Fabric link blues. Brand mark is the open orange **Z** (`#ff5a15`) + lowercase **zyvor** lockup. Default theme is **dark**.
 
 ## Shell
 
 | Region | Job |
 |--------|-----|
-| **Sidebar** (220 / 64) | Z mark + Relay by zyvor, primary nav, control-loop shortcuts, attention, live status |
-| **TopBar** | Right cluster: compact Search… (⌘K) + theme + avatar; mobile brand when rail hidden |
+| **TopBar** (52px) | Left: zyvor lockup + muted **Relay**; right: Search ⌘K, theme, username, sign out |
+| **Sidebar** (248 / 60) | Collapse control, primary nav, control-loop shortcuts, attention, live status |
 | **Command palette** | Jump to screens / filters |
 | **Mobile strip** | Horizontal nav when viewport &lt; 1000px |
 
 ## Tokens
 
-See `frontend/src/theme.js`. Primary accent `#32d74b` (terminal green). Status uses bright ANSI colors.
+See `frontend/src/theme.js` (aligned with Fabric `--zf-*`). Link accent `#0066cc` / `#2997ff`. Brand orange `#ff5a15`.
 
 ## Screens
 
 Overview · Events · Event detail · DLQ · Categories · Policies · Providers · Simulator · Settings · Onboarding · Tenants · Login.
 
-Login is a Terminal.app-style window (traffic lights + prompt).
+Login uses the Fabric-style zyvor lockup + product wordmark **Relay**.
 
 ## Product lines
 

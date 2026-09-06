@@ -7,8 +7,6 @@ import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, R, SIDEBAR_W, SIDEBAR_W_COLLAPSED, glassSection, statusToneColors } from '../theme';
 import { ATTENTION_RAIL_ITEMS, CONTROL_LOOP_STAGES, getSubnavItems } from '../lib/nav';
 import { Dot } from './UI';
-import { BrandLink } from './BrandMark';
-
 const NAV_ICONS = {
   dashboard: 'grid',
   events: 'list',
@@ -124,15 +122,14 @@ export function Sidebar({
     >
       <View
         style={{
-          flexDirection: collapsed ? 'column' : 'row',
+          flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
+          justifyContent: collapsed ? 'center' : 'flex-start',
           paddingHorizontal: collapsed ? 0 : 6,
-          marginBottom: collapsed ? 14 : 20,
-          minHeight: 40,
+          marginBottom: collapsed ? 14 : 16,
+          minHeight: 32,
         }}
       >
-        <BrandLink C={C} collapsed={collapsed} size={28} />
         <Pressable
           onPress={() => setCollapsed(!collapsed)}
           accessibilityLabel={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -140,23 +137,26 @@ export function Sidebar({
           accessibilityState={{ expanded: !collapsed }}
           title={collapsed ? 'Expand ([)' : 'Collapse (])'}
           style={({ hovered }) => ({
-            width: 24,
-            height: 24,
-            borderRadius: 7,
+            height: 28,
+            paddingHorizontal: collapsed ? 0 : 8,
+            width: collapsed ? 28 : undefined,
+            borderRadius: 8,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: hovered ? C.navHover : C.panel,
-            borderWidth: 1,
-            borderColor: C.line,
+            flexDirection: 'row',
+            gap: 6,
+            backgroundColor: hovered ? C.navHover : 'transparent',
             ...MOTION.fast,
           })}
         >
           <Feather
-            name="chevron-left"
-            size={12}
+            name={collapsed ? 'sidebar' : 'sidebar'}
+            size={14}
             color={C.muted}
-            style={{ transform: [{ rotate: collapsed ? '180deg' : '0deg' }] }}
           />
+          {!collapsed ? (
+            <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.body, fontWeight: '500' }}>Collapse</Text>
+          ) : null}
         </Pressable>
       </View>
 
