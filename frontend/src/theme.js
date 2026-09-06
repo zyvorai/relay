@@ -1,7 +1,7 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-// Zyvor Relay console — macOS Terminal aesthetic (black + ANSI color).
+// Zyvor Relay console — Apple Store design system, Action Blue accent.
 
 import relayConsoleCss from './styles/relayConsoleCss';
 
@@ -29,10 +29,9 @@ export const GUTTER = 24;
 
 export const ZYVOR_ORANGE = '#ff9f0a';
 export const ZYVOR_ORANGE_HOT = '#ffb340';
-/** @deprecated use ZYVOR_ORANGE */
-export const ACTION_BLUE = ZYVOR_ORANGE;
+export const ACTION_BLUE = '#0071e3';
 
-/** Day / inverted terminal (optional toggle). */
+/** Light mode — Apple Store white, Action Blue accent. */
 export const LIGHT = {
   bg: '#f5f5f7',
   bg2: '#ebebed',
@@ -43,19 +42,19 @@ export const LIGHT = {
   lineStrong: 'rgba(0,0,0,0.18)',
   hairline: 'rgba(0,0,0,0.08)',
   surface1: '#f0f0f2',
-  surface2: 'rgba(40,205,65,0.12)',
+  surface2: 'rgba(0,113,227,0.08)',
   text: '#1c1c1e',
   muted: '#636366',
   muted2: '#8e8e93',
   soft: '#636366',
   faint: '#8e8e93',
-  accent: '#248a3d',
-  accentFill: '#248a3d',
-  accentDeep: '#1b6b30',
-  accent2: '#1b6b30',
-  accentTint: 'rgba(40,205,65,0.12)',
-  accentGlow: 'rgba(40,205,65,0.2)',
-  ctaBlue: '#248a3d',
+  accent: '#0071e3',
+  accentFill: '#0071e3',
+  accentDeep: '#0058b9',
+  accent2: '#0058b9',
+  accentTint: 'rgba(0,113,227,0.12)',
+  accentGlow: 'rgba(0,113,227,0.2)',
+  ctaBlue: '#0071e3',
   navBg: 'rgba(245,245,247,0.92)',
   navBgOpen: '#f5f5f7',
   navBorder: 'rgba(0,0,0,0.1)',
@@ -97,7 +96,7 @@ export const LIGHT = {
   notifyingSoft: 'rgba(100,210,255,0.12)',
 };
 
-/** macOS Terminal Pro — black canvas, bright ANSI. Default. */
+/** Dark mode — Apple system dark palette, Action Blue accent. Default. */
 export const DARK = {
   bg: '#000000',
   bg2: '#0a0a0a',
@@ -108,19 +107,19 @@ export const DARK = {
   lineStrong: 'rgba(255,255,255,0.18)',
   hairline: 'rgba(255,255,255,0.08)',
   surface1: 'rgba(255,255,255,0.05)',
-  surface2: 'rgba(50,215,75,0.14)',
+  surface2: 'rgba(10,132,255,0.15)',
   text: '#f5f5f7',
   muted: '#a1a1a6',
   muted2: '#6e6e73',
   soft: '#a1a1a6',
   faint: '#6e6e73',
-  accent: '#32d74b',
-  accentFill: '#32d74b',
-  accentDeep: '#30db5b',
-  accent2: '#30db5b',
-  accentTint: 'rgba(50,215,75,0.14)',
-  accentGlow: 'rgba(50,215,75,0.28)',
-  ctaBlue: '#32d74b',
+  accent: '#0a84ff',
+  accentFill: '#0a84ff',
+  accentDeep: '#409cff',
+  accent2: '#409cff',
+  accentTint: 'rgba(10,132,255,0.15)',
+  accentGlow: 'rgba(10,132,255,0.28)',
+  ctaBlue: '#0a84ff',
   navBg: 'rgba(0,0,0,0.88)',
   navBgOpen: '#0a0a0a',
   navBorder: 'rgba(255,255,255,0.1)',
@@ -130,8 +129,8 @@ export const DARK = {
   glassStrong: '#0a0a0a',
   glassBorder: 'rgba(255,255,255,0.1)',
   glassShadow: '0 8px 28px rgba(0,0,0,0.55)',
-  green: '#32d74b',
-  greenSoft: 'rgba(50,215,75,0.16)',
+  green: '#30d158',
+  greenSoft: 'rgba(48,209,88,0.15)',
   amber: '#ffd60a',
   amberSoft: 'rgba(255,214,10,0.14)',
   red: '#ff453a',
@@ -150,8 +149,8 @@ export const DARK = {
   black: '#000000',
   lavender: '#bf5af2',
   lavenderSoft: 'rgba(191,90,242,0.16)',
-  sage: '#32d74b',
-  sageSoft: 'rgba(50,215,75,0.16)',
+  sage: '#30d158',
+  sageSoft: 'rgba(48,209,88,0.15)',
   mistBlue: '#64d2ff',
   mistBlueSoft: 'rgba(100,210,255,0.16)',
   deepBlue: '#0a84ff',
@@ -218,8 +217,8 @@ export function hairline(C) {
 }
 
 export const FONT = {
-  display: '"SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, monospace',
-  body: '"SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, monospace',
+  display: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif',
+  body: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif',
   mono: '"SF Mono", "JetBrains Mono", Menlo, Monaco, ui-monospace, monospace',
 };
 
@@ -271,7 +270,7 @@ export function gradientText(from, to, fallback) {
   };
 }
 
-export function auroraText(fallback = '#32d74b') {
+export function auroraText(fallback = '#0071e3') {
   return { color: fallback };
 }
 
