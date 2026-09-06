@@ -60,6 +60,7 @@ export function StoreChapterShell({
                 {ch.kicker ? <p className="chapter-kicker">{ch.kicker}</p> : null}
                 <h2 className="chapter-title">{ch.title}</h2>
                 {ch.tagline ? <p className="chapter-tagline">{ch.tagline}</p> : null}
+                {ch.visual ? <div className="chapter-visual">{ch.visual}</div> : null}
                 {ch.spec ? (
                   <ul className="chapter-spec-grid">
                     {ch.spec.map((s) => (

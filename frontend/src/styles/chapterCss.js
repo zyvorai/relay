@@ -28,7 +28,7 @@ export default `
   animation: chapter-fade-in-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 .chapter--hero { background: hsl(0 0% 100%); }
-.chapter--ink { background: hsl(240 6% 10%); color: hsl(0 0% 100%); }
+.chapter--ink { background: radial-gradient(120% 100% at 50% 0%, #1a1a1d 0%, #000000 65%); color: hsl(0 0% 100%); }
 .chapter-inner { width: 100%; max-width: 46rem; margin-inline: auto; display: flex; flex-direction: column; align-items: center; }
 .chapter-kicker {
   margin: 0; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
@@ -39,12 +39,13 @@ export default `
   margin: 0.65rem 0 0; font-size: clamp(2.5rem, 7vw, 4.5rem); font-weight: 600; letter-spacing: -0.035em;
   line-height: 1.05; color: hsl(240 6% 10%); word-break: break-word;
 }
-.chapter--ink .chapter-title { color: hsl(0 0% 100%); }
+.chapter--ink .chapter-title { color: hsl(0 0% 100%); font-weight: 700; }
 .chapter-tagline {
   margin: 1rem auto 0; max-width: 34rem; color: hsl(240 3% 46%); font-size: clamp(1.05rem, 2.1vw, 1.3125rem);
   line-height: 1.47;
 }
 .chapter--ink .chapter-tagline { color: hsl(0 0% 100% / 0.72); }
+.chapter-visual { width: 100%; max-width: 36rem; margin: 2.25rem auto 0; }
 .chapter-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.85rem; margin-top: 2rem; }
 .chapter-cta-primary, button.chapter-cta-primary {
   display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem;

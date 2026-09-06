@@ -1,15 +1,22 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { DashboardConsole } from './DashboardScreen.js';
 import { StoreChapterShell, scrollToChapter } from '../components/StoreChapterShell';
 import { useChapterAutoSkip } from '../utils/chapterSession';
+import { useApp } from '../state/AppContext';
+import { DARK } from '../theme';
+import { ControlLoopRings, dashboardRingsFromData } from '../components/dashboard/ControlLoopRings';
+import { integrityScore } from '../utils/reliability.mjs';
 
 const CONSOLE_ID = 'dashboard-console';
 
 export function DashboardScreen() {
   useChapterAutoSkip('dashboard', CONSOLE_ID);
+  const { dashboard: d } = useApp();
+  const score = d ? integrityScore(d) : null;
+  const rings = useMemo(() => (d ? dashboardRingsFromData(d, DARK).filter((r) => r.id !== 'queue') : []), [d]);
 
   return (
     <StoreChapterShell
@@ -36,6 +43,7 @@ export function DashboardScreen() {
           kicker: 'The control loop',
           title: 'Accept. Notify. Acknowledge. Act. Verify.',
           tagline: 'Every event moves through the same reliability contract, end to end, with evidence at each step.',
+          visual: rings.length ? <ControlLoopRings C={DARK} rings={rings} score={score} /> : null,
           spec: [
             { label: 'Accept', value: 'Durable intake' },
             { label: 'Notify', value: 'Provider delivery' },

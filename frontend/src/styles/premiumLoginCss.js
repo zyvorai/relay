@@ -86,7 +86,7 @@ export default `
 /* ── Destination / product chapters (apple.com “where you are”) ── */
 
 .login-chapter-destination {
-  background: hsl(240 6% 10%); /* ink */
+  background: radial-gradient(120% 100% at 50% 0%, #1a1a1d 0%, #000000 65%); /* ink */
   color: hsl(0 0% 100%);
   text-align: center;
 }
@@ -109,7 +109,7 @@ export default `
   margin: 0.65rem 0 0;
   font-family: var(--font-hero, var(--font-display, -apple-system, BlinkMacSystemFont, sans-serif));
   font-size: clamp(2.5rem, 7vw, 4.5rem);
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.05;
   color: hsl(0 0% 100%);

@@ -5,6 +5,8 @@ import React from 'react';
 import { OnboardingConsole } from './OnboardingScreen.js';
 import { StoreChapterShell, scrollToChapter } from '../components/StoreChapterShell';
 import { useChapterAutoSkip } from '../utils/chapterSession';
+import { ControlLoopRings, idleRings } from '../components/dashboard/ControlLoopRings';
+import { DARK } from '../theme';
 
 const CONSOLE_ID = 'onboarding-console';
 
@@ -33,6 +35,7 @@ export function OnboardingScreen() {
           title: 'A policy, and a scenario.',
           tagline:
             'A policy is the reliability contract that governs your events — escalation rules, ack timeouts, action targets. A scenario is a sample event you can replay from the Simulator to exercise that contract end to end.',
+          visual: <ControlLoopRings C={DARK} rings={idleRings(DARK)} score={null} />,
           spec: [
             { label: 'Step 1', value: 'Reliability policy' },
             { label: 'Step 2', value: 'Sample scenario' },

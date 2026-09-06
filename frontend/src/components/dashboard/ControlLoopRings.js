@@ -56,6 +56,19 @@ export function dashboardRingsFromData(d, C) {
   ];
 }
 
+// Honest empty-state rings for pre-data contexts (pre-auth login, pre-setup
+// onboarding) — the same real component operators see live, just with
+// nothing to report yet (ringStroke renders null values as dashed/unfilled).
+export function idleRings(C) {
+  return [
+    { id: 'accept', label: 'Accept', value: null, color: C.green },
+    { id: 'notify', label: 'Notify', value: null, color: C.accent },
+    { id: 'ack', label: 'Ack', value: null, color: C.amber },
+    { id: 'act', label: 'Act', value: null, color: C.mistBlue },
+    { id: 'verify', label: 'Verify', value: null, color: C.green },
+  ];
+}
+
 export function scoreTone(score, C) {
   if (score == null) return C.muted;
   if (score >= 95) return C.green;

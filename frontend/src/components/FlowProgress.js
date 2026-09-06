@@ -9,8 +9,9 @@ import { progressForState } from '../utils/reliability.mjs';
 
 const steps = ['Accept', 'Notify', 'Ack', 'Act', 'Verify'];
 
-export function FlowProgress({ state, compact = false }) {
-  const { C } = useApp();
+export function FlowProgress({ state, compact = false, C: colorOverride }) {
+  const { C: contextC } = useApp();
+  const C = colorOverride || contextC;
   const p = progressForState(state);
   const failed = state === 'failed';
   const verified = state === 'verified';

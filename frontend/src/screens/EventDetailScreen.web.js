@@ -5,9 +5,11 @@ import React from 'react';
 import { View } from 'react-native';
 import { useApp } from '../state/AppContext';
 import { Empty } from '../components/UI';
+import { FlowProgress } from '../components/FlowProgress';
 import { EventDetailConsole } from './EventDetailScreen.js';
 import { StoreChapterShell, scrollToChapter } from '../components/StoreChapterShell';
 import { useChapterAutoSkip } from '../utils/chapterSession';
+import { DARK } from '../theme';
 
 const CONSOLE_ID = 'event-detail-console';
 
@@ -50,6 +52,7 @@ function EventDetailChapters({ event: e }) {
           kicker: 'The control loop',
           title: 'Accept. Notify. Acknowledge. Act. Verify.',
           tagline: `This event is tracked through every stage of the reliability contract — currently ${e.state}.`,
+          visual: <FlowProgress state={e.state} C={DARK} />,
           spec: [
             { label: 'Accept', value: 'Durable intake' },
             { label: 'Notify', value: 'Provider delivery' },

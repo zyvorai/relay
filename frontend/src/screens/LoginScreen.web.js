@@ -10,6 +10,8 @@ import {
   LoginSubmit,
   LoginRemember,
 } from '../components/PremiumLoginShell';
+import { ControlLoopRings, idleRings } from '../components/dashboard/ControlLoopRings';
+import { DARK } from '../theme';
 
 const REMEMBER_USER_KEY = 'relay-login-remember-username';
 const REMEMBER_FLAG_KEY = 'relay-login-remember-me';
@@ -181,6 +183,9 @@ export function LoginScreen() {
             You are signing in to <strong style={{ color: '#fff', fontWeight: 600 }}>Relay</strong> on
             this host — not a public cloud console.
           </p>
+          <div className="chapter-visual">
+            <ControlLoopRings C={DARK} rings={idleRings(DARK)} score={null} />
+          </div>
           <ul className="login-dest-facts">
             <li className="login-dest-fact">
               <span className="login-dest-fact-label">Product</span>
