@@ -12,7 +12,7 @@ import { PolicyStoreCard } from '../components/StoreCard';
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
   const { C, policies, putPolicy, isAdmin, loading } = useApp();
-  const cols = width > 1000 ? 2 : 1;
+  const cols = width > 1700 ? 3 : width > 1000 ? 2 : 1;
   const [editing, setEditing] = useState(null);
 
   return (

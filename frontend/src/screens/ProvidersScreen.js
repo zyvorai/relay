@@ -6,11 +6,17 @@ import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Card, Dot, Empty } from '../components/UI';
+import { GlassChip } from '../components/GlassKit';
 import { PageHeader } from '../components/PageHeader';
 
 export function ProvidersScreen() {
   const { width } = useWindowDimensions();
   const { C, providers } = useApp();
+  const cols = width > 1400 ? 3 : width > 900 ? 2 : 1;
+  const healthy = providers.filter((p) => p.state === 'healthy').length;
+  const unconfigured = providers.filter((p) => p.state === 'unconfigured').length;
+  const degraded = providers.length - healthy - unconfigured;
+
   return (
     <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
@@ -19,57 +25,50 @@ export function ProvidersScreen() {
         sub="Notification and delivery dependencies — provider health is separate from verified action state."
       />
       {providers.length ? (
-        <Card elevated style={{ padding: 0, overflow: 'hidden' }}>
-          <View style={{ padding: 20, borderBottomWidth: 1, borderColor: C.hairline, backgroundColor: C.surface1 }}>
-            <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display }}>
-              Explicit, replaceable dependencies
-            </Text>
-            <Text style={{ color: C.muted, fontSize: 12, lineHeight: 19, marginTop: 7, maxWidth: 700 }}>
-              On-prem mocks, webhooks, and optional cloud channels. Relay owns the control loop; providers are plugs.
-            </Text>
+        <>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: S[4] }}>
+            <GlassChip label={`${providers.length} providers`} tone="muted" />
+            {healthy > 0 ? <GlassChip label={`${healthy} healthy`} tone="healthy" /> : null}
+            {unconfigured > 0 ? <GlassChip label={`${unconfigured} unconfigured`} tone="warning" /> : null}
+            {degraded > 0 ? <GlassChip label={`${degraded} degraded`} tone="critical" /> : null}
           </View>
-          {providers.map((p, i) => (
-            <View
-              key={`${p.id}-${i}`}
-              style={{
-                padding: 18,
-                borderBottomWidth: i < providers.length - 1 ? 1 : 0,
-                borderColor: C.hairline,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 12,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 12,
-                    backgroundColor: C.surface2,
-                    borderWidth: 1,
-                    borderColor: C.line,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Dot
-                    tone={p.state === 'healthy' ? 'green' : p.state === 'unconfigured' ? 'amber' : 'red'}
-                    size={10}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={{ color: C.text, fontWeight: '700', fontSize: 14, fontFamily: FONT.body }}>{p.id}</Text>
-                  <Text style={{ color: C.muted, fontSize: 11, marginTop: 3, fontFamily: FONT.mono }}>
-                    {p.type} · {Number(p.success_rate || 0).toFixed(1)}% uptime
-                  </Text>
-                </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
+            {providers.map((p, i) => (
+              <View key={`${p.id}-${i}`} style={{ width: `${100 / cols}%`, padding: 7 }}>
+                <Card elevated style={{ height: '100%' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 12,
+                        backgroundColor: C.surface2,
+                        borderWidth: 1,
+                        borderColor: C.line,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Dot
+                        tone={p.state === 'healthy' ? 'green' : p.state === 'unconfigured' ? 'amber' : 'red'}
+                        size={10}
+                      />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={{ color: C.text, fontWeight: '700', fontSize: 14, fontFamily: FONT.body }} numberOfLines={1}>
+                        {p.id}
+                      </Text>
+                      <Text style={{ color: C.muted, fontSize: 11, marginTop: 3, fontFamily: FONT.mono }}>
+                        {p.type} · {Number(p.success_rate || 0).toFixed(1)}% uptime
+                      </Text>
+                    </View>
+                    <Badge state={p.state} />
+                  </View>
+                </Card>
               </View>
-              <Badge state={p.state} />
-            </View>
-          ))}
-        </Card>
+            ))}
+          </View>
+        </>
       ) : (
         <Empty title="No providers reported" body="Provider health appears after the dashboard refresh completes." />
       )}
