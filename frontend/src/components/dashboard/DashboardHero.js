@@ -47,8 +47,8 @@ export function StatusRibbon({ attention, live, ready, integrityLine, onChipPres
       }}
     >
       <View style={{ flex: 1, minWidth: 240 }}>
-        <Text style={{ color: C.accent, fontSize: 11, fontWeight: '700', letterSpacing: 1.6, fontFamily: FONT.mono }}>
-          TENANT
+        <Text style={{ color: C.muted, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', fontFamily: FONT.body }}>
+          Tenant
         </Text>
         <Text style={{ color: C.text, fontSize: 32, fontWeight: '600', marginTop: 6, letterSpacing: -0.8, fontFamily: FONT.display }}>
           {tenant}

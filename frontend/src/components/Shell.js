@@ -150,14 +150,14 @@ export function Shell({ children }) {
               color: C.muted2,
               fontSize: 10,
               paddingVertical: 12,
-              fontFamily: FONT.mono,
+              fontFamily: FONT.body,
             }}
           >
-            relay@zyvor ~{' '}
+            Relay ·{' '}
             <Text
               accessibilityRole="link"
               onPress={() => typeof window !== 'undefined' && window.open('https://zyvor.dev', '_blank', 'noopener')}
-              style={{ color: C.amber || C.accent }}
+              style={{ color: C.accent }}
             >
               zyvor.dev
             </Text>
