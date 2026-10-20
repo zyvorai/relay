@@ -40,3 +40,26 @@ func TestBreakerOpensAndHalfOpen(t *testing.T) {
 		t.Fatalf("want closed got %s", b.State())
 	}
 }
+
+func TestHalfOpenAllowsSingleProbe(t *testing.T) {
+	now := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	b := New("test", 1, 30*time.Second)
+	b.now = func() time.Time { return now }
+	b.Failure()
+	now = now.Add(31 * time.Second)
+	if err := b.Allow(); err != nil {
+		t.Fatalf("first probe: %v", err)
+	}
+	if err := b.Allow(); err != ErrOpen {
+		t.Fatalf("second concurrent probe want ErrOpen got %v", err)
+	}
+	b.Failure()
+	now = now.Add(31 * time.Second)
+	if err := b.Allow(); err != nil {
+		t.Fatalf("probe after reopen: %v", err)
+	}
+	b.Success()
+	if err := b.Allow(); err != nil {
+		t.Fatalf("closed: %v", err)
+	}
+}

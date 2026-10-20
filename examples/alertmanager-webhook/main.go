@@ -13,6 +13,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -76,11 +77,17 @@ func mapAlert(a amAlert, groupStatus string) relayEvent {
 	if summary == "" {
 		summary = name
 	}
+	// Include StartsAt so a re-firing alert (firing -> resolved -> firing) gets a
+	// new key instead of being dropped as a duplicate of the earlier episode.
+	idem := "am/" + fp + "/" + status
+	if !a.StartsAt.IsZero() {
+		idem += "/" + strconv.FormatInt(a.StartsAt.Unix(), 10)
+	}
 	return relayEvent{
 		Type:           "alert." + name,
 		Source:         "alertmanager",
 		Severity:       sev,
-		IdempotencyKey: "am/" + fp + "/" + status,
+		IdempotencyKey: idem,
 		Data: map[string]any{
 			"recipient":        env("RELAY_DEFAULT_RECIPIENT", "demo-device-token"),
 			"body":             summary,

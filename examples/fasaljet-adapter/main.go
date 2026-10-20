@@ -27,6 +27,7 @@ type result struct {
 type stub struct {
 	mu       sync.Mutex
 	byKey    map[string]result
+	keyLocks map[string]*sync.Mutex // serialises concurrent requests sharing an Idempotency-Key
 	commands []map[string]any
 	zones    map[string]string
 	live     *liveClient
@@ -37,6 +38,7 @@ func newStub() *stub {
 	mode := env("FASALJET_MODE", "stub")
 	s := &stub{
 		byKey: map[string]result{},
+		keyLocks: map[string]*sync.Mutex{},
 		zones: map[string]string{"A4": "idle", "B1": "idle"},
 		mode:  mode,
 	}
@@ -63,6 +65,18 @@ func (s *stub) actions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
+	kl := s.keyLocks[key]
+	if kl == nil {
+		kl = &sync.Mutex{}
+		s.keyLocks[key] = kl
+	}
+	s.mu.Unlock()
+	// Hold the per-key lock across check and side effect so concurrent
+	// duplicates cannot both execute.
+	kl.Lock()
+	defer kl.Unlock()
+
+	s.mu.Lock()
 	if existing, ok := s.byKey[key]; ok {
 		s.mu.Unlock()
 		w.Header().Set("X-Action-ID", existing.ProviderID)
@@ -73,7 +87,10 @@ func (s *stub) actions(w http.ResponseWriter, r *http.Request) {
 	s.mu.Unlock()
 
 	var in actionIn
-	_ = json.NewDecoder(r.Body).Decode(&in)
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
+		http.Error(w, `{"error":"invalid JSON body"}`, http.StatusBadRequest)
+		return
+	}
 	zone := "A4"
 	if in.Payload != nil {
 		if z, ok := in.Payload["zone"].(string); ok && z != "" {
