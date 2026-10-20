@@ -8,7 +8,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestIdempotentActions(t *testing.T) {
@@ -84,6 +87,59 @@ func TestMissingIdempotencyKey(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
 	resp, err := http.Post(srv.URL+"/v1/actions", "application/json", bytes.NewReader([]byte(`{}`)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("want 400 got %d", resp.StatusCode)
+	}
+}
+
+func TestConcurrentSameKeyExecutesOnce(t *testing.T) {
+	var calls int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		time.Sleep(100 * time.Millisecond)
+		w.Header().Set("X-Action-ID", "p1")
+		w.WriteHeader(200)
+	}))
+	t.Cleanup(upstream.Close)
+	s := newStub()
+	s.live = &liveClient{baseURL: upstream.URL, http: upstream.Client(), cmdPaths: map[string]string{}}
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/actions", s.actions)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	var wg sync.WaitGroup
+	for i := 0; i < 5; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/actions", bytes.NewReader([]byte(`{"command":"irrigation.start"}`)))
+			req.Header.Set("Idempotency-Key", "same")
+			resp, err := http.DefaultClient.Do(req)
+			if err == nil {
+				resp.Body.Close()
+			}
+		}()
+	}
+	wg.Wait()
+	if n := atomic.LoadInt32(&calls); n != 1 {
+		t.Fatalf("upstream executed %d times, want 1", n)
+	}
+}
+
+func TestInvalidBodyRejected(t *testing.T) {
+	s := newStub()
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/actions", s.actions)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	req, _ := http.NewRequest(http.MethodPost, srv.URL+"/v1/actions", bytes.NewReader([]byte(`{not json`)))
+	req.Header.Set("Idempotency-Key", "k")
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}

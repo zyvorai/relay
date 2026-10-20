@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 )
@@ -103,7 +104,7 @@ func (c *Client) Get(ctx context.Context, id string) (Record, error) {
 	if id == "" {
 		return Record{}, fmt.Errorf("forge decisions: empty record id")
 	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+"/api/zeus/decisions/"+id, nil)
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+"/api/zeus/decisions/"+url.PathEscape(id), nil)
 	if err != nil {
 		return Record{}, err
 	}
@@ -126,7 +127,7 @@ func (c *Client) doRecord(req *http.Request) (Record, error) {
 		return Record{}, err
 	}
 	defer resp.Body.Close()
-	raw, _ := io.ReadAll(resp.Body)
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return Record{}, fmt.Errorf("forge decisions: %s: %s", resp.Status, strings.TrimSpace(string(raw)))
 	}

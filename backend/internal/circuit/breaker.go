@@ -20,6 +20,7 @@ type Breaker struct {
 	failures  int
 	openUntil time.Time
 	halfOpen  bool
+	probeUntil time.Time // while set and in the future, a half-open probe is in flight
 	now       func() time.Time
 }
 
@@ -46,6 +47,14 @@ func (b *Breaker) Allow() error {
 		b.halfOpen = true
 		b.openUntil = time.Time{}
 	}
+	if b.halfOpen {
+		// Admit a single probe; others fail fast until it reports back
+		// (or the probe window of one cooldown lapses).
+		if now.Before(b.probeUntil) {
+			return ErrOpen
+		}
+		b.probeUntil = now.Add(b.cooldown)
+	}
 	return nil
 }
 
@@ -54,6 +63,7 @@ func (b *Breaker) Success() {
 	defer b.mu.Unlock()
 	b.failures = 0
 	b.halfOpen = false
+	b.probeUntil = time.Time{}
 	b.openUntil = time.Time{}
 }
 
@@ -64,6 +74,7 @@ func (b *Breaker) Failure() {
 	if b.halfOpen || b.failures >= b.threshold {
 		b.openUntil = b.now().Add(b.cooldown)
 		b.halfOpen = false
+		b.probeUntil = time.Time{}
 		b.failures = 0
 	}
 }

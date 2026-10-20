@@ -70,3 +70,16 @@ func TestWebhookPostsToRelay(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+func TestMapAlertRefiringGetsNewKey(t *testing.T) {
+	a := amAlert{Status: "firing", Labels: map[string]string{"alertname": "X"}, Fingerprint: "fp",
+		StartsAt: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}
+	b := a
+	b.StartsAt = a.StartsAt.Add(time.Hour)
+	if mapAlert(a, "firing").IdempotencyKey == mapAlert(b, "firing").IdempotencyKey {
+		t.Fatal("re-fired alert must not reuse the idempotency key")
+	}
+	if mapAlert(a, "firing").IdempotencyKey != mapAlert(a, "firing").IdempotencyKey {
+		t.Fatal("same episode must keep a stable key")
+	}
+}
