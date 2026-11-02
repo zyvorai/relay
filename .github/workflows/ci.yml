@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ["site/**", "scripts/build-site.sh", "scripts/publish-site.sh", "scripts/site-deploy-test.sh", ".github/workflows/site.yml"]
   pull_request:
+    paths-ignore: ["site/**", "scripts/build-site.sh", "scripts/publish-site.sh", "scripts/site-deploy-test.sh", ".github/workflows/site.yml"]
 
 jobs:
   backend:
@@ -62,10 +64,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - name: Frontend tests
         working-directory: frontend
         run: |
-          npm install
+          npm ci
           npm test
 
   e2e-api:

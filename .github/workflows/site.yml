@@ -1,0 +1,28 @@
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "scripts/build-site.sh", "Makefile", ".github/workflows/site.yml"]
+  pull_request:
+    paths: ["site/**", "scripts/build-site.sh", "Makefile", ".github/workflows/site.yml"]
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Unit tests
+        run: make site-test
+      - name: Build (leak guard + size budget)
+        run: ./scripts/build-site.sh
+      - name: Validate HTML
+        run: npx --yes html-validate@9 -c site/.htmlvalidate.json site/dist/index.html site/dist/404.html
+      - name: Lighthouse
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: site/lighthouserc.json
+          uploadArtifacts: true
