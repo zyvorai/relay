@@ -60,3 +60,15 @@ test('progressForState defaults unknown states to the first stage and stays with
   assert.ok(terminalStates.has('verified') && terminalStates.has('failed'));
   assert.ok(!terminalStates.has('accepted'));
 });
+
+test('healthStatus collapses readiness and stream state', async () => {
+  const { healthStatus } = await import('../src/utils/reliability.mjs');
+  assert.equal(healthStatus({ status: 'ready' }, 'live').tone, 'green');
+  assert.equal(healthStatus({ status: 'ready' }, 'live').label, 'Live');
+  assert.equal(healthStatus({ status: 'ready' }, 'polling').label, 'Polling');
+  assert.equal(healthStatus({ status: 'ready' }, undefined).tone, 'amber');
+  assert.equal(healthStatus({ status: 'unready', error: 'db down' }, 'live').tone, 'red');
+  assert.match(healthStatus({ status: 'unready', error: 'db down' }, 'live').detail, /db down/);
+  assert.equal(healthStatus({ status: 'unknown' }, 'live').label, 'Checking');
+  assert.equal(healthStatus(undefined, undefined).tone, 'amber');
+});

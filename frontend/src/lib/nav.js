@@ -5,6 +5,7 @@ export const SUBNAV_ITEMS = [
   { id: 'dashboard', label: 'Overview' },
   { id: 'events', label: 'Events' },
   { id: 'dlq', label: 'DLQ' },
+  { id: 'actions', label: 'Actions' },
   { id: 'categories', label: 'Categories' },
   { id: 'policies', label: 'Policies' },
   { id: 'providers', label: 'Providers' },
@@ -38,17 +39,20 @@ export function getSubnavItems(isAdmin, isSuperAdmin) {
   return isAdmin ? [...SUBNAV_ITEMS, ...ADMIN_SUBNAV_ITEMS] : SUBNAV_ITEMS;
 }
 
-export function getCommandPaletteItems({ isAdmin, isSuperAdmin, go, goEvents }) {
+export function getCommandPaletteItems({ isAdmin, isSuperAdmin, go, goEvents, toggleTheme, refresh }) {
   const items = getSubnavItems(isAdmin, isSuperAdmin).map((item) => ({
     id: item.id,
     label: item.label,
     group: 'Console',
     onSelect: () => go(item.id),
   }));
-  if (isSuperAdmin) return items; // no tenant-scoped event queue to jump to
+  const actions = [];
+  if (typeof toggleTheme === 'function') actions.push({ id: 'toggle-theme', label: 'Toggle theme', group: 'Actions', onSelect: toggleTheme });
+  if (isSuperAdmin) return [...items, ...actions]; // no tenant-scoped event queue to jump to
+  if (typeof refresh === 'function') actions.unshift({ id: 'refresh', label: 'Refresh data', group: 'Actions', onSelect: refresh });
   items.push(
     { id: 'attention', label: 'Attention queue', group: 'Control loop', onSelect: () => goEvents('attention') },
     { id: 'failed', label: 'Failed events', group: 'Control loop', onSelect: () => goEvents('failed') },
   );
-  return items;
+  return [...items, ...actions];
 }

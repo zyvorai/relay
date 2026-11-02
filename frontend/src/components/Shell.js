@@ -13,6 +13,7 @@ import { CommandPalette } from './CommandPalette';
 import { dashboardRingsFromData } from './dashboard/ControlLoopRings';
 import { FONT } from '../theme';
 import { restartAnimation } from '../utils/motion';
+import { healthStatus } from '../utils/reliability.mjs';
 
 export function Shell({ children }) {
   const { width } = useWindowDimensions();
@@ -30,6 +31,7 @@ export function Shell({ children }) {
     confirmDialog,
     resolveConfirm,
     ready,
+    refresh,
     live,
     attention,
     isAdmin,
@@ -82,8 +84,8 @@ export function Shell({ children }) {
   useKeyboardShortcut({ key: ']', ctrlOrMeta: false, handler: expand });
 
   const paletteItems = useMemo(
-    () => getCommandPaletteItems({ isAdmin, isSuperAdmin, go, goEvents }),
-    [isAdmin, isSuperAdmin, go, goEvents],
+    () => getCommandPaletteItems({ isAdmin, isSuperAdmin, go, goEvents, toggleTheme, refresh }),
+    [isAdmin, isSuperAdmin, go, goEvents, toggleTheme, refresh],
   );
 
   const badges = {
@@ -131,6 +133,7 @@ export function Shell({ children }) {
             onSearchClick={() => setPaletteOpen(true)}
             session={session}
             logout={logout}
+            health={healthStatus(ready, live)}
             showMobileBrand={!wide}
           />
 

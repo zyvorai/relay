@@ -41,6 +41,7 @@ const SCREEN_PATHS = {
   dashboard: '/',
   events: '/events',
   dlq: '/dlq',
+  actions: '/actions',
   categories: '/categories',
   policies: '/policies',
   providers: '/providers',

@@ -1,12 +1,14 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useState } from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { FONT, S, gridCols, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, Field } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
+import { copyText } from '../utils/download';
+import { filterTenants } from '../utils/events.mjs';
 
 // Superadmin-only: the tenant registry. Unlike Categories/Policies/etc,
 // this screen is not scoped to any one tenant's data — it manages the
@@ -18,6 +20,13 @@ export function TenantsScreen() {
   const cols = gridCols(width);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [creds, setCreds] = useState(null);
+  const [q, setQ] = useState('');
+  const shownTenants = useMemo(() => filterTenants(tenants, q), [tenants, q]);
+  const copy = async (label, value) => {
+    const ok = await copyText(value);
+    showToast(ok ? `${label} copied` : 'Copy is not available in this browser', ok ? 'green' : 'amber');
+  };
   const editingTenant = tenants.find((t) => t.id === editingId) || null;
 
   const onPurge = async (t) => {
@@ -61,7 +70,7 @@ export function TenantsScreen() {
 
       {creating ? (
         <View style={{ marginBottom: S[5] - 2 }}>
-          <TenantForm putTenant={putTenant} templates={tenantTemplates} loading={loading} showToast={showToast} onSaved={() => setCreating(false)} />
+          <TenantForm putTenant={putTenant} templates={tenantTemplates} loading={loading} showToast={showToast} onCreds={setCreds} onSaved={() => setCreating(false)} />
         </View>
       ) : editingTenant ? (
         <View style={{ marginBottom: S[5] - 2 }}>
@@ -77,9 +86,46 @@ export function TenantsScreen() {
         </View>
       ) : null}
 
-      {tenants.length ? (
+      {creds ? (
+        <View style={{ marginBottom: S[5] - 2 }}>
+          <Card elevated accessibilityLabel="New tenant demo credentials">
+            <PanelLabel>Demo login · shown once</PanelLabel>
+            <Text style={{ color: C.muted, fontSize: 13, marginBottom: S[3], fontFamily: FONT.body }}>
+              Tenant "{creds.id}" is ready. Copy the password now; it cannot be shown again.
+            </Text>
+            <Text selectable style={{ color: C.text, fontSize: 14, fontFamily: FONT.mono }}>
+              user: {creds.user}
+            </Text>
+            <Text selectable style={{ color: C.text, fontSize: 14, fontFamily: FONT.mono, marginTop: 4 }}>
+              password: {creds.password}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: S[3] }}>
+              <Button title="Copy password" icon="copy" compact onPress={() => copy('Password', creds.password)} />
+              <Button title="Copy user" icon="copy" kind="secondary" compact onPress={() => copy('User', creds.user)} />
+              <Button title="Dismiss" kind="secondary" compact onPress={() => setCreds(null)} />
+            </View>
+          </Card>
+        </View>
+      ) : null}
+
+      {tenants.length > 1 ? (
+        <View style={{ marginBottom: S[4], maxWidth: 360, flexDirection: 'row', alignItems: 'center', height: 40, borderRadius: 12, borderWidth: 1, borderColor: C.line, backgroundColor: C.panel, paddingHorizontal: 12 }}>
+          <TextInput
+            accessibilityLabel="Search tenants"
+            value={q}
+            onChangeText={setQ}
+            placeholder="Search tenants…"
+            placeholderTextColor={C.muted2}
+            style={{ flex: 1, height: 38, borderWidth: 0, backgroundColor: 'transparent', color: C.text, fontSize: 13, outlineStyle: 'none', fontFamily: FONT.body }}
+          />
+        </View>
+      ) : null}
+
+      {tenants.length && !shownTenants.length ? (
+        <Empty icon="search" title="No matching tenants" body="No tenants match your search." />
+      ) : tenants.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
-          {tenants.map((t, i) => (
+          {shownTenants.map((t, i) => (
             <View key={t.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
               <Card style={staggerIn(i)}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: S[3] }}>
@@ -125,7 +171,7 @@ export function TenantsScreen() {
   );
 }
 
-function TenantForm({ putTenant, templates, loading, showToast, editing, onSaved, onCancel }) {
+function TenantForm({ putTenant, templates, loading, showToast, editing, onSaved, onCancel, onCreds }) {
   const { C } = useApp();
   const isEdit = !!editing;
   const [id, setId] = useState(editing?.id || '');
@@ -144,7 +190,8 @@ function TenantForm({ putTenant, templates, loading, showToast, editing, onSaved
       template_id: templateId.trim(),
     }).then((result) => {
       if (result?.demo_password) {
-        showToast(`"${result.id}" ready — demo login: demo / ${result.demo_password} (shown once)`, 'blue');
+        onCreds?.({ id: result.id, user: result.demo_user || 'demo', password: result.demo_password });
+        showToast(`"${result.id}" ready — copy its demo login from the panel below`, 'blue');
       } else if (isEdit) {
         showToast(`Saved "${result.id}"`, 'green');
       }

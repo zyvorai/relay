@@ -41,7 +41,7 @@ paths:
   /healthz:
     get:
       security: []
-      summary: Liveness (process up; does not require store)
+      summary: 'Liveness (process up; does not require store)'
       responses: {'200': {description: Healthy}}
   /readyz:
     get:
@@ -65,6 +65,10 @@ paths:
               required: [username,password]
               properties: {username: {type: string}, password: {type: string}}
       responses: {'200': {description: Session token}}
+  /v1/auth/logout:
+    post:
+      summary: End the current session
+      responses: {'200': {description: Logged out}}
   /v1/auth/oidc/config:
     get:
       security: []
@@ -91,7 +95,7 @@ paths:
     get:
       responses: {'200': {description: Event list}}
     post:
-      summary: Durably accept an event; duplicate idempotency keys return the original event.
+      summary: 'Durably accept an event; duplicate idempotency keys return the original event.'
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: '#/components/schemas/Event'}}}
@@ -168,6 +172,60 @@ paths:
     post:
       parameters: [{in: path, name: scenario, required: true, schema: {type: string, enum: [irrigation-critical, disease-critical, fertigation-critical, soil-moisture-critical, pump-control, spray-advisory, frost-alert, crop-advisory, weather-advisory, notification-failure, verification-failure]}}]
       responses: {'202': {description: Scenario created}}
+  /v1/categories:
+    get:
+      summary: List the tenant's categories
+      responses: {'200': {description: Category list}}
+  /v1/categories/{id}:
+    put:
+      summary: Create or replace a category
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Saved category}}
+    delete:
+      summary: Delete a category
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}}
+  /v1/categories/{id}/apply:
+    post:
+      summary: 'Apply a category to the tenant (policy, settings and, when configured, its relay-edge family); each step is attempted and reported independently'
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Per-step apply report}}
+  /v1/categories/{id}/purge:
+    post:
+      summary: 'Wipe the category''s policy and every event it matched; requires {"confirm": "<id>"} matching the path'
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Purged}}
+  /v1/scenarios:
+    get:
+      summary: List simulator scenarios
+      responses: {'200': {description: Scenario list}}
+  /v1/scenarios/{id}:
+    put:
+      summary: Create or replace a simulator scenario
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Saved scenario}}
+    delete:
+      summary: Delete a simulator scenario
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}}
+  /v1/tenants:
+    get:
+      summary: List tenants (superadmin)
+      responses: {'200': {description: Tenant registry}}
+  /v1/tenants/{id}:
+    put:
+      summary: 'Create or update a tenant (superadmin); a new tenant returns its generated demo password once'
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Saved tenant}}
+    delete:
+      summary: Delete a tenant (superadmin)
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}}
+  /v1/tenants/{id}/purge:
+    post:
+      summary: Wipe a tenant's data while keeping the tenant registered (superadmin)
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Purged}}
   /v1/gcp/pubsub/push:
     post:
       summary: Pub/Sub push consumer with inbox dedupe

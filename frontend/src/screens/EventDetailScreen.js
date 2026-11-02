@@ -5,14 +5,24 @@ import React from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Empty } from '../components/UI';
+import { Badge, Button, Card, Empty, SkeletonCard } from '../components/UI';
+import { copyText } from '../utils/download';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { FlowProgress } from '../components/FlowProgress';
 import { Timeline } from '../components/Timeline';
 
 export function EventDetailScreen() {
   const { width } = useWindowDimensions();
-  const { selectedEvent: x } = useApp();
+  const { selectedEvent: x, loading } = useApp();
+  if (!x && loading) {
+    // Deep link or open in flight: show structure instead of a misleading empty state.
+    return (
+      <ScrollView contentContainerStyle={{ padding: width > 980 ? S[6] : S[4] + 2 }} accessibilityLabel="Loading event">
+        <SkeletonCard style={{ marginBottom: S[4] }} />
+        <SkeletonCard />
+      </ScrollView>
+    );
+  }
   if (!x) {
     return (
       <ScrollView contentContainerStyle={{ padding: 28 }}>
@@ -30,7 +40,11 @@ export function EventDetailScreen() {
 
 export function EventDetailConsole() {
   const { width } = useWindowDimensions();
-  const { C, selectedEvent: x, setScreen, ack, execute, confirm, loading } = useApp();
+  const { C, selectedEvent: x, setScreen, ack, execute, confirm, loading, showToast } = useApp();
+  const copyJson = async () => {
+    const ok = await copyText(JSON.stringify(x, null, 2));
+    showToast?.(ok ? 'Event JSON copied' : 'Copy is not available in this browser', ok ? 'green' : 'amber');
+  };
   const e = x.event;
   const wide = width > 980;
   const canAck = ['awaiting_ack', 'notifying', 'accepted'].includes(e.state);
@@ -46,6 +60,7 @@ export function EventDetailConsole() {
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Badge state={e.state} />
+            <Button title="Copy JSON" icon="copy" kind="secondary" compact onPress={copyJson} />
             <Button title="Back" kind="secondary" compact onPress={() => setScreen('events')} />
           </View>
         }

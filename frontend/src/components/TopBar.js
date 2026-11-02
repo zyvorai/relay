@@ -7,7 +7,7 @@ import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, NAV_H, glassNav } from '../theme';
 import { BrandLink } from './BrandMark';
 
-export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, showMobileBrand = false, onBrandProductPress }) {
+export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, health, showMobileBrand = false, onBrandProductPress }) {
   const [hoverSearch, setHoverSearch] = useState(false);
   const username = session?.username || session?.email || '';
 
@@ -62,6 +62,17 @@ export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, s
         <IconBtn C={C} onPress={toggleTheme} title={mode === 'dark' ? 'Light theme' : 'Dark theme'}>
           <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={14} color={C.muted} />
         </IconBtn>
+
+        {health ? (
+          <View
+            accessibilityRole="text"
+            accessibilityLabel={`System status: ${health.label}. ${health.detail}`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, height: 28, borderRadius: 14, borderWidth: 1, borderColor: C.line }}
+          >
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C[health.tone] || C.muted }} />
+            {!showMobileBrand ? <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.body }}>{health.label}</Text> : null}
+          </View>
+        ) : null}
 
         {username && !showMobileBrand ? (
           <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.body }} numberOfLines={1}>

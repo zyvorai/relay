@@ -52,3 +52,21 @@ test('superadmin palette has no tenant-scoped event shortcuts', () => {
   const items = getCommandPaletteItems({ isAdmin: true, isSuperAdmin: true, go() {}, goEvents() {} });
   assert.deepEqual(items.map((i) => i.id), ['tenants']);
 });
+
+test('actions screen is reachable for operators and in the palette', () => {
+  assert.ok(getSubnavItems(false, false).some((i) => i.id === 'actions'));
+  const items = getCommandPaletteItems({ isAdmin: false, isSuperAdmin: false, go() {}, goEvents() {} });
+  assert.ok(items.some((i) => i.id === 'actions' && i.label === 'Actions'));
+});
+
+test('palette gains theme and refresh actions only when provided', () => {
+  const base = { isAdmin: false, isSuperAdmin: false, go() {}, goEvents() {} };
+  assert.equal(getCommandPaletteItems(base).some((i) => i.group === 'Actions'), false);
+  let themed = 0, refreshed = 0;
+  const items = getCommandPaletteItems({ ...base, toggleTheme: () => themed++, refresh: () => refreshed++ });
+  items.find((i) => i.id === 'toggle-theme').onSelect();
+  items.find((i) => i.id === 'refresh').onSelect();
+  assert.deepEqual([themed, refreshed], [1, 1]);
+  const sup = getCommandPaletteItems({ ...base, isSuperAdmin: true, toggleTheme() {}, refresh() {} });
+  assert.deepEqual(sup.map((i) => i.id), ['tenants', 'toggle-theme']);
+});

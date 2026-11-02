@@ -18,6 +18,7 @@ import { DLQScreen } from './src/screens/DLQScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TenantsScreen } from './src/screens/TenantsScreen';
+import { ActionsScreen } from './src/screens/ActionsScreen';
 import './src/theme';
 
 function AppBody() {
@@ -35,6 +36,7 @@ function AppBody() {
     events: <EventsScreen />,
     'event-detail': <EventDetailScreen />,
     dlq: <DLQScreen />,
+    actions: <ActionsScreen />,
     categories: <CategoriesScreen />,
     policies: <PoliciesScreen />,
     providers: <ProvidersScreen />,

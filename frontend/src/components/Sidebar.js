@@ -11,6 +11,7 @@ const NAV_ICONS = {
   dashboard: 'grid',
   events: 'list',
   dlq: 'archive',
+  actions: 'zap',
   categories: 'layers',
   policies: 'shield',
   providers: 'share-2',

@@ -72,6 +72,18 @@ export function SettingsScreen() {
     load();
   }, []);
 
+  // Warn before the tab closes or reloads while edits are unsaved (web only).
+  const hasUnsaved = isAdmin && dirtyCount(form, data?.editable) > 0;
+  useEffect(() => {
+    if (!hasUnsaved || typeof window === 'undefined') return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [hasUnsaved]);
+
   if (!isAdmin) {
     return (
       <ScrollView contentContainerStyle={{ padding: S[5] + 2 }}>
