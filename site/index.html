@@ -16,6 +16,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/zyvor-mark.svg">
 <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
+<noscript><style>.reveal{opacity:1;transform:none}.r{stroke-dashoffset:calc(var(--c)*.08)}</style></noscript>
 <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -31,8 +32,8 @@
       <a href="#specs">Specs</a>
     </nav>
     <div class="nav-actions">
-      <button type="button" class="icon-btn" id="palette-btn" aria-label="Open command palette (Command K)">⌘K</button>
-      <button type="button" class="icon-btn" id="theme-btn" aria-label="Toggle theme">◐</button>
+      <button type="button" class="icon-btn" id="palette-btn" aria-haspopup="dialog"><span class="kbd" id="kbd">⌘K</span><span class="jump">Menu</span><span class="sr"> command palette</span></button>
+      <button type="button" class="icon-btn" id="theme-btn" aria-label="Dark mode" aria-pressed="false"><span aria-hidden="true">◐</span></button>
     </div>
   </div>
 </header>
@@ -78,24 +79,27 @@
   <h2 class="reveal">Feel the console.</h2>
   <p class="sub reveal d1">A live simulation with fake data. Nothing leaves your browser.</p>
   <div class="console reveal d2">
-    <div class="tabs" role="tablist">
-      <button type="button" role="tab" aria-selected="true" data-tab="dash">Dashboard</button>
-      <button type="button" role="tab" aria-selected="false" data-tab="events">Events</button>
-      <button type="button" role="tab" aria-selected="false" data-tab="dlq">DLQ</button>
+    <div class="tabs">
+      <div role="tablist" aria-label="Console views">
+        <button type="button" role="tab" id="tab-dash" aria-controls="pane-dash" aria-selected="true" tabindex="0" data-tab="dash">Dashboard</button>
+        <button type="button" role="tab" id="tab-events" aria-controls="pane-events" aria-selected="false" tabindex="-1" data-tab="events">Events</button>
+        <button type="button" role="tab" id="tab-dlq" aria-controls="pane-dlq" aria-selected="false" tabindex="-1" data-tab="dlq">DLQ</button>
+      </div>
       <span class="grow"></span>
       <button type="button" class="btn sm" id="send">Send event</button>
     </div>
-    <div class="pane" id="pane-dash">
+    <div class="pane" id="pane-dash" role="tabpanel" aria-labelledby="tab-dash" tabindex="0">
       <div class="kpis">
         <div><b id="k-acc">0</b><span>Accepted</span></div>
         <div><b id="k-ack">0</b><span>Acknowledged</span></div>
         <div><b id="k-ver">0</b><span>Verified</span></div>
         <div><b id="k-dlq">0</b><span>Dead-lettered</span></div>
       </div>
-      <ol class="timeline" id="timeline" aria-live="polite"></ol>
+      <ol class="timeline" id="timeline"></ol>
+      <p class="sr" id="demo-status" role="status" aria-live="polite"></p>
     </div>
-    <div class="pane" id="pane-events" hidden><ul class="list" id="list-events"></ul></div>
-    <div class="pane" id="pane-dlq" hidden><ul class="list" id="list-dlq"><li class="empty">Nothing here. That is the point.</li></ul></div>
+    <div class="pane" id="pane-events" role="tabpanel" aria-labelledby="tab-events" tabindex="0" hidden><ul class="list" id="list-events"></ul></div>
+    <div class="pane" id="pane-dlq" role="tabpanel" aria-labelledby="tab-dlq" tabindex="0" hidden><ul class="list" id="list-dlq"><li class="empty">Nothing here. That is the point.</li></ul></div>
   </div>
 </section>
 
@@ -117,8 +121,8 @@
 
 <div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Command palette">
   <div class="palette-box">
-    <input id="palette-input" type="text" placeholder="Jump to…" autocomplete="off" aria-label="Command">
-    <ul id="palette-list"></ul>
+    <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="" placeholder="Jump to…" autocomplete="off" aria-label="Command">
+    <ul id="palette-list" role="listbox" aria-label="Commands"></ul>
   </div>
 </div>
 <script src="js/core.js" defer></script>
