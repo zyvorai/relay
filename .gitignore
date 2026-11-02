@@ -25,3 +25,4 @@ backend/internal/webui/dist/*
 .chrome-ui-out/
 scripts/.chrome-ui-deps/
 .docs-tools/
+site/dist/

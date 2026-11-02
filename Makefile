@@ -100,3 +100,11 @@ run:
 
 zip:
 	cd .. && zip -qr Zyvor_Relay_Enterprise.zip zyvor-relay-enterprise -x '*/node_modules/*' -x '*/.expo/*'
+
+.PHONY: site site-deploy-test site-publish
+site:
+	./scripts/build-site.sh
+site-deploy-test:
+	./scripts/site-deploy-test.sh
+site-publish:
+	./scripts/publish-site.sh
