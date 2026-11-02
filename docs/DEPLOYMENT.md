@@ -19,8 +19,10 @@ vars still override it per-invocation.
 ## 1. Local PoV (developer laptop)
 
 ```bash
-cd backend && go run ./cmd/relay
+cd backend && RELAY_TENANT=fasal-edge go run ./cmd/relay
 # API http://localhost:8080  ·  demo / demo
+# RELAY_TENANT is required: unset, the tenant registry is empty and every
+# login (including demo / demo) fails with "invalid credentials".
 
 cd frontend && npm start   # or: npm run web
 ./scripts/smoke.sh

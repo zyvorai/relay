@@ -71,7 +71,7 @@ cd relay/backend   # or your local checkout path
 
 | Tier | Command |
 |------|---------|
-| Laptop | `cd backend && go run ./cmd/relay` |
+| Laptop | `cd backend && RELAY_TENANT=fasal-edge go run ./cmd/relay` |
 | Edge VM (memory) | `make deploy-remote H=HOST U=user` |
 | Edge + Forge decisions | `RELAY_PORT=18080 RELAY_FORGE_BASE_URL=http://127.0.0.1:30631 RELAY_FORGE_API_KEY=… ./scripts/deploy-remote.sh HOST operator --quick --build-local` |
 | Docker | `docker compose up -d --build relay` |
@@ -108,8 +108,11 @@ Verified reference lab: `https://<ephemeral-ip>:18080` (Postgres, self-signed TL
 ## Quick start
 
 ```bash
-cd backend && go run ./cmd/relay
+cd backend && RELAY_TENANT=fasal-edge go run ./cmd/relay
 # http://localhost:8080  ·  demo / demo
+# RELAY_TENANT is required: with it unset the tenant registry is empty and
+# every login (including demo / demo) fails with "invalid credentials".
+# Setting it bootstraps that single tenant; any tenant ID will do.
 
 cd frontend && npm install && npm start
 make verify
