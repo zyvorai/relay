@@ -36,7 +36,45 @@
     return (target * easeOutCubic(progress)).toFixed(decimals || 0);
   }
 
+  function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+
+  /**
+   * Progress (0..1) through a tall pinned section: `top` is its bounding-rect
+   * top, `height` its height, `vh` the viewport height.
+   */
+  function sectionProgress(top, height, vh) {
+    var range = height - vh;
+    if (!(range > 0)) return 0;
+    return clamp01(-top / range);
+  }
+
+  /** Map progress (0..1) onto one of n stages (0..n-1). */
+  function stageForProgress(p, n) {
+    if (!n) return 0;
+    return Math.min(n - 1, Math.floor(clamp01(p) * n));
+  }
+
+  /** Failure probability for the demo's failure-injection control. */
+  function failRateFor(level) {
+    var rates = { off: 0, low: 0.12, high: 0.5 };
+    return Object.prototype.hasOwnProperty.call(rates, level) ? rates[level] : rates.low;
+  }
+
+  /** Per-stage delay in ms for the demo's speed control. */
+  function stepMsFor(speed, reduced) {
+    if (reduced) return 0;
+    return speed === 'fast' ? 220 : 650;
+  }
+
+  /** Interval between auto-generated events. */
+  function streamMsFor(speed) { return speed === 'fast' ? 1600 : 3200; }
+
   var api = {
+    sectionProgress: sectionProgress,
+    stageForProgress: stageForProgress,
+    failRateFor: failRateFor,
+    stepMsFor: stepMsFor,
+    streamMsFor: streamMsFor,
     filterCommands: filterCommands,
     moveSelection: moveSelection,
     clampSelection: clampSelection,
