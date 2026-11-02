@@ -1,3 +1,4 @@
+// Unit tests for the DOM-free helpers in site/js/core.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
