@@ -4,7 +4,7 @@
 
 > **Never lose an accepted event. Never knowingly execute a critical side effect twice. Never call an action successful until the expected outcome is verified.**
 
-**Repository:** [github.com/zyvorai/relay](https://github.com/zyvorai/relay) (private) · **Module:** `github.com/zyvorai/relay/backend` · **Naming:** [docs/NAMING.md](docs/NAMING.md)
+**Site:** [zyvorai.github.io/relay-site](https://zyvorai.github.io/relay-site/) (public, source in `site/`, publish with `make site-publish`) · **Repository:** [github.com/zyvorai/relay](https://github.com/zyvorai/relay) (private) · **Module:** `github.com/zyvorai/relay/backend` · **Naming:** [docs/NAMING.md](docs/NAMING.md)
 
 Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kubernetes / k3s (Postgres pod + Action Gateway + Relay). Cloud Pub/Sub/FCM adapters are optional only.
 
