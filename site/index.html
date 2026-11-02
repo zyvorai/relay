@@ -31,8 +31,8 @@
       <a href="#specs">Specs</a>
     </nav>
     <div class="nav-actions">
-      <button class="icon-btn" id="palette-btn" aria-label="Open command palette (Command K)">⌘K</button>
-      <button class="icon-btn" id="theme-btn" aria-label="Toggle theme">◐</button>
+      <button type="button" class="icon-btn" id="palette-btn" aria-label="Open command palette (Command K)">⌘K</button>
+      <button type="button" class="icon-btn" id="theme-btn" aria-label="Toggle theme">◐</button>
     </div>
   </div>
 </header>
@@ -79,11 +79,11 @@
   <p class="sub reveal d1">A live simulation with fake data. Nothing leaves your browser.</p>
   <div class="console reveal d2">
     <div class="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="dash">Dashboard</button>
-      <button role="tab" aria-selected="false" data-tab="events">Events</button>
-      <button role="tab" aria-selected="false" data-tab="dlq">DLQ</button>
+      <button type="button" role="tab" aria-selected="true" data-tab="dash">Dashboard</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="events">Events</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="dlq">DLQ</button>
       <span class="grow"></span>
-      <button class="btn sm" id="send">Send event</button>
+      <button type="button" class="btn sm" id="send">Send event</button>
     </div>
     <div class="pane" id="pane-dash">
       <div class="kpis">
@@ -117,10 +117,11 @@
 
 <div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Command palette">
   <div class="palette-box">
-    <input id="palette-input" placeholder="Jump to…" autocomplete="off" aria-label="Command">
+    <input id="palette-input" type="text" placeholder="Jump to…" autocomplete="off" aria-label="Command">
     <ul id="palette-list"></ul>
   </div>
 </div>
+<script src="js/core.js" defer></script>
 <script src="js/site.js" defer></script>
 </body>
 </html>

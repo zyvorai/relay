@@ -2,6 +2,7 @@
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var core = window.RelayCore;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Nav shrink on scroll + hero parallax
@@ -19,8 +20,8 @@
     if (reduce) { el.textContent = to.toFixed(dec); return; }
     var t0 = performance.now();
     (function step(t) {
-      var p = Math.min(1, (t - t0) / 1600), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = (to * e).toFixed(dec);
+      var p = Math.min(1, (t - t0) / 1600);
+      el.textContent = core.formatCount(to, p, dec);
       if (p < 1) requestAnimationFrame(step);
     })(t0);
   }
@@ -60,7 +61,7 @@
   function sendEvent() {
     var id = 'evt_' + (++seq), name = names[Math.floor(Math.random() * names.length)];
     var tl = $('#timeline'), ev = $('#list-events');
-    var fail = Math.random() < 0.12, step = reduce ? 0 : 650;
+    var fail = core.eventOutcome(Math.random()) === 'dlq', step = reduce ? 0 : 650;
     state.acc++; set('#k-acc', state.acc);
     row(tl, 'blue', id + ' accepted · durable');
     var li = row(ev, 'blue', id + ' · ' + name + ' · accepted', 20);
@@ -112,9 +113,8 @@
   function go(h) { var t = $(h); if (t) t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
   var sel = 0, shown = [];
   function render() {
-    var q = inp.value.toLowerCase();
-    shown = cmds.filter(function (c) { return c[0].toLowerCase().indexOf(q) > -1; });
-    sel = Math.min(sel, Math.max(0, shown.length - 1));
+    shown = core.filterCommands(cmds, inp.value);
+    sel = core.clampSelection(sel, shown.length);
     list.innerHTML = '';
     shown.forEach(function (c, i) {
       var li = document.createElement('li'), b = document.createElement('button');
@@ -131,9 +131,9 @@
   pal.addEventListener('click', function (e) { if (e.target === pal) close(); });
   inp.addEventListener('input', function () { sel = 0; render(); });
   inp.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowDown') { sel = (sel + 1) % shown.length; render(); e.preventDefault(); }
-    else if (e.key === 'ArrowUp') { sel = (sel - 1 + shown.length) % shown.length; render(); e.preventDefault(); }
-    else if (e.key === 'Enter') run(sel);
+    if (e.key === 'ArrowDown') { sel = core.moveSelection(sel, shown.length, 1); render(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { sel = core.moveSelection(sel, shown.length, -1); render(); e.preventDefault(); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(sel); }
   });
   document.addEventListener('keydown', function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); pal.hidden ? open() : close(); }
