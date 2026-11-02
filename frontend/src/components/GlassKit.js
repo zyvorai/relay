@@ -80,7 +80,7 @@ export function GlassPanel({ children, style, tone, elevated = false, onPress })
   );
   if (!onPress) return body;
   return (
-    <Pressable onPress={onPress} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)}>
+    <Pressable onPress={onPress} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)} accessibilityRole="button">
       {body}
     </Pressable>
   );
@@ -189,6 +189,7 @@ export function GlassChip({ label, tone = 'healthy', onPress, badge }) {
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
+      accessibilityRole="button"
       style={style}
     >
       {inner}

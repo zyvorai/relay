@@ -97,7 +97,7 @@ export function OnboardingConsole() {
 function PressableLink({ label, onPress }) {
   const { C } = useApp();
   return (
-    <Text onPress={onPress} style={{ color: C.accent, fontSize: 12, fontWeight: '800', textDecorationLine: 'underline' }}>
+    <Text onPress={onPress} accessibilityRole="link" style={{ color: C.accent, fontSize: 12, fontWeight: '800', textDecorationLine: 'underline' }}>
       {label} →
     </Text>
   );

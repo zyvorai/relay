@@ -1,13 +1,14 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Switch, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, R, S, SHADOW, focusRing, glassSection, hairline, skeletonShimmer } from '../theme';
 import { IconTile } from './GlassKit';
 import { useApp } from '../state/AppContext';
 import { humanState, stateTone } from '../utils/reliability.mjs';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 function tones(C) {
   return {
@@ -115,7 +116,7 @@ export function Dot({ tone = 'green', size = 8, pulse = false, label }) {
   );
 }
 
-export function Card({ children, style, onPress, elevated = false }) {
+export function Card({ children, style, onPress, elevated = false, accessibilityLabel }) {
   const { C, mode } = useApp();
   const [hover, setHover] = useState(false);
   const interactive = !!onPress;
@@ -144,6 +145,8 @@ export function Card({ children, style, onPress, elevated = false }) {
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => ({ opacity: pressed ? 0.82 : 1, ...MOTION.fast })}
     >
       {body}
@@ -305,6 +308,7 @@ export function Field({ label, value, onChangeText, placeholder, multiline = fal
           setFocused(false);
           onBlur?.();
         }}
+        accessibilityLabel={label}
         placeholder={placeholder}
         autoCapitalize="none"
         secureTextEntry={secure}
@@ -381,7 +385,8 @@ export function Toast({ toasts }) {
         zIndex: 30,
         gap: S[2],
       }}
-      accessibilityRole="alert"
+      role="status"
+      accessibilityLiveRegion="polite"
     >
       {list.map((t) => (
         <ToastEntry key={t.id} toast={t} />
@@ -429,6 +434,13 @@ function ToastEntry({ toast }) {
 // kind="danger" since every current caller is a destructive action.
 export function ConfirmDialog({ dialog, onConfirm, onCancel }) {
   const { C } = useApp();
+  const panelRef = useRef(null);
+  // Trap focus, close on Escape, and put focus back where it was. Land on the
+  // safe action (cancel) so a stray Enter never confirms a destructive prompt.
+  useFocusTrap(panelRef, !!dialog, {
+    onEscape: onCancel,
+    initialFocus: (node) => node.querySelector?.('button'),
+  });
   if (!dialog) return null;
   return (
     <View
@@ -446,6 +458,7 @@ export function ConfirmDialog({ dialog, onConfirm, onCancel }) {
       }}
     >
       <View
+        ref={panelRef}
         style={{
           width: '100%',
           maxWidth: 420,
@@ -456,7 +469,9 @@ export function ConfirmDialog({ dialog, onConfirm, onCancel }) {
           padding: S[5],
           ...SHADOW.e3,
         }}
-        accessibilityRole="alert"
+        accessibilityRole="alertdialog"
+        accessibilityLabel={dialog.title}
+        aria-modal="true"
       >
         <Text style={{ color: C.text, fontSize: 17, fontWeight: '800', fontFamily: FONT.display }}>{dialog.title}</Text>
         <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19, marginTop: S[2] }}>{dialog.message}</Text>
@@ -475,6 +490,7 @@ export function Toggle({ label, value, onValueChange }) {
     <View style={{ marginTop: S[3] + 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <Text style={{ color: C.muted, fontSize: 12, fontWeight: '700', flex: 1 }}>{label}</Text>
       <Switch
+        accessibilityLabel={label}
         value={!!value}
         onValueChange={onValueChange}
         trackColor={{ false: C.panel3, true: C.accentTint }}

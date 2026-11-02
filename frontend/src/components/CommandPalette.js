@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { MOTION, R, S, finishTone } from '../theme';
@@ -31,6 +32,8 @@ export function CommandPalette({ open, onClose, items, title = 'Jump to…' }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [visible, setVisible] = useState(false);
   const inputRef = useRef(null);
+  const panelRef = useRef(null);
+  useFocusTrap(panelRef, open, { initialFocus: () => inputRef.current });
 
   const filtered = useMemo(() => items.filter((item) => matches(item, query)), [items, query]);
 
@@ -115,7 +118,11 @@ export function CommandPalette({ open, onClose, items, title = 'Jump to…' }) {
       }}
     >
       <Pressable
+        ref={panelRef}
         onPress={(e) => e.stopPropagation?.()}
+        accessibilityRole="dialog"
+        accessibilityLabel={title}
+        aria-modal="true"
         style={{
           width: '100%',
           maxWidth: 512,
@@ -143,6 +150,7 @@ export function CommandPalette({ open, onClose, items, title = 'Jump to…' }) {
             ref={inputRef}
             value={query}
             onChangeText={setQuery}
+            accessibilityLabel={title}
             placeholder={title}
             placeholderTextColor={C.muted}
             style={{
@@ -184,6 +192,8 @@ export function CommandPalette({ open, onClose, items, title = 'Jump to…' }) {
                   return (
                     <Pressable
                       key={item.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.label}
                       onPress={() => {
                         onClose();
                         item.onSelect();

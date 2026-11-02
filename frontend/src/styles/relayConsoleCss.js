@@ -273,7 +273,7 @@ button, input, select, textarea {
 .login-accent-orange .login-btn-primary:hover:not(:disabled) { background: #e64f12; }
 .login-accent-orange .login-input:focus {
   border-color: var(--tone-orange, #ff5a15);
-  box-shadow: 0 0 0 3px rgba(255, 90, 21, 0.16);
+  box-shadow: 0 0 0 3px rgba(255, 90, 21, 0.4);
 }
 .login-accent-orange .login-advanced-toggle { color: var(--tone-orange, #ff5a15); }
 
@@ -299,7 +299,7 @@ button, input, select, textarea {
 }
 .login-input:focus {
   outline: none; border-color: var(--accent, #0071e3);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0071e3) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #0071e3) 40%, transparent);
 }
 .login-btn-primary {
   display: flex; align-items: center; justify-content: center; gap: 0.375rem;

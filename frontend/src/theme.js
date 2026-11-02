@@ -45,10 +45,10 @@ export const LIGHT = {
   surface1: 'rgba(0,0,0,0.04)',
   surface2: 'rgba(0,102,204,0.08)',
   text: '#1d1d1f',
-  muted: '#6e6e73',
-  muted2: '#86868b',
+  muted: '#636366', // 5.5:1 on bg, AA for small text
+  muted2: '#707074', // >=4.5:1 on white and bg (was #86868b, 3.3:1)
   soft: '#6e6e73',
-  faint: '#86868b',
+  faint: '#707074',
   accent: '#0066cc',
   accentFill: '#0066cc',
   accentDeep: '#0077ed',
@@ -112,9 +112,9 @@ export const DARK = {
   surface2: 'rgba(41,151,255,0.15)',
   text: '#f5f5f7',
   muted: '#98989d',
-  muted2: '#6e6e73',
+  muted2: '#8e8e93', // 5.2:1 on panel (was #6e6e73, 3.4:1)
   soft: '#98989d',
-  faint: '#6e6e73',
+  faint: '#8e8e93',
   accent: '#2997ff',
   accentFill: '#2997ff',
   accentDeep: '#6cb6ff',

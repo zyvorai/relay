@@ -69,6 +69,7 @@ export function EventsScreen() {
         >
           <Feather name="search" size={13} color={C.muted2} />
           <TextInput
+            accessibilityLabel="Search events"
             value={q}
             onChangeText={setQ}
             onFocus={() => setFocused(true)}
@@ -145,6 +146,9 @@ function FilterChip({ id, active, label, onPress }) {
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: !!active }}
       style={{
         paddingHorizontal: 12,
         paddingVertical: 7,

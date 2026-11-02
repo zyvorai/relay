@@ -18,6 +18,9 @@ export function StoreCategoryRail({ items }) {
           <Pressable
             key={item.id}
             onPress={() => setScreen(item.id)}
+            accessibilityRole="button"
+            accessibilityLabel={item.label}
+            accessibilityState={{ selected: active }}
             style={({ pressed, hovered }) => ({
               paddingHorizontal: 12,
               paddingVertical: 7,
@@ -84,7 +87,7 @@ export function StoreCard({ eyebrow, eyebrowColor, title, tagline, meta, onPress
   );
   if (!onPress) return body;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, ...MOTION.fast })}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={typeof title === 'string' ? title : undefined} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, ...MOTION.fast })}>
       {body}
     </Pressable>
   );
