@@ -90,7 +90,8 @@ jobs:
       - name: Build and run smoke + matrix + UX API
         run: |
           chmod +x scripts/*.sh
-          cd backend && go build -o "$RUNNER_TEMP/relay" ./cmd/relay
+          # Subshell: a bare `cd backend` would leave later ./scripts/* paths pointing at backend/.
+          (cd backend && go build -o "$RUNNER_TEMP/relay" ./cmd/relay)
           RELAY_DEMO=true RELAY_DEMO_USER=demo RELAY_DEMO_PASSWORD=demo \
             RELAY_JWT_SECRET=ci RELAY_STORAGE=memory RELAY_ADDR=":$E2E_PORT" \
             RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller' \
