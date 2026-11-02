@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
 # Build the public marketing site into site/dist (static, no deps).
 set -euo pipefail
-cd "$(dirname "$0")/../site"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT/site"
 
-for f in index.html 404.html robots.txt css/site.css js/core.js js/site.js assets/og.png assets/zyvor-mark.svg; do
+for f in index.html 404.html robots.txt manifest.webmanifest css/site.css js/core.js js/site.js assets/og.png assets/zyvor-mark.svg assets/apple-touch-icon.png assets/console-light.webp assets/console-dark.webp; do
   [ -f "$f" ] || { echo "build-site: missing required file: $f" >&2; exit 1; }
 done
 
 rm -rf dist && mkdir dist
-cp -R index.html 404.html robots.txt css js assets dist/
+cp -R index.html 404.html robots.txt manifest.webmanifest css js assets dist/
 rm -f dist/assets/og.svg
 cat > dist/sitemap.xml <<X
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://zyvorai.github.io/relay-site/</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url></urlset>
 X
 touch dist/.nojekyll
+
+# Minify + content-hash CSS/JS and inject the CSP.
+node "$ROOT/scripts/site-postprocess.mjs" dist
 
 # Leak guard: nothing internal may reach the public tree. Case-insensitive,
 # text files only (-I); binaries are covered by the file allowlist above.
@@ -27,16 +31,20 @@ if find dist -name '.env*' -o -name '*.pem' -o -name '*.key' | grep -q .; then
 fi
 
 # Size budget (bytes): keep the page light.
-budget() { # file max
-  local sz; sz=$(wc -c < "dist/$1")
-  [ "$sz" -le "$2" ] || { echo "build-site: $1 is $sz bytes (budget $2)" >&2; exit 1; }
+budget() { # glob-under-dist max
+  local f sz; f=$(ls dist/$1 2>/dev/null | head -1)
+  [ -n "$f" ] || { echo "build-site: nothing matches dist/$1" >&2; exit 1; }
+  sz=$(wc -c < "$f")
+  [ "$sz" -le "$2" ] || { echo "build-site: $f is $sz bytes (budget $2)" >&2; exit 1; }
 }
-budget index.html 40000
-budget css/site.css 40000
-budget js/site.js 30000
-budget js/core.js 10000
+budget index.html 45000
+budget 'css/site.*.css' 30000
+budget 'js/site.*.js' 20000
+budget 'js/core.*.js' 5000
 budget assets/og.png 250000
+budget assets/console-light.webp 60000
+budget assets/console-dark.webp 60000
 total=$(du -sk dist | cut -f1)
-[ "$total" -le 1024 ] || { echo "build-site: dist is ${total}KB (budget 1024KB)" >&2; exit 1; }
+[ "$total" -le 1536 ] || { echo "build-site: dist is ${total}KB (budget 1536KB)" >&2; exit 1; }
 
 echo "site built: $(pwd)/dist (${total}KB)"

@@ -3,9 +3,9 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "scripts/build-site.sh", "Makefile", ".github/workflows/site.yml"]
+    paths: ["site/**", "scripts/build-site.sh", "scripts/site-postprocess.mjs", "Makefile", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["site/**", "scripts/build-site.sh", "Makefile", ".github/workflows/site.yml"]
+    paths: ["site/**", "scripts/build-site.sh", "scripts/site-postprocess.mjs", "Makefile", ".github/workflows/site.yml"]
 
 jobs:
   site:
