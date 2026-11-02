@@ -103,7 +103,7 @@ zip:
 
 .PHONY: site site-test site-deploy-test site-publish
 site-test:
-	node --test site/tests/
+	node --test site/tests/*.test.mjs
 site:
 	./scripts/build-site.sh
 site-deploy-test:
