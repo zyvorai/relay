@@ -1,15 +1,27 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, S, gridCols } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
-import { Empty, SkeletonCard } from '../components/UI';
+import { Button, Empty, SkeletonCard } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
 import { filterEvents } from '../utils/reliability.mjs';
+import {
+  SEVERITIES,
+  SORTS,
+  eventsToCsv,
+  eventsToJson,
+  exportFilename,
+  filterBySeverity,
+  moveIndex,
+  sortEvents,
+} from '../utils/events.mjs';
+import { downloadText } from '../utils/download';
+import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 
 const FILTERS = [
   ['all', 'All'],
@@ -23,10 +35,68 @@ const FILTERS = [
 
 export function EventsScreen() {
   const { width } = useWindowDimensions();
-  const { C, events, openEvent, eventFilter, setEventFilter, live, loading } = useApp();
+  const { C, api, events, openEvent, eventFilter, setEventFilter, live, loading, showToast, setError } = useApp();
   const [q, setQ] = useState('');
   const [focused, setFocused] = useState(false);
-  const shown = useMemo(() => filterEvents(events, eventFilter, q), [events, eventFilter, q]);
+  const [severity, setSeverity] = useState('all');
+  const [sort, setSort] = useState('newest');
+  const [limit, setLimit] = useState(100);
+  const [extended, setExtended] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hi, setHi] = useState(-1);
+  const searchRef = useRef(null);
+
+  // Beyond the live window (100), fetch a larger page on demand.
+  const base = limit > 100 && extended ? extended : events;
+  const shown = useMemo(
+    () => sortEvents(filterBySeverity(filterEvents(base, eventFilter, q), severity), sort),
+    [base, eventFilter, q, severity, sort],
+  );
+  const mayHaveMore = base.length >= limit;
+
+  const loadMore = useCallback(async () => {
+    const next = limit + 100;
+    setLoadingMore(true);
+    try {
+      const d = await api.events(next);
+      setExtended(d.items || []);
+      setLimit(next);
+    } catch (e) {
+      setError?.(String(e.message || e));
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [api, limit, setError]);
+
+  const exportAs = useCallback(
+    (kind) => {
+      if (!shown.length) return;
+      const ok =
+        kind === 'csv'
+          ? downloadText(exportFilename('relay-events', 'csv'), eventsToCsv(shown), 'text/csv')
+          : downloadText(exportFilename('relay-events', 'json'), eventsToJson(shown), 'application/json');
+      showToast?.(ok ? `Exported ${shown.length} events as ${kind.toUpperCase()}` : 'Export is only available in the browser', ok ? 'green' : 'amber');
+    },
+    [shown, showToast],
+  );
+
+  // Keyboard: "/" focuses search, j/k move the highlighted card, Enter opens it.
+  const focusSearch = useCallback(() => searchRef.current?.focus?.(), []);
+  const down = useCallback(() => setHi((i) => moveIndex(i, shown.length, 1)), [shown.length]);
+  const up = useCallback(() => setHi((i) => moveIndex(i, shown.length, -1)), [shown.length]);
+  const openHi = useCallback(() => {
+    // Don't hijack Enter while a button/link has focus (it activates that control).
+    const el = typeof document !== 'undefined' ? document.activeElement : null;
+    if (el && el !== document.body && el.closest?.('[role=button],[role=link],a,button')) return;
+    if (hi >= 0 && shown[hi]) openEvent(shown[hi].id);
+  }, [hi, shown, openEvent]);
+  useKeyboardShortcut({ key: '/', handler: focusSearch });
+  useKeyboardShortcut({ key: 'j', handler: down });
+  useKeyboardShortcut({ key: 'k', handler: up });
+  useKeyboardShortcut({ key: 'Enter', handler: openHi });
+  useEffect(() => {
+    setHi(-1);
+  }, [eventFilter, q, severity, sort]);
   const cols = gridCols(width, [
     [1800, 4],
     [1200, 3],
@@ -38,7 +108,13 @@ export function EventsScreen() {
       <PageHeader
         eyebrow="Event ledger"
         title="Events"
-        sub={`${shown.length} shown · ${live === 'live' ? 'live stream' : 'polling'}`}
+        sub={`${shown.length} shown · ${live === 'live' ? 'live stream' : 'polling'} · press / to search, j/k to move`}
+        right={
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button title="Export CSV" icon="download" kind="secondary" compact disabled={!shown.length} onPress={() => exportAs('csv')} />
+            <Button title="JSON" icon="download" kind="secondary" compact disabled={!shown.length} onPress={() => exportAs('json')} />
+          </View>
+        }
       />
       <View
         style={{
@@ -69,6 +145,7 @@ export function EventsScreen() {
         >
           <Feather name="search" size={13} color={C.muted2} />
           <TextInput
+            ref={searchRef}
             accessibilityLabel="Search events"
             value={q}
             onChangeText={setQ}
@@ -105,6 +182,15 @@ export function EventsScreen() {
           ))}
         </View>
       </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginBottom: S[4] }}>
+        <ChipGroup
+          label="Severity"
+          options={[['all', 'Any'], ...SEVERITIES.map((s) => [s, s[0].toUpperCase() + s.slice(1)])]}
+          value={severity}
+          onChange={setSeverity}
+        />
+        <ChipGroup label="Sort" options={SORTS} value={sort} onChange={setSort} />
+      </View>
       {loading && !shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
           {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -115,9 +201,17 @@ export function EventsScreen() {
         </View>
       ) : shown.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
-          {shown.map((e) => (
-            <View key={e.id} style={{ width: `${100 / cols}%`, padding: 6 }}>
-              <EventCard event={e} onPress={() => openEvent(e.id)} />
+          {shown.map((e, i) => (
+            <View
+              key={e.id}
+              style={{
+                width: `${100 / cols}%`,
+                padding: 6,
+              }}
+            >
+              <View style={{ borderRadius: 20, borderWidth: 2, borderColor: i === hi ? C.accent : 'transparent' }}>
+                <EventCard event={e} onPress={() => openEvent(e.id)} />
+              </View>
             </View>
           ))}
         </View>
@@ -132,7 +226,27 @@ export function EventsScreen() {
           }
         />
       )}
+      {shown.length && mayHaveMore ? (
+        <View style={{ alignItems: 'center', marginTop: S[5] }}>
+          <Button title={loadingMore ? 'Loading…' : `Load more (showing ${base.length})`} kind="secondary" disabled={loadingMore} onPress={loadMore} />
+        </View>
+      ) : null}
     </ScrollView>
+  );
+}
+
+/** Small labelled single-select chip row (used for severity and sort). */
+function ChipGroup({ label, options, value, onChange }) {
+  const { C } = useApp();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <Text style={{ color: C.muted, fontSize: 12, fontWeight: '600', fontFamily: FONT.body }}>{label}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 3, borderRadius: 12, backgroundColor: C.surface1, borderWidth: 1, borderColor: C.line }}>
+        {options.map(([id, text]) => (
+          <FilterChip key={id} id={id} active={value === id} label={text} onPress={() => onChange(id)} />
+        ))}
+      </View>
+    </View>
   );
 }
 

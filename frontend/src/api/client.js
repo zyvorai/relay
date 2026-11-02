@@ -83,8 +83,17 @@ export class RelayAPI {
   dashboard() {
     return this.request('/v1/dashboard');
   }
-  events() {
-    return this.request('/v1/events?limit=100');
+  events(limit = 100) {
+    return this.request(`/v1/events?limit=${limit}`);
+  }
+  timeline(id) {
+    return this.request(`/v1/events/${id}/timeline`);
+  }
+  actions(limit = 100) {
+    return this.request(`/v1/actions?limit=${limit}`);
+  }
+  verifyAction(id, state = 'verified', evidence = {}) {
+    return this.request(`/v1/actions/${id}/verify`, { method: 'POST', body: JSON.stringify({ state, evidence }) });
   }
   event(id) {
     return this.request(`/v1/events/${id}`);
