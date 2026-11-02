@@ -68,5 +68,5 @@ h2 em{font-style:normal;color:var(--orange)}
 .palette input:focus{outline:0}.palette ul{list-style:none;margin:0;padding:6px}
 .palette li button{width:100%;text-align:left;background:none;border:0;color:var(--text);font:15px Inter,sans-serif;padding:10px 12px;border-radius:8px;cursor:pointer}
 .palette li button:hover,.palette li button.sel{background:var(--blue);color:#fff}
-@media(max-width:640px){.nav nav{display:none}.nav-actions{margin-left:auto}.device-body{grid-template-columns:1fr}.cta{flex-direction:column;gap:12px}}
+@media(max-width:640px){#palette-btn{display:none}.nav nav{display:none}.nav-actions{margin-left:auto}.device-body{grid-template-columns:1fr}.cta{flex-direction:column;gap:12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}.r{stroke-dashoffset:calc(var(--c)*.08)}}
