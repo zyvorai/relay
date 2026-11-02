@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT, MOTION, S, gridCols } from '../theme';
+import { FONT, MOTION, S, gridCols, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Empty, SkeletonCard } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
@@ -172,10 +172,10 @@ export function DLQScreen() {
         <Empty icon="search" title="No matching jobs" body="No dead-lettered jobs match your search." />
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
-          {shown.map((j) => {
+          {shown.map((j, i) => {
             const on = selected.includes(j.id);
             return (
-              <View key={j.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
+              <View key={j.id} style={{ width: `${100 / cols}%`, padding: 7, ...staggerIn(i) }}>
                 <DLQStoreCard job={j} style={{ height: '100%' }}>
                   <Pressable
                     onPress={() => setSelected(toggleId(selected, j.id))}

@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S, gridCols } from '../theme';
+import { FONT, S, gridCols, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, SkeletonCard } from '../components/UI';
 import { GlassChip } from '../components/GlassKit';
@@ -97,8 +97,8 @@ export function ActionsScreen() {
         <Empty icon="zap" title="No actions yet" body="Approve and execute an action from an event to see it here." />
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
-          {rows.map((a) => (
-            <View key={a.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
+          {rows.map((a, i) => (
+            <View key={a.id} style={{ width: `${100 / cols}%`, padding: 7, ...staggerIn(i) }}>
               <Card elevated style={{ height: '100%' }}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                   <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display, flex: 1 }} numberOfLines={2}>

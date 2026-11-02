@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT, MOTION, S, gridCols } from '../theme';
+import { FONT, MOTION, S, gridCols, staggerIn } from '../theme';
 import { useApp } from '../state/AppContext';
 import { EventCard } from '../components/EventCard';
 import { Button, Empty, SkeletonCard } from '../components/UI';
@@ -207,6 +207,7 @@ export function EventsScreen() {
               style={{
                 width: `${100 / cols}%`,
                 padding: 6,
+                ...staggerIn(i),
               }}
             >
               <View style={{ borderRadius: 20, borderWidth: 2, borderColor: i === hi ? C.accent : 'transparent' }}>
