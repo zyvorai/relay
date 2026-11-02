@@ -90,6 +90,14 @@ html, body, #root {
 }
 
 .relay-fade-up { animation: relay-fade-up 0.22s ease both; }
+/* Apple-style spring page transition between console screens. */
+@keyframes relay-page-in {
+  0% { opacity: 0; transform: translateY(14px) scale(0.992); }
+  60% { opacity: 1; transform: translateY(-2px) scale(1.001); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.relay-page-in { animation: relay-page-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+html { scroll-behavior: smooth; }
 .relay-cursor {
   display: inline-block;
   width: 0.55em;
@@ -341,6 +349,8 @@ button, input, select, textarea {
 .login-apple-identity-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .relay-page-in, .relay-fade-up, .relay-cursor { animation: none !important; }
   .login-apple-step { animation: none !important; }
   .login-chapter, .login-shake { animation: none !important; }
   .login-store-scroll { scroll-snap-type: none; }

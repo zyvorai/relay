@@ -1,7 +1,7 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, SafeAreaView, Text, View, useWindowDimensions } from 'react-native';
 import { useApp } from '../state/AppContext';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
@@ -12,6 +12,7 @@ import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
 import { dashboardRingsFromData } from './dashboard/ControlLoopRings';
 import { FONT } from '../theme';
+import { restartAnimation } from '../utils/motion';
 
 export function Shell({ children }) {
   const { width } = useWindowDimensions();
@@ -40,6 +41,15 @@ export function Shell({ children }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { collapsed, setCollapsed, collapse, expand } = useSidebarCollapse();
   const active = screen === 'event-detail' ? 'events' : screen;
+  const pageRef = useRef(null);
+  const firstScreen = useRef(true);
+  useEffect(() => {
+    if (firstScreen.current) {
+      firstScreen.current = false;
+      return;
+    }
+    restartAnimation(pageRef.current);
+  }, [screen]);
 
   const go = useCallback(
     (id) => {
@@ -143,7 +153,7 @@ export function Shell({ children }) {
             </Pressable>
           ) : null}
 
-          <View style={{ flex: 1, minHeight: 0 }}>{children}</View>
+          <View ref={pageRef} style={{ flex: 1, minHeight: 0 }}>{children}</View>
           <Text
             style={{
               textAlign: 'center',
