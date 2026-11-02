@@ -7,9 +7,15 @@ on:
   pull_request:
     paths: ["site/**", "scripts/build-site.sh", "scripts/site-postprocess.mjs", "Makefile", ".github/workflows/site.yml"]
 
+# Least privilege: the site job only reads the repository.
+permissions:
+  contents: read
+
+# Runs on the self-hosted runner `dev-relay-ci`; CHROME_PATH (set in the runner's
+# environment) points Lighthouse at a Chrome for Testing install.
 jobs:
   site:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, relay-ci]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

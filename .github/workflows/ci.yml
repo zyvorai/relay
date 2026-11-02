@@ -7,18 +7,28 @@ on:
   pull_request:
     paths-ignore: ["site/**", "scripts/build-site.sh", "scripts/site-postprocess.mjs", "scripts/publish-site.sh", "scripts/site-deploy-test.sh", ".github/workflows/site.yml"]
 
+# Least privilege: CI only needs to read the repository.
+permissions:
+  contents: read
+
+# Runs on the self-hosted runner `dev-relay-ci` (unprivileged `gha-runner` user,
+# rootless podman). Notes for this environment:
+#   - no psql on the host: migrations use the client from the postgres image
+#   - Postgres is published on a dynamic port and the e2e relay uses an unusual
+#     port, because the host is shared and fixed ports could collide
+#   - scratch files go in $RUNNER_TEMP, not the shared /tmp
 jobs:
   backend:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, relay-ci]
     services:
       postgres:
-        image: postgres:16
+        image: docker.io/library/postgres:16
         env:
           POSTGRES_USER: relay
           POSTGRES_PASSWORD: relay
           POSTGRES_DB: relay
         ports:
-          - 5432:5432
+          - 5432/tcp
         options: >-
           --health-cmd "pg_isready -U relay -d relay"
           --health-interval 5s
@@ -29,18 +39,14 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27"
-      - name: Apply migration
+      - name: Apply migrations
+        env:
+          PG_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: |
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/001_init.sql
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/002_outbox_inbox.sql
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/003_outbox_retry.sql
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/004_decision_backend.sql
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/005_scenarios.sql
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/006_settings.sql
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/007_categories.sql
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/008_tenants.sql
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/009_admin_audit.sql
-          psql "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable" -f backend/migrations/010_revoked_tokens.sql
+          # psql comes from the postgres image (the host has no client installed).
+          docker run --rm --network host -e PGPASSWORD=relay \
+            -v "$PWD/backend/migrations:/migrations:ro" docker.io/library/postgres:16 \
+            sh -ec 'for f in /migrations/0*.sql; do echo "applying $f"; psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$0" -U relay -d relay -f "$f"; done' "$PG_PORT"
       - name: Go vet and test (memory)
         working-directory: backend
         run: |
@@ -49,7 +55,7 @@ jobs:
       - name: Go test (postgres)
         working-directory: backend
         env:
-          TEST_DATABASE_URL: postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable
+          TEST_DATABASE_URL: postgres://relay:relay@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/relay?sslmode=disable
         run: go test -tags postgres ./...
       - name: Build postgres binary
         working-directory: backend
@@ -58,7 +64,7 @@ jobs:
           go build -o action-gateway ./cmd/action-gateway
 
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, relay-ci]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -73,7 +79,9 @@ jobs:
           npm test
 
   e2e-api:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, relay-ci]
+    env:
+      E2E_PORT: "18755"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -82,28 +90,33 @@ jobs:
       - name: Build and run smoke + matrix + UX API
         run: |
           chmod +x scripts/*.sh
-          cd backend && go build -o /tmp/relay ./cmd/relay
+          cd backend && go build -o "$RUNNER_TEMP/relay" ./cmd/relay
           RELAY_DEMO=true RELAY_DEMO_USER=demo RELAY_DEMO_PASSWORD=demo \
-            RELAY_JWT_SECRET=ci RELAY_STORAGE=memory RELAY_ADDR=:8080 \
+            RELAY_JWT_SECRET=ci RELAY_STORAGE=memory RELAY_ADDR=":$E2E_PORT" \
             RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller' \
-            /tmp/relay > /tmp/relay.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/healthz && break; sleep 0.5; done
-          export BASE=http://127.0.0.1:8080
+            "$RUNNER_TEMP/relay" > "$RUNNER_TEMP/relay.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/relay.pid"
+          for i in $(seq 1 30); do curl -sf "http://127.0.0.1:$E2E_PORT/healthz" && break; sleep 0.5; done
+          export BASE="http://127.0.0.1:$E2E_PORT"
           ./scripts/smoke.sh
           ./scripts/reliability-matrix.sh
           ./scripts/ux-api-matrix.sh
+      - name: Stop relay
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/relay.pid" ] && kill "$(cat "$RUNNER_TEMP/relay.pid")" 2>/dev/null || true
+          [ -f "$RUNNER_TEMP/relay.log" ] && tail -n 30 "$RUNNER_TEMP/relay.log" || true
 
   k8s-yaml:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, relay-ci]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Validate Kubernetes YAML
         run: |
-          pip install pyyaml
-          python3 - <<'PY'
+          # System Python + a throwaway venv (setup-python has no build for this OS image).
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml
+          "$RUNNER_TEMP/venv/bin/python" - <<'PY'
           import pathlib, yaml
           for path in pathlib.Path("k8s").rglob("*.yaml"):
               with open(path) as f:
