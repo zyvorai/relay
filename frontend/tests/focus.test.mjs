@@ -1,3 +1,4 @@
+// Unit tests for src/utils/focus.js (tab trapping helpers).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nextFocusIndex, getFocusable, trapTab } from '../src/utils/focus.js';
