@@ -38,3 +38,25 @@ test('integrityScore penalizes DLQ', () => {
   const dirty = integrityScore({ accepted_events: 100, verified_actions: 90, dlq: 5 });
   assert.ok(healthy > dirty);
 });
+
+test('pct uses two decimals from 99 and one below, tolerating empties', async () => {
+  const { pct } = await import('../src/utils/reliability.mjs');
+  assert.equal(pct(99.123), '99.12%');
+  assert.equal(pct(100), '100.00%');
+  assert.equal(pct(85.04), '85.0%');
+  assert.equal(pct(0), '0.0%');
+  assert.equal(pct(undefined), '0.0%');
+  assert.equal(pct(null), '0.0%');
+});
+
+test('progressForState defaults unknown states to the first stage and stays within 1..5', async () => {
+  const { progressForState, terminalStates } = await import('../src/utils/reliability.mjs');
+  assert.equal(progressForState('???'), 1);
+  assert.equal(progressForState(undefined), 1);
+  for (const s of ['accepted', 'notifying', 'awaiting_ack', 'acknowledged', 'action_pending', 'action_executed', 'verifying', 'verified', 'escalated', 'failed']) {
+    const p = progressForState(s);
+    assert.ok(p >= 1 && p <= 5, `${s} -> ${p}`);
+  }
+  assert.ok(terminalStates.has('verified') && terminalStates.has('failed'));
+  assert.ok(!terminalStates.has('accepted'));
+});
