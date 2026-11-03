@@ -1,0 +1,57 @@
+{
+  "detectorModelName": "TankMonitor",
+  "detectorModelDescription": "Watches a tank",
+  "evaluationMethod": "BATCH",
+  "key": "tankId",
+  "roleArn": "arn:aws:iam::123456789012:role/iotevents",
+  "detectorModelDefinition": {
+    "initialStateName": "Normal",
+    "states": [
+      {
+        "stateName": "Normal",
+        "onEnter": {"events": [{"eventName": "init", "condition": "true", "actions": [{"setVariable": {"variableName": "count", "value": "0"}}]}]},
+        "onInput": {
+          "events": [],
+          "transitionEvents": [
+            {
+              "eventName": "LevelLow",
+              "condition": "$input.TankInput.level < 20 && $input.TankInput.pumpOn == false",
+              "actions": [
+                {"sns": {"targetArn": "arn:aws:sns:us-east-1:123456789012:tank-alerts"}},
+                {"dynamoDB": {"tableName": "tank-history", "hashKeyField": "tankId", "hashKeyValue": "$input.TankInput.tankId"}},
+                {"setTimer": {"timerName": "lowTimer", "seconds": 600}}
+              ],
+              "nextState": "Alarm"
+            }
+          ]
+        }
+      },
+      {
+        "stateName": "Alarm",
+        "onEnter": {
+          "events": [
+            {
+              "eventName": "startPump",
+              "condition": "true",
+              "actions": [
+                {"lambda": {"functionArn": "arn:aws:lambda:us-east-1:123456789012:function:start-pump"}},
+                {"iotTopicPublish": {"mqttTopic": "tanks/pump/start"}}
+              ]
+            }
+          ]
+        },
+        "onInput": {
+          "events": [],
+          "transitionEvents": [
+            {
+              "eventName": "Recovered",
+              "condition": "$input.TankInput.level > 80 || timeout(\"lowTimer\") || $variable.count > 3",
+              "actions": [{"sns": {"targetArn": "arn:aws:sns:us-east-1:123456789012:tank-alerts"}}],
+              "nextState": "Normal"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

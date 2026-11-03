@@ -44,6 +44,8 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [examples/fasal-pubsub-gateway](examples/fasal-pubsub-gateway) | Go reference gateway (same wire contract as relay-pubsub) |
 | [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
+| [docs/EDGE_OFFLINE.md](docs/EDGE_OFFLINE.md) | Edge spool (`relay-agent`): accept events offline, deliver exactly once |
+| [docs/AWS_IOT_EVENTS_MIGRATION.md](docs/AWS_IOT_EVENTS_MIGRATION.md) | Migrating AWS IoT Events models with `relayctl` |
 | [docs/APPROVALS.md](docs/APPROVALS.md) | Approval tiers: single, dual (four eyes) and auto (low risk only) |
 | [docs/VERIFICATION.md](docs/VERIFICATION.md) | Multi-signal verification, stability window and verification deadline |
 | [docs/ROLLBACK.md](docs/ROLLBACK.md) | Automatic rollback when a verified outcome fails |

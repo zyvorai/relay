@@ -102,6 +102,8 @@ jobs:
           ./scripts/smoke.sh
           ./scripts/reliability-matrix.sh
           ./scripts/ux-api-matrix.sh
+          # Edge spool with the real binaries: outage, agent restart, exactly-once delivery.
+          ./scripts/edge-spool-test.sh
       - name: Stop relay
         if: always()
         run: |

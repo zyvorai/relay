@@ -107,3 +107,8 @@ Worker pools: `RELAY_NOTIFY_WORKERS` / `RELAY_ESCALATE_WORKERS` / `RELAY_ACTION_
 - Contractual multi-region cloud SLO  
 
 Still required before production guarantees: HA Postgres, cert management, site chaos — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).
+
+## Offline operation and migration
+
+- **Uplink down?** Run `relay-agent` next to the devices: it accepts events on local disk, keeps them through restarts and power loss, and delivers each exactly once when the link returns. See [EDGE_OFFLINE.md](EDGE_OFFLINE.md).
+- **Coming from AWS IoT Events** (end of support 20 May 2026)? `relayctl import aws-iot-events` converts detector and alarm models to Relay policies and reports what could not be translated. See [AWS_IOT_EVENTS_MIGRATION.md](AWS_IOT_EVENTS_MIGRATION.md).
