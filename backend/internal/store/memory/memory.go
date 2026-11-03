@@ -40,7 +40,8 @@ type Store struct {
 	// record that a tenant WAS purged/deleted must survive the purge itself.
 	adminAudit    []domain.AdminAuditEntry
 	adminAuditSeq int64
-	revokedTokens map[string]time.Time // jti -> expiresAt
+	revokedTokens map[string]time.Time     // jti -> expiresAt
+	apiKeys       map[string]domain.APIKey // key id -> key (ids are globally unique)
 }
 
 func (s *Store) Health(_ context.Context) error { return nil }
@@ -53,6 +54,7 @@ func New() *Store {
 		settings: map[string]domain.TenantSettings{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
 		outbox: map[string]domain.OutboxMessage{}, inbox: map[string]struct{}{},
 		revokedTokens: map[string]time.Time{},
+		apiKeys:       map[string]domain.APIKey{},
 	}
 }
 func k(t, id string) string { return t + "/" + id }
@@ -390,6 +392,11 @@ func (s *Store) GetTenant(_ context.Context, id string) (domain.Tenant, error) {
 // tenant-scoped maps. Caller must hold s.mu. Does not touch s.tenants.
 func (s *Store) purgeTenantDataLocked(tenant string) {
 	prefix := tenant + "/"
+	for id, key := range s.apiKeys {
+		if key.TenantID == tenant {
+			delete(s.apiKeys, id)
+		}
+	}
 	for key := range s.events {
 		if strings.HasPrefix(key, prefix) {
 			delete(s.events, key)
@@ -559,6 +566,58 @@ func (s *Store) RevokeToken(_ context.Context, jti string, expiresAt time.Time) 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.revokedTokens[jti] = expiresAt
+	return nil
+}
+func (s *Store) CreateAPIKey(_ context.Context, key domain.APIKey) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.apiKeys[key.ID]; ok {
+		return store.ErrConflict
+	}
+	s.apiKeys[key.ID] = key
+	return nil
+}
+func (s *Store) GetAPIKey(_ context.Context, id string) (domain.APIKey, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key, ok := s.apiKeys[id]
+	if !ok {
+		return domain.APIKey{}, store.ErrNotFound
+	}
+	return key, nil
+}
+func (s *Store) ListAPIKeys(_ context.Context, tenant string) ([]domain.APIKey, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.APIKey{}
+	for _, key := range s.apiKeys {
+		if key.TenantID == tenant {
+			out = append(out, key)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out, nil
+}
+func (s *Store) RevokeAPIKey(_ context.Context, tenant, id string, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key, ok := s.apiKeys[id]
+	if !ok || key.TenantID != tenant {
+		return store.ErrNotFound
+	}
+	if key.RevokedAt == nil {
+		key.RevokedAt = &at
+		s.apiKeys[id] = key
+	}
+	return nil
+}
+func (s *Store) TouchAPIKey(_ context.Context, id string, at time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if key, ok := s.apiKeys[id]; ok {
+		key.LastUsedAt = &at
+		s.apiKeys[id] = key
+	}
 	return nil
 }
 func (s *Store) IsTokenRevoked(_ context.Context, jti string) (bool, error) {

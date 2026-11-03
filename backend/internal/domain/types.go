@@ -383,3 +383,27 @@ type OutboxMessage struct {
 	CreatedAt    time.Time         `json:"created_at"`
 	PublishedAt  *time.Time        `json:"published_at,omitempty"`
 }
+
+// APIKey is a long-lived machine credential (service account) scoped to one
+// tenant and one role. The secret is shown exactly once at creation; only its
+// SHA-256 hash is stored. Keys can be revoked and may expire.
+type APIKey struct {
+	ID         string     `json:"id"`
+	TenantID   string     `json:"tenant_id"`
+	Name       string     `json:"name"`
+	Role       string     `json:"role"`
+	SecretHash string     `json:"-"` // never serialized
+	CreatedBy  string     `json:"created_by,omitempty"`
+	CreatedAt  time.Time  `json:"created_at"`
+	LastUsedAt *time.Time `json:"last_used_at,omitempty"`
+	ExpiresAt  *time.Time `json:"expires_at,omitempty"`
+	RevokedAt  *time.Time `json:"revoked_at,omitempty"`
+}
+
+// Usable reports whether the key may authenticate at now.
+func (k APIKey) Usable(now time.Time) bool {
+	if k.RevokedAt != nil {
+		return false
+	}
+	return k.ExpiresAt == nil || now.Before(*k.ExpiresAt)
+}

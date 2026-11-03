@@ -39,6 +39,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Category-scoped deploy (Apply) and purge | Done |
 | Admin action audit trail | Done — migration `009_admin_audit.sql` |
 | Token revocation (logout invalidates immediately) | Done — [SECURITY.md](SECURITY.md) · migration `010_revoked_tokens.sql` |
+| Service-account API keys (machine ingest, revocable, hashed at rest) | Done — [SECURITY.md](SECURITY.md#api-keys) · migration `011_api_keys.sql` |
 | Rate limiting (login / event ingestion / tenant creation) | Done — `internal/ratelimit` |
 | Frontend test coverage (`api/client.js`, `AppContext.js`, purge flows) | Done — `frontend/tests/*.test.mjs` |
 | Live API + Chrome UI verification (L14, L15) | Done — [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · `scripts/multi-tenancy-test.sh` · `scripts/chrome-tenants-test.sh` |

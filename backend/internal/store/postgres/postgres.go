@@ -447,7 +447,7 @@ func purgeTenantDataTx(ctx context.Context, tx pgx.Tx, tenant string) error {
 		"relay_events", "relay_audit", "relay_acks", "relay_notifications",
 		"relay_actions", "relay_verifications", "relay_policies", "relay_jobs",
 		"relay_counters", "relay_outbox", "relay_inbox", "relay_scenarios",
-		"relay_settings", "relay_categories",
+		"relay_settings", "relay_categories", "relay_api_keys",
 	}
 	for _, tbl := range tables {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE tenant_id=$1`, tenant); err != nil {
@@ -565,6 +565,58 @@ func (s *Store) RevokeToken(ctx context.Context, jti string, expiresAt time.Time
 		return err
 	}
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_revoked_tokens(jti,expires_at) VALUES($1,$2) ON CONFLICT(jti) DO UPDATE SET expires_at=excluded.expires_at`, jti, expiresAt)
+	return err
+}
+func (s *Store) CreateAPIKey(ctx context.Context, k domain.APIKey) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_api_keys(id,tenant_id,name,role,secret_hash,created_by,created_at,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+		k.ID, k.TenantID, k.Name, k.Role, k.SecretHash, k.CreatedBy, k.CreatedAt, k.ExpiresAt)
+	if isUnique(err) {
+		return store.ErrConflict
+	}
+	return err
+}
+
+const apiKeyCols = `id,tenant_id,name,role,secret_hash,created_by,created_at,last_used_at,expires_at,revoked_at`
+
+func scanAPIKey(row pgx.Row) (domain.APIKey, error) {
+	var k domain.APIKey
+	err := row.Scan(&k.ID, &k.TenantID, &k.Name, &k.Role, &k.SecretHash, &k.CreatedBy, &k.CreatedAt, &k.LastUsedAt, &k.ExpiresAt, &k.RevokedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return k, store.ErrNotFound
+	}
+	return k, err
+}
+func (s *Store) GetAPIKey(ctx context.Context, id string) (domain.APIKey, error) {
+	return scanAPIKey(s.pool.QueryRow(ctx, `SELECT `+apiKeyCols+` FROM relay_api_keys WHERE id=$1`, id))
+}
+func (s *Store) ListAPIKeys(ctx context.Context, tenant string) ([]domain.APIKey, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+apiKeyCols+` FROM relay_api_keys WHERE tenant_id=$1 ORDER BY created_at DESC`, tenant)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.APIKey{}
+	for rows.Next() {
+		k, err := scanAPIKey(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, k)
+	}
+	return out, rows.Err()
+}
+func (s *Store) RevokeAPIKey(ctx context.Context, tenant, id string, at time.Time) error {
+	tag, err := s.pool.Exec(ctx, `UPDATE relay_api_keys SET revoked_at=COALESCE(revoked_at,$3) WHERE id=$1 AND tenant_id=$2`, id, tenant, at)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return store.ErrNotFound
+	}
+	return nil
+}
+func (s *Store) TouchAPIKey(ctx context.Context, id string, at time.Time) error {
+	_, err := s.pool.Exec(ctx, `UPDATE relay_api_keys SET last_used_at=$2 WHERE id=$1`, id, at)
 	return err
 }
 func (s *Store) IsTokenRevoked(ctx context.Context, jti string) (bool, error) {

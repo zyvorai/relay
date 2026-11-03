@@ -34,6 +34,10 @@ type Claims struct {
 	// authn middleware) without invalidating every other token for the
 	// same user.
 	JTI string `json:"jti"`
+	// KeyID is set only when the request authenticated with an API key
+	// (never serialized, so it cannot ride inside a JWT). Key-authenticated
+	// requests cannot manage API keys — see PermManageKeys use in httpapi.
+	KeyID string `json:"-"`
 }
 
 type Manager struct{ Secret []byte }
@@ -115,12 +119,13 @@ const (
 	PermVerifyAction  Permission = "actions:verify"
 	PermPubSubPush    Permission = "pubsub:push"
 	PermManageTenants Permission = "tenants:manage"
+	PermManageKeys    Permission = "apikeys:manage"
 )
 
 var rolePermissions = map[string][]Permission{
 	RoleViewer:     {PermReadEvents, PermReadPolicies},
 	RoleOperator:   {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermVerifyAction},
-	RoleAdmin:      {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermWritePolicies, PermSimulate, PermVerifyAction, PermPubSubPush},
+	RoleAdmin:      {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermWritePolicies, PermSimulate, PermVerifyAction, PermPubSubPush, PermManageKeys},
 	RoleSuperAdmin: {PermManageTenants},
 }
 

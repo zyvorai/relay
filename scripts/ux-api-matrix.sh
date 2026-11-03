@@ -127,4 +127,23 @@ if ! DST=$(wait_state "$DID" "verified,verifying,action_executed,action_pending,
 fi
 echo "disease state: $DST"
 
+echo "[api keys: create, use, cannot manage keys, revoke]"
+KEY_RESP=$(curl -fsS -X POST "$BASE/v1/api-keys" "${AUTH[@]}" -H 'content-type: application/json' \
+  -d '{"name":"ux-matrix","role":"viewer","expires_in_days":1}')
+KEY=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["key"])' <<<"$KEY_RESP")
+KEY_ID=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["api_key"]["id"])' <<<"$KEY_RESP")
+code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+[[ "$(code "$BASE/v1/events?limit=1" -H "Authorization: Bearer $KEY")" == 200 ]] || { echo "api key could not read events" >&2; exit 1; }
+[[ "$(code -X POST "$BASE/v1/events" -H "Authorization: Bearer $KEY" -H 'content-type: application/json' -d '{"type":"x","idempotency_key":"ux-key"}')" == 403 ]] || { echo "viewer key must not write events" >&2; exit 1; }
+[[ "$(code "$BASE/v1/api-keys" -H "Authorization: Bearer $KEY")" == 403 ]] || { echo "api key must not manage keys" >&2; exit 1; }
+curl -fsS "$BASE/v1/api-keys" "${AUTH[@]}" | python3 -c '
+import json,sys
+raw=sys.stdin.read(); d=json.loads(raw)
+assert any(k["name"]=="ux-matrix" for k in d["items"]), "created key not listed"
+assert "secret" not in raw.lower(), "list must not expose secrets"
+print("api keys listed:", len(d["items"]))
+'
+curl -fsS -X DELETE "$BASE/v1/api-keys/$KEY_ID" "${AUTH[@]}" >/dev/null
+[[ "$(code "$BASE/v1/events?limit=1" -H "Authorization: Bearer $KEY")" == 401 ]] || { echo "revoked key must get 401" >&2; exit 1; }
+
 echo "PASS: UX API matrix"

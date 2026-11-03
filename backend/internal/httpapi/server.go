@@ -115,6 +115,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /v1/tenants/{id}", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.putTenant), s.tenantLimiter, actor), auth.PermManageTenants)))
 	mux.Handle("DELETE /v1/tenants/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteTenant), auth.PermManageTenants)))
 	mux.Handle("POST /v1/tenants/{id}/purge", s.authn(auth.Require(http.HandlerFunc(s.purgeTenant), auth.PermManageTenants)))
+	mux.Handle("GET /v1/api-keys", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.listAPIKeys)), auth.PermManageKeys)))
+	mux.Handle("POST /v1/api-keys", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.createAPIKey)), auth.PermManageKeys)))
+	mux.Handle("DELETE /v1/api-keys/{id}", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.revokeAPIKey)), auth.PermManageKeys)))
 	mux.Handle("GET /v1/admin-audit", s.authn(auth.Require(http.HandlerFunc(s.adminAudit), auth.PermManageTenants)))
 	if s.Static != nil {
 		mux.Handle("/", s.Static)
@@ -203,6 +206,14 @@ func (s *Server) tokenRevoked(ctx context.Context, c auth.Claims) bool {
 func (s *Server) authn(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := r.Header.Get("Authorization")
+		if strings.HasPrefix(h, "Bearer ") && auth.IsAPIKey(strings.TrimSpace(strings.TrimPrefix(h, "Bearer "))) {
+			if c, ok := s.apiKeyClaims(r.Context(), strings.TrimSpace(strings.TrimPrefix(h, "Bearer "))); ok {
+				next.ServeHTTP(w, r.WithContext(auth.WithClaims(r.Context(), c)))
+				return
+			}
+			jsonOut(w, 401, map[string]any{"error": "unauthorized"})
+			return
+		}
 		if strings.HasPrefix(h, "Bearer ") {
 			c, err := s.Auth.Verify(strings.TrimSpace(strings.TrimPrefix(h, "Bearer ")))
 			if err == nil {

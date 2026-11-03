@@ -15,6 +15,18 @@ Relay issues its own lightweight JWT (HMAC-SHA256, `backend/internal/auth/auth.g
 
 This does not cover a still-live-but-compromised token that was never explicitly logged out (e.g. leaked via XSS or a stolen device) — there's no "revoke all sessions for this user" or automatic anomaly-based revocation. That's a larger feature than what shipped here.
 
+## API keys
+
+Machine clients (sensor gateways, Alertmanager, scripts) should use an API key instead of a 12h login token. Admins create them under **Settings → API keys** or with `POST /v1/api-keys`; send them as `Authorization: Bearer zrk_…` like any token.
+
+- A key belongs to one tenant and carries one role (`viewer`, `operator` or `admin`; never `super_admin`). It can do exactly what that role can do.
+- Format `zrk_<id>_<secret>`: the 8-character id is public, the secret is 32 random bytes. Only the SHA-256 of the secret is stored, and the full key is shown **once**, at creation. Lost keys cannot be recovered; revoke and create a new one.
+- Optional expiry (`expires_in_days`, up to 3650; 0 = never). Revocation (`DELETE /v1/api-keys/{id}`) takes effect on the next request. Purging or deleting a tenant removes its keys; a purged tenant's keys stop working.
+- Keys cannot create, list or revoke keys: a leaked key cannot mint others. Those endpoints need an interactive admin session.
+- Create and revoke are written to the admin audit trail (never the secret). Requests made with a key are attributed to `key:<name>`. `last_used_at` is updated at most every five minutes.
+- Every authentication failure (unknown id, wrong secret, revoked, expired) returns the same `401`.
+- Limits: 50 active keys per tenant. Not yet covered: per-key rate limits (the per-tenant event limit still applies), per-key IP allow-lists and key rotation helpers.
+
 ## Rate limiting
 
 `internal/ratelimit` is a simple in-memory, per-key, fixed-window limiter — abuse prevention, not a precise rate contract, and **per-process only** (state resets on restart, not shared across replicas; a multi-replica deployment wanting a hard shared limit needs a shared backend like Redis instead).

@@ -10,7 +10,7 @@ servers:
   - url: http://localhost:8080
 components:
   securitySchemes:
-    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: 'JWT, or an API key (zrk_...)'}
   schemas:
     Event:
       type: object
@@ -226,6 +226,32 @@ paths:
       summary: Wipe a tenant's data while keeping the tenant registered (superadmin)
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]
       responses: {'200': {description: Purged}}
+  /v1/api-keys:
+    get:
+      summary: List the tenant's API keys (admin, interactive sign-in only). Never returns secrets
+      responses: {'200': {description: API key metadata}}
+    post:
+      summary: Create an API key (admin, interactive sign-in only). The secret is returned once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, role]
+              properties:
+                name: {type: string, maxLength: 64}
+                role: {type: string, enum: [viewer, operator, admin]}
+                expires_in_days: {type: integer, minimum: 0, maximum: 3650, description: 0 means never expires}
+      responses:
+        '201': {description: 'Created. Body has key (the zrk_... secret, shown once) and api_key (metadata)'}
+        '400': {description: Invalid name, role or expiry}
+        '409': {description: Too many active keys}
+  /v1/api-keys/{id}:
+    delete:
+      summary: Revoke an API key immediately (admin, interactive sign-in only)
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Revoked}, '404': {description: No such key in this tenant}}
   /v1/gcp/pubsub/push:
     post:
       summary: Pub/Sub push consumer with inbox dedupe

@@ -75,6 +75,16 @@ type Store interface {
 	RevokeToken(ctx context.Context, jti string, expiresAt time.Time) error
 	IsTokenRevoked(ctx context.Context, jti string) (bool, error)
 
+	// API keys (service accounts). GetAPIKey looks a key up by its public id
+	// across tenants (authentication does not know the tenant yet). Revoke
+	// marks the key revoked (idempotent) and returns ErrNotFound for a key that
+	// does not belong to tenant. TouchAPIKey records last use, best effort.
+	CreateAPIKey(ctx context.Context, k domain.APIKey) error
+	GetAPIKey(ctx context.Context, id string) (domain.APIKey, error)
+	ListAPIKeys(ctx context.Context, tenant string) ([]domain.APIKey, error)
+	RevokeAPIKey(ctx context.Context, tenant, id string, at time.Time) error
+	TouchAPIKey(ctx context.Context, id string, at time.Time) error
+
 	// Category is a reusable onboarding template (see domain.Category).
 	PutCategory(ctx context.Context, c domain.Category) error
 	ListCategories(ctx context.Context, tenant string) ([]domain.Category, error)

@@ -111,6 +111,34 @@ test('settings: the effective environment is shown and never includes secrets', 
   await expect(env).toHaveCount(0);
 });
 
+test('settings: create an API key, use it, then revoke it', async ({ page, request }) => {
+  await signIn(page);
+  await goTo(page, 'Settings');
+  await page.getByLabel('KEY NAME', { exact: true }).fill('e2e-gateway');
+  await page.getByRole('radio', { name: 'Viewer' }).click();
+  await page.getByRole('button', { name: 'Create API key' }).click();
+
+  const shown = page.getByLabel('New API key', { exact: true });
+  await expect(shown).toContainText('zrk_');
+  const key = (await shown.textContent()).match(/zrk_[0-9a-f]{8}_[A-Za-z0-9_-]+/)[0];
+  const auth = { Authorization: `Bearer ${key}` };
+
+  // The key works for what a viewer may do, not for what it may not, and cannot manage keys.
+  expect((await request.get('/v1/events', { headers: auth })).status()).toBe(200);
+  expect((await request.post('/v1/events', { headers: auth, data: { type: 'x', idempotency_key: 'e2e-key-1' } })).status()).toBe(403);
+  expect((await request.get('/v1/api-keys', { headers: auth })).status()).toBe(403);
+
+  // The list shows the key but never its secret.
+  const row = page.getByLabel('API key e2e-gateway, active', { exact: true });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText(key.split('_')[2]);
+
+  await row.getByRole('button', { name: 'Revoke' }).click();
+  await page.getByRole('button', { name: 'CONFIRM' }).click();
+  await expect(page.getByText('API key revoked')).toBeVisible();
+  expect((await request.get('/v1/events', { headers: auth })).status()).toBe(401);
+});
+
 test.describe('DLQ (stubbed queue)', () => {
   const jobs = [
     { id: 'job_e2e_1', kind: 'notify', event_id: 'evt_a', attempts: 5, max_attempts: 5, last_error: 'fcm: unavailable' },

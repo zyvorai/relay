@@ -146,6 +146,15 @@ export class RelayAPI {
   purgeTenant(id) {
     return this.request(`/v1/tenants/${id}/purge`, { method: 'POST', body: JSON.stringify({ confirm: id }) });
   }
+  apiKeys() {
+    return this.request('/v1/api-keys');
+  }
+  createApiKey(body) {
+    return this.request('/v1/api-keys', { method: 'POST', body: JSON.stringify(body) });
+  }
+  revokeApiKey(id) {
+    return this.request(`/v1/api-keys/${id}`, { method: 'DELETE' });
+  }
   scenarios() {
     return this.request('/v1/scenarios');
   }

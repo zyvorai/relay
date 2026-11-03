@@ -1,14 +1,15 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useEffect, useState } from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Empty, Field, Toggle } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { copyText, downloadText } from '../utils/download';
 import { parseEnv } from '../utils/envfile.mjs';
+import { KEY_EXPIRIES, KEY_ROLES, activeKeyCount, buildCreateBody, keyStatus, relativeWhen } from '../utils/apikeys.mjs';
 
 function targetsToText(m) {
   if (!m || typeof m !== 'object') return '';
@@ -107,6 +108,166 @@ function EnvPanel() {
           <Text style={{ color: C.muted, fontSize: 12, marginTop: S[3] }}>Nothing is set.</Text>
         )
       ) : null}
+    </Card>
+  );
+}
+
+// One selectable option in a radio group (role, expiry).
+function Choice({ label, checked, onPress, help }) {
+  const { C } = useApp();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked }}
+      accessibilityLabel={label}
+      accessibilityHint={help}
+      style={{
+        paddingHorizontal: 14,
+        height: 36,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: checked ? C.accent : C.line,
+        backgroundColor: checked ? C.accentTint : 'transparent',
+        justifyContent: 'center',
+      }}
+    >
+      <Text style={{ color: checked ? C.accent : C.text, fontSize: 13, fontWeight: checked ? '600' : '400', fontFamily: FONT.body }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// Service-account keys for machine clients. The secret is shown once; the
+// server stores only a hash. Keys cannot manage keys (the API enforces it).
+function ApiKeysPanel() {
+  const { C, api, setError, showToast, confirm } = useApp();
+  const [keys, setKeys] = useState(null);
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('operator');
+  const [days, setDays] = useState(90);
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      const d = await api.apiKeys();
+      setKeys(d.items || []);
+    } catch (e) {
+      setKeys((k) => k || []);
+      setError?.(String(e.message || e));
+    }
+  }, [api, setError]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const create = async () => {
+    const built = buildCreateBody({ name, role, days });
+    if (built.error) {
+      setFormError(built.error);
+      return;
+    }
+    setFormError('');
+    setBusy(true);
+    try {
+      const res = await api.createApiKey(built.body);
+      setCreated(res);
+      setName('');
+      await load();
+      showToast?.('API key created', 'green');
+    } catch (e) {
+      setFormError(String(e.message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const revoke = async (k) => {
+    if (!(await confirm('Revoke API key?', `"${k.name}" stops working immediately. Anything still using it will get 401 errors.`))) return;
+    try {
+      await api.revokeApiKey(k.id);
+      await load();
+      showToast?.('API key revoked', 'green');
+    } catch (e) {
+      setError?.(String(e.message || e));
+    }
+  };
+  const copy = async () => {
+    const ok = await copyText(created?.key || '');
+    showToast?.(ok ? 'API key copied' : 'Copy is not available in this browser', ok ? 'green' : 'amber');
+  };
+
+  const now = Date.now();
+  const roleHelp = KEY_ROLES.find((r) => r.id === role)?.help;
+  return (
+    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
+      <PanelLabel>API keys</PanelLabel>
+      <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[3] }}>
+        Long-lived credentials for sensor gateways and scripts. Send as <Text style={{ fontFamily: FONT.mono }}>Authorization: Bearer zrk_…</Text>. A key can only do what its role allows and cannot manage other keys.
+      </Text>
+
+      {created ? (
+        <View accessibilityLabel="New API key" style={{ marginBottom: S[4], padding: S[3], borderRadius: 12, borderWidth: 1, borderColor: C.accent }}>
+          <PanelLabel>Shown once</PanelLabel>
+          <Text style={{ color: C.muted, fontSize: 12, marginBottom: S[2] }}>Copy "{created.api_key?.name}" now. It cannot be shown again.</Text>
+          <Text selectable style={{ color: C.text, fontSize: 13, fontFamily: FONT.mono }}>{created.key}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: S[3] }}>
+            <Button title="Copy key" icon="copy" compact onPress={copy} />
+            <Button title="Dismiss" kind="secondary" compact onPress={() => setCreated(null)} />
+          </View>
+        </View>
+      ) : null}
+
+      <Field label="KEY NAME" value={name} onChangeText={setName} placeholder="e.g. field-gateway-1" />
+      <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1, marginTop: S[3], marginBottom: S[2] }}>ROLE</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Role" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {KEY_ROLES.map((r) => (
+          <Choice key={r.id} label={r.label} help={r.help} checked={role === r.id} onPress={() => setRole(r.id)} />
+        ))}
+      </View>
+      <Text style={{ color: C.muted, fontSize: 12, marginTop: S[2] }}>{roleHelp}</Text>
+      <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1, marginTop: S[3], marginBottom: S[2] }}>EXPIRES</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Expiry" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {KEY_EXPIRIES.map((x) => (
+          <Choice key={x.days} label={x.label} checked={days === x.days} onPress={() => setDays(x.days)} />
+        ))}
+      </View>
+      {formError ? (
+        <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: S[3] }}>{formError}</Text>
+      ) : null}
+      <View style={{ flexDirection: 'row', marginTop: S[3] }}>
+        <Button title={busy ? 'Creating…' : 'Create API key'} icon="key" compact disabled={busy} onPress={create} />
+      </View>
+
+      <View style={{ marginTop: S[4] }} accessibilityLabel="API keys">
+        {keys === null ? (
+          <Text style={{ color: C.muted, fontSize: 12 }}>Loading…</Text>
+        ) : keys.length === 0 ? (
+          <Text style={{ color: C.muted, fontSize: 12 }}>No API keys yet.</Text>
+        ) : (
+          <>
+            <Text style={{ color: C.muted, fontSize: 12, marginBottom: S[2] }}>{activeKeyCount(keys, now)} active of {keys.length}</Text>
+            {keys.map((k) => {
+              const status = keyStatus(k, now);
+              return (
+                <View
+                  key={k.id}
+                  accessibilityLabel={`API key ${k.name}, ${status}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: S[2] + 2, borderTopWidth: 1, borderTopColor: C.line, opacity: status === 'active' ? 1 : 0.6 }}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text style={{ color: C.text, fontSize: 14, fontWeight: '600', fontFamily: FONT.body }}>{k.name}</Text>
+                    <Text style={{ color: C.muted, fontSize: 11, fontFamily: FONT.mono, marginTop: 2 }}>
+                      {k.role} · {k.id} · {status} · used {relativeWhen(k.last_used_at, now)} · expires {relativeWhen(k.expires_at, now, { never: 'never' })}
+                    </Text>
+                  </View>
+                  {status === 'active' ? <Button title="Revoke" kind="danger" compact onPress={() => revoke(k)} /> : null}
+                </View>
+              );
+            })}
+          </>
+        )}
+      </View>
     </Card>
   );
 }
@@ -219,6 +380,8 @@ export function SettingsScreen() {
       </Card>
 
       <EnvPanel />
+
+      <ApiKeysPanel />
 
       <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Identity & access</PanelLabel>
