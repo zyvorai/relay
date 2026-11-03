@@ -37,6 +37,10 @@ const (
 
 	TagForgeDecisionRecordID = "forge_decision_record_id"
 	TagForgeDecisionPhase    = "forge_decision_phase"
+	// TagOrigin is "agent" on an event proposed by an agent-role caller; TagProposedBy names it.
+	TagOrigin     = "origin"
+	TagProposedBy = "proposed_by"
+	OriginAgent   = "agent"
 )
 
 // IsTerminalState reports whether an event in state can no longer change course.
@@ -221,17 +225,17 @@ type EscalationStep struct {
 }
 
 type Policy struct {
-	ID                     string            `json:"id"`
-	TenantID               string            `json:"tenant_id"`
-	Name                   string            `json:"name"`
-	Description            string            `json:"description,omitempty"`
-	EventTypes             []string          `json:"event_types"`
-	Severities             []string          `json:"severities"`
-	InitialChannels        []string          `json:"initial_channels"`
-	AckRequired            bool              `json:"ack_required"`
-	AckTimeoutSeconds      int               `json:"ack_timeout_seconds"`
-	Escalations            []EscalationStep  `json:"escalations"`
-	RequireApproval        bool              `json:"require_approval"`
+	ID                string           `json:"id"`
+	TenantID          string           `json:"tenant_id"`
+	Name              string           `json:"name"`
+	Description       string           `json:"description,omitempty"`
+	EventTypes        []string         `json:"event_types"`
+	Severities        []string         `json:"severities"`
+	InitialChannels   []string         `json:"initial_channels"`
+	AckRequired       bool             `json:"ack_required"`
+	AckTimeoutSeconds int              `json:"ack_timeout_seconds"`
+	Escalations       []EscalationStep `json:"escalations"`
+	RequireApproval   bool             `json:"require_approval"`
 	// Approval is the policy's approval tier: "" (legacy: RequireApproval decides), "none",
 	// "single" (one operator approves), "dual" (two different operators must approve before the
 	// action runs) or "auto" (no human approval; Relay runs the action after notifying, and is
@@ -239,16 +243,16 @@ type Policy struct {
 	Approval string `json:"approval,omitempty"`
 	// DecisionBackend is "native" (default) or "forge". Forge creates a Decision Record
 	// for human research/freeze; native approves and acts inside Relay.
-	DecisionBackend        string            `json:"decision_backend,omitempty"`
-	VerifyAction           bool              `json:"verify_action"`
-	VerificationTTLSeconds int               `json:"verification_ttl_seconds"`
+	DecisionBackend        string `json:"decision_backend,omitempty"`
+	VerifyAction           bool   `json:"verify_action"`
+	VerificationTTLSeconds int    `json:"verification_ttl_seconds"`
 	// VerifyDeadlineSeconds, when > 0, is how long after an action executes its outcome may
 	// stay unverified. Past it, the verification counts as failed (rollback if configured,
 	// else the event fails). 0 means no deadline.
-	VerifyDeadlineSeconds int `json:"verify_deadline_seconds,omitempty"`
-	MaxAttempts            int               `json:"max_attempts"`
-	Enabled                bool              `json:"enabled"`
-	Labels                 map[string]string `json:"labels,omitempty"`
+	VerifyDeadlineSeconds int               `json:"verify_deadline_seconds,omitempty"`
+	MaxAttempts           int               `json:"max_attempts"`
+	Enabled               bool              `json:"enabled"`
+	Labels                map[string]string `json:"labels,omitempty"`
 	// PayloadSchema, when set, is a JSON-schema subset (see internal/jsonschema) that the
 	// event's data must satisfy; non-conforming events are rejected before they are accepted.
 	PayloadSchema map[string]any `json:"payload_schema,omitempty"`
@@ -257,8 +261,8 @@ type Policy struct {
 	// exhausts its attempts). It is sent through the same Action Gateway with the
 	// Idempotency-Key "comp/<action id>".
 	Compensation *Compensation `json:"compensation,omitempty"`
-	CreatedAt     time.Time      `json:"created_at"`
-	UpdatedAt     time.Time      `json:"updated_at"`
+	CreatedAt    time.Time     `json:"created_at"`
+	UpdatedAt    time.Time     `json:"updated_at"`
 }
 
 // Approval records one person approving an event's action. There is at most one per
@@ -352,16 +356,16 @@ type TenantSettings struct {
 	TenantID string `json:"tenant_id"`
 
 	// Identity / process
-	Demo               bool   `json:"demo"`
-	DemoUser           string `json:"demo_user,omitempty"`
-	DemoPassword       string `json:"demo_password,omitempty"` // write-only
-	JWTSecret          string `json:"jwt_secret,omitempty"`    // write-only; restart recommended
-	PublicBaseURL      string `json:"public_base_url,omitempty"`
-	Storage            string `json:"storage,omitempty"`      // memory|postgres; restart
-	DatabaseURL        string `json:"database_url,omitempty"` // write-only; restart
-	TLSCert            string `json:"tls_cert,omitempty"`     // path; restart
-	TLSKey             string `json:"tls_key,omitempty"`      // path; restart
-	Addr               string `json:"addr,omitempty"`         // listen; restart
+	Demo          bool   `json:"demo"`
+	DemoUser      string `json:"demo_user,omitempty"`
+	DemoPassword  string `json:"demo_password,omitempty"` // write-only
+	JWTSecret     string `json:"jwt_secret,omitempty"`    // write-only; restart recommended
+	PublicBaseURL string `json:"public_base_url,omitempty"`
+	Storage       string `json:"storage,omitempty"`      // memory|postgres; restart
+	DatabaseURL   string `json:"database_url,omitempty"` // write-only; restart
+	TLSCert       string `json:"tls_cert,omitempty"`     // path; restart
+	TLSKey        string `json:"tls_key,omitempty"`      // path; restart
+	Addr          string `json:"addr,omitempty"`         // listen; restart
 
 	OIDCIssuer         string `json:"oidc_issuer,omitempty"`
 	OIDCClientID       string `json:"oidc_client_id,omitempty"`
@@ -372,15 +376,15 @@ type TenantSettings struct {
 	OIDCAdminGroups    string `json:"oidc_admin_groups,omitempty"`
 	OIDCOperatorGroups string `json:"oidc_operator_groups,omitempty"`
 
-	NotifyWorkers   int    `json:"notify_workers,omitempty"`    // restart
-	EscalateWorkers int    `json:"escalate_workers,omitempty"`  // restart
-	ActionWorkers   int    `json:"action_workers,omitempty"`    // restart
-	OutboxWorkers   int    `json:"outbox_workers,omitempty"`    // restart
-	JobBatchSize    int    `json:"job_batch_size,omitempty"`    // restart
-	WorkerInterval  string `json:"worker_interval,omitempty"`   // e.g. 750ms; restart
+	NotifyWorkers   int    `json:"notify_workers,omitempty"`   // restart
+	EscalateWorkers int    `json:"escalate_workers,omitempty"` // restart
+	ActionWorkers   int    `json:"action_workers,omitempty"`   // restart
+	OutboxWorkers   int    `json:"outbox_workers,omitempty"`   // restart
+	JobBatchSize    int    `json:"job_batch_size,omitempty"`   // restart
+	WorkerInterval  string `json:"worker_interval,omitempty"`  // e.g. 750ms; restart
 
-	GCPProjectID  string `json:"gcp_project_id,omitempty"`
-	PubSubTopic   string `json:"pubsub_topic,omitempty"`
+	GCPProjectID string `json:"gcp_project_id,omitempty"`
+	PubSubTopic  string `json:"pubsub_topic,omitempty"`
 
 	ActionTargets      map[string]string `json:"action_targets,omitempty"`
 	RelayEdgeBaseURL   string            `json:"relay_edge_base_url,omitempty"`
@@ -404,12 +408,12 @@ type TenantSettings struct {
 
 // SettingsResponse is GET/PUT /v1/settings.
 type SettingsResponse struct {
-	Editable         TenantSettings  `json:"editable"`
-	Secrets          map[string]bool `json:"secrets_set"`
-	RestartRequired  []string        `json:"restart_required,omitempty"`
-	HotApplied       []string        `json:"hot_applied,omitempty"`
-	Bootstrap        map[string]any  `json:"bootstrap"` // process status snapshot
-	Source           string          `json:"source"`    // "store" | "env"
+	Editable        TenantSettings  `json:"editable"`
+	Secrets         map[string]bool `json:"secrets_set"`
+	RestartRequired []string        `json:"restart_required,omitempty"`
+	HotApplied      []string        `json:"hot_applied,omitempty"`
+	Bootstrap       map[string]any  `json:"bootstrap"` // process status snapshot
+	Source          string          `json:"source"`    // "store" | "env"
 }
 
 type Dashboard struct {
@@ -428,18 +432,18 @@ type Dashboard struct {
 
 // OutboxMessage is the transactional outbox row published after durable event accept.
 type OutboxMessage struct {
-	TenantID     string            `json:"tenant_id"`
-	ID           string            `json:"id"`
-	EventID      string            `json:"event_id"`
-	Topic        string            `json:"topic"`
-	Payload      []byte            `json:"payload"`
-	Attributes   map[string]string `json:"attributes,omitempty"`
-	Status       string            `json:"status"`
-	Attempts     int               `json:"attempts"`
-	NextAttemptAt *time.Time       `json:"next_attempt_at,omitempty"`
-	LastError    string            `json:"last_error,omitempty"`
-	CreatedAt    time.Time         `json:"created_at"`
-	PublishedAt  *time.Time        `json:"published_at,omitempty"`
+	TenantID      string            `json:"tenant_id"`
+	ID            string            `json:"id"`
+	EventID       string            `json:"event_id"`
+	Topic         string            `json:"topic"`
+	Payload       []byte            `json:"payload"`
+	Attributes    map[string]string `json:"attributes,omitempty"`
+	Status        string            `json:"status"`
+	Attempts      int               `json:"attempts"`
+	NextAttemptAt *time.Time        `json:"next_attempt_at,omitempty"`
+	LastError     string            `json:"last_error,omitempty"`
+	CreatedAt     time.Time         `json:"created_at"`
+	PublishedAt   *time.Time        `json:"published_at,omitempty"`
 }
 
 // APIKey is a long-lived machine credential (service account) scoped to one

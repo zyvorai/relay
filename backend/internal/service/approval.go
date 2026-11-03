@@ -133,6 +133,14 @@ func (s *Service) autoApprove(ctx context.Context, e domain.Event, p domain.Poli
 	if approvalMode(p) != ApprovalAuto || len(mapMap(e.Data, "recommended_action")) == 0 {
 		return
 	}
+	// An agent chooses the event type and the action it recommends, so a policy that approves
+	// automatically must not extend that trust to it: a person always decides.
+	if e.Tags[domain.TagOrigin] == domain.OriginAgent {
+		s.audit(ctx, e.TenantID, e.ID, "approval", "auto_skipped", "policy:auto",
+			"Automatic approval skipped: the event was proposed by an agent, so a person must approve",
+			map[string]any{"proposed_by": e.Tags[domain.TagProposedBy]})
+		return
+	}
 	cur, err := s.Store.GetEvent(ctx, e.TenantID, e.ID)
 	if err != nil || domain.IsTerminalState(cur.State) || cur.State == domain.StateCompensating {
 		return // rejected or finished meanwhile

@@ -38,11 +38,12 @@ type Server struct {
 	// that doesn't match a /v1/*, /healthz, /readyz, or /metrics route.
 	Static http.Handler
 
-	loginLimiter   *ratelimit.Limiter // keyed by client IP
-	eventLimiter   *ratelimit.Limiter // keyed by tenant
-	tenantLimiter  *ratelimit.Limiter // keyed by actor — tenant creation, superadmin-only
-	exportLimiter  *ratelimit.Limiter // keyed by tenant — bulk event export is heavy
-	previewLimiter *ratelimit.Limiter // keyed by tenant — each preview calls the action gateway
+	loginLimiter    *ratelimit.Limiter // keyed by client IP
+	eventLimiter    *ratelimit.Limiter // keyed by tenant
+	tenantLimiter   *ratelimit.Limiter // keyed by actor — tenant creation, superadmin-only
+	exportLimiter   *ratelimit.Limiter // keyed by tenant — bulk event export is heavy
+	previewLimiter  *ratelimit.Limiter // keyed by tenant — each preview calls the action gateway
+	insightsLimiter *ratelimit.Limiter // keyed by tenant — reads up to 3000 events; the dashboard loads it on every visit
 }
 
 func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
@@ -69,11 +70,12 @@ func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
 	}
 	return &Server{
 		Cfg: cfg, Service: svc, Auth: auth.Manager{Secret: []byte(cfg.JWTSecret)}, OIDC: oidc, Logger: logger,
-		loginLimiter:   ratelimit.New(loginLimit, time.Minute),
-		eventLimiter:   ratelimit.New(eventLimit, time.Minute),
-		tenantLimiter:  ratelimit.New(20, time.Minute),
-		exportLimiter:  ratelimit.New(6, time.Minute),
-		previewLimiter: ratelimit.New(30, time.Minute),
+		loginLimiter:    ratelimit.New(loginLimit, time.Minute),
+		eventLimiter:    ratelimit.New(eventLimit, time.Minute),
+		tenantLimiter:   ratelimit.New(20, time.Minute),
+		exportLimiter:   ratelimit.New(6, time.Minute),
+		previewLimiter:  ratelimit.New(30, time.Minute),
+		insightsLimiter: ratelimit.New(60, time.Minute),
 	}
 }
 
@@ -90,10 +92,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/stream", s.authn(auth.Require(http.HandlerFunc(s.stream), auth.PermReadEvents)))
 	mux.Handle("GET /v1/dashboard", s.authn(auth.Require(http.HandlerFunc(s.dashboard), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events", s.authn(auth.Require(http.HandlerFunc(s.events), auth.PermReadEvents)))
-	mux.Handle("POST /v1/events", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.createEvent), s.eventLimiter, tenant), auth.PermWriteEvents)))
-	mux.Handle("POST /v1/ingest/alertmanager", s.authn(auth.Require(rateLimited(s.ingestAlerts(ingest.Alertmanager), s.eventLimiter, tenant), auth.PermWriteEvents)))
-	mux.Handle("POST /v1/ingest/grafana", s.authn(auth.Require(rateLimited(s.ingestAlerts(ingest.Grafana), s.eventLimiter, tenant), auth.PermWriteEvents)))
-	mux.Handle("GET /v1/insights", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.insights), s.exportLimiter, tenant), auth.PermReadEvents)))
+	mux.Handle("POST /v1/events", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.createEvent), s.eventLimiter, tenant), auth.PermProposeEvents)))
+	mux.Handle("POST /v1/ingest/alertmanager", s.authn(auth.Require(rateLimited(s.ingestAlerts(ingest.Alertmanager), s.eventLimiter, tenant), auth.PermProposeEvents)))
+	mux.Handle("POST /v1/ingest/grafana", s.authn(auth.Require(rateLimited(s.ingestAlerts(ingest.Grafana), s.eventLimiter, tenant), auth.PermProposeEvents)))
+	mux.Handle("GET /v1/insights", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.insights), s.insightsLimiter, tenant), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/export", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.exportEvents), s.exportLimiter, tenant), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}", s.authn(auth.Require(http.HandlerFunc(s.eventDetail), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}/timeline", s.authn(auth.Require(http.HandlerFunc(s.timeline), auth.PermReadEvents)))
@@ -542,6 +544,8 @@ func (s *Server) createEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e.TenantID = tenant(r)
+	sanitizeIncoming(&e)
+	markOrigin(r, &e)
 	stampTrace(w, r, &e)
 	out, created, err := s.Service.AcceptEvent(r.Context(), e)
 	if err != nil {
@@ -916,6 +920,7 @@ func (s *Server) pubsubPush(w http.ResponseWriter, r *http.Request) {
 	if e.TenantID == "" {
 		e.TenantID = tenant(r)
 	}
+	sanitizeIncoming(&e)
 	msgKey := env.Message.MessageID
 	if msgKey == "" {
 		msgKey = e.IdempotencyKey

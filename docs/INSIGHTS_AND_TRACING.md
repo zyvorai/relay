@@ -3,7 +3,7 @@
 ## Insights: `GET /v1/insights?days=7`
 
 Response times and outcome rates for the last 1 to 90 days, computed from the events you already have.
-Viewer role and up. It shares the export rate limit (6 per minute per tenant).
+Viewer role and up. It is rate limited to 60 requests per minute per tenant.
 
 | Field | Meaning |
 |---|---|

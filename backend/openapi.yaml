@@ -93,7 +93,7 @@ components:
         id: {type: string, description: 'Public part of the key (8 hex chars)'}
         tenant_id: {type: string}
         name: {type: string}
-        role: {type: string, enum: [viewer, operator, admin]}
+        role: {type: string, enum: [viewer, agent, operator, admin]}
         created_by: {type: string}
         created_at: {type: string, format: date-time}
         last_used_at: {type: string, format: date-time}
@@ -365,7 +365,7 @@ paths:
       responses: {'200': {description: 'deliveries[]'}, '404': {description: Not found}}
   /v1/insights:
     get:
-      summary: Response times and outcome rates for the last N days (viewer and up). Shares the export rate limit (6/min)
+      summary: Response times and outcome rates for the last N days (viewer and up). Rate limited to 60/min per tenant
       description: |
         `mtta` is accepted to first acknowledgement; `mttr` is accepted to verified, for events that ended
         verified. `ack_rate` counts only events whose policy required an acknowledgement; `verify_rate` is
@@ -600,7 +600,7 @@ paths:
               required: [name, role]
               properties:
                 name: {type: string, maxLength: 64}
-                role: {type: string, enum: [viewer, operator, admin]}
+                role: {type: string, enum: [viewer, agent, operator, admin]}
                 expires_in_days: {type: integer, minimum: 0, maximum: 3650, description: 0 means never expires}
       responses:
         '201':

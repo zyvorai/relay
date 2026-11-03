@@ -292,7 +292,7 @@ git tag v1.2.3 && git push origin v1.2.3
 
 The `Release` workflow (self-hosted runner) then runs the backend tests, exports
 the web console, cross-compiles `relay` (postgres build, console embedded) and
-`action-gateway`, the edge `relay-agent` and `relayctl` for linux/amd64 and linux/arm64, checks that the binaries report
+`action-gateway`, the edge `relay-agent`, `relayctl` and the agent `relay-mcp` for linux/amd64 and linux/arm64, checks that the binaries report
 the tag via `--version`, pushes `ghcr.io/<owner>/relay` and
 `ghcr.io/<owner>/action-gateway` images (linux/amd64), and creates a GitHub Release
 with the tarballs and `SHA256SUMS`. A tag containing `-` (for example `v1.2.3-rc.1`)

@@ -229,3 +229,26 @@ func TestTraceContextIsStampedAndEchoed(t *testing.T) {
 		t.Fatalf("invalid trace must be replaced: %q %v", echoed, out)
 	}
 }
+
+// A client must not be able to choose server-owned fields. In particular an event posted as
+// "verified" would be proof Relay never gathered.
+func TestClientCannotSetServerOwnedEventFields(t *testing.T) {
+	e := newKeyEnv(t)
+	code, out := e.do("POST", "/v1/events", e.admin, map[string]any{
+		"type": "x", "idempotency_key": "forge-1", "state": "verified", "id": "evt_chosen", "policy_id": "nope",
+		"forge_decision_record_id": "rec_1",
+	})
+	if code != 202 {
+		t.Fatalf("%d %v", code, out)
+	}
+	ev := out["event"].(map[string]any)
+	if ev["state"] != "accepted" {
+		t.Fatalf("a client-chosen state was honoured: %v", ev["state"])
+	}
+	if ev["id"] == "evt_chosen" {
+		t.Fatal("a client-chosen id was honoured")
+	}
+	if ev["forge_decision_record_id"] != nil && ev["forge_decision_record_id"] != "" {
+		t.Fatalf("client-set forge decision id kept: %v", ev["forge_decision_record_id"])
+	}
+}

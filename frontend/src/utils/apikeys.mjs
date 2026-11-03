@@ -6,6 +6,7 @@
 
 export const KEY_ROLES = [
   { id: 'viewer', label: 'Viewer', help: 'Read events, policies and the dashboard.' },
+  { id: 'agent', label: 'Agent', help: 'For AI agents and scripts that propose work. Can read and send events; can never approve, run an action or change settings.' },
   { id: 'operator', label: 'Operator', help: 'Send events, acknowledge and verify. Typical for sensor gateways.' },
   { id: 'admin', label: 'Admin', help: 'Everything an admin can do except manage API keys.' },
 ];

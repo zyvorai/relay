@@ -246,3 +246,53 @@ func TestWebhookCarriesTheEventsTraceAsAChildSpan(t *testing.T) {
 		t.Fatalf("webhook must carry the same trace id with a new span id, got %q", got)
 	}
 }
+
+func autoPolicy(t *testing.T, st *memory.Store) domain.Policy {
+	t.Helper()
+	p := domain.Policy{ID: "auto-p", TenantID: "acme", Name: "Auto", EventTypes: []string{"irrigation.required"}, Severities: []string{"high"},
+		Enabled: true, InitialChannels: []string{"fcm"}, MaxAttempts: 3, Approval: ApprovalAuto, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	if err := st.PutPolicy(context.Background(), p); err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+func recommended() map[string]any {
+	return map[string]any{"recommended_action": map[string]any{"target": "farm-controller", "command": "irrigation.start"}}
+}
+
+// An agent picks the event type and the action, so a policy that auto-approves must not apply
+// to what it proposes; a person must decide.
+func TestAutoApprovalIsNeverGrantedToAgentProposals(t *testing.T) {
+	s, st := newPayloadSvc(t)
+	ctx := context.Background()
+	p := autoPolicy(t, st)
+
+	human, _, err := s.AcceptEvent(ctx, ev("human-1", recommended()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.autoApprove(ctx, human, p)
+	if as, _ := st.ListActions(ctx, "acme", 10); len(as) != 1 {
+		t.Fatalf("control: a human event under an auto policy should be auto-approved, got %d actions", len(as))
+	}
+
+	a := ev("agent-1", recommended())
+	a.Tags = map[string]string{domain.TagOrigin: domain.OriginAgent, domain.TagProposedBy: "key:planner"}
+	agent, _, err := s.AcceptEvent(ctx, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.autoApprove(ctx, agent, p)
+	if as, _ := st.ListActions(ctx, "acme", 10); len(as) != 1 {
+		t.Fatalf("an agent proposal was auto-approved: %d actions", len(as))
+	}
+	tl, _ := st.Timeline(ctx, "acme", agent.ID)
+	found := false
+	for _, x := range tl {
+		found = found || (x.Kind == "approval" && x.State == "auto_skipped")
+	}
+	if !found {
+		t.Fatal("the refusal to auto-approve must be on the timeline")
+	}
+}

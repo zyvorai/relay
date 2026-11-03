@@ -27,7 +27,15 @@ export function InsightsPanel() {
     };
   }, [api, ready]);
 
-  if (failed) return null; // rate limited or unavailable: the dashboard works without it
+  if (failed) {
+    // Never vanish silently: say what happened. The rest of the dashboard works without it.
+    return (
+      <Card elevated style={{ marginTop: S[4], padding: S[4] + 2 }} accessibilityLabel="Insights, last 7 days">
+        <PanelLabel>Last 7 days</PanelLabel>
+        <Text style={{ color: C.muted, fontSize: 12 }}>Insights are unavailable right now. Reload the page to try again.</Text>
+      </Card>
+    );
+  }
   const cards = insightCards(report);
   const daily = report?.daily || [];
   const max = dailyMax(daily);

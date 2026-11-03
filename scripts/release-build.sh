@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Build release artifacts into dist-release/:
-#   relay-<version>-linux-{amd64,arm64}.tar.gz   (relay + action-gateway + relay-agent + relayctl + migrations + openapi.yaml)
+#   relay-<version>-linux-{amd64,arm64}.tar.gz   (relay + action-gateway + relay-agent + relayctl + relay-mcp + migrations + openapi.yaml)
 #   SHA256SUMS
 #   image/{relay,action-gateway}                 (linux/amd64 binaries for the container images)
 #
@@ -43,12 +43,13 @@ for plat in $PLATFORMS; do
     CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -tags postgres -ldflags "$LDFLAGS" -o "$stage/relay" ./cmd/relay &&
     CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/action-gateway" ./cmd/action-gateway &&
     CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/relay-agent" ./cmd/relay-agent &&
-    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/relayctl" ./cmd/relayctl)
+    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/relayctl" ./cmd/relayctl &&
+    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/relay-mcp" ./cmd/relay-mcp)
   cp -R "$ROOT/backend/migrations" "$stage/migrations"
   cp "$ROOT/backend/openapi.yaml" "$stage/"
   for f in LICENSE NOTICE README.md; do [[ -f "$ROOT/$f" ]] && cp "$ROOT/$f" "$stage/"; done
   if [[ "$plat" == "linux/amd64" ]]; then
-    cp "$stage/relay" "$stage/action-gateway" "$stage/relay-agent" "$stage/relayctl" "$OUT/image/"
+    cp "$stage/relay" "$stage/action-gateway" "$stage/relay-agent" "$stage/relayctl" "$stage/relay-mcp" "$OUT/image/"
   fi
   tar -C "$OUT/stage" -czf "$OUT/relay-${VERSION}-${os}-${arch}.tar.gz" "relay-${VERSION}-${os}-${arch}"
 done

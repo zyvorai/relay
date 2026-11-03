@@ -60,7 +60,7 @@ jobs:
           [ "$got" = "$VERSION" ] || { echo "::error::relay reports '$got', expected '$VERSION'"; exit 1; }
           got=$(dist-release/image/action-gateway --version)
           [ "$got" = "$VERSION" ] || { echo "::error::action-gateway reports '$got', expected '$VERSION'"; exit 1; }
-          for bin in relay-agent relayctl; do
+          for bin in relay-agent relayctl relay-mcp; do
             got=$(dist-release/image/$bin --version)
             [ "$got" = "$VERSION" ] || { echo "::error::$bin reports '$got', expected '$VERSION'"; exit 1; }
           done

@@ -18,8 +18,11 @@ import (
 )
 
 const (
-	RoleViewer     = "viewer"
-	RoleOperator   = "operator"
+	RoleViewer   = "viewer"
+	RoleOperator = "operator"
+	// RoleAgent is for software that proposes work (an AI agent, a script): it can read and
+	// submit events but can never approve, acknowledge, run an action or change configuration.
+	RoleAgent      = "agent"
 	RoleAdmin      = "admin"
 	RoleSuperAdmin = "super_admin" // platform-level, not scoped to any one tenant
 )
@@ -96,7 +99,7 @@ func RoleRank(role string) int {
 		return 3
 	case RoleOperator:
 		return 2
-	case RoleViewer:
+	case RoleViewer, RoleAgent:
 		return 1
 	default:
 		return 0
@@ -110,8 +113,11 @@ func HasRole(have, need string) bool {
 type Permission string
 
 const (
-	PermReadEvents     Permission = "events:read"
-	PermWriteEvents    Permission = "events:write"
+	PermReadEvents  Permission = "events:read"
+	PermWriteEvents Permission = "events:write"
+	// PermProposeEvents lets a caller submit an event. It is deliberately separate from
+	// PermWriteEvents, which also covers running an action by hand and replaying jobs.
+	PermProposeEvents  Permission = "events:propose"
 	PermAckEvents      Permission = "events:ack"
 	PermReadPolicies   Permission = "policies:read"
 	PermWritePolicies  Permission = "policies:write"
@@ -125,8 +131,9 @@ const (
 
 var rolePermissions = map[string][]Permission{
 	RoleViewer:     {PermReadEvents, PermReadPolicies},
-	RoleOperator:   {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermVerifyAction},
-	RoleAdmin:      {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermWritePolicies, PermSimulate, PermVerifyAction, PermPubSubPush, PermManageKeys, PermManageWebhooks},
+	RoleAgent:      {PermReadEvents, PermReadPolicies, PermProposeEvents},
+	RoleOperator:   {PermReadEvents, PermWriteEvents, PermProposeEvents, PermAckEvents, PermReadPolicies, PermVerifyAction},
+	RoleAdmin:      {PermReadEvents, PermWriteEvents, PermProposeEvents, PermAckEvents, PermReadPolicies, PermWritePolicies, PermSimulate, PermVerifyAction, PermPubSubPush, PermManageKeys, PermManageWebhooks},
 	RoleSuperAdmin: {PermManageTenants},
 }
 
@@ -171,6 +178,8 @@ func NormalizeRole(role string) string {
 		return RoleAdmin
 	case RoleOperator, "reliability-operator":
 		return RoleOperator
+	case RoleAgent:
+		return RoleAgent
 	case RoleViewer, "read-only", "readonly":
 		return RoleViewer
 	default:

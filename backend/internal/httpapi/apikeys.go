@@ -89,7 +89,7 @@ func (s *Server) createAPIKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !auth.ValidAPIKeyRole(in.Role) {
-		jsonOut(w, 400, map[string]any{"error": "role must be viewer, operator or admin"})
+		jsonOut(w, 400, map[string]any{"error": "role must be viewer, agent, operator or admin"})
 		return
 	}
 	if in.ExpiresInDays < 0 || in.ExpiresInDays > maxAPIKeyExpiryDay {

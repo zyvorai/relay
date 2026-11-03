@@ -109,6 +109,8 @@ jobs:
           ./scripts/edge-spool-test.sh
           # Go, TypeScript and Python SDKs against a real relay, incl. a server-signed webhook.
           ./scripts/sdk-test.sh
+          # An agent-role key drives relay-mcp: nothing runs until a person approves.
+          ./scripts/mcp-test.sh
       - name: Stop relay
         if: always()
         run: |

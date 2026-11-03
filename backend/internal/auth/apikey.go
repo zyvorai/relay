@@ -69,7 +69,7 @@ func VerifyAPIKeySecret(secret, storedHash string) bool {
 // platform-level super_admin role, which stays interactive-only.
 func ValidAPIKeyRole(role string) bool {
 	switch role {
-	case RoleViewer, RoleOperator, RoleAdmin:
+	case RoleViewer, RoleAgent, RoleOperator, RoleAdmin:
 		return true
 	}
 	return false
