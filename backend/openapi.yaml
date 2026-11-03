@@ -363,6 +363,17 @@ paths:
       summary: Recent deliveries to this endpoint with status, attempts and the endpoint's response
       parameters: [{in: path, name: id, required: true, schema: {type: string}}, {in: query, name: limit, schema: {type: integer, default: 100}}]
       responses: {'200': {description: 'deliveries[]'}, '404': {description: Not found}}
+  /v1/insights:
+    get:
+      summary: Response times and outcome rates for the last N days (viewer and up). Shares the export rate limit (6/min)
+      description: |
+        `mtta` is accepted to first acknowledgement; `mttr` is accepted to verified, for events that ended
+        verified. `ack_rate` counts only events whose policy required an acknowledgement; `verify_rate` is
+        verified over verified, failed and compensated. A rate is `null`, and a distribution has `n: 0`, when
+        there is no data: that means unknown, not zero. At most the newest 3000 events in the window are
+        analysed (`truncated` says so).
+      parameters: [{in: query, name: days, schema: {type: integer, default: 7, maximum: 90}}]
+      responses: {'200': {description: 'Report with by_state, by_type (top 10), daily'}, '429': {description: Rate limited}}
   /v1/events/export:
     get:
       summary: Export the tenant's events as NDJSON (default) or CSV, newest first. Rate limited to 6/min per tenant

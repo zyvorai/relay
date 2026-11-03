@@ -3,7 +3,12 @@
 
 package httpapi
 
-import "testing"
+import (
+	"bytes"
+	"encoding/json"
+	"net/http/httptest"
+	"testing"
+)
 
 func goodHook() map[string]any {
 	return map[string]any{"name": "ops", "url": "https://hooks.example.com/relay", "events": []string{"verification.*", "event.failed"}}
@@ -145,5 +150,82 @@ func TestReplayEndpoint(t *testing.T) {
 	other, _ := e.srv.Auth.Issue("o", "t2", "admin", 3600e9)
 	if code, _ = e.do("POST", "/v1/events/"+id+"/replay", other, map[string]any{"stage": "notify", "reason": "x"}); code != 404 {
 		t.Fatalf("cross-tenant = %d", code)
+	}
+}
+
+func TestInsightsEndpoint(t *testing.T) {
+	e := newKeyEnv(t)
+	pol := map[string]any{"name": "P", "event_types": []string{"x"}, "severities": []string{}, "initial_channels": []string{"fcm"},
+		"ack_required": true, "ack_timeout_seconds": 60, "max_attempts": 3, "enabled": true}
+	if code, out := e.do("PUT", "/v1/policies/p", e.admin, pol); code != 200 {
+		t.Fatalf("policy %d %v", code, out)
+	}
+	for _, k := range []string{"a", "b"} {
+		if code, out := e.do("POST", "/v1/events", e.admin, map[string]any{"type": "x", "severity": "high", "idempotency_key": k}); code != 202 {
+			t.Fatalf("seed %d %v", code, out)
+		}
+	}
+	_, out := e.do("GET", "/v1/events", e.admin, nil)
+	id := out["items"].([]any)[0].(map[string]any)["id"].(string)
+	if code, _ := e.do("POST", "/v1/events/"+id+"/ack", e.admin, map[string]any{"decision": "acknowledge"}); code != 200 {
+		t.Fatalf("ack %d", code)
+	}
+
+	code, rep := e.do("GET", "/v1/insights?days=7", e.admin, nil)
+	if code != 200 || rep["events"].(float64) != 2 {
+		t.Fatalf("insights %d %v", code, rep)
+	}
+	if rate, _ := rep["ack_rate"].(float64); rate != 0.5 {
+		t.Fatalf("ack_rate = %v, want 0.5 (1 of 2)", rep["ack_rate"])
+	}
+	if rep["verify_rate"] != nil {
+		t.Fatalf("nothing finished, verify_rate must be null: %v", rep["verify_rate"])
+	}
+	if rep["mtta"].(map[string]any)["n"].(float64) != 1 {
+		t.Fatalf("mtta %v", rep["mtta"])
+	}
+	other, _ := e.srv.Auth.Issue("o", "t2", "viewer", 3600e9)
+	if _, rep = e.do("GET", "/v1/insights", other, nil); rep["events"].(float64) != 0 {
+		t.Fatal("insights leaked across tenants")
+	}
+	if code, _ = e.do("GET", "/v1/insights", "", nil); code != 401 {
+		t.Fatalf("anonymous %d", code)
+	}
+}
+
+func TestTraceContextIsStampedAndEchoed(t *testing.T) {
+	e := newKeyEnv(t)
+	post := func(header string, key string, body map[string]any) (int, string, map[string]any) {
+		b, _ := json.Marshal(body)
+		req := httptest.NewRequest("POST", "/v1/events", bytes.NewReader(b))
+		req.Header.Set("Authorization", "Bearer "+e.admin)
+		req.Header.Set("Content-Type", "application/json")
+		if header != "" {
+			req.Header.Set("traceparent", header)
+		}
+		rec := httptest.NewRecorder()
+		e.handler.ServeHTTP(rec, req)
+		out := map[string]any{}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, rec.Header().Get("traceparent"), out
+	}
+	const tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+	code, echoed, out := post(tp, "t1", map[string]any{"type": "x", "idempotency_key": "t1"})
+	if code != 202 || echoed != tp {
+		t.Fatalf("caller's trace must be kept and echoed: %d %q", code, echoed)
+	}
+	tags := out["event"].(map[string]any)["tags"].(map[string]any)
+	if tags["traceparent"] != tp {
+		t.Fatalf("not stored on the event: %v", tags)
+	}
+	// No header: a fresh, valid trace is started.
+	_, echoed, _ = post("", "t2", map[string]any{"type": "x", "idempotency_key": "t2"})
+	if len(echoed) != 55 || echoed[:3] != "00-" {
+		t.Fatalf("a new trace should be generated: %q", echoed)
+	}
+	// Garbage in the header or in the body's tag is replaced, never stored.
+	_, echoed, out = post("not-a-trace", "t3", map[string]any{"type": "x", "idempotency_key": "t3", "tags": map[string]string{"traceparent": "junk"}})
+	if len(echoed) != 55 || out["event"].(map[string]any)["tags"].(map[string]any)["traceparent"] != echoed {
+		t.Fatalf("invalid trace must be replaced: %q %v", echoed, out)
 	}
 }

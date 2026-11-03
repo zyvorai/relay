@@ -18,6 +18,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"github.com/zyvorai/relay/backend/internal/trace"
 	"io"
 	"net"
 	"net/http"
@@ -216,6 +217,7 @@ func Send(ctx context.Context, c *http.Client, url, secret, id string, ts time.T
 	req.Header.Set("webhook-id", id)
 	req.Header.Set("webhook-timestamp", strconv.FormatInt(ts.Unix(), 10))
 	req.Header.Set("webhook-signature", sig)
+	trace.Inject(ctx, req.Header)
 	resp, err := c.Do(req)
 	if err != nil {
 		return Result{}, err

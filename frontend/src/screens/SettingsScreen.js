@@ -10,6 +10,7 @@ import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { Choice } from '../components/Choice';
 import { copyText, downloadText } from '../utils/download';
 import { parseEnv } from '../utils/envfile.mjs';
+import { deliveryLabel, deliveryTone, groupTopics, buildWebhookBody, summarizeDeliveries } from '../utils/webhooks.mjs';
 import { KEY_EXPIRIES, KEY_ROLES, activeKeyCount, buildCreateBody, keyStatus, relativeWhen } from '../utils/apikeys.mjs';
 
 function targetsToText(m) {
@@ -248,6 +249,186 @@ function ApiKeysPanel() {
   );
 }
 
+// Outbound webhooks: Relay posts a signed message to your URL when something happens to an event.
+// The signing secret is shown once, on creation and on rotation.
+function WebhooksPanel() {
+  const { C, api, setError, showToast, confirm } = useApp();
+  const [hooks, setHooks] = useState(null);
+  const [topics, setTopics] = useState([]);
+  const [name, setName] = useState('');
+  const [url, setUrl] = useState('');
+  const [picked, setPicked] = useState(['verification.verified', 'verification.failed', 'event.failed']);
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [secret, setSecret] = useState(null);
+  const [open, setOpen] = useState(null);
+  const [deliveries, setDeliveries] = useState([]);
+
+  const load = useCallback(async () => {
+    try {
+      const d = await api.webhooks();
+      setHooks(d.webhooks || []);
+      setTopics(d.topics || []);
+    } catch (e) {
+      setHooks((h) => h || []);
+      setError?.(String(e.message || e));
+    }
+  }, [api, setError]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const toggleTopic = (t) => setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
+  const create = async () => {
+    const built = buildWebhookBody({ name, url, events: picked });
+    if (built.error) {
+      setFormError(built.error);
+      return;
+    }
+    setFormError('');
+    setBusy(true);
+    try {
+      const res = await api.createWebhook(built.body);
+      setSecret({ name: res.name, value: res.secret });
+      setName('');
+      setUrl('');
+      await load();
+      showToast?.('Webhook created', 'green');
+    } catch (e) {
+      setFormError(String(e.message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const act = async (fn, done) => {
+    try {
+      await fn();
+      if (done) showToast?.(done, 'green');
+      await load();
+    } catch (e) {
+      setError?.(String(e.message || e));
+    }
+  };
+  const showDeliveries = async (h) => {
+    if (open === h.id) {
+      setOpen(null);
+      return;
+    }
+    setOpen(h.id);
+    try {
+      setDeliveries((await api.webhookDeliveries(h.id)).deliveries || []);
+    } catch (e) {
+      setError?.(String(e.message || e));
+    }
+  };
+  const rotate = async (h) => {
+    if (!(await confirm('Rotate signing secret?', `"${h.name}" will reject messages signed with the old secret immediately. Update the receiver right after.`))) return;
+    try {
+      const res = await api.rotateWebhookSecret(h.id);
+      setSecret({ name: h.name, value: res.secret });
+      await load();
+    } catch (e) {
+      setError?.(String(e.message || e));
+    }
+  };
+  const remove = async (h) => {
+    if (!(await confirm('Delete webhook?', `"${h.name}" and its delivery log are removed. Messages still queued for it are dropped.`))) return;
+    act(() => api.deleteWebhook(h.id), 'Webhook deleted');
+  };
+  const copy = async () => {
+    const ok = await copyText(secret?.value || '');
+    showToast?.(ok ? 'Secret copied' : 'Copy is not available in this browser', ok ? 'green' : 'amber');
+  };
+
+  return (
+    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
+      <PanelLabel>Webhooks</PanelLabel>
+      <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[3] }}>
+        Relay sends a signed JSON message to your URL when something happens to an event. Delivery is at least once with retries; verify the signature with the <Text style={{ fontFamily: FONT.mono }}>webhook-signature</Text> header.
+      </Text>
+
+      {secret ? (
+        <View accessibilityLabel="New webhook secret" style={{ marginBottom: S[4], padding: S[3], borderRadius: 12, borderWidth: 1, borderColor: C.accent }}>
+          <PanelLabel>Signing secret, shown once</PanelLabel>
+          <Text style={{ color: C.muted, fontSize: 12, marginBottom: S[2] }}>Copy the secret for "{secret.name}" now. It cannot be shown again.</Text>
+          <Text selectable style={{ color: C.text, fontSize: 13, fontFamily: FONT.mono }}>{secret.value}</Text>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: S[3] }}>
+            <Button title="Copy secret" icon="copy" compact onPress={copy} />
+            <Button title="Dismiss" kind="secondary" compact onPress={() => setSecret(null)} />
+          </View>
+        </View>
+      ) : null}
+
+      <Field label="NAME" value={name} onChangeText={setName} placeholder="e.g. ops-bridge" />
+      <View style={{ height: S[2] }} />
+      <Field label="URL" value={url} onChangeText={setUrl} placeholder="https://ops.example.com/relay" autoCapitalize="none" />
+      <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1, marginTop: S[3], marginBottom: S[2] }}>TELL ME ABOUT</Text>
+      {groupTopics(topics.filter((t) => t !== 'webhook.test')).map((g) => (
+        <View key={g.group} style={{ marginBottom: S[2] }}>
+          <View accessibilityLabel={`${g.group} topics`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {g.topics.map((t) => (
+              <Choice key={t} label={t} checked={picked.includes(t)} onPress={() => toggleTopic(t)} />
+            ))}
+          </View>
+        </View>
+      ))}
+      {formError ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: S[2] }}>{formError}</Text> : null}
+      <View style={{ flexDirection: 'row', marginTop: S[3] }}>
+        <Button title={busy ? 'Creating…' : 'Create webhook'} icon="link" compact disabled={busy} onPress={create} />
+      </View>
+
+      <View style={{ marginTop: S[4] }} accessibilityLabel="Webhooks">
+        {hooks === null ? (
+          <Text style={{ color: C.muted, fontSize: 12 }}>Loading…</Text>
+        ) : hooks.length === 0 ? (
+          <Text style={{ color: C.muted, fontSize: 12 }}>No webhooks yet.</Text>
+        ) : (
+          hooks.map((h) => (
+            <View key={h.id} accessibilityLabel={`Webhook ${h.name}, ${h.enabled ? 'on' : 'off'}`} style={{ paddingVertical: S[2] + 2, borderTopWidth: 1, borderTopColor: C.line }}>
+              <Text style={{ color: C.text, fontSize: 14, fontWeight: '600', fontFamily: FONT.body }}>{h.name}{h.enabled ? '' : '  (off)'}</Text>
+              <Text selectable style={{ color: C.muted, fontSize: 11, fontFamily: FONT.mono, marginTop: 2 }}>{h.url}</Text>
+              <Text style={{ color: C.muted, fontSize: 11, marginTop: 2 }}>{(h.events || []).join(', ')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: S[2] }}>
+                <Button title="Send test" compact kind="secondary" onPress={() => act(() => api.testWebhook(h.id), 'Test message queued')} />
+                <Button title={open === h.id ? 'Hide deliveries' : 'Deliveries'} compact kind="secondary" onPress={() => showDeliveries(h)} />
+                <Button
+                  title={h.enabled ? 'Turn off' : 'Turn on'}
+                  compact
+                  kind="secondary"
+                  onPress={() => act(() => api.updateWebhook(h.id, { name: h.name, url: h.url, events: h.events, enabled: !h.enabled }))}
+                />
+                <Button title="Rotate secret" compact kind="secondary" onPress={() => rotate(h)} />
+                <Button title="Delete" compact kind="danger" onPress={() => remove(h)} />
+              </View>
+              {open === h.id ? (
+                <View accessibilityLabel="Deliveries" style={{ marginTop: S[2] }}>
+                  {deliveries.length === 0 ? (
+                    <Text style={{ color: C.muted, fontSize: 12 }}>Nothing sent yet.</Text>
+                  ) : (
+                    <>
+                      <Text style={{ color: C.muted, fontSize: 12, marginBottom: S[1] }}>
+                        {(() => {
+                          const s = summarizeDeliveries(deliveries);
+                          return `${s.delivered} delivered · ${s.waiting} waiting · ${s.failed} failed`;
+                        })()}
+                      </Text>
+                      {deliveries.map((d) => (
+                        <Text key={d.id} style={{ color: C[deliveryTone(d.status)] || C.muted, fontSize: 11, fontFamily: FONT.mono, lineHeight: 18 }}>
+                          {d.topic} · {deliveryLabel(d)}{d.http_status ? ` · HTTP ${d.http_status}` : ''}{d.last_error ? ` · ${d.last_error}` : ''}
+                        </Text>
+                      ))}
+                    </>
+                  )}
+                </View>
+              ) : null}
+            </View>
+          ))
+        )}
+      </View>
+    </Card>
+  );
+}
+
 export function SettingsScreen() {
   const { width } = useWindowDimensions();
   const { C, isAdmin, api, setError, showToast, refresh } = useApp();
@@ -358,6 +539,8 @@ export function SettingsScreen() {
       <EnvPanel />
 
       <ApiKeysPanel />
+
+      <WebhooksPanel />
 
       <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Identity & access</PanelLabel>

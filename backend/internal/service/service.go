@@ -617,6 +617,7 @@ func (s *Service) processAction(ctx context.Context, j domain.Job) error {
 	if err != nil {
 		return err
 	}
+	ctx = s.traced(ctx, a.TenantID, a.EventID)
 	r, err := s.Action.Execute(ctx, a)
 	if err != nil {
 		a.State = "failed"

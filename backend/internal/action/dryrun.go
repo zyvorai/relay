@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/zyvorai/relay/backend/internal/trace"
 	"io"
 	"net/http"
 	"net/url"
@@ -92,6 +93,7 @@ func (h *HTTPExecutor) DryRun(ctx context.Context, a domain.ActionIntent) (DryRu
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Relay-Dry-Run", "true")
+	trace.Inject(ctx, req.Header)
 	c := h.client()
 	resp, err := c.Do(req)
 	if err != nil {

@@ -93,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /v1/events", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.createEvent), s.eventLimiter, tenant), auth.PermWriteEvents)))
 	mux.Handle("POST /v1/ingest/alertmanager", s.authn(auth.Require(rateLimited(s.ingestAlerts(ingest.Alertmanager), s.eventLimiter, tenant), auth.PermWriteEvents)))
 	mux.Handle("POST /v1/ingest/grafana", s.authn(auth.Require(rateLimited(s.ingestAlerts(ingest.Grafana), s.eventLimiter, tenant), auth.PermWriteEvents)))
+	mux.Handle("GET /v1/insights", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.insights), s.exportLimiter, tenant), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/export", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.exportEvents), s.exportLimiter, tenant), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}", s.authn(auth.Require(http.HandlerFunc(s.eventDetail), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}/timeline", s.authn(auth.Require(http.HandlerFunc(s.timeline), auth.PermReadEvents)))
@@ -541,6 +542,7 @@ func (s *Server) createEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	e.TenantID = tenant(r)
+	stampTrace(w, r, &e)
 	out, created, err := s.Service.AcceptEvent(r.Context(), e)
 	if err != nil {
 		acceptError(w, err, 422, 422)

@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/zyvorai/relay/backend/internal/trace"
 	"io"
 	"net/http"
 	"strings"
@@ -58,6 +59,7 @@ func Probe(ctx context.Context, client *http.Client, spec Spec) (Result, error) 
 	if bodyReader != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	trace.Inject(ctx, req.Header)
 	c := client
 	if c == nil {
 		c = &http.Client{Timeout: 8 * time.Second}

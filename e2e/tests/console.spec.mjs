@@ -1,6 +1,8 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 import { test, expect } from '@playwright/test';
+import http from 'node:http';
+import { createHmac } from 'node:crypto';
 
 const USER = process.env.RELAY_DEMO_USER || 'demo';
 const PASS = process.env.RELAY_DEMO_PASSWORD || 'demo';
@@ -357,4 +359,97 @@ test.describe('DLQ (stubbed queue)', () => {
     await expect(page.getByText('1 job resolved')).toBeVisible();
     expect(calls.list).toEqual(['resolve:job_e2e_1']);
   });
+});
+
+test('settings: create a webhook, send a test, and see the signed delivery', async ({ page }) => {
+  // A receiver on loopback (allowed: on-premises receivers live on private addresses).
+  const got = [];
+  const srv = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      got.push({ headers: req.headers, body: Buffer.concat(chunks) });
+      res.writeHead(200).end('ok');
+    });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${srv.address().port}/relay`;
+  try {
+    await signIn(page);
+    await goTo(page, 'Settings');
+    await page.getByLabel('NAME', { exact: true }).fill('e2e-receiver');
+    await page.getByLabel('URL', { exact: true }).fill('not a url');
+    await page.getByRole('button', { name: 'Create webhook' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'full URL' })).toBeVisible();
+
+    await page.getByLabel('URL', { exact: true }).fill(url);
+    await page.getByRole('button', { name: 'Create webhook' }).click();
+    const shown = page.getByLabel('New webhook secret', { exact: true });
+    await expect(shown).toContainText('whsec_');
+    const secret = (await shown.textContent()).match(/whsec_[A-Za-z0-9+/=]+/)[0];
+
+    const row = page.getByLabel('Webhook e2e-receiver, on', { exact: true });
+    await expect(row).toBeVisible();
+    await expect(row).not.toContainText(secret); // the list never shows the secret
+    await row.getByRole('button', { name: 'Send test' }).click();
+    await expect.poll(() => got.length, { timeout: 30_000 }).toBeGreaterThan(0);
+
+    // The message verifies with the secret that was shown once.
+    const m = got[0];
+    const mac = createHmac('sha256', Buffer.from(secret.slice(6), 'base64'))
+      .update(`${m.headers['webhook-id']}.${m.headers['webhook-timestamp']}.`).update(m.body).digest('base64');
+    expect(m.headers['webhook-signature']).toBe(`v1,${mac}`);
+    expect(JSON.parse(m.body.toString()).type).toBe('webhook.test');
+
+    await row.getByRole('button', { name: 'Deliveries' }).click();
+    await expect(page.getByLabel('Deliveries', { exact: true })).toContainText('Delivered');
+
+    await row.getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('button', { name: 'CONFIRM' }).click();
+    await expect(page.getByText('Webhook deleted')).toBeVisible();
+  } finally {
+    srv.close();
+  }
+});
+
+test('dashboard: insights show response times, and "no data" is not zero', async ({ page }) => {
+  await signIn(page);
+  const panel = page.getByLabel('Insights, last 7 days', { exact: true });
+  await expect(panel).toBeVisible();
+  for (const label of ['Time to acknowledge', 'Time to verified', 'Acknowledged', 'Outcome proven']) {
+    await expect(panel).toContainText(label);
+  }
+  // The seeded event was approved and verified, so time-to-verified has a real figure.
+  await expect(panel.getByLabel(/^Time to verified: /)).not.toContainText('no data');
+});
+
+test('event detail: replaying needs a reason and is recorded', async ({ page, request }) => {
+  const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
+  const auth = { Authorization: `Bearer ${(await login.json()).token}` };
+  const type = 'e2e.replay.test';
+  expect((await request.put('/v1/policies/e2e-replay', { headers: auth, data: {
+    name: 'E2E replay', event_types: [type], severities: [], initial_channels: ['fcm'], ack_required: true, ack_timeout_seconds: 600,
+    max_attempts: 3, enabled: true, require_approval: true,
+  } })).ok()).toBeTruthy();
+  const created = await request.post('/v1/events', { headers: auth, data: { type, severity: 'high', idempotency_key: 'replay-1', data: {} } });
+  const eventId = (await created.json()).event.id;
+
+  await signIn(page);
+  await goTo(page, 'Events');
+  await page.getByRole('textbox', { name: 'Search events' }).fill(eventId);
+  await page.getByRole('button', { name: new RegExp(type, 'i') }).first().click();
+
+  const replay = page.getByLabel('Replay', { exact: true });
+  await replay.getByRole('button', { name: 'Send notification again' }).click();
+  await expect(page.getByText('Say why you are replaying')).toBeVisible();
+  // A live event cannot be restarted: the button is offered only for finished events.
+  await expect(replay.getByRole('button', { name: 'Run again as new event' })).toHaveCount(0);
+
+  await replay.getByLabel('REPLAY: WHY?', { exact: true }).fill('operator never got the page');
+  await replay.getByRole('button', { name: 'Send notification again' }).click();
+  await expect(page.getByText('Notification sent again')).toBeVisible();
+
+  const tl = await (await request.get(`/v1/events/${eventId}/timeline`, { headers: auth })).json();
+  const entries = Array.isArray(tl) ? tl : tl.items || tl.timeline || [];
+  expect(entries.some((a) => a.kind === 'replay' && a.state === 'notify' && /never got the page/.test(a.message))).toBeTruthy();
 });

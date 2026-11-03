@@ -7,8 +7,10 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/zyvorai/relay/backend/internal/domain"
 	"github.com/zyvorai/relay/backend/internal/ingest"
 	"github.com/zyvorai/relay/backend/internal/service"
+	"github.com/zyvorai/relay/backend/internal/trace"
 )
 
 // ingestAlerts is the native receiver for Prometheus Alertmanager and Grafana webhooks.
@@ -35,6 +37,7 @@ func (s *Server) ingestAlerts(source string) http.HandlerFunc {
 		failed := false
 		for _, e := range ingest.Events(source, p) {
 			e.TenantID = tid
+			stampTrace(w, r, &e)
 			_, created, err := s.Service.AcceptEvent(r.Context(), e)
 			switch {
 			case err == nil && created:
@@ -58,4 +61,24 @@ func (s *Server) ingestAlerts(source string) http.HandlerFunc {
 func isPayloadRefusal(err error) bool {
 	var bad *service.InvalidPayloadError
 	return errors.As(err, &bad)
+}
+
+// stampTrace gives the event a trace context: the caller's traceparent when it sent a valid one,
+// otherwise a fresh trace. It is stored on the event (tag "traceparent"), echoed in the response,
+// and used for every outbound call made on the event's behalf.
+func stampTrace(w http.ResponseWriter, r *http.Request, e *domain.Event) {
+	p, ok := trace.Parse(r.Header.Get(trace.Header))
+	if !ok {
+		p = trace.New()
+	}
+	if e.Tags == nil {
+		e.Tags = map[string]string{}
+	}
+	// A tag the client put in the body is honoured only if it is a valid traceparent.
+	if own, set := e.Tags[trace.TagKey]; !set {
+		e.Tags[trace.TagKey] = p.String()
+	} else if _, valid := trace.Parse(own); !valid {
+		e.Tags[trace.TagKey] = p.String()
+	}
+	w.Header().Set(trace.Header, e.Tags[trace.TagKey])
 }

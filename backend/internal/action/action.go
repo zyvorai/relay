@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/zyvorai/relay/backend/internal/trace"
 	"io"
 	"net/http"
 	"strings"
@@ -115,6 +116,7 @@ func (h *HTTPExecutor) Execute(ctx context.Context, a domain.ActionIntent) (Resu
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", a.IdempotencyKey)
+	trace.Inject(ctx, req.Header)
 	c := h.Client
 	if c == nil {
 		if h.TLSInsecure {

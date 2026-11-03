@@ -8,6 +8,7 @@ import { useApp } from '../state/AppContext';
 import { GlassPanel, IconTile } from '../components/GlassKit';
 import { ControlLoopRings, dashboardRingsFromData } from '../components/dashboard/ControlLoopRings';
 import { DashboardHero, PriorityActionCard, StatusRibbon } from '../components/dashboard/DashboardHero';
+import { InsightsPanel } from '../components/dashboard/InsightsPanel';
 import { MetricTile, ProviderHealthRow, SignalBar } from '../components/dashboard/DashboardMetrics';
 import { PageHeader } from '../components/PageHeader';
 import { EventStoreCard, StoreCardSkeleton, StoreCarousel, StoreCategoryRail } from '../components/StoreCard';
@@ -151,6 +152,8 @@ export function DashboardConsole() {
           />
         ) : null}
       </View>
+
+      <InsightsPanel />
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[3], marginTop: S[4] }}>
         {d == null ? (

@@ -23,7 +23,9 @@ const (
 type replayKey struct{}
 
 // withReplay marks a context as carrying a replayed send, which must not move event state.
-func withReplay(ctx context.Context) context.Context { return context.WithValue(ctx, replayKey{}, true) }
+func withReplay(ctx context.Context) context.Context {
+	return context.WithValue(ctx, replayKey{}, true)
+}
 
 func isReplay(ctx context.Context) bool { v, _ := ctx.Value(replayKey{}).(bool); return v }
 

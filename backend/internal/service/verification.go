@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/trace"
 	"github.com/zyvorai/relay/backend/internal/verify"
 )
 
@@ -32,6 +33,7 @@ func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
 	if domain.IsTerminalState(e.State) || e.State == domain.StateCompensating {
 		return nil
 	}
+	ctx = trace.WithHeader(ctx, e.Tags[trace.TagKey])
 	if b, ok := e.Data["verification_fail"].(bool); ok && b {
 		return errors.New("simulated verification timeout")
 	}

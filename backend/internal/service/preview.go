@@ -12,6 +12,7 @@ import (
 
 	"github.com/zyvorai/relay/backend/internal/action"
 	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/trace"
 	"github.com/zyvorai/relay/backend/internal/verify"
 )
 
@@ -83,6 +84,7 @@ func (s *Service) PreviewAction(ctx context.Context, tenant, eventID, actor stri
 	if err != nil {
 		return ActionPreview{}, err
 	}
+	ctx = trace.WithHeader(ctx, e.Tags[trace.TagKey])
 	p, _ := s.policy(ctx, e)
 	out := ActionPreview{EventID: e.ID, EventState: e.State, Warnings: []string{}}
 

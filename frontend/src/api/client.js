@@ -186,6 +186,33 @@ export class RelayAPI {
   revokeApiKey(id) {
     return this.request(`/v1/api-keys/${id}`, { method: 'DELETE' });
   }
+  webhooks() {
+    return this.request('/v1/webhooks');
+  }
+  createWebhook(body) {
+    return this.request('/v1/webhooks', { method: 'POST', body: JSON.stringify(body) });
+  }
+  updateWebhook(id, body) {
+    return this.request(`/v1/webhooks/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) });
+  }
+  deleteWebhook(id) {
+    return this.request(`/v1/webhooks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+  rotateWebhookSecret(id) {
+    return this.request(`/v1/webhooks/${encodeURIComponent(id)}/rotate-secret`, { method: 'POST', body: '{}' });
+  }
+  testWebhook(id) {
+    return this.request(`/v1/webhooks/${encodeURIComponent(id)}/test`, { method: 'POST', body: '{}' });
+  }
+  webhookDeliveries(id) {
+    return this.request(`/v1/webhooks/${encodeURIComponent(id)}/deliveries`);
+  }
+  insights(days = 7) {
+    return this.request(`/v1/insights?days=${days}`);
+  }
+  replayEvent(id, stage, reason) {
+    return this.request(`/v1/events/${encodeURIComponent(id)}/replay`, { method: 'POST', body: JSON.stringify({ stage, reason }) });
+  }
   scenarios() {
     return this.request('/v1/scenarios');
   }

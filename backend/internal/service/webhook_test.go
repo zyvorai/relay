@@ -228,3 +228,21 @@ func TestTestMessageGoesEvenWhenNotSubscribed(t *testing.T) {
 		t.Fatal("unknown endpoint accepted")
 	}
 }
+
+func TestWebhookCarriesTheEventsTraceAsAChildSpan(t *testing.T) {
+	var got string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { got = r.Header.Get("traceparent") }))
+	defer srv.Close()
+	s, st, _ := whSetup(t, srv.URL, "event.accepted")
+	s.WebhookHTTP = srv.Client()
+	const tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+	e := ev("tr1", nil)
+	e.Tags = map[string]string{"traceparent": tp}
+	if _, _, err := s.AcceptEvent(context.Background(), e); err != nil {
+		t.Fatal(err)
+	}
+	drain(s, st)
+	if len(got) != 55 || got[3:35] != "4bf92f3577b34da6a3ce929d0e0e4736" || got == tp {
+		t.Fatalf("webhook must carry the same trace id with a new span id, got %q", got)
+	}
+}

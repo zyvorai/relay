@@ -125,6 +125,7 @@ func (s *Service) processCompensate(ctx context.Context, j domain.Job) error {
 	if a.State == "executed" {
 		return nil // redelivered job: already done
 	}
+	ctx = s.traced(ctx, a.TenantID, a.EventID)
 	r, err := s.Action.Execute(ctx, a)
 	if err != nil {
 		s.audit(ctx, a.TenantID, a.EventID, "compensation", "retrying", "system", err.Error(), map[string]any{"action_id": a.ID})

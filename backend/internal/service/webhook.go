@@ -13,6 +13,7 @@ import (
 
 	"github.com/zyvorai/relay/backend/internal/domain"
 	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/relay/backend/internal/trace"
 	"github.com/zyvorai/relay/backend/internal/webhook"
 )
 
@@ -121,8 +122,10 @@ func (s *Service) emitWebhook(ctx context.Context, tenant, eventID, topic string
 		return
 	}
 	var ev any
+	tp := ""
 	if e, err := s.Store.GetEvent(ctx, tenant, eventID); err == nil {
 		ev = e
+		tp = e.Tags[trace.TagKey]
 	}
 	now := s.Now()
 	for _, w := range targets {
@@ -137,7 +140,7 @@ func (s *Service) emitWebhook(ctx context.Context, tenant, eventID, topic string
 		}
 		j := domain.Job{
 			ID: domain.NewID("job"), TenantID: tenant, EventID: eventID, Kind: jobWebhookDeliver, RunAt: now, Max: webhookAttempts, Status: "pending",
-			Payload:   map[string]any{"webhook_id": w.ID, "topic": topic, "msg_id": msgID, "body": string(body)},
+			Payload:   map[string]any{"webhook_id": w.ID, "topic": topic, "msg_id": msgID, "body": string(body), "traceparent": tp},
 			CreatedAt: now, UpdatedAt: now,
 		}
 		if err := s.Store.ScheduleJob(ctx, j); err != nil {
@@ -192,6 +195,7 @@ func (s *Service) processWebhookDeliver(ctx context.Context, j domain.Job) error
 		_ = s.Store.PutWebhookDelivery(ctx, d)
 		return nil
 	}
+	ctx = trace.WithHeader(ctx, str("traceparent"))
 	c := s.WebhookHTTP
 	if c == nil {
 		c = webhook.NewClient(10 * time.Second)
@@ -211,4 +215,13 @@ func (s *Service) processWebhookDeliver(ctx context.Context, j domain.Job) error
 		return fmt.Errorf("webhook %s: %w", w.ID, sendErr)
 	}
 	return nil
+}
+
+// traced returns ctx carrying the event's trace context, so outbound calls made for the event
+// (action gateway, probes) join the trace of the request that created it.
+func (s *Service) traced(ctx context.Context, tenant, eventID string) context.Context {
+	if e, err := s.Store.GetEvent(ctx, tenant, eventID); err == nil {
+		return trace.WithHeader(ctx, e.Tags[trace.TagKey])
+	}
+	return ctx
 }

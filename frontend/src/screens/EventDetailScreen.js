@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Empty, SkeletonCard } from '../components/UI';
+import { Badge, Button, Card, Empty, Field, SkeletonCard } from '../components/UI';
 import { copyText } from '../utils/download';
 import { impactSections } from '../utils/impact.mjs';
 import { approvalProgressLine, approvalState, approveButtonLabel, tierOf } from '../utils/approval.mjs';
@@ -43,7 +43,7 @@ export function EventDetailScreen() {
 
 export function EventDetailConsole() {
   const { width } = useWindowDimensions();
-  const { C, api, selectedEvent: x, setScreen, ack, execute, confirm, loading, showToast, setError, policies, session } = useApp();
+  const { C, api, selectedEvent: x, setScreen, openEvent, ack, execute, confirm, loading, showToast, setError, policies, session } = useApp();
   const [impact, setImpact] = useState(null);
   const [impactBusy, setImpactBusy] = useState(false);
   const reviewImpact = async () => {
@@ -73,6 +73,25 @@ export function EventDetailConsole() {
   // Under dual approval the action cannot be run by hand until two different people have approved.
   const canAct = e.state === 'acknowledged' && !(tier === 'dual' && !ap.complete);
   const terminal = ['verified', 'failed', 'escalated', 'compensated'].includes(e.state);
+  const [replayReason, setReplayReason] = useState('');
+  const [replayBusy, setReplayBusy] = useState(false);
+  const replay = async (stage) => {
+    if (!replayReason.trim()) {
+      setError?.('Say why you are replaying this event. It is recorded in the audit trail.');
+      return;
+    }
+    setReplayBusy(true);
+    try {
+      const res = await api.replayEvent(e.id, stage, replayReason.trim());
+      showToast?.(stage === 'restart' ? 'Event restarted as a new event' : 'Notification sent again', 'green');
+      setReplayReason('');
+      if (stage === 'restart' && res.new_event?.id) openEvent?.(res.new_event.id);
+    } catch (err) {
+      setError?.(String(err.message || err));
+    } finally {
+      setReplayBusy(false);
+    }
+  };
 
   return (
     <>
@@ -148,6 +167,20 @@ export function EventDetailConsole() {
                 ) : null}
               </View>
             )}
+            {e.state !== 'compensating' ? (
+              <View accessibilityLabel="Replay" style={{ marginTop: S[4], paddingTop: S[3], borderTopWidth: 1, borderTopColor: C.line }}>
+                <Field label="REPLAY: WHY?" value={replayReason} onChangeText={setReplayReason} placeholder="e.g. the operator never got the page" />
+                <View style={{ flexDirection: 'row', gap: 10, marginTop: S[2], flexWrap: 'wrap' }}>
+                  <Button title="Send notification again" icon="bell" kind="secondary" compact disabled={replayBusy} onPress={() => replay('notify')} />
+                  {terminal ? (
+                    <Button title="Run again as new event" icon="repeat" kind="secondary" compact disabled={replayBusy} onPress={() => replay('restart')} />
+                  ) : null}
+                </View>
+                <Text style={{ color: C.muted, fontSize: 11, marginTop: S[2], lineHeight: 16 }}>
+                  Replays never run the action by themselves. A new event goes through the same approval as any other.
+                </Text>
+              </View>
+            ) : null}
             {apLine ? (
               <Text accessibilityLabel="Approval progress" style={{ color: C.muted, fontSize: 12, marginTop: 12 }}>
                 {apLine}
