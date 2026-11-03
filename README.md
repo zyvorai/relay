@@ -36,6 +36,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/FASALJET_WEEK2.md](docs/FASALJET_WEEK2.md) | Live FasalJet adapter credentials runbook |
 | [examples/fasaljet-adapter](examples/fasaljet-adapter) | Stub + `FASALJET_MODE=live` adapter |
 | [k8s/ha/](k8s/ha/) | Optional CloudNativePG / Patroni-class HA example |
+| [docs/ALERT_RECEIVERS.md](docs/ALERT_RECEIVERS.md) | Native Alertmanager and Grafana webhook receivers (`/v1/ingest/*`) |
 | [examples/alertmanager-webhook](examples/alertmanager-webhook) | Alertmanager/OnCall → Relay Accept |
 | [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co |
 | [docs/FASAL_PUBSUB_GATEWAY.md](docs/FASAL_PUBSUB_GATEWAY.md) | On-prem Pub/Sub-compatible gateway for Fasal (no public cloud) |

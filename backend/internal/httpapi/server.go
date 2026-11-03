@@ -19,6 +19,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/auth"
 	"github.com/zyvorai/relay/backend/internal/config"
 	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/ingest"
 	"github.com/zyvorai/relay/backend/internal/jsonschema"
 	"github.com/zyvorai/relay/backend/internal/metrics"
 	"github.com/zyvorai/relay/backend/internal/ratelimit"
@@ -90,6 +91,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/dashboard", s.authn(auth.Require(http.HandlerFunc(s.dashboard), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events", s.authn(auth.Require(http.HandlerFunc(s.events), auth.PermReadEvents)))
 	mux.Handle("POST /v1/events", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.createEvent), s.eventLimiter, tenant), auth.PermWriteEvents)))
+	mux.Handle("POST /v1/ingest/alertmanager", s.authn(auth.Require(rateLimited(s.ingestAlerts(ingest.Alertmanager), s.eventLimiter, tenant), auth.PermWriteEvents)))
+	mux.Handle("POST /v1/ingest/grafana", s.authn(auth.Require(rateLimited(s.ingestAlerts(ingest.Grafana), s.eventLimiter, tenant), auth.PermWriteEvents)))
 	mux.Handle("GET /v1/events/export", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.exportEvents), s.exportLimiter, tenant), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}", s.authn(auth.Require(http.HandlerFunc(s.eventDetail), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}/timeline", s.authn(auth.Require(http.HandlerFunc(s.timeline), auth.PermReadEvents)))

@@ -294,6 +294,34 @@ paths:
           description: Missing type or idempotency_key, or the data violates the matched policy's payload_schema (then the body lists violations)
           content: {application/json: {schema: {$ref: '#/components/schemas/PayloadViolations'}}}
         '429': {description: Rate limited}
+  /v1/ingest/alertmanager:
+    post:
+      summary: Native Prometheus Alertmanager webhook receiver (one event per alert)
+      description: |
+        Point an Alertmanager `webhook_configs` entry here with a bearer token (an operator API key is
+        enough). Each alert becomes an event of type `alert.<alertname>`, source `alertmanager`, with a
+        deterministic idempotency key (fingerprint, status, start time), so a retried batch creates no
+        duplicates. Resolutions are info severity. Up to 500 alerts per request.
+        200 means every alert was accepted, was already known, or was refused by its policy (listed in
+        `rejected`; not retried). 503 means at least one alert could not be stored; retry the batch.
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: 'Counts: accepted, duplicates, rejected[], retry'}
+        '400': {description: Invalid JSON}
+        '413': {description: More than 500 alerts}
+        '429': {description: Rate limited}
+        '503': {description: At least one alert could not be stored; retry}
+  /v1/ingest/grafana:
+    post:
+      summary: Native Grafana unified-alerting webhook receiver
+      description: Same contract as the Alertmanager receiver; source is `grafana` and dashboard, panel and silence links and query values are kept in `data`.
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses:
+        '200': {description: 'Counts: accepted, duplicates, rejected[], retry'}
+        '400': {description: Invalid JSON}
+        '413': {description: More than 500 alerts}
+        '429': {description: Rate limited}
+        '503': {description: At least one alert could not be stored; retry}
   /v1/events/export:
     get:
       summary: Export the tenant's events as NDJSON (default) or CSV, newest first. Rate limited to 6/min per tenant
