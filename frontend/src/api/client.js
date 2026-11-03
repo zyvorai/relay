@@ -146,6 +146,33 @@ export class RelayAPI {
   purgeTenant(id) {
     return this.request(`/v1/tenants/${id}/purge`, { method: 'POST', body: JSON.stringify({ confirm: id }) });
   }
+  // Server-side export of every matching event (not just the loaded page).
+  // Returns { text, filename, count }; the body is CSV or NDJSON, never parsed.
+  async exportEvents({ format = 'csv', severity, type, state, from, to, limit } = {}) {
+    const qs = new URLSearchParams({ format });
+    const filters = { severity: severity === 'all' ? '' : severity, type, state, from, to, limit };
+    for (const [k, v] of Object.entries(filters)) {
+      if (v !== undefined && v !== null && v !== '') qs.set(k, String(v));
+    }
+    const headers = {};
+    if (this.token) headers.Authorization = `Bearer ${this.token}`;
+    const res = await fetch(`${this.baseURL}/v1/events/export?${qs}`, { headers });
+    const text = await res.text();
+    if (!res.ok) {
+      let msg = `HTTP ${res.status}`;
+      try {
+        msg = JSON.parse(text).error || msg;
+      } catch {
+        // not JSON: keep the status text
+      }
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    const disposition = res.headers?.get?.('Content-Disposition') || '';
+    const name = /filename="([^"]+)"/.exec(disposition);
+    return { text, filename: name ? name[1] : `relay-events.${format}`, count: Number(res.headers?.get?.('X-Export-Count')) || 0 };
+  }
   apiKeys() {
     return this.request('/v1/api-keys');
   }

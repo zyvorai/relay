@@ -24,6 +24,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/forge"
 	"github.com/zyvorai/relay/backend/internal/httpapi"
 	"github.com/zyvorai/relay/backend/internal/notify"
+	"github.com/zyvorai/relay/backend/internal/retention"
 	"github.com/zyvorai/relay/backend/internal/service"
 	"github.com/zyvorai/relay/backend/internal/store"
 	"github.com/zyvorai/relay/backend/internal/storefactory"
@@ -184,6 +185,8 @@ func main() {
 		BatchSize:       cfg.JobBatchSize,
 		Lease:           30 * time.Second,
 	})
+
+	go retention.Run(ctx, st, cfg.EventRetentionDays, time.Hour, logger)
 
 	webUIEmbedded := false
 	if h, ok := webui.Handler(); ok {

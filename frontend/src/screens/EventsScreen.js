@@ -68,6 +68,20 @@ export function EventsScreen() {
     }
   }, [api, limit, setError]);
 
+  const [exportingAll, setExportingAll] = useState(false);
+  const exportAll = useCallback(async () => {
+    setExportingAll(true);
+    try {
+      const { text, filename, count } = await api.exportEvents({ format: 'csv', severity });
+      const ok = downloadText(filename, text, 'text/csv');
+      showToast?.(ok ? `Exported ${count || 'all'} events as CSV` : 'Export is only available in the browser', ok ? 'green' : 'amber');
+    } catch (e) {
+      setError?.(String(e.message || e));
+    } finally {
+      setExportingAll(false);
+    }
+  }, [api, severity, showToast, setError]);
+
   const exportAs = useCallback(
     (kind) => {
       if (!shown.length) return;
@@ -111,6 +125,7 @@ export function EventsScreen() {
         sub={`${shown.length} shown · ${live === 'live' ? 'live stream' : 'polling'} · press / to search, j/k to move`}
         right={
           <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button title={exportingAll ? 'Exporting…' : 'Export all'} icon="download" kind="secondary" compact disabled={exportingAll} onPress={exportAll} />
             <Button title="Export CSV" icon="download" kind="secondary" compact disabled={!shown.length} onPress={() => exportAs('csv')} />
             <Button title="JSON" icon="download" kind="secondary" compact disabled={!shown.length} onPress={() => exportAs('json')} />
           </View>

@@ -516,16 +516,102 @@ func (s *Store) DeleteEventsByType(ctx context.Context, tenant string, types []s
 		return 0, tx.Commit(ctx)
 	}
 
+	if err := deleteEventIDsTx(ctx, tx, tenant, ids); err != nil {
+		return 0, err
+	}
+	return len(ids), tx.Commit(ctx)
+}
+
+// deleteEventIDsTx removes the given events of tenant plus every row that
+// references them, inside tx.
+func deleteEventIDsTx(ctx context.Context, tx pgx.Tx, tenant string, ids []string) error {
 	refTables := []string{"relay_jobs", "relay_outbox", "relay_audit", "relay_acks", "relay_notifications", "relay_actions", "relay_verifications"}
 	for _, tbl := range refTables {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE tenant_id=$1 AND event_id=ANY($2)`, tenant, ids); err != nil {
-			return 0, fmt.Errorf("purge %s: %w", tbl, err)
+			return fmt.Errorf("purge %s: %w", tbl, err)
 		}
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM relay_events WHERE tenant_id=$1 AND id=ANY($2)`, tenant, ids); err != nil {
-		return 0, fmt.Errorf("purge relay_events: %w", err)
+		return fmt.Errorf("purge relay_events: %w", err)
 	}
-	return len(ids), tx.Commit(ctx)
+	return nil
+}
+
+func (s *Store) DeleteFinishedEventsBefore(ctx context.Context, cutoff time.Time, states []string, limit int) (int, error) {
+	if len(states) == 0 {
+		return 0, nil
+	}
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback(ctx)
+	rows, err := tx.Query(ctx, `SELECT tenant_id, id FROM relay_events WHERE state=ANY($1) AND updated_at < $2 ORDER BY updated_at ASC LIMIT $3`, states, cutoff, limit)
+	if err != nil {
+		return 0, err
+	}
+	byTenant := map[string][]string{}
+	n := 0
+	for rows.Next() {
+		var t, id string
+		if err := rows.Scan(&t, &id); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		byTenant[t] = append(byTenant[t], id)
+		n++
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	for t, ids := range byTenant {
+		if err := deleteEventIDsTx(ctx, tx, t, ids); err != nil {
+			return 0, err
+		}
+	}
+	return n, tx.Commit(ctx)
+}
+
+func (s *Store) ListEventsFiltered(ctx context.Context, t string, f store.EventFilter, limit int) ([]domain.Event, error) {
+	q := `SELECT ` + eventCols + ` FROM relay_events WHERE tenant_id=$1`
+	args := []any{t}
+	add := func(cond string, v any) {
+		args = append(args, v)
+		q += fmt.Sprintf(" AND "+cond, len(args))
+	}
+	if !f.From.IsZero() {
+		add("accepted_at >= $%d", f.From)
+	}
+	if !f.To.IsZero() {
+		add("accepted_at < $%d", f.To)
+	}
+	if f.Type != "" {
+		add("type = $%d", f.Type)
+	}
+	if f.Severity != "" {
+		add("severity = $%d", f.Severity)
+	}
+	if f.State != "" {
+		add("state = $%d", f.State)
+	}
+	args = append(args, limit)
+	q += fmt.Sprintf(" ORDER BY accepted_at DESC LIMIT $%d", len(args))
+	rows, err := s.pool.Query(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Event{}
+	for rows.Next() {
+		e, er := scanEvent(rows)
+		if er != nil {
+			return nil, er
+		}
+		hydrateForgeDecision(&e)
+		out = append(out, e)
+	}
+	return out, rows.Err()
 }
 
 func (s *Store) AppendAdminAudit(ctx context.Context, a domain.AdminAuditEntry) error {

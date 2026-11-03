@@ -39,6 +39,7 @@ type Server struct {
 	loginLimiter  *ratelimit.Limiter // keyed by client IP
 	eventLimiter  *ratelimit.Limiter // keyed by tenant
 	tenantLimiter *ratelimit.Limiter // keyed by actor — tenant creation, superadmin-only
+	exportLimiter *ratelimit.Limiter // keyed by tenant — bulk event export is heavy
 }
 
 func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
@@ -68,6 +69,7 @@ func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
 		loginLimiter:  ratelimit.New(loginLimit, time.Minute),
 		eventLimiter:  ratelimit.New(eventLimit, time.Minute),
 		tenantLimiter: ratelimit.New(20, time.Minute),
+		exportLimiter: ratelimit.New(6, time.Minute),
 	}
 }
 
@@ -85,6 +87,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/dashboard", s.authn(auth.Require(http.HandlerFunc(s.dashboard), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events", s.authn(auth.Require(http.HandlerFunc(s.events), auth.PermReadEvents)))
 	mux.Handle("POST /v1/events", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.createEvent), s.eventLimiter, tenant), auth.PermWriteEvents)))
+	mux.Handle("GET /v1/events/export", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.exportEvents), s.exportLimiter, tenant), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}", s.authn(auth.Require(http.HandlerFunc(s.eventDetail), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}/timeline", s.authn(auth.Require(http.HandlerFunc(s.timeline), auth.PermReadEvents)))
 	mux.Handle("POST /v1/events/{id}/ack", s.authn(auth.Require(http.HandlerFunc(s.ack), auth.PermAckEvents)))

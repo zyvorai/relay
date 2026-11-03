@@ -301,3 +301,19 @@ is marked as a prerelease and does not move `:latest`.
 To rehearse without publishing, run **Actions → Release → Run workflow** (it builds
 everything and keeps the tarballs for three days), or build locally with
 `scripts/release-build.sh v1.2.3`.
+
+## Data retention and export
+
+**Retention.** By default Relay keeps every event forever. Set `RELAY_EVENT_RETENTION_DAYS` (minimum 7) to delete old events automatically; a sweep runs at startup and then hourly.
+
+- Only **finished** events are deleted (`verified`, `failed`, `escalated`), together with their timeline, acknowledgements, notifications, actions, verifications and jobs. Anything still in flight is kept however old it is, so an accepted event is never lost mid-loop.
+- Age is measured from the event's last update, not from when it was accepted.
+- Deleting an event also frees its **idempotency key**. Duplicate suppression therefore holds within the retention window only. Keep the window longer than your clients' longest retry horizon, which is why values below 7 days are raised to 7.
+- Each sweep is bounded (up to 100,000 events) and logged (`event retention swept`). Admin audit entries are not touched.
+
+**Export.** `GET /v1/events/export` (any role that can read events, including a viewer API key) streams the tenant's events as NDJSON (default) or CSV (`?format=csv`), newest first. Filters: `from`, `to` (RFC 3339 or `YYYY-MM-DD`; a bare `to` date includes that day), `type`, `severity`, `state`, `limit` (default 10,000, max 100,000). The console's **Export all** button on Events uses it. It is limited to 6 requests per minute per tenant. Export before shortening retention if you need the history.
+
+```bash
+curl -H "Authorization: Bearer $RELAY_KEY" \
+  "https://relay.example/v1/events/export?format=csv&from=2026-10-01&severity=critical" -o critical.csv
+```

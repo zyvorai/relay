@@ -57,6 +57,9 @@ type Config struct {
 	TLSInsecure        bool   // skip TLS verify on outbound action gateway HTTPS (lab only)
 	LoginRateLimit     int    // max POST /v1/auth/login attempts per client IP per minute
 	EventRateLimit     int    // max POST /v1/events per tenant per minute
+	// EventRetentionDays deletes finished (verified/failed/escalated) events older than
+	// this many days; 0 keeps everything. Minimum 7 (see internal/retention).
+	EventRetentionDays int
 }
 
 func env(k, d string) string {
@@ -142,5 +145,6 @@ func Load() Config {
 		TLSInsecure:    envBool("RELAY_TLS_INSECURE", false),
 		LoginRateLimit: envInt("RELAY_LOGIN_RATE_LIMIT", 10),
 		EventRateLimit: envInt("RELAY_EVENT_RATE_LIMIT", 300),
+		EventRetentionDays: envInt("RELAY_EVENT_RETENTION_DAYS", 0),
 	}
 }

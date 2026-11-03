@@ -14,11 +14,27 @@ var ErrDuplicate = errors.New("duplicate idempotency key")
 var ErrNotFound = errors.New("not found")
 var ErrConflict = errors.New("conflict")
 
+// EventFilter narrows ListEventsFiltered. Zero values mean "no constraint".
+// From is inclusive and To exclusive, both compared with the event's accepted_at.
+type EventFilter struct {
+	From, To time.Time
+	Type     string
+	Severity string
+	State    string
+}
+
 type Store interface {
 	Health(ctx context.Context) error
 	CreateEvent(ctx context.Context, e domain.Event, initial domain.Job, audit domain.AuditEntry) (bool, domain.Event, error)
 	GetEvent(ctx context.Context, tenant, id string) (domain.Event, error)
 	ListEvents(ctx context.Context, tenant string, limit int) ([]domain.Event, error)
+	// ListEventsFiltered returns events matching f, newest first, at most limit (limit > 0).
+	ListEventsFiltered(ctx context.Context, tenant string, f EventFilter, limit int) ([]domain.Event, error)
+	// DeleteFinishedEventsBefore deletes up to limit events (across all tenants) whose state
+	// is one of states and whose updated_at is before cutoff, together with every row that
+	// references them (jobs, outbox, audits, acks, notifications, actions, verifications and
+	// their idempotency indexes). In-flight events are never matched. Returns the number deleted.
+	DeleteFinishedEventsBefore(ctx context.Context, cutoff time.Time, states []string, limit int) (int, error)
 	UpdateEventState(ctx context.Context, tenant, id, state string, at time.Time) error
 	// MergeEventTags merges tags into the event (and syncs forge_decision_record_id when present).
 	MergeEventTags(ctx context.Context, tenant, id string, tags map[string]string, at time.Time) error

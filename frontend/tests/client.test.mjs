@@ -149,3 +149,54 @@ test('setBaseURL() strips a trailing slash and ignores an empty value', () => {
   api.setBaseURL('');
   assert.equal(api.baseURL, 'http://other.local');
 });
+
+test('exportEvents() builds the query, skips empty filters and reads the filename', async () => {
+  const original = global.fetch;
+  const calls = [];
+  global.fetch = async (url, options) => {
+    calls.push({ url, options });
+    return {
+      ok: true,
+      status: 200,
+      text: async () => 'id,type\ne1,x\n',
+      headers: { get: (h) => ({ 'Content-Disposition': 'attachment; filename="relay-events-demo-20261103.csv"', 'X-Export-Count': '7' })[h] },
+    };
+  };
+  try {
+    const api = new RelayAPI('http://test.local');
+    api.setToken('tok');
+    const out = await api.exportEvents({ format: 'csv', severity: 'high', type: '', state: undefined, limit: 500 });
+    assert.deepEqual(out, { text: 'id,type\ne1,x\n', filename: 'relay-events-demo-20261103.csv', count: 7 });
+    const url = new URL(calls[0].url);
+    assert.equal(url.pathname, '/v1/events/export');
+    assert.equal(url.searchParams.get('format'), 'csv');
+    assert.equal(url.searchParams.get('severity'), 'high');
+    assert.equal(url.searchParams.get('limit'), '500');
+    assert.equal(url.searchParams.has('type'), false);
+    assert.equal(url.searchParams.has('state'), false);
+    assert.equal(calls[0].options.headers.Authorization, 'Bearer tok');
+
+    // "all" severity means no severity filter.
+    await api.exportEvents({ severity: 'all' });
+    assert.equal(new URL(calls[1].url).searchParams.has('severity'), false);
+  } finally {
+    global.fetch = original;
+  }
+});
+
+test('exportEvents() falls back to a default filename and surfaces server errors', async () => {
+  await withFetch(
+    () => ({ status: 200, body: 'id\n' }),
+    async () => {
+      const out = await new RelayAPI('http://test.local').exportEvents({ format: 'ndjson' });
+      assert.equal(out.filename, 'relay-events.ndjson');
+      assert.equal(out.count, 0);
+    },
+  );
+  await withFetch(
+    () => ({ status: 429, body: { error: 'rate limit exceeded, try again shortly' } }),
+    async () => {
+      await assert.rejects(new RelayAPI('http://test.local').exportEvents(), (e) => e.status === 429 && /rate limit/.test(e.message));
+    },
+  );
+});

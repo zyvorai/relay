@@ -18,6 +18,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/config"
 	"github.com/zyvorai/relay/backend/internal/domain"
 	"github.com/zyvorai/relay/backend/internal/notify"
+	"github.com/zyvorai/relay/backend/internal/ratelimit"
 	"github.com/zyvorai/relay/backend/internal/service"
 	"github.com/zyvorai/relay/backend/internal/store/memory"
 )
@@ -30,11 +31,18 @@ type keyEnv struct {
 	admin   string // JWT for an admin of t1
 }
 
-func newKeyEnv(t *testing.T) *keyEnv {
+// newKeyEnv builds a server with the default (production) rate limits.
+func newKeyEnv(t *testing.T) *keyEnv { return newKeyEnvLimit(t, 0) }
+
+// newKeyEnvLimit is newKeyEnv with the export limit raised to exportPerMin (0 keeps the default).
+func newKeyEnvLimit(t *testing.T, exportPerMin int) *keyEnv {
 	t.Helper()
 	st := memory.New()
 	svc := service.New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, action.NewMock(), "events")
 	srv := New(config.Config{JWTSecret: "test-secret", Tenant: "t1"}, svc, nil)
+	if exportPerMin > 0 {
+		srv.exportLimiter = ratelimit.New(exportPerMin, time.Minute)
+	}
 	for _, id := range []string{"t1", "t2"} {
 		if err := st.PutTenant(t.Context(), domain.Tenant{ID: id, Status: "active"}); err != nil {
 			t.Fatal(err)

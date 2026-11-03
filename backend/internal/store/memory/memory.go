@@ -130,6 +130,33 @@ func (s *Store) ListEvents(_ context.Context, t string, limit int) ([]domain.Eve
 	return out, nil
 }
 
+func (s *Store) ListEventsFiltered(_ context.Context, t string, f store.EventFilter, limit int) ([]domain.Event, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Event{}
+	for key, e := range s.events {
+		if !strings.HasPrefix(key, t+"/") {
+			continue
+		}
+		if !f.From.IsZero() && e.AcceptedAt.Before(f.From) {
+			continue
+		}
+		if !f.To.IsZero() && !e.AcceptedAt.Before(f.To) {
+			continue
+		}
+		if (f.Type != "" && e.Type != f.Type) || (f.Severity != "" && e.Severity != f.Severity) || (f.State != "" && e.State != f.State) {
+			continue
+		}
+		hydrateForgeDecision(&e)
+		out = append(out, e)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].AcceptedAt.After(out[j].AcceptedAt) })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
 func (s *Store) UpdateEventState(_ context.Context, t, id, state string, at time.Time) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -505,40 +532,87 @@ func (s *Store) DeleteEventsByType(_ context.Context, tenant string, types []str
 		wantType[t] = true
 	}
 	prefix := tenant + "/"
-	deletedIDs := map[string]bool{}
+	ids := map[string]bool{}
 	for key, e := range s.events {
 		if strings.HasPrefix(key, prefix) && wantType[e.Type] {
-			deletedIDs[e.ID] = true
-			delete(s.events, key)
-			delete(s.eventIdem, k(tenant, e.IdempotencyKey))
-			delete(s.audits, k(tenant, e.ID))
-			delete(s.acks, k(tenant, e.ID))
-			delete(s.verifications, k(tenant, e.ID))
+			ids[e.ID] = true
 		}
 	}
+	return s.deleteEventIDsLocked(tenant, ids), nil
+}
+
+// deleteEventIDsLocked removes the given events of tenant plus everything that
+// references them. Caller holds s.mu.
+func (s *Store) deleteEventIDsLocked(tenant string, ids map[string]bool) int {
+	prefix := tenant + "/"
+	for id := range ids {
+		key := k(tenant, id)
+		if e, ok := s.events[key]; ok {
+			delete(s.eventIdem, k(tenant, e.IdempotencyKey))
+		}
+		delete(s.events, key)
+		delete(s.audits, key)
+		delete(s.acks, key)
+		delete(s.verifications, key)
+	}
 	for key, j := range s.jobs {
-		if strings.HasPrefix(key, prefix) && deletedIDs[j.EventID] {
+		if strings.HasPrefix(key, prefix) && ids[j.EventID] {
 			delete(s.jobs, key)
 		}
 	}
 	for key, ob := range s.outbox {
-		if strings.HasPrefix(key, prefix) && deletedIDs[ob.EventID] {
+		if strings.HasPrefix(key, prefix) && ids[ob.EventID] {
 			delete(s.outbox, key)
 		}
 	}
 	for key, n := range s.notifications {
-		if strings.HasPrefix(key, prefix) && deletedIDs[n.EventID] {
+		if strings.HasPrefix(key, prefix) && ids[n.EventID] {
 			delete(s.notifications, key)
 			delete(s.notificationIdem, k(tenant, n.IdempotencyKey))
 		}
 	}
 	for key, a := range s.actions {
-		if strings.HasPrefix(key, prefix) && deletedIDs[a.EventID] {
+		if strings.HasPrefix(key, prefix) && ids[a.EventID] {
 			delete(s.actions, key)
 			delete(s.actionIdem, k(tenant, a.IdempotencyKey))
 		}
 	}
-	return len(deletedIDs), nil
+	return len(ids)
+}
+
+func (s *Store) DeleteFinishedEventsBefore(_ context.Context, cutoff time.Time, states []string, limit int) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	want := map[string]bool{}
+	for _, st := range states {
+		want[st] = true
+	}
+	type ref struct {
+		tenant, id string
+		at         time.Time
+	}
+	var old []ref
+	for _, e := range s.events {
+		if want[e.State] && e.UpdatedAt.Before(cutoff) {
+			old = append(old, ref{e.TenantID, e.ID, e.UpdatedAt})
+		}
+	}
+	sort.Slice(old, func(i, j int) bool { return old[i].at.Before(old[j].at) })
+	if limit > 0 && len(old) > limit {
+		old = old[:limit]
+	}
+	byTenant := map[string]map[string]bool{}
+	for _, r := range old {
+		if byTenant[r.tenant] == nil {
+			byTenant[r.tenant] = map[string]bool{}
+		}
+		byTenant[r.tenant][r.id] = true
+	}
+	n := 0
+	for tenant, ids := range byTenant {
+		n += s.deleteEventIDsLocked(tenant, ids)
+	}
+	return n, nil
 }
 
 func (s *Store) AppendAdminAudit(_ context.Context, a domain.AdminAuditEntry) error {

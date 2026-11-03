@@ -235,3 +235,115 @@ func TestAPIKeyLifecycle(t *testing.T) {
 		t.Fatal("purge must not touch other tenants' keys")
 	}
 }
+
+func seedPG(t *testing.T, s *Store, tenant, id, typ, sev, state, idem string, at time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	e := domain.Event{ID: id, TenantID: tenant, Type: typ, Source: "test", Severity: sev, State: domain.StateAccepted, IdempotencyKey: idem, Data: map[string]any{}, OccurredAt: at, AcceptedAt: at, UpdatedAt: at}
+	j := domain.Job{TenantID: tenant, ID: "job-" + id, EventID: id, Kind: "notify", RunAt: at, Max: 5, Status: "pending", CreatedAt: at, UpdatedAt: at}
+	a := domain.AuditEntry{TenantID: tenant, EventID: id, At: at, Kind: "event.accepted", State: domain.StateAccepted, Actor: "test", Message: "accepted"}
+	if _, _, err := s.CreateEvent(ctx, e, j, a); err != nil {
+		t.Fatal(err)
+	}
+	if state != domain.StateAccepted {
+		if err := s.UpdateEventState(ctx, tenant, id, state, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestListEventsFiltered(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	base := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+	seedPG(t, s, "acme", "e1", "irrigation.required", "high", domain.StateVerified, "i1", base)
+	seedPG(t, s, "acme", "e2", "irrigation.required", "info", domain.StateAccepted, "i2", base.Add(24*time.Hour))
+	seedPG(t, s, "acme", "e3", "disease.risk", "high", domain.StateFailed, "i3", base.Add(48*time.Hour))
+	seedPG(t, s, "beta", "e4", "irrigation.required", "high", domain.StateVerified, "i4", base)
+
+	ids := func(f store.EventFilter, limit int) string {
+		evs, err := s.ListEventsFiltered(ctx, "acme", f, limit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := ""
+		for _, e := range evs {
+			out += e.ID + ","
+		}
+		return out
+	}
+	for name, tc := range map[string]struct {
+		f     store.EventFilter
+		limit int
+		want  string
+	}{
+		"all newest first": {store.EventFilter{}, 10, "e3,e2,e1,"},
+		"limit":            {store.EventFilter{}, 2, "e3,e2,"},
+		"type":             {store.EventFilter{Type: "irrigation.required"}, 10, "e2,e1,"},
+		"severity":         {store.EventFilter{Severity: "high"}, 10, "e3,e1,"},
+		"state":            {store.EventFilter{State: domain.StateFailed}, 10, "e3,"},
+		"from inclusive":   {store.EventFilter{From: base.Add(24 * time.Hour)}, 10, "e3,e2,"},
+		"to exclusive":     {store.EventFilter{To: base.Add(24 * time.Hour)}, 10, "e1,"},
+		"combined":         {store.EventFilter{Type: "irrigation.required", Severity: "high", From: base, To: base.Add(time.Hour)}, 10, "e1,"},
+		"no match":         {store.EventFilter{Type: "nope"}, 10, ""},
+	} {
+		if got := ids(tc.f, tc.limit); got != tc.want {
+			t.Errorf("%s: got %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
+func TestDeleteFinishedEventsBefore(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
+	old := now.Add(-40 * 24 * time.Hour)
+	cutoff := now.Add(-30 * 24 * time.Hour)
+	finished := []string{domain.StateVerified, domain.StateFailed, domain.StateEscalated}
+
+	seedPG(t, s, "acme", "old-verified", "t", "info", domain.StateVerified, "k1", old)
+	seedPG(t, s, "acme", "old-failed", "t", "info", domain.StateFailed, "k2", old.Add(time.Hour))
+	seedPG(t, s, "beta", "old-verified-b", "t", "info", domain.StateVerified, "k3", old)
+	seedPG(t, s, "acme", "recent-verified", "t", "info", domain.StateVerified, "k4", now.Add(-24*time.Hour))
+	seedPG(t, s, "acme", "old-awaiting", "t", "info", domain.StateAwaitingAck, "k5", old)
+	seedPG(t, s, "acme", "old-accepted", "t", "info", domain.StateAccepted, "k6", old)
+
+	n, err := s.DeleteFinishedEventsBefore(ctx, cutoff, finished, 100)
+	if err != nil || n != 3 {
+		t.Fatalf("deleted %d err=%v, want 3", n, err)
+	}
+	left, _ := s.ListEvents(ctx, "acme", 100)
+	got := map[string]bool{}
+	for _, e := range left {
+		got[e.ID] = true
+	}
+	if len(left) != 3 || !got["recent-verified"] || !got["old-awaiting"] || !got["old-accepted"] {
+		t.Fatalf("survivors wrong: %v", got)
+	}
+	if b, _ := s.ListEvents(ctx, "beta", 100); len(b) != 0 {
+		t.Fatal("beta's old verified event must be deleted")
+	}
+	if tl, _ := s.Timeline(ctx, "acme", "old-verified"); len(tl) != 0 {
+		t.Fatal("timeline must be deleted with the event")
+	}
+	var jobs int
+	_ = s.pool.QueryRow(ctx, `SELECT count(*) FROM relay_jobs WHERE event_id IN ('old-verified','old-failed','old-verified-b')`).Scan(&jobs)
+	if jobs != 0 {
+		t.Fatalf("jobs of deleted events survived: %d", jobs)
+	}
+	// The idempotency key of a deleted event is free again.
+	e := domain.Event{ID: "again", TenantID: "acme", Type: "t", State: domain.StateAccepted, IdempotencyKey: "k1", Data: map[string]any{}, OccurredAt: now, AcceptedAt: now, UpdatedAt: now}
+	created, _, err := s.CreateEvent(ctx, e, domain.Job{TenantID: "acme", ID: "job-again", EventID: "again", Kind: "notify", RunAt: now, Max: 5, Status: "pending", CreatedAt: now, UpdatedAt: now},
+		domain.AuditEntry{TenantID: "acme", EventID: "again", At: now, Kind: "event.accepted", State: domain.StateAccepted, Actor: "test"})
+	if err != nil || !created {
+		t.Fatalf("key reuse after retention: created=%v err=%v", created, err)
+	}
+	if n, _ := s.DeleteFinishedEventsBefore(ctx, cutoff, finished, 100); n != 0 {
+		t.Fatalf("second sweep deleted %d", n)
+	}
+	if n, _ := s.DeleteFinishedEventsBefore(ctx, now, nil, 10); n != 0 {
+		t.Fatal("empty state list must delete nothing")
+	}
+}

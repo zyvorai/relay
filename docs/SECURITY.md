@@ -35,6 +35,7 @@ Machine clients (sensor gateways, Alertmanager, scripts) should use an API key i
 |---|---|---|---|
 | `POST /v1/auth/login` | client IP (`X-Forwarded-For` first hop, else `RemoteAddr`) | 10/min | `RELAY_LOGIN_RATE_LIMIT` |
 | `POST /v1/events` | tenant | 300/min | `RELAY_EVENT_RATE_LIMIT` |
+| `GET /v1/events/export` | tenant | 6/min | not configurable — a full export is heavy |
 | `PUT /v1/tenants/{id}` | actor (superadmin username) | 20/min | not configurable — superadmin-only, low-risk actor pool |
 
 A limited request gets `429 {"error": "rate limit exceeded, try again shortly"}`. `clientIP`'s `X-Forwarded-For` trust is an abuse-prevention heuristic, not an identity boundary — Relay is typically deployed behind a trusted reverse proxy/ingress; without one, a client can spoof the header (it just defeats its own rate limit, not another client's).
