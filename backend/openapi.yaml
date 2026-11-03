@@ -24,6 +24,103 @@ components:
         idempotency_key: {type: string}
         correlation_id: {type: string}
         data: {type: object, additionalProperties: true}
+    Error:
+      type: object
+      properties: {error: {type: string}}
+    PayloadViolations:
+      description: The event's data does not satisfy the matched policy's payload_schema. The event was not stored.
+      type: object
+      properties:
+        error: {type: string}
+        policy_id: {type: string}
+        violations: {type: array, items: {type: string, examples: ['data.zone: required property is missing']}}
+    EscalationStep:
+      type: object
+      properties:
+        after_seconds: {type: integer}
+        channel: {type: string}
+        template: {type: string}
+    PayloadSchema:
+      description: |
+        Optional JSON-schema subset enforced on event data. Supported keywords: type, required, properties,
+        additionalProperties (true or false), enum, const, minimum, maximum, exclusiveMinimum, exclusiveMaximum,
+        minLength, maxLength, pattern, items (single schema), minItems, maxItems, plus annotations. Any other
+        keyword is rejected with 400 when the policy is saved.
+      type: object
+      additionalProperties: true
+    Policy:
+      type: object
+      required: [name, event_types]
+      properties:
+        id: {type: string, description: Taken from the path on PUT}
+        tenant_id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        event_types: {type: array, items: {type: string}, description: 'Event types this policy covers; "*" matches all'}
+        severities: {type: array, items: {type: string}, description: Empty matches every severity}
+        initial_channels: {type: array, items: {type: string}}
+        ack_required: {type: boolean}
+        ack_timeout_seconds: {type: integer}
+        escalations: {type: array, items: {$ref: '#/components/schemas/EscalationStep'}}
+        require_approval: {type: boolean}
+        decision_backend: {type: string, enum: [native, forge]}
+        verify_action: {type: boolean}
+        verification_ttl_seconds: {type: integer}
+        max_attempts: {type: integer}
+        enabled: {type: boolean}
+        labels: {type: object, additionalProperties: {type: string}}
+        payload_schema: {$ref: '#/components/schemas/PayloadSchema'}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    APIKey:
+      type: object
+      properties:
+        id: {type: string, description: 'Public part of the key (8 hex chars)'}
+        tenant_id: {type: string}
+        name: {type: string}
+        role: {type: string, enum: [viewer, operator, admin]}
+        created_by: {type: string}
+        created_at: {type: string, format: date-time}
+        last_used_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        revoked_at: {type: string, format: date-time}
+    Tenant:
+      type: object
+      properties:
+        id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        status: {type: string, enum: [active, purged]}
+        builtin: {type: boolean}
+        template_id: {type: string}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    Job:
+      description: A durable background job (a dead-lettered one when returned by /v1/dlq)
+      type: object
+      properties:
+        id: {type: string}
+        tenant_id: {type: string}
+        event_id: {type: string}
+        kind: {type: string}
+        run_at: {type: string, format: date-time}
+        attempts: {type: integer}
+        max_attempts: {type: integer}
+        status: {type: string}
+        last_error: {type: string}
+        payload: {type: object, additionalProperties: true}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    AdminAuditEntry:
+      type: object
+      properties:
+        seq: {type: integer}
+        tenant_id: {type: string}
+        actor: {type: string, description: 'A user name, or key:<name> for an API key'}
+        action: {type: string, examples: [apikey.create]}
+        target: {type: string}
+        at: {type: string, format: date-time}
+        details: {type: object, additionalProperties: true}
     Ack:
       type: object
       properties:
@@ -84,6 +181,19 @@ paths:
               required: [id_token]
               properties: {id_token: {type: string}}
       responses: {'200': {description: Session token from ID token}}
+  /v1/auth/oidc/callback:
+    post:
+      security: []
+      summary: Browser redirect leg of the OIDC code flow (PKCE); exchanges the authorization code for a session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties: {code: {type: string}, code_verifier: {type: string}, redirect_uri: {type: string}}
+      responses: {'200': {description: Session token}, '501': {description: OIDC not configured}}
   /v1/stream:
     get:
       summary: SSE reliability event stream
@@ -93,13 +203,27 @@ paths:
       responses: {'200': {description: Reliability KPIs}}
   /v1/events:
     get:
-      responses: {'200': {description: Event list}}
+      summary: List the tenant's most recent events, newest first
+      parameters:
+        - {in: query, name: limit, schema: {type: integer, default: 100}}
+      responses:
+        '200':
+          description: Event list
+          content:
+            application/json:
+              schema: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/Event'}}}}
     post:
-      summary: 'Durably accept an event; duplicate idempotency keys return the original event.'
+      summary: 'Durably accept an event; duplicate idempotency keys return the original event. Rate limited per tenant.'
       requestBody:
         required: true
         content: {application/json: {schema: {$ref: '#/components/schemas/Event'}}}
-      responses: {'202': {description: Accepted}, '200': {description: Duplicate suppressed}}
+      responses:
+        '202': {description: 'Accepted. Body: {event, created: true, duplicate: false}'}
+        '200': {description: 'Duplicate suppressed. Body: {event, created: false, duplicate: true}'}
+        '422':
+          description: Missing type or idempotency_key, or the data violates the matched policy's payload_schema (then the body lists violations)
+          content: {application/json: {schema: {$ref: '#/components/schemas/PayloadViolations'}}}
+        '429': {description: Rate limited}
   /v1/events/export:
     get:
       summary: Export the tenant's events as NDJSON (default) or CSV, newest first. Rate limited to 6/min per tenant
@@ -148,11 +272,31 @@ paths:
       responses: {'200': {description: Verification recorded}}
   /v1/policies:
     get:
-      responses: {'200': {description: Reliability policies}}
+      summary: List the tenant's reliability policies
+      responses:
+        '200':
+          description: Reliability policies
+          content:
+            application/json:
+              schema: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/Policy'}}}}
   /v1/policies/{id}:
     put:
+      summary: Create or replace a policy. Omitting payload_schema removes any existing schema
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]
-      responses: {'200': {description: Policy saved}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/Policy'}}}
+      responses:
+        '200':
+          description: Policy saved
+          content: {application/json: {schema: {$ref: '#/components/schemas/Policy'}}}
+        '400':
+          description: Invalid body, or a payload_schema that is invalid or uses an unsupported keyword
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    delete:
+      summary: Delete a policy
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}}
   /v1/providers:
     get:
       responses: {'200': {description: Provider health (FCM/SMS/email/WhatsApp/webhook/Slack/Teams/PubSub)}}
@@ -172,7 +316,12 @@ paths:
   /v1/dlq:
     get:
       summary: List dead-lettered jobs
-      responses: {'200': {description: DLQ job list}}
+      responses:
+        '200':
+          description: DLQ job list
+          content:
+            application/json:
+              schema: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/Job'}}}}
   /v1/dlq/{id}/replay:
     post:
       summary: Re-queue a DLQ job
@@ -226,7 +375,12 @@ paths:
   /v1/tenants:
     get:
       summary: List tenants (superadmin)
-      responses: {'200': {description: Tenant registry}}
+      responses:
+        '200':
+          description: Tenant registry
+          content:
+            application/json:
+              schema: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/Tenant'}}}}
   /v1/tenants/{id}:
     put:
       summary: 'Create or update a tenant (superadmin); a new tenant returns its generated demo password once'
@@ -244,7 +398,12 @@ paths:
   /v1/api-keys:
     get:
       summary: List the tenant's API keys (admin, interactive sign-in only). Never returns secrets
-      responses: {'200': {description: API key metadata}}
+      responses:
+        '200':
+          description: API key metadata
+          content:
+            application/json:
+              schema: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/APIKey'}}}}
     post:
       summary: Create an API key (admin, interactive sign-in only). The secret is returned once
       requestBody:
@@ -259,7 +418,11 @@ paths:
                 role: {type: string, enum: [viewer, operator, admin]}
                 expires_in_days: {type: integer, minimum: 0, maximum: 3650, description: 0 means never expires}
       responses:
-        '201': {description: 'Created. Body has key (the zrk_... secret, shown once) and api_key (metadata)'}
+        '201':
+          description: Created. key is the zrk_... secret, shown once
+          content:
+            application/json:
+              schema: {type: object, properties: {key: {type: string}, api_key: {$ref: '#/components/schemas/APIKey'}}}
         '400': {description: Invalid name, role or expiry}
         '409': {description: Too many active keys}
   /v1/api-keys/{id}:
@@ -267,7 +430,23 @@ paths:
       summary: Revoke an API key immediately (admin, interactive sign-in only)
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]
       responses: {'200': {description: Revoked}, '404': {description: No such key in this tenant}}
+  /v1/admin-audit:
+    get:
+      summary: Admin audit trail (superadmin). Filter with ?tenant=; empty lists every tenant
+      parameters:
+        - {in: query, name: tenant, schema: {type: string}}
+        - {in: query, name: limit, schema: {type: integer, default: 100}}
+      responses:
+        '200':
+          description: Newest entries first
+          content:
+            application/json:
+              schema: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/AdminAuditEntry'}}}}
   /v1/gcp/pubsub/push:
     post:
       summary: Pub/Sub push consumer with inbox dedupe
-      responses: {'204': {description: Accepted or duplicate suppressed}}
+      responses:
+        '204': {description: Accepted or duplicate suppressed}
+        '400':
+          description: The event's data violates the matched policy's payload_schema (Pub/Sub will redeliver per the subscription's retry policy)
+          content: {application/json: {schema: {$ref: '#/components/schemas/PayloadViolations'}}}

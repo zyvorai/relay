@@ -8,6 +8,7 @@ import { useApp } from '../state/AppContext';
 import { Button, Card, Empty, Field, Toggle, tagColor } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { PolicyStoreCard } from '../components/StoreCard';
+import { parseSchemaText, schemaToText } from '../utils/policyschema.mjs';
 
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
@@ -54,6 +55,11 @@ export function PoliciesScreen() {
                       </View>
                     );
                   })}
+                  {p.payload_schema ? (
+                    <View key="payload-schema" style={chip(C)}>
+                      <Text style={chipText(C)}>payload schema</Text>
+                    </View>
+                  ) : null}
                 </View>
                 <PanelLabel>Delivery contract</PanelLabel>
                 <Step n="01" title={(p.initial_channels || []).join(' + ') || 'none'} body="Initial notification" />
@@ -128,6 +134,8 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   const [requireApproval, setRequireApproval] = useState(policy?.require_approval ?? false);
   const [verifyAction, setVerifyAction] = useState(policy?.verify_action ?? false);
   const [enabled, setEnabled] = useState(policy?.enabled ?? true);
+  const [schemaText, setSchemaText] = useState(schemaToText(policy?.payload_schema));
+  const [schemaError, setSchemaError] = useState('');
 
   const save = () => {
     const policyId = isNew
@@ -138,6 +146,12 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
           .replace(/(^-|-$)/g, '')
       : policy.id;
     if (!policyId || !name.trim() || !parseCsv(eventTypes).length) return;
+    const parsedSchema = parseSchemaText(schemaText);
+    if (parsedSchema.error) {
+      setSchemaError(parsedSchema.error);
+      return;
+    }
+    setSchemaError('');
     const esc = parseCsv(escalations)
       .map((x) => {
         const [channel, after] = x.split(':');
@@ -161,6 +175,8 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       verification_ttl_seconds: parseInt(verifyTTL, 10) || 60,
       max_attempts: parseInt(maxAttempts, 10) || 5,
       enabled,
+      // undefined (blank editor) drops the key, which clears any existing schema.
+      payload_schema: parsedSchema.schema,
     }).then(() => onSaved?.());
   };
 
@@ -189,6 +205,22 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} mono />
       <Toggle label="Require human approval before acting" value={requireApproval} onValueChange={setRequireApproval} />
       <Toggle label="Verify action outcome" value={verifyAction} onValueChange={setVerifyAction} />
+      <Field
+        label="PAYLOAD SCHEMA (optional JSON — events whose data does not match are rejected with 422)"
+        value={schemaText}
+        onChangeText={(v) => {
+          setSchemaText(v);
+          if (schemaError) setSchemaError('');
+        }}
+        placeholder='{"type":"object","required":["zone"],"properties":{"zone":{"type":"string"}}}'
+        multiline
+        mono
+      />
+      {schemaError ? (
+        <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 6 }}>
+          {schemaError}
+        </Text>
+      ) : null}
       <Toggle label="Enabled" value={enabled} onValueChange={setEnabled} />
       <View style={{ marginTop: 16 }}>
         <Button title="Save policy" disabled={loading || !name.trim() || !parseCsv(eventTypes).length} onPress={save} />

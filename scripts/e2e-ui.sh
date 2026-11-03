@@ -37,7 +37,8 @@ fi
 
 (cd "$ROOT/e2e" && [[ -d node_modules/@playwright ]] || PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund)
 
-RELAY_TENANT=demo RELAY_DEMO=true RELAY_DEMO_USER=demo RELAY_DEMO_PASSWORD=demo \
+# Every test signs in from 127.0.0.1; the default 10 logins/min would trip the limiter mid-suite.
+RELAY_LOGIN_RATE_LIMIT=1000 RELAY_TENANT=demo RELAY_DEMO=true RELAY_DEMO_USER=demo RELAY_DEMO_PASSWORD=demo \
   RELAY_JWT_SECRET=e2e RELAY_STORAGE=memory RELAY_ADDR="127.0.0.1:${E2E_UI_PORT}" \
   RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller' \
   "$WORK/relay" >"$WORK/relay.log" 2>&1 &

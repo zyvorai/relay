@@ -139,6 +139,34 @@ test('settings: create an API key, use it, then revoke it', async ({ page, reque
   expect((await request.get('/v1/events', { headers: auth })).status()).toBe(401);
 });
 
+test('policies: a payload schema rejects bad events and accepts good ones', async ({ page, request }) => {
+  await signIn(page);
+  await goTo(page, 'Policies');
+  await page.getByRole('button', { name: '+ New policy' }).click();
+  await page.getByLabel('NAME', { exact: true }).fill('E2E schema policy');
+  await page.getByLabel('EVENT TYPES (comma-separated)', { exact: true }).fill('e2e.schema.test');
+  const schema = page.getByLabel(/PAYLOAD SCHEMA/);
+
+  // Broken JSON is caught in the form and nothing is saved.
+  await schema.fill('{oops');
+  await page.getByRole('button', { name: 'Save policy' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Not valid JSON' })).toBeVisible();
+
+  await schema.fill('{"type":"object","required":["zone"],"properties":{"zone":{"type":"string"}}}');
+  await page.getByRole('button', { name: 'Save policy' }).click();
+  await expect(page.getByText('payload schema', { exact: true })).toBeVisible();
+
+  // The relay now enforces it.
+  const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
+  const auth = { Authorization: `Bearer ${(await login.json()).token}` };
+  const post = (key, data) => request.post('/v1/events', { headers: auth, data: { type: 'e2e.schema.test', severity: 'high', idempotency_key: key, data } });
+  const bad = await post('schema-bad', { zone: 7 });
+  expect(bad.status()).toBe(422);
+  expect(JSON.stringify(await bad.json())).toContain('data.zone');
+  expect((await post('schema-missing', {})).status()).toBe(422);
+  expect((await post('schema-good', { zone: 'A4' })).status()).toBe(202);
+});
+
 test.describe('DLQ (stubbed queue)', () => {
   const jobs = [
     { id: 'job_e2e_1', kind: 'notify', event_id: 'evt_a', attempts: 5, max_attempts: 5, last_error: 'fcm: unavailable' },

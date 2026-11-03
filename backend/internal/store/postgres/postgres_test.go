@@ -347,3 +347,40 @@ func TestDeleteFinishedEventsBefore(t *testing.T) {
 		t.Fatal("empty state list must delete nothing")
 	}
 }
+
+func TestPolicyPayloadSchemaRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
+	p := domain.Policy{
+		ID: "irrigation", TenantID: "acme", Name: "Irrigation", EventTypes: []string{"irrigation.required"}, Severities: []string{"high"},
+		InitialChannels: []string{"fcm"}, Enabled: true, MaxAttempts: 3, CreatedAt: now, UpdatedAt: now,
+		PayloadSchema: map[string]any{"type": "object", "required": []any{"zone"}, "properties": map[string]any{"zone": map[string]any{"type": "string"}}},
+	}
+	if err := s.PutPolicy(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.ListPolicies(ctx, "acme")
+	if err != nil || len(list) != 1 || list[0].PayloadSchema["type"] != "object" {
+		t.Fatalf("list: %+v err=%v", list, err)
+	}
+	if req, _ := list[0].PayloadSchema["required"].([]any); len(req) != 1 || req[0] != "zone" {
+		t.Fatalf("nested schema lost: %+v", list[0].PayloadSchema)
+	}
+	m, err := s.MatchPolicy(ctx, "acme", "irrigation.required", "high")
+	if err != nil || m.PayloadSchema == nil {
+		t.Fatalf("match should carry the schema: %+v err=%v", m, err)
+	}
+
+	// Saving without a schema clears it (NULL), and a policy that never had one reads back as nil.
+	p.PayloadSchema = nil
+	p.UpdatedAt = now.Add(time.Minute)
+	if err := s.PutPolicy(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	list, _ = s.ListPolicies(ctx, "acme")
+	if len(list) != 1 || list[0].PayloadSchema != nil {
+		t.Fatalf("schema should be cleared: %+v", list[0].PayloadSchema)
+	}
+}

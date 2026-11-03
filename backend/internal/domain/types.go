@@ -217,8 +217,11 @@ type Policy struct {
 	MaxAttempts            int               `json:"max_attempts"`
 	Enabled                bool              `json:"enabled"`
 	Labels                 map[string]string `json:"labels,omitempty"`
-	CreatedAt              time.Time         `json:"created_at"`
-	UpdatedAt              time.Time         `json:"updated_at"`
+	// PayloadSchema, when set, is a JSON-schema subset (see internal/jsonschema) that the
+	// event's data must satisfy; non-conforming events are rejected before they are accepted.
+	PayloadSchema map[string]any `json:"payload_schema,omitempty"`
+	CreatedAt     time.Time      `json:"created_at"`
+	UpdatedAt     time.Time      `json:"updated_at"`
 }
 
 // Tenant is a lightweight registry row — metadata only, not a duplicate of

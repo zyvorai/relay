@@ -19,6 +19,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/auth"
 	"github.com/zyvorai/relay/backend/internal/config"
 	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/relay/backend/internal/jsonschema"
 	"github.com/zyvorai/relay/backend/internal/metrics"
 	"github.com/zyvorai/relay/backend/internal/ratelimit"
 	"github.com/zyvorai/relay/backend/internal/service"
@@ -271,6 +272,18 @@ func (s *Server) logAdminAudit(r *http.Request, action, tenant, target string, d
 		s.Logger.Error("admin audit write failed", "action", action, "tenant", tenant, "target", target, "error", err)
 	}
 }
+
+// acceptError answers a failed AcceptEvent. A payload that violates the matched
+// policy's schema gets payloadStatus and the list of violations; any other
+// error gets otherStatus.
+func acceptError(w http.ResponseWriter, err error, payloadStatus, otherStatus int) {
+	var bad *service.InvalidPayloadError
+	if errors.As(err, &bad) {
+		jsonOut(w, payloadStatus, map[string]any{"error": err.Error(), "policy_id": bad.PolicyID, "violations": bad.Violations})
+		return
+	}
+	jsonOut(w, otherStatus, map[string]any{"error": err.Error()})
+}
 func jsonOut(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
@@ -516,7 +529,7 @@ func (s *Server) createEvent(w http.ResponseWriter, r *http.Request) {
 	e.TenantID = tenant(r)
 	out, created, err := s.Service.AcceptEvent(r.Context(), e)
 	if err != nil {
-		jsonOut(w, 422, map[string]any{"error": err.Error()})
+		acceptError(w, err, 422, 422)
 		return
 	}
 	status := 202
@@ -636,6 +649,12 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request) {
 	if err := decode(r, &p); err != nil {
 		jsonOut(w, 400, map[string]any{"error": err.Error()})
 		return
+	}
+	if len(p.PayloadSchema) > 0 {
+		if _, err := jsonschema.Compile(p.PayloadSchema); err != nil {
+			jsonOut(w, 400, map[string]any{"error": "invalid payload_schema: " + err.Error()})
+			return
+		}
 	}
 	p.ID = r.PathValue("id")
 	p.TenantID = tenant(r)
@@ -802,7 +821,7 @@ func (s *Server) simulate(w http.ResponseWriter, r *http.Request) {
 	}
 	out, created, err := s.Service.AcceptEvent(r.Context(), e)
 	if err != nil {
-		jsonOut(w, 422, map[string]any{"error": err.Error()})
+		acceptError(w, err, 422, 422)
 		return
 	}
 	jsonOut(w, 202, map[string]any{"event": out, "created": created, "scenario": name})
@@ -845,7 +864,8 @@ func (s *Server) pubsubPush(w http.ResponseWriter, r *http.Request) {
 	// Accept before claiming inbox so a failed accept does not poison retries.
 	out, _, err := s.Service.AcceptEvent(r.Context(), e)
 	if err != nil {
-		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		// A payload the policy's schema rejects is a client error (400); anything else is ours (500).
+		acceptError(w, err, 400, 500)
 		return
 	}
 	eventID := out.ID

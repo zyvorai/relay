@@ -73,6 +73,7 @@ type Service struct {
 	dispatchMu      sync.RWMutex
 	decisions       map[string]forge.Decisions // tenant -> optional Forge Decision Record client; missing/nil = native-only
 	verifyProbeURLs map[string]string          // tenant -> default probe URL when an event has no verification_probe
+	validators      validatorCache             // compiled policy payload schemas
 }
 
 func New(st store.Store, n notify.Sender, b bus.Publisher, a action.Executor, topic string) *Service {
@@ -177,6 +178,9 @@ func (s *Service) AcceptEvent(ctx context.Context, e domain.Event) (domain.Event
 	e.UpdatedAt = now
 	if p, err := s.Store.MatchPolicy(ctx, e.TenantID, e.Type, e.Severity); err == nil {
 		e.PolicyID = p.ID
+		if err := s.checkPayload(p, e.Data); err != nil {
+			return e, false, err
+		}
 	}
 	j := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "publish_event", RunAt: now, Max: 8, Status: "pending", CreatedAt: now, UpdatedAt: now}
 	a := domain.AuditEntry{TenantID: e.TenantID, EventID: e.ID, At: now, Kind: "event", State: "accepted", Message: "Event durably accepted", Details: map[string]any{"correlation_id": e.CorrelationID}}
