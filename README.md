@@ -44,6 +44,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [examples/fasal-pubsub-gateway](examples/fasal-pubsub-gateway) | Go reference gateway (same wire contract as relay-pubsub) |
 | [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
+| [docs/CI.md](docs/CI.md) | CI workflows, self-hosted runner, browser e2e, cleanup and health check |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, **async multi-queue notify** |
 | [docs/presentations/relay/Zyvor-Relay-Architecture.pdf](docs/presentations/relay/Zyvor-Relay-Architecture.pdf) | Full product & architecture PDF (laws, loop, topology, deploy) |
@@ -156,6 +157,8 @@ BASE=http://HOST:30808 ./scripts/reliability-matrix.sh
 BASE=http://HOST:30808 ./scripts/ux-api-matrix.sh
 BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh   # L10 Fasal / farm scenarios
 RELAY_TLS_INSECURE=1 BASE=https://HOST:18080 ./scripts/chrome-ui-test.sh   # L13 Chrome UI
+make e2e-ui                              # console browser tests (Playwright, local relay)
+make runner-health                       # read-only check of the self-hosted CI runner
 ```
 
 ## Layout
@@ -164,6 +167,7 @@ RELAY_TLS_INSECURE=1 BASE=https://HOST:18080 ./scripts/chrome-ui-test.sh   # L13
 backend/cmd/relay, action-gateway
 backend/internal/webui/   go:embed dist/ — built frontend, served at / (see build-webui.sh)
 frontend/                 Expo console; theme in src/theme.js
+e2e/                      Playwright browser tests for the console (make e2e-ui)
 config/ports.yaml         Single source of truth for default ports
 k8s/                      namespace zyvor-relay, postgres, gateway, relay, overlays/edge
 scripts/                  smoke, matrix, ux-api, fasal-scenarios, verify-all,
