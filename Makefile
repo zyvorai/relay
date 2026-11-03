@@ -1,8 +1,16 @@
-.PHONY: test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix fasal-scenarios decision-backend-scenarios fasal-pdfs notify-flood deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres compose-fasal-pubsub
+.PHONY: e2e-ui runner-health test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix fasal-scenarios decision-backend-scenarios fasal-pdfs notify-flood deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres compose-fasal-pubsub
 
 test:
 	cd backend && go test ./...
 	cd frontend && npm test
+
+# Browser e2e for the console (builds console + relay, runs Playwright in Chrome)
+e2e-ui:
+	./scripts/e2e-ui.sh
+
+# Read-only health check of the self-hosted CI runner (needs gh + ssh)
+runner-health:
+	./scripts/runner-health.sh
 
 test-postgres: postgres-up
 	cd backend && go test -tags postgres ./...
