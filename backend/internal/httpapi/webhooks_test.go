@@ -120,3 +120,30 @@ func TestWebhookTestQueuesAMessage(t *testing.T) {
 		t.Fatalf("unknown = %d", code)
 	}
 }
+
+func TestReplayEndpoint(t *testing.T) {
+	e := newKeyEnv(t)
+	code, out := e.do("POST", "/v1/events", e.admin, map[string]any{"type": "x", "idempotency_key": "r1", "data": map[string]any{}})
+	if code != 202 {
+		t.Fatalf("seed = %d %v", code, out)
+	}
+	id := out["event"].(map[string]any)["id"].(string)
+
+	if code, _ = e.do("POST", "/v1/events/"+id+"/replay", e.admin, map[string]any{"stage": "notify"}); code != 409 {
+		t.Fatalf("missing reason = %d", code)
+	}
+	if code, _ = e.do("POST", "/v1/events/nope/replay", e.admin, map[string]any{"stage": "notify", "reason": "x"}); code != 404 {
+		t.Fatalf("unknown event = %d", code)
+	}
+	if code, out = e.do("POST", "/v1/events/"+id+"/replay", e.admin, map[string]any{"stage": "restart", "reason": "x"}); code != 409 {
+		t.Fatalf("in-flight restart = %d %v", code, out)
+	}
+	viewer, _ := e.srv.Auth.Issue("v", "t1", "viewer", 3600e9)
+	if code, _ = e.do("POST", "/v1/events/"+id+"/replay", viewer, map[string]any{"stage": "notify", "reason": "x"}); code != 403 {
+		t.Fatalf("viewer = %d", code)
+	}
+	other, _ := e.srv.Auth.Issue("o", "t2", "admin", 3600e9)
+	if code, _ = e.do("POST", "/v1/events/"+id+"/replay", other, map[string]any{"stage": "notify", "reason": "x"}); code != 404 {
+		t.Fatalf("cross-tenant = %d", code)
+	}
+}

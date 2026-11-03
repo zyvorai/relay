@@ -470,6 +470,11 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 	// Per-channel job (preferred): isolate provider failures across channels.
 	if ch := mapString(j.Payload, "channel", ""); ch != "" {
 		step := intValue(j.Payload["step"])
+		if replay, _ := j.Payload["replay"].(bool); replay {
+			// A replayed notification only sends. It must not move the event's state, re-enter
+			// the ack wait or re-run auto-approval: those belong to the original run.
+			return s.sendNotification(withReplay(ctx), e, p, ch, phase, step, j.Attempts)
+		}
 		if err := s.sendNotification(ctx, e, p, ch, phase, step, j.Attempts); err != nil {
 			return err
 		}
@@ -551,7 +556,9 @@ func (s *Service) sendNotification(ctx context.Context, e domain.Event, p domain
 	if !created {
 		return nil
 	}
-	s.moveWithinNotifyStage(ctx, e.TenantID, e.ID, domain.StateNotifying)
+	if !isReplay(ctx) {
+		s.moveWithinNotifyStage(ctx, e.TenantID, e.ID, domain.StateNotifying)
+	}
 	r, err := s.Notify.Send(ctx, n)
 	if err != nil {
 		_ = s.Store.UpdateNotification(ctx, e.TenantID, n.ID, "failed", r.ProviderID, err.Error(), s.Now())

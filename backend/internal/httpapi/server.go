@@ -97,6 +97,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/events/{id}", s.authn(auth.Require(http.HandlerFunc(s.eventDetail), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}/timeline", s.authn(auth.Require(http.HandlerFunc(s.timeline), auth.PermReadEvents)))
 	mux.Handle("POST /v1/events/{id}/dry-run", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.previewAction), s.previewLimiter, tenant), auth.PermAckEvents)))
+	mux.Handle("POST /v1/events/{id}/replay", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.replayEvent), s.eventLimiter, tenant), auth.PermWriteEvents)))
 	mux.Handle("POST /v1/events/{id}/ack", s.authn(auth.Require(http.HandlerFunc(s.ack), auth.PermAckEvents)))
 	mux.Handle("GET /v1/actions", s.authn(auth.Require(http.HandlerFunc(s.actions), auth.PermReadEvents)))
 	mux.Handle("POST /v1/events/{id}/actions", s.authn(auth.Require(http.HandlerFunc(s.createAction), auth.PermWriteEvents)))

@@ -386,6 +386,24 @@ paths:
     get:
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]
       responses: {'200': {description: Audit ledger for the event}}
+  /v1/events/{id}/replay:
+    post:
+      summary: Re-drive an event from a stage (operator). Needs a reason; recorded in the event's audit trail
+      description: |
+        `stage: notify` sends the policy's initial notifications again and changes nothing else (no state,
+        approval, acknowledgement or escalation timer). `stage: restart` accepts a fresh event copied from
+        this one, linked by `replayed_from`; it goes through the policy, payload schema and approval tier like
+        any event and is allowed only once the original has finished (terminal or escalated).
+        There is no stage that re-runs an action: that is what the idempotency key forbids.
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [stage, reason], properties: {stage: {type: string, enum: [notify, restart]}, reason: {type: string, maxLength: 500}}}}}}
+      responses:
+        '202': {description: 'Replay started; restart returns `new_event`'}
+        '200': {description: Restart already done in this second (duplicate)}
+        '404': {description: Event not found}
+        '409': {description: 'Refused: reason missing, unknown stage, no policy, or the event is still in flight'}
+        '422': {description: The restarted event violates the policy payload schema}
+        '429': {description: Rate limited}
   /v1/events/{id}/dry-run:
     post:
       summary: Preview what approving this event's action would do, without doing it. Operators and admins; rate limited per tenant
