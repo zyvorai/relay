@@ -146,6 +146,10 @@ export class RelayAPI {
   purgeTenant(id) {
     return this.request(`/v1/tenants/${id}/purge`, { method: 'POST', body: JSON.stringify({ confirm: id }) });
   }
+  // What approving this event's action would do — nothing is created or executed.
+  previewAction(id) {
+    return this.request(`/v1/events/${id}/dry-run`, { method: 'POST', body: '{}' });
+  }
   // Server-side export of every matching event (not just the loaded page).
   // Returns { text, filename, count }; the body is CSV or NDJSON, never parsed.
   async exportEvents({ format = 'csv', severity, type, state, from, to, limit } = {}) {

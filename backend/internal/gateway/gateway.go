@@ -128,6 +128,7 @@ func (s *Server) Handler() http.Handler {
 		_ = json.NewEncoder(w).Encode(map[string]any{"status": "ok", "product": "zyvor-action-gateway"})
 	})
 	mux.HandleFunc("POST /v1/actions", s.execute)
+	mux.HandleFunc("POST /v1/actions/dry-run", s.dryRun)
 	return mux
 }
 
@@ -175,6 +176,50 @@ func (s *Server) execute(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Idempotent-Replay", "true")
 	}
 	_ = json.NewEncoder(w).Encode(stored)
+}
+
+// dryRun answers what executing the same request would do, without executing, storing or
+// reserving anything. It deliberately never touches the Idempotency-Key store's writes.
+func (s *Server) dryRun(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		ActionID string         `json:"action_id"`
+		Command  string         `json:"command"`
+		Payload  map[string]any `json:"payload"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	out := map[string]any{"dry_run": true, "would_execute": in.Command != ""}
+	var affected []map[string]any
+	for _, key := range []string{"zone", "block", "valve", "pump_id", "program", "device"} {
+		if v, ok := in.Payload[key]; ok {
+			affected = append(affected, map[string]any{"kind": key, "id": v, "change": in.Command})
+		}
+	}
+	if len(affected) == 0 && in.Command != "" {
+		affected = append(affected, map[string]any{"kind": "controller", "id": "default", "change": in.Command})
+	}
+	out["affected"] = affected
+	if in.Command == "" {
+		out["summary"] = "no command given; nothing would run"
+		out["warnings"] = []string{"the request has no command"}
+	} else {
+		out["summary"] = "the action gateway would execute " + in.Command
+	}
+	// If this exact key already ran, say so: executing again would replay, not repeat.
+	if key := r.Header.Get("Idempotency-Key"); key != "" {
+		if _, ok, _ := s.Store.Get(key); ok {
+			out["warnings"] = append(toStrings(out["warnings"]), "this Idempotency-Key was already executed; a real request would replay the stored result")
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("X-Relay-Dry-Run", "true")
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+func toStrings(v any) []string {
+	if s, ok := v.([]string); ok {
+		return s
+	}
+	return nil
 }
 
 func min(a, b int) int {

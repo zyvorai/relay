@@ -219,6 +219,39 @@ test('policies: a rollback can be set in the form and shows on the card', async 
   await expect(page.getByText('verify within 1m 30s')).toBeVisible();
 });
 
+test('review impact: shows what approving would do without doing it', async ({ page, request }) => {
+  const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
+  const auth = { Authorization: `Bearer ${(await login.json()).token}` };
+  const type = 'e2e.impact.test';
+  expect((await request.put('/v1/policies/e2e-impact', { headers: auth, data: {
+    name: 'E2E impact', event_types: [type], severities: [], initial_channels: ['fcm'], ack_required: true, ack_timeout_seconds: 600,
+    max_attempts: 3, enabled: true, require_approval: true, verify_action: false, compensation: { command: 'irrigation.stop' },
+  } })).ok()).toBeTruthy();
+  const created = await request.post('/v1/events', { headers: auth, data: { type, severity: 'high', idempotency_key: 'impact-1',
+    data: { recommended_action: { target: 'farm-controller', command: 'irrigation.start', payload: { zone: 'A4' } } } } });
+  const eventId = (await created.json()).event.id;
+  const actionsBefore = (await (await request.get('/v1/actions', { headers: auth })).json()).items.length;
+
+  await signIn(page);
+  await goTo(page, 'Events');
+  await page.getByRole('textbox', { name: 'Search events' }).fill(eventId);
+  await page.getByRole('button', { name: new RegExp(type, 'i') }).first().click();
+  await page.getByRole('button', { name: 'Review impact' }).click();
+
+  const panel = page.getByLabel('Impact review', { exact: true });
+  await expect(panel).toBeVisible();
+  await expect(panel).toContainText('irrigation.start on farm-controller');
+  await expect(panel).toContainText('"zone":"A4"');
+  await expect(panel).toContainText('irrigation.stop on farm-controller runs automatically');
+  await expect(panel).toContainText('One operator must approve');
+  await expect(panel).toContainText('Nothing verifies this automatically'); // manual verification, no deadline
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect(panel).toHaveCount(0);
+
+  // Reviewing created nothing.
+  expect((await (await request.get('/v1/actions', { headers: auth })).json()).items.length).toBe(actionsBefore);
+});
+
 test.describe('DLQ (stubbed queue)', () => {
   const jobs = [
     { id: 'job_e2e_1', kind: 'notify', event_id: 'evt_a', attempts: 5, max_attempts: 5, last_error: 'fcm: unavailable' },

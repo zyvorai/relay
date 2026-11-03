@@ -111,6 +111,20 @@ DL_RESP=$(curl -fsS -X POST "$BASE/v1/events" "${AUTH[@]}" -H 'content-type: app
   \"data\":{\"recipient\":\"matrix\",\"recommended_action\":{\"target\":\"farm-controller\",\"command\":\"matrix.do\"}}}")
 DL_EVENT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$DL_RESP")
 wait_state "$DL_EVENT" "awaiting_ack" 20 >/dev/null || { echo "deadline event never reached awaiting_ack" >&2; exit 1; }
+echo "[dry-run previews the action without acting]"
+ACT_BEFORE=$(curl -fsS "$BASE/v1/actions?limit=500" "${AUTH[@]}" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["items"]))')
+curl -fsS -X POST "$BASE/v1/events/$DL_EVENT/dry-run" "${AUTH[@]}" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+assert d["action"]["command"]=="matrix.do" and d["action"]["source"]=="recommended_action", d["action"]
+assert d["rollback"]["available"] and d["rollback"]["command"]=="matrix.undo", d["rollback"]
+assert d["approval"]["required"], d["approval"]
+assert d["verification"]["deadline_seconds"]==5, d["verification"]
+assert d["gateway"]["supported"], d["gateway"]
+print("preview ok:", d["gateway"]["summary"])
+'
+ACT_AFTER=$(curl -fsS "$BASE/v1/actions?limit=500" "${AUTH[@]}" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["items"]))')
+[[ "$ACT_BEFORE" == "$ACT_AFTER" ]] || { echo "dry-run created an action ($ACT_BEFORE -> $ACT_AFTER)" >&2; exit 1; }
 curl -fsS -X POST "$BASE/v1/events/$DL_EVENT/ack" "${AUTH[@]}" -H 'content-type: application/json' -d '{"decision":"approve","note":"deadline matrix"}' >/dev/null
 # Nobody verifies; the deadline (5s after the action runs) must turn that into a rollback.
 if ! DL_STATE=$(wait_state "$DL_EVENT" "compensated" 60); then

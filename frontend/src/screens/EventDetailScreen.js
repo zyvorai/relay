@@ -1,12 +1,13 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, SkeletonCard } from '../components/UI';
 import { copyText } from '../utils/download';
+import { impactSections } from '../utils/impact.mjs';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { FlowProgress } from '../components/FlowProgress';
 import { Timeline } from '../components/Timeline';
@@ -40,7 +41,19 @@ export function EventDetailScreen() {
 
 export function EventDetailConsole() {
   const { width } = useWindowDimensions();
-  const { C, selectedEvent: x, setScreen, ack, execute, confirm, loading, showToast } = useApp();
+  const { C, api, selectedEvent: x, setScreen, ack, execute, confirm, loading, showToast, setError } = useApp();
+  const [impact, setImpact] = useState(null);
+  const [impactBusy, setImpactBusy] = useState(false);
+  const reviewImpact = async () => {
+    setImpactBusy(true);
+    try {
+      setImpact(await api.previewAction(x.event.id));
+    } catch (err) {
+      setError?.(String(err.message || err));
+    } finally {
+      setImpactBusy(false);
+    }
+  };
   const copyJson = async () => {
     const ok = await copyText(JSON.stringify(x, null, 2));
     showToast?.(ok ? 'Event JSON copied' : 'Copy is not available in this browser', ok ? 'green' : 'amber');
@@ -49,7 +62,7 @@ export function EventDetailConsole() {
   const wide = width > 980;
   const canAck = ['awaiting_ack', 'notifying', 'accepted'].includes(e.state);
   const canAct = e.state === 'acknowledged';
-  const terminal = ['verified', 'failed', 'escalated'].includes(e.state);
+  const terminal = ['verified', 'failed', 'escalated', 'compensated'].includes(e.state);
 
   return (
     <>
@@ -78,10 +91,18 @@ export function EventDetailConsole() {
                   ? 'Control loop closed with verification evidence. No further operator action required.'
                   : e.state === 'failed'
                     ? 'Terminal failure or rejection. Inspect the timeline and delivery attempts.'
-                    : 'Escalation path completed without timely acknowledgement.'}
+                    : e.state === 'compensated'
+                      ? 'Verification failed and the action was rolled back. The timeline has the evidence and the rollback.'
+                      : 'Escalation path completed without timely acknowledgement.'}
               </Text>
             ) : (
               <View style={{ flexDirection: 'row', gap: 10, marginTop: 26, flexWrap: 'wrap' }}>
+                {e.state === 'compensating' ? (
+                  <Text style={{ color: C.amber, fontSize: 12, fontWeight: '700', alignSelf: 'center' }}>Rolling back the action…</Text>
+                ) : null}
+                {canAck || canAct ? (
+                  <Button title={impactBusy ? 'Checking…' : 'Review impact'} icon="eye" kind="secondary" disabled={impactBusy} onPress={reviewImpact} />
+                ) : null}
                 {canAck ? (
                   <Button
                     title="Acknowledge"
@@ -112,6 +133,7 @@ export function EventDetailConsole() {
                 ) : null}
               </View>
             )}
+            {impact ? <ImpactPanel preview={impact} onClose={() => setImpact(null)} /> : null}
           </Card>
 
           <View style={{ marginTop: 22 }}>
@@ -231,6 +253,31 @@ function KV({ k, v, last }) {
       <Text selectable style={{ color: C.text, fontSize: 12, fontWeight: '600', marginTop: 5, fontFamily: FONT.body }}>
         {String(v)}
       </Text>
+    </View>
+  );
+}
+
+// "Review impact": what approving would do, laid out for a quick, informed decision.
+function ImpactPanel({ preview, onClose }) {
+  const { C } = useApp();
+  const sections = impactSections(preview);
+  const tone = (t) => (t === 'warn' ? C.amber : t === 'good' ? C.green : C.muted);
+  return (
+    <View accessibilityLabel="Impact review" style={{ marginTop: S[4], padding: S[4], borderRadius: 14, borderWidth: 1, borderColor: C.line, backgroundColor: C.panel2 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: S[2] }}>
+        <Text style={{ color: C.text, fontSize: 14, fontWeight: '700', fontFamily: FONT.display }}>Before you approve</Text>
+        <Button title="Close" kind="secondary" compact onPress={onClose} />
+      </View>
+      {sections.map((sec) => (
+        <View key={sec.title} style={{ marginTop: S[3] }}>
+          <Text style={{ color: tone(sec.tone), fontSize: 10, fontWeight: '900', letterSpacing: 1, marginBottom: 3 }}>{sec.title.toUpperCase()}</Text>
+          {sec.lines.map((l, i) => (
+            <Text key={i} selectable style={{ color: C.text, fontSize: 13, lineHeight: 19, fontFamily: i === 1 && sec.title === 'What will run' ? FONT.mono : FONT.body }}>
+              {l}
+            </Text>
+          ))}
+        </View>
+      ))}
     </View>
   );
 }

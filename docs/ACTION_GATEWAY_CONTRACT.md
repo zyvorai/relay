@@ -62,6 +62,35 @@ Verification is **not** implied by a 2xx from Act. Production uses HTTP probes:
 
 Demo path (no probe) still auto-verifies after delay — **PoV only**.
 
+## Dry-run (preview before approval)
+
+The console's **Review impact** and `POST /v1/events/{id}/dry-run` show an approver what an action would do before they approve it. Relay asks the gateway, using a **separate endpoint** so a preview can never be mistaken for the real thing:
+
+```http
+POST <target url>/dry-run HTTP/1.1          # e.g. POST /v1/actions/dry-run
+X-Relay-Dry-Run: true
+```
+
+```json
+{ "action_id": "act_…", "event_id": "evt_…", "command": "irrigation.start", "payload": { "zone": "A4" }, "dry_run": true }
+```
+
+```json
+{
+  "dry_run": true,
+  "would_execute": true,
+  "summary": "would open valve A4",
+  "affected": [ { "kind": "valve", "id": "A4", "change": "closed -> open" } ],
+  "warnings": [ "pump P1 shares this line" ]
+}
+```
+
+- **A dry run must not actuate, persist or reserve anything**, and Relay sends no `Idempotency-Key` with it, so a later real request with the same key still executes for the first time. (The reference gateway adds a warning if that key has already run.)
+- **`"dry_run": true` in the response is mandatory.** A reply without it is discarded and reported as an error. That is the guard against a gateway whose router happens to answer at that path by actually executing.
+- **Optional.** `404`, `405` or `501` mean "this target cannot preview"; Relay then tells the approver it cannot show what the action would change, and warns, instead of guessing. Nothing breaks for gateways without it.
+- Relay only sends previews to targets whose URL ends in `/v1/actions` (the documented shape) and never to anything else. `mock://` targets answer locally.
+- The preview also reports what Relay itself knows: whether a rollback is defined, how the outcome will be verified (signals, quorum, stability window, deadline) and who must approve, with warnings for gaps such as "no rollback" or "nothing verifies this and there is no deadline".
+
 ## Rollback (compensation)
 
 A rollback is declared per event or per policy. An event can carry the inverse of its own action in `data.recommended_action.compensation` (`command`, optional `target` and `payload`), which is the natural place because whatever recommended `irrigation.start` knows that `irrigation.stop` undoes it; a policy can declare a default `compensation` with the same fields for events that do not. The event's own wins; one without a command is ignored. Relay runs the rollback automatically when an **executed** action fails verification: an operator records a failed verification, or automatic verification uses up its attempts. The rollback is a second ordinary request to the same gateway:

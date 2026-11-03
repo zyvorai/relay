@@ -136,6 +136,54 @@ components:
         target: {type: string}
         at: {type: string, format: date-time}
         details: {type: object, additionalProperties: true}
+    ActionPreview:
+      type: object
+      properties:
+        event_id: {type: string}
+        event_state: {type: string}
+        action:
+          type: object
+          description: Absent when the event has no recommended action
+          properties:
+            target: {type: string}
+            command: {type: string}
+            payload: {type: object, additionalProperties: true}
+            source: {type: string, enum: [recommended_action, existing]}
+        approval:
+          type: object
+          properties:
+            mode: {type: string, enum: [none, single]}
+            required: {type: boolean}
+        rollback:
+          type: object
+          properties:
+            available: {type: boolean}
+            command: {type: string}
+            target: {type: string}
+            source: {type: string, enum: [event, policy]}
+        verification:
+          type: object
+          properties:
+            mode: {type: string, enum: [probe, operator, demo]}
+            signals: {type: integer}
+            quorum: {type: integer}
+            stable_seconds: {type: number}
+            deadline_seconds: {type: integer}
+            error: {type: string, description: The event asks for a verification plan that cannot work}
+        gateway:
+          type: object
+          properties:
+            supported: {type: boolean, description: False when the target has no dry-run endpoint}
+            would_execute: {type: boolean}
+            summary: {type: string}
+            affected:
+              type: array
+              items:
+                type: object
+                properties: {kind: {type: string}, id: {type: string}, change: {type: string}}
+            warnings: {type: array, items: {type: string}}
+            message: {type: string, description: Why there is no gateway answer}
+        warnings: {type: array, items: {type: string}}
     Ack:
       type: object
       properties:
@@ -269,6 +317,21 @@ paths:
     get:
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]
       responses: {'200': {description: Audit ledger for the event}}
+  /v1/events/{id}/dry-run:
+    post:
+      summary: Preview what approving this event's action would do, without doing it. Operators and admins; rate limited per tenant
+      description: |
+        Returns the action Relay would run, what the action gateway says it would touch (asked through the
+        gateway's POST <target>/dry-run endpoint when it has one; otherwise a message says it cannot be
+        previewed), whether a rollback is defined, how the outcome will be verified, who must approve, and
+        warnings. Nothing is created or executed; the request is recorded in the event's audit trail.
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The preview
+          content: {application/json: {schema: {$ref: '#/components/schemas/ActionPreview'}}}
+        '404': {description: No such event in this tenant}
+        '429': {description: Rate limited}
   /v1/events/{id}/ack:
     post:
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]

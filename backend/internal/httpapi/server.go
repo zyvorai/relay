@@ -37,10 +37,11 @@ type Server struct {
 	// that doesn't match a /v1/*, /healthz, /readyz, or /metrics route.
 	Static http.Handler
 
-	loginLimiter  *ratelimit.Limiter // keyed by client IP
-	eventLimiter  *ratelimit.Limiter // keyed by tenant
-	tenantLimiter *ratelimit.Limiter // keyed by actor — tenant creation, superadmin-only
-	exportLimiter *ratelimit.Limiter // keyed by tenant — bulk event export is heavy
+	loginLimiter   *ratelimit.Limiter // keyed by client IP
+	eventLimiter   *ratelimit.Limiter // keyed by tenant
+	tenantLimiter  *ratelimit.Limiter // keyed by actor — tenant creation, superadmin-only
+	exportLimiter  *ratelimit.Limiter // keyed by tenant — bulk event export is heavy
+	previewLimiter *ratelimit.Limiter // keyed by tenant — each preview calls the action gateway
 }
 
 func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
@@ -67,10 +68,11 @@ func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
 	}
 	return &Server{
 		Cfg: cfg, Service: svc, Auth: auth.Manager{Secret: []byte(cfg.JWTSecret)}, OIDC: oidc, Logger: logger,
-		loginLimiter:  ratelimit.New(loginLimit, time.Minute),
-		eventLimiter:  ratelimit.New(eventLimit, time.Minute),
-		tenantLimiter: ratelimit.New(20, time.Minute),
-		exportLimiter: ratelimit.New(6, time.Minute),
+		loginLimiter:   ratelimit.New(loginLimit, time.Minute),
+		eventLimiter:   ratelimit.New(eventLimit, time.Minute),
+		tenantLimiter:  ratelimit.New(20, time.Minute),
+		exportLimiter:  ratelimit.New(6, time.Minute),
+		previewLimiter: ratelimit.New(30, time.Minute),
 	}
 }
 
@@ -91,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/events/export", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.exportEvents), s.exportLimiter, tenant), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}", s.authn(auth.Require(http.HandlerFunc(s.eventDetail), auth.PermReadEvents)))
 	mux.Handle("GET /v1/events/{id}/timeline", s.authn(auth.Require(http.HandlerFunc(s.timeline), auth.PermReadEvents)))
+	mux.Handle("POST /v1/events/{id}/dry-run", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.previewAction), s.previewLimiter, tenant), auth.PermAckEvents)))
 	mux.Handle("POST /v1/events/{id}/ack", s.authn(auth.Require(http.HandlerFunc(s.ack), auth.PermAckEvents)))
 	mux.Handle("GET /v1/actions", s.authn(auth.Require(http.HandlerFunc(s.actions), auth.PermReadEvents)))
 	mux.Handle("POST /v1/events/{id}/actions", s.authn(auth.Require(http.HandlerFunc(s.createAction), auth.PermWriteEvents)))
@@ -537,6 +540,22 @@ func (s *Server) createEvent(w http.ResponseWriter, r *http.Request) {
 		status = 200
 	}
 	jsonOut(w, status, map[string]any{"event": out, "created": created, "duplicate": !created})
+}
+
+// previewAction answers "what would approving this do?" without doing it: the action, what
+// the gateway says it would touch, whether it can be undone, how it will be verified and who
+// must approve. It changes nothing.
+func (s *Server) previewAction(w http.ResponseWriter, r *http.Request) {
+	pv, err := s.Service.PreviewAction(r.Context(), tenant(r), r.PathValue("id"), actor(r))
+	if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			jsonOut(w, 404, map[string]any{"error": "event not found"})
+			return
+		}
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
+		return
+	}
+	jsonOut(w, 200, pv)
 }
 func (s *Server) eventDetail(w http.ResponseWriter, r *http.Request) {
 	e, err := s.Service.Store.GetEvent(r.Context(), tenant(r), r.PathValue("id"))
