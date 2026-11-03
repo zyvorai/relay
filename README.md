@@ -39,6 +39,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/ALERT_RECEIVERS.md](docs/ALERT_RECEIVERS.md) | Native Alertmanager and Grafana webhook receivers (`/v1/ingest/*`) |
 | [docs/WEBHOOKS.md](docs/WEBHOOKS.md) | Signed outbound webhooks (Standard Webhooks), topics, retries |
 | [docs/REPLAY.md](docs/REPLAY.md) | Replay an event: resend the page, or restart a finished incident |
+| [docs/SDKS.md](docs/SDKS.md) | Go, TypeScript and Python clients with safe retries |
 | [examples/alertmanager-webhook](examples/alertmanager-webhook) | Alertmanager/OnCall → Relay Accept |
 | [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co |
 | [docs/FASAL_PUBSUB_GATEWAY.md](docs/FASAL_PUBSUB_GATEWAY.md) | On-prem Pub/Sub-compatible gateway for Fasal (no public cloud) |

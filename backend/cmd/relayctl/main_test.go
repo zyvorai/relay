@@ -196,3 +196,111 @@ func TestUsageAndErrors(t *testing.T) {
 		t.Fatalf("unrelated JSON: %d %s", code, errs)
 	}
 }
+
+func fakeRelay(t *testing.T, handler http.HandlerFunc) (string, map[string]string) {
+	t.Helper()
+	srv := httptest.NewServer(handler)
+	t.Cleanup(srv.Close)
+	return srv.URL, map[string]string{"RELAY_URL": srv.URL, "RELAY_TOKEN": "tok"}
+}
+
+func TestAcceptSendsTheEventAndPrintsTheResult(t *testing.T) {
+	var got map[string]any
+	var auth string
+	_, env := fakeRelay(t, func(w http.ResponseWriter, r *http.Request) {
+		auth = r.Header.Get("Authorization")
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		w.WriteHeader(202)
+		_, _ = w.Write([]byte(`{"event":{"id":"evt_1","type":"x"},"created":true}`))
+	})
+	code, out, errs := runCtl(t, "", env, nil, "accept", "--type", "x", "--severity", "high", "--key", "k1", "--data", `{"zone":"A4"}`)
+	if code != 0 {
+		t.Fatalf("exit %d: %s", code, errs)
+	}
+	if auth != "Bearer tok" || got["type"] != "x" || got["severity"] != "high" || got["idempotency_key"] != "k1" || got["data"].(map[string]any)["zone"] != "A4" {
+		t.Fatalf("request wrong: %v auth=%q", got, auth)
+	}
+	if !strings.Contains(out, `"evt_1"`) || !strings.Contains(out, `"created": true`) {
+		t.Fatalf("output: %s", out)
+	}
+}
+
+func TestAcceptDataFromStdinAndFile(t *testing.T) {
+	var bodies []map[string]any
+	_, env := fakeRelay(t, func(w http.ResponseWriter, r *http.Request) {
+		var m map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&m)
+		bodies = append(bodies, m)
+		_, _ = w.Write([]byte(`{"event":{"id":"e"},"created":true}`))
+	})
+	if code, _, errs := runCtl(t, `{"from":"stdin"}`, env, nil, "accept", "--type", "x", "--data", "-"); code != 0 {
+		t.Fatal(errs)
+	}
+	f := filepath.Join(t.TempDir(), "d.json")
+	_ = os.WriteFile(f, []byte(`{"from":"file"}`), 0o600)
+	if code, _, errs := runCtl(t, "", env, nil, "accept", "--type", "x", "--data", "@"+f); code != 0 {
+		t.Fatal(errs)
+	}
+	if bodies[0]["data"].(map[string]any)["from"] != "stdin" || bodies[1]["data"].(map[string]any)["from"] != "file" {
+		t.Fatalf("%v", bodies)
+	}
+}
+
+func TestOpsCommandsRefuseMissingConfigAndBadInput(t *testing.T) {
+	good := map[string]string{"RELAY_URL": "http://127.0.0.1:1", "RELAY_TOKEN": "t"}
+	for name, c := range map[string]struct {
+		env  map[string]string
+		args []string
+		want int
+	}{
+		"no url":         {map[string]string{"RELAY_TOKEN": "t"}, []string{"list"}, 2},
+		"bad url":        {map[string]string{"RELAY_URL": "ftp://x", "RELAY_TOKEN": "t"}, []string{"list"}, 2},
+		"no token":       {map[string]string{"RELAY_URL": "http://x"}, []string{"list"}, 2},
+		"accept no type": {good, []string{"accept"}, 2},
+		"bad data":       {good, []string{"accept", "--type", "x", "--data", "[1]"}, 2},
+		"get no id":      {good, []string{"get"}, 2},
+		"replay no why":  {good, []string{"replay", "e1", "--stage", "notify"}, 2},
+	} {
+		if code, _, _ := runCtl(t, "", c.env, nil, c.args...); code != c.want {
+			t.Errorf("%s: exit %d, want %d", name, code, c.want)
+		}
+	}
+}
+
+func TestOpsShowsServerErrorsAndViolations(t *testing.T) {
+	_, env := fakeRelay(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(422)
+		_, _ = w.Write([]byte(`{"error":"payload does not match","violations":["zone is required"]}`))
+	})
+	code, _, errs := runCtl(t, "", env, nil, "accept", "--type", "x")
+	if code != 1 || !strings.Contains(errs, "422") || !strings.Contains(errs, "zone is required") {
+		t.Fatalf("exit %d stderr %q", code, errs)
+	}
+}
+
+func TestGetListAckReplayPaths(t *testing.T) {
+	var seen []string
+	_, env := fakeRelay(t, func(w http.ResponseWriter, r *http.Request) {
+		seen = append(seen, r.Method+" "+r.URL.RequestURI())
+		switch {
+		case r.URL.Path == "/v1/events":
+			_, _ = w.Write([]byte(`{"items":[{"id":"a","type":"t"}]}`))
+		case strings.HasSuffix(r.URL.Path, "/replay"):
+			w.WriteHeader(202)
+			_, _ = w.Write([]byte(`{"stage":"notify"}`))
+		case strings.HasSuffix(r.URL.Path, "/ack"):
+			_, _ = w.Write([]byte(`{"created":true}`))
+		default:
+			_, _ = w.Write([]byte(`{"event":{"id":"e1","type":"t"}}`))
+		}
+	})
+	for _, args := range [][]string{{"get", "e1"}, {"list", "--limit", "3"}, {"ack", "e1", "--decision", "approve"}, {"replay", "e1", "--stage", "notify", "--reason", "resend"}} {
+		if code, _, errs := runCtl(t, "", env, nil, args...); code != 0 {
+			t.Fatalf("%v: exit %d %s", args, code, errs)
+		}
+	}
+	want := "GET /v1/events/e1|GET /v1/events?limit=3|POST /v1/events/e1/ack|POST /v1/events/e1/replay"
+	if strings.Join(seen, "|") != want {
+		t.Fatalf("paths %v", seen)
+	}
+}

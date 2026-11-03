@@ -1,0 +1,13 @@
+{
+  "name": "@zyvor/relay",
+  "version": "0.1.0",
+  "description": "Client for Zyvor Relay: accept events with safe retries, ack, replay, verify webhooks",
+  "type": "module",
+  "main": "relay.mjs",
+  "types": "relay.d.ts",
+  "exports": { ".": { "types": "./relay.d.ts", "default": "./relay.mjs" } },
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" },
+  "license": "Apache-2.0",
+  "private": true
+}

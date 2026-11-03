@@ -87,6 +87,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.27"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Build and run smoke + matrix + UX API
         run: |
           chmod +x scripts/*.sh
@@ -104,11 +107,27 @@ jobs:
           ./scripts/ux-api-matrix.sh
           # Edge spool with the real binaries: outage, agent restart, exactly-once delivery.
           ./scripts/edge-spool-test.sh
+          # Go, TypeScript and Python SDKs against a real relay, incl. a server-signed webhook.
+          ./scripts/sdk-test.sh
       - name: Stop relay
         if: always()
         run: |
           [ -f "$RUNNER_TEMP/relay.pid" ] && kill "$(cat "$RUNNER_TEMP/relay.pid")" 2>/dev/null || true
           [ -f "$RUNNER_TEMP/relay.log" ] && tail -n 30 "$RUNNER_TEMP/relay.log" || true
+
+  sdk:
+    # The TypeScript and Python clients are plain files with no build step; their unit tests run
+    # here, and scripts/sdk-test.sh (in e2e-api) drives all three SDKs against a real relay.
+    runs-on: [self-hosted, Linux, X64, relay-ci]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: TypeScript SDK
+        run: cd sdk/typescript && node --test
+      - name: Python SDK
+        run: cd sdk/python && python3 -I -m unittest discover -s tests -v
 
   e2e-ui:
     # Drives the real console in Chrome against an in-memory relay. Chrome comes

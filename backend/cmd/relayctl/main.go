@@ -31,8 +31,19 @@ var version = "dev"
 const usage = `relayctl: command-line companion to Zyvor Relay
 
 Usage:
+  relayctl accept --type T [--severity S] [--key K] [--source S] [--data JSON | --data @file | --data -]
+  relayctl get <event-id>
+  relayctl list [--limit N]
+  relayctl ack <event-id> [--decision acknowledge|approve|reject] [--note TEXT]
+  relayctl replay <event-id> --stage notify|restart --reason TEXT
+  relayctl tail
   relayctl import aws-iot-events [flags] <model.json | ->
   relayctl version
+
+The first group talks to a running Relay. Set RELAY_URL (or pass --url) and RELAY_TOKEN, an operator
+API key or login token. accept retries transient failures with one idempotency key, so it is safe to
+re-run; pass --key to deduplicate across runs. Output is JSON, one document per command (tail: one line
+per update), so it pipes into jq.
 
 import aws-iot-events reads an AWS IoT Events detector model or alarm model (JSON, from
 describe-detector-model, a CreateDetectorModel request, or a CloudFormation template exported as
@@ -64,6 +75,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer, getenv func(s
 	case "help", "--help", "-h":
 		fmt.Fprint(stdout, usage)
 		return 0
+	case "accept", "get", "list", "ack", "replay", "tail":
+		return opsCommand(args[0], args[1:], stdin, stdout, stderr, getenv, client)
 	case "import":
 		if len(args) < 2 || args[1] != "aws-iot-events" {
 			fmt.Fprintln(stderr, "relayctl import: the only source is aws-iot-events")
@@ -172,7 +185,8 @@ func reorder(args []string) []string {
 
 func needsValue(flag string) bool {
 	switch strings.TrimLeft(flag, "-") {
-	case "out", "url", "channel", "severities", "ack-timeout":
+	case "out", "url", "channel", "severities", "ack-timeout",
+		"type", "severity", "source", "key", "data", "limit", "decision", "note", "stage", "reason":
 		return true
 	}
 	return false
