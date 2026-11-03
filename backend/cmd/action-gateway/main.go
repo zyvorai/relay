@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -17,7 +18,14 @@ import (
 	"github.com/zyvorai/relay/backend/internal/gateway"
 )
 
+// version is set at release time: -ldflags "-X main.version=v1.2.3".
+var version = "dev"
+
 func main() {
+	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "version") {
+		fmt.Println(version)
+		return
+	}
 	logger := log.New(os.Stdout, "action-gateway ", log.LstdFlags|log.LUTC|log.Lmsgprefix)
 	addr := env("ACTION_GATEWAY_ADDR", ":8090")
 	storePath := env("ACTION_GATEWAY_STORE", filepath.Join(os.TempDir(), "zyvor-action-gateway.json"))
@@ -27,7 +35,7 @@ func main() {
 	}
 	srv := &http.Server{Addr: addr, Handler: gateway.NewServer(st).Handler(), ReadHeaderTimeout: 5 * time.Second}
 	go func() {
-		logger.Printf("listening on %s store=%s", addr, storePath)
+		logger.Printf("listening on %s store=%s version=%s", addr, storePath, version)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Fatal(err)
 		}

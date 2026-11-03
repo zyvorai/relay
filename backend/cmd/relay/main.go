@@ -6,6 +6,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -29,7 +30,14 @@ import (
 	"github.com/zyvorai/relay/backend/internal/webui"
 )
 
+// version is set at release time: -ldflags "-X main.version=v1.2.3".
+var version = "dev"
+
 func main() {
+	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "version") {
+		fmt.Println(version)
+		return
+	}
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	slog.SetDefault(logger)
 	cfg := config.Load()
@@ -185,7 +193,7 @@ func main() {
 	srv := &http.Server{Addr: cfg.Addr, Handler: api.Handler(), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 90 * time.Second}
 	tlsEnabled := cfg.TLSCert != "" && cfg.TLSKey != ""
 	go func() {
-		logger.Info("Zyvor Relay listening", "addr", cfg.Addr, "demo", cfg.Demo, "user", cfg.DemoUser, "tls", tlsEnabled, "web_ui", webUIEmbedded)
+		logger.Info("Zyvor Relay listening", "version", version, "addr", cfg.Addr, "demo", cfg.Demo, "user", cfg.DemoUser, "tls", tlsEnabled, "web_ui", webUIEmbedded)
 		var err error
 		if tlsEnabled {
 			err = srv.ListenAndServeTLS(cfg.TLSCert, cfg.TLSKey)

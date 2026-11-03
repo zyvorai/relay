@@ -281,3 +281,23 @@ make verify-remote H=EDGE_HOST U=user
 ## Optional cloud
 
 `infra/gcp/` and `scripts/deploy-gke.sh` are **not** the default path. Use only if a customer explicitly requires GCP Pub/Sub or FCM.
+
+## Releases
+
+Releases are cut from `main` by pushing a version tag:
+
+```bash
+git tag v1.2.3 && git push origin v1.2.3
+```
+
+The `Release` workflow (self-hosted runner) then runs the backend tests, exports
+the web console, cross-compiles `relay` (postgres build, console embedded) and
+`action-gateway` for linux/amd64 and linux/arm64, checks that the binaries report
+the tag via `--version`, pushes `ghcr.io/<owner>/relay` and
+`ghcr.io/<owner>/action-gateway` images (linux/amd64), and creates a GitHub Release
+with the tarballs and `SHA256SUMS`. A tag containing `-` (for example `v1.2.3-rc.1`)
+is marked as a prerelease and does not move `:latest`.
+
+To rehearse without publishing, run **Actions → Release → Run workflow** (it builds
+everything and keeps the tarballs for three days), or build locally with
+`scripts/release-build.sh v1.2.3`.

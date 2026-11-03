@@ -27,3 +27,6 @@ scripts/.chrome-ui-deps/
 .docs-tools/
 site/dist/
 .lighthouseci/
+
+# release artifacts (scripts/release-build.sh)
+dist-release/

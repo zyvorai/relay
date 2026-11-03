@@ -1,0 +1,99 @@
+name: Release
+
+# Push a tag like v1.2.3 to publish: binaries + checksums on a GitHub Release and
+# container images on ghcr.io. Run it by hand (Actions > Release > Run workflow)
+# to do a dry run that builds everything but publishes nothing.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version label for the dry run (nothing is published)"
+        default: "v0.0.0-dryrun"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# contents: write creates the Release; packages: write pushes the images.
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    runs-on: [self-hosted, Linux, X64, relay-ci]
+    env:
+      PUBLISH: ${{ github.event_name == 'push' && 'true' || 'false' }}
+      VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag must be on main
+        if: env.PUBLISH == 'true'
+        run: |
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::tag $VERSION is not on main; releases are cut from main only"; exit 1; }
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Backend tests
+        working-directory: backend
+        run: go test ./...
+      - name: Install console dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Build console + binaries
+        run: ./scripts/release-build.sh "$VERSION"
+      - name: Smoke-test the linux/amd64 binaries
+        run: |
+          got=$(dist-release/image/relay --version)
+          [ "$got" = "$VERSION" ] || { echo "::error::relay reports '$got', expected '$VERSION'"; exit 1; }
+          got=$(dist-release/image/action-gateway --version)
+          [ "$got" = "$VERSION" ] || { echo "::error::action-gateway reports '$got', expected '$VERSION'"; exit 1; }
+      - name: Build container images
+        run: |
+          # Image names must be lowercase.
+          repo="ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          docker build -f backend/Dockerfile.prebuilt         -t "$repo/relay:$VERSION"          dist-release/image
+          docker build -f backend/Dockerfile.gateway.prebuilt -t "$repo/action-gateway:$VERSION" dist-release/image
+          echo "REPO=$repo" >> "$GITHUB_ENV"
+      - name: Push images
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for img in relay action-gateway; do
+            docker push "$REPO/$img:$VERSION"
+            # Only stable tags move :latest.
+            if [[ "$VERSION" != *-* ]]; then
+              docker tag "$REPO/$img:$VERSION" "$REPO/$img:latest"
+              docker push "$REPO/$img:latest"
+            fi
+          done
+          docker logout ghcr.io
+      - name: Create GitHub Release
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          flags=(--generate-notes --verify-tag)
+          [[ "$VERSION" == *-* ]] && flags+=(--prerelease)
+          gh release create "$VERSION" "${flags[@]}" --title "$VERSION" dist-release/*.tar.gz dist-release/SHA256SUMS
+      - name: Keep the build for dry runs
+        if: env.PUBLISH != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-dryrun
+          path: dist-release/*.tar.gz
+          retention-days: 3
