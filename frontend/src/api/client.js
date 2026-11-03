@@ -158,6 +158,11 @@ export class RelayAPI {
   providers() {
     return this.request('/v1/providers');
   }
+  // Effective settings as env-file text (secrets are never requested here).
+  async settingsEnv() {
+    const d = await this.request('/v1/settings/env');
+    return typeof d?.raw === 'string' ? d.raw : '';
+  }
   settings() {
     return this.request('/v1/settings');
   }

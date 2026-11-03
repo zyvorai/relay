@@ -99,6 +99,18 @@ test('actions: the executed action is listed and links to its event', async ({ p
   await expect(page.getByText('No actions yet')).toHaveCount(0);
 });
 
+test('settings: the effective environment is shown and never includes secrets', async ({ page }) => {
+  await signIn(page);
+  await goTo(page, 'Settings');
+  await page.getByRole('button', { name: 'Show environment' }).click();
+  const env = page.getByLabel('Effective environment variables');
+  await expect(env).toContainText('RELAY_STORAGE=memory');
+  await expect(env).not.toContainText('RELAY_JWT_SECRET');
+  await expect(env).not.toContainText('SMTP_PASSWORD');
+  await page.getByRole('button', { name: 'Hide environment' }).click();
+  await expect(env).toHaveCount(0);
+});
+
 test.describe('DLQ (stubbed queue)', () => {
   const jobs = [
     { id: 'job_e2e_1', kind: 'notify', event_id: 'evt_a', attempts: 5, max_attempts: 5, last_error: 'fcm: unavailable' },

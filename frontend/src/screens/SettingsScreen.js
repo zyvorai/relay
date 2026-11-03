@@ -7,6 +7,8 @@ import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Empty, Field, Toggle } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
+import { copyText, downloadText } from '../utils/download';
+import { parseEnv } from '../utils/envfile.mjs';
 
 function targetsToText(m) {
   if (!m || typeof m !== 'object') return '';
@@ -42,6 +44,71 @@ function dirtyCount(form, editable) {
     if (String(a ?? '') !== String(b ?? '')) n += 1;
   }
   return n;
+}
+
+// Read-only view of what the relay is actually running with (secrets are never
+// requested). Loaded on first open so Settings stays fast for everyone else.
+function EnvPanel() {
+  const { C, api, setError, showToast } = useApp();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const rows = parseEnv(text);
+
+  const toggle = async () => {
+    const next = !open;
+    setOpen(next);
+    if (!next || text !== null) return;
+    setBusy(true);
+    try {
+      setText(await api.settingsEnv());
+    } catch (e) {
+      setOpen(false);
+      setError?.(String(e.message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copy = async () => {
+    const ok = await copyText(text || '');
+    showToast?.(ok ? 'Environment copied' : 'Copy is not available in this browser', ok ? 'green' : 'amber');
+  };
+  const download = () => {
+    const ok = downloadText('relay.env', text || '');
+    showToast?.(ok ? 'Downloaded relay.env' : 'Download is only available in the browser', ok ? 'green' : 'amber');
+  };
+
+  return (
+    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
+      <PanelLabel>Effective environment</PanelLabel>
+      <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[3] }}>
+        Read-only export of the running configuration. Secrets are never included.
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[2] + 2 }}>
+        <Button title={busy ? 'Loading…' : open ? 'Hide environment' : 'Show environment'} kind="secondary" compact disabled={busy} onPress={toggle} />
+        {open && rows.length ? (
+          <>
+            <Button title="Copy" icon="copy" kind="secondary" compact onPress={copy} />
+            <Button title="Download .env" icon="download" kind="secondary" compact onPress={download} />
+          </>
+        ) : null}
+      </View>
+      {open && text !== null ? (
+        rows.length ? (
+          <View accessibilityLabel="Effective environment variables" style={{ marginTop: S[3] }}>
+            {rows.map((r) => (
+              <Text key={r.key} selectable style={{ color: C.text, fontSize: 12, lineHeight: 20, fontFamily: FONT.mono }}>
+                <Text style={{ color: C.muted }}>{r.key}=</Text>
+                {r.value}
+              </Text>
+            ))}
+          </View>
+        ) : (
+          <Text style={{ color: C.muted, fontSize: 12, marginTop: S[3] }}>Nothing is set.</Text>
+        )
+      ) : null}
+    </Card>
+  );
 }
 
 export function SettingsScreen() {
@@ -150,6 +217,8 @@ export function SettingsScreen() {
           </Text>
         ) : null}
       </Card>
+
+      <EnvPanel />
 
       <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
         <PanelLabel>Identity & access</PanelLabel>
