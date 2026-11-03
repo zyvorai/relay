@@ -43,6 +43,8 @@ type Store struct {
 	adminAuditSeq int64
 	revokedTokens map[string]time.Time     // jti -> expiresAt
 	apiKeys       map[string]domain.APIKey // key id -> key (ids are globally unique)
+	webhooks      map[string]domain.Webhook
+	deliveries    map[string]domain.WebhookDelivery
 }
 
 func (s *Store) Health(_ context.Context) error { return nil }
@@ -56,6 +58,8 @@ func New() *Store {
 		outbox: map[string]domain.OutboxMessage{}, inbox: map[string]struct{}{},
 		revokedTokens: map[string]time.Time{},
 		apiKeys:       map[string]domain.APIKey{},
+		webhooks:      map[string]domain.Webhook{},
+		deliveries:    map[string]domain.WebhookDelivery{},
 	}
 }
 func k(t, id string) string { return t + "/" + id }
@@ -448,6 +452,16 @@ func (s *Store) GetTenant(_ context.Context, id string) (domain.Tenant, error) {
 // tenant-scoped maps. Caller must hold s.mu. Does not touch s.tenants.
 func (s *Store) purgeTenantDataLocked(tenant string) {
 	prefix := tenant + "/"
+	for k := range s.webhooks {
+		if strings.HasPrefix(k, prefix) {
+			delete(s.webhooks, k)
+		}
+	}
+	for k := range s.deliveries {
+		if strings.HasPrefix(k, prefix) {
+			delete(s.deliveries, k)
+		}
+	}
 	for id, key := range s.apiKeys {
 		if key.TenantID == tenant {
 			delete(s.apiKeys, id)
@@ -1101,4 +1115,72 @@ func (s *Store) ClaimInbox(_ context.Context, tenant, consumer, messageKey, even
 	_ = eventID
 	_ = at
 	return true, nil
+}
+
+func whKey(tenant, id string) string { return tenant + "/" + id }
+
+func (s *Store) PutWebhook(_ context.Context, w domain.Webhook) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.webhooks[whKey(w.TenantID, w.ID)] = w
+	return nil
+}
+func (s *Store) GetWebhook(_ context.Context, tenant, id string) (domain.Webhook, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	w, ok := s.webhooks[whKey(tenant, id)]
+	if !ok {
+		return domain.Webhook{}, store.ErrNotFound
+	}
+	return w, nil
+}
+func (s *Store) ListWebhooks(_ context.Context, tenant string) ([]domain.Webhook, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Webhook{}
+	for _, w := range s.webhooks {
+		if w.TenantID == tenant {
+			out = append(out, w)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	return out, nil
+}
+func (s *Store) DeleteWebhook(_ context.Context, tenant, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.webhooks[whKey(tenant, id)]; !ok {
+		return store.ErrNotFound
+	}
+	delete(s.webhooks, whKey(tenant, id))
+	for k, d := range s.deliveries {
+		if d.TenantID == tenant && d.WebhookID == id {
+			delete(s.deliveries, k)
+		}
+	}
+	return nil
+}
+func (s *Store) PutWebhookDelivery(_ context.Context, d domain.WebhookDelivery) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if old, ok := s.deliveries[whKey(d.TenantID, d.ID)]; ok {
+		d.CreatedAt = old.CreatedAt
+	}
+	s.deliveries[whKey(d.TenantID, d.ID)] = d
+	return nil
+}
+func (s *Store) ListWebhookDeliveries(_ context.Context, tenant, webhookID string, limit int) ([]domain.WebhookDelivery, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.WebhookDelivery{}
+	for _, d := range s.deliveries {
+		if d.TenantID == tenant && (webhookID == "" || d.WebhookID == webhookID) {
+			out = append(out, d)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.After(out[j].CreatedAt) })
+	if limit > 0 && len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
 }

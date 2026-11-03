@@ -37,7 +37,7 @@ func openTestStore(t *testing.T) (*Store, func()) {
 		t.Skipf("postgres not ready: %v", err)
 	}
 	s := st.(*Store)
-	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters, relay_outbox, relay_inbox, relay_categories, relay_tenants, relay_scenarios, relay_settings, relay_admin_audit, relay_revoked_tokens, relay_api_keys, relay_approvals RESTART IDENTITY`)
+	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters, relay_outbox, relay_inbox, relay_categories, relay_tenants, relay_scenarios, relay_settings, relay_admin_audit, relay_revoked_tokens, relay_api_keys, relay_approvals, relay_webhooks, relay_webhook_deliveries RESTART IDENTITY`)
 	return s, closeFn
 }
 
@@ -233,6 +233,80 @@ func TestAPIKeyLifecycle(t *testing.T) {
 	}
 	if _, err := s.GetAPIKey(ctx, "bbbb0003"); err != nil {
 		t.Fatal("purge must not touch other tenants' keys")
+	}
+}
+
+func TestWebhooksAndDeliveries(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+
+	now := time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC)
+	w := domain.Webhook{ID: "wh1", TenantID: "t1", Name: "ops", URL: "https://x.example/h", Secret: "whsec_abc", Events: []string{"event.*", "action.failed"}, Enabled: true, CreatedBy: "alice", CreatedAt: now, UpdatedAt: now}
+	if err := s.PutWebhook(ctx, w); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.GetWebhook(ctx, "t1", "wh1")
+	if err != nil || got.Secret != "whsec_abc" || len(got.Events) != 2 || got.Events[1] != "action.failed" || !got.Enabled {
+		t.Fatalf("get: %+v err=%v", got, err)
+	}
+	if _, err := s.GetWebhook(ctx, "t2", "wh1"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("cross-tenant get: %v", err)
+	}
+	// Upsert keeps created_at, replaces settings.
+	w.Name, w.Enabled, w.Events, w.UpdatedAt, w.CreatedAt = "renamed", false, []string{"*"}, now.Add(time.Hour), now.Add(48*time.Hour)
+	if err := s.PutWebhook(ctx, w); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.GetWebhook(ctx, "t1", "wh1")
+	if got.Name != "renamed" || got.Enabled || len(got.Events) != 1 || !got.CreatedAt.Equal(now) {
+		t.Fatalf("upsert: %+v", got)
+	}
+
+	d := domain.WebhookDelivery{ID: "msg1", TenantID: "t1", WebhookID: "wh1", EventID: "e1", Topic: "event.accepted", Status: "retrying", Attempts: 1, HTTPStatus: 500, Response: "boom", LastError: "endpoint answered 500", CreatedAt: now, UpdatedAt: now}
+	if err := s.PutWebhookDelivery(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	d.Status, d.Attempts, d.HTTPStatus, d.Response, d.LastError, d.UpdatedAt, d.CreatedAt = "delivered", 2, 200, "", "", now.Add(time.Minute), now.Add(time.Hour)
+	if err := s.PutWebhookDelivery(ctx, d); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.PutWebhookDelivery(ctx, domain.WebhookDelivery{ID: "msg2", TenantID: "t1", WebhookID: "wh1", Topic: "event.failed", Status: "pending", CreatedAt: now.Add(2 * time.Minute), UpdatedAt: now})
+	ds, err := s.ListWebhookDeliveries(ctx, "t1", "wh1", 10)
+	if err != nil || len(ds) != 2 || ds[0].ID != "msg2" {
+		t.Fatalf("list newest first: %+v err=%v", ds, err)
+	}
+	if ds[1].Status != "delivered" || ds[1].Attempts != 2 || ds[1].HTTPStatus != 200 || !ds[1].CreatedAt.Equal(now) {
+		t.Fatalf("attempt update: %+v", ds[1])
+	}
+	if ds, _ = s.ListWebhookDeliveries(ctx, "t1", "wh1", 1); len(ds) != 1 {
+		t.Fatalf("limit ignored: %d", len(ds))
+	}
+	if ds, _ = s.ListWebhookDeliveries(ctx, "t2", "wh1", 10); len(ds) != 0 {
+		t.Fatal("deliveries leaked across tenants")
+	}
+
+	if err := s.DeleteWebhook(ctx, "t2", "wh1"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("cross-tenant delete: %v", err)
+	}
+	if err := s.DeleteWebhook(ctx, "t1", "wh1"); err != nil {
+		t.Fatal(err)
+	}
+	if ds, _ = s.ListWebhookDeliveries(ctx, "t1", "wh1", 10); len(ds) != 0 {
+		t.Fatalf("delete left deliveries: %+v", ds)
+	}
+
+	// A tenant purge removes webhooks and their logs.
+	_ = s.PutWebhook(ctx, domain.Webhook{ID: "wh9", TenantID: "t1", Name: "x", URL: "https://x.example", Secret: "whsec_x", Events: []string{"*"}, Enabled: true, CreatedAt: now, UpdatedAt: now})
+	_ = s.PutWebhookDelivery(ctx, domain.WebhookDelivery{ID: "m9", TenantID: "t1", WebhookID: "wh9", Topic: "event.accepted", Status: "pending", CreatedAt: now, UpdatedAt: now})
+	if err := s.PurgeTenantData(ctx, "t1"); err != nil {
+		t.Fatal(err)
+	}
+	if l, _ := s.ListWebhooks(ctx, "t1"); len(l) != 0 {
+		t.Fatalf("purge left webhooks: %+v", l)
+	}
+	if ds, _ = s.ListWebhookDeliveries(ctx, "t1", "", 10); len(ds) != 0 {
+		t.Fatalf("purge left deliveries: %+v", ds)
 	}
 }
 

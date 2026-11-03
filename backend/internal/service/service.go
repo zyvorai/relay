@@ -68,11 +68,13 @@ type Service struct {
 	Now         func() time.Time
 	Log         *slog.Logger
 	VerifyHTTP  *http.Client // optional; tests inject httptest client
+	WebhookHTTP *http.Client // optional; defaults to webhook.NewClient
 
 	dispatchMu      sync.RWMutex
 	decisions       map[string]forge.Decisions // tenant -> optional Forge Decision Record client; missing/nil = native-only
 	verifyProbeURLs map[string]string          // tenant -> default probe URL when an event has no verification_probe
 	validators      validatorCache             // compiled policy payload schemas
+	whCache         webhookCache               // per-tenant enabled webhook subscriptions
 }
 
 func New(st store.Store, n notify.Sender, b bus.Publisher, a action.Executor, topic string) *Service {
@@ -127,6 +129,7 @@ func (s *Service) audit(ctx context.Context, tenant, eventID, kind, state, actor
 	if kind == "workflow" || kind == "event" {
 		metrics.StageTransitions.WithLabelValues(state).Inc()
 	}
+	s.announce(ctx, tenant, eventID, kind, state, details)
 }
 func (s *Service) policy(ctx context.Context, e domain.Event) (domain.Policy, error) {
 	if e.PolicyID != "" {
@@ -196,6 +199,7 @@ func (s *Service) AcceptEvent(ctx context.Context, e domain.Event) (domain.Event
 	}
 	s.Broadcaster.Publish(map[string]any{"type": "event", "event_id": e.ID, "state": e.State, "at": now})
 	s.log().Info("accept ok", "tenant_id", e.TenantID, "event_id", e.ID, "correlation_id", e.CorrelationID, "type", e.Type)
+	s.emitWebhook(ctx, out.TenantID, out.ID, "event.accepted", nil)
 	return out, true, nil
 }
 
@@ -395,6 +399,8 @@ func (s *Service) ProcessJob(ctx context.Context, j domain.Job) error {
 		err = s.processVerifyDeadline(ctx, j)
 	case "poll_forge_decision":
 		err = s.processPollForgeDecision(ctx, j)
+	case "webhook_deliver":
+		err = s.processWebhookDeliver(ctx, j)
 	default:
 		err = fmt.Errorf("unknown job kind %q", j.Kind)
 	}
@@ -695,6 +701,7 @@ type WorkerPools struct {
 	NotifyWorkers  int
 	EscalateWorkers int
 	ActionWorkers  int
+	WebhookWorkers int
 	OutboxWorkers  int
 	BatchSize      int
 	Lease          time.Duration
@@ -705,7 +712,7 @@ func DefaultWorkerPools(interval time.Duration) WorkerPools {
 		interval = 750 * time.Millisecond
 	}
 	return WorkerPools{
-		Interval: interval, NotifyWorkers: 4, EscalateWorkers: 2, ActionWorkers: 2, OutboxWorkers: 1,
+		Interval: interval, NotifyWorkers: 4, EscalateWorkers: 2, ActionWorkers: 2, WebhookWorkers: 2, OutboxWorkers: 1,
 		BatchSize: 20, Lease: 30 * time.Second,
 	}
 }
@@ -714,6 +721,7 @@ var (
 	jobKindsNotify   = []string{"publish_event", "notify_initial"}
 	jobKindsEscalate = []string{"ack_timeout"}
 	jobKindsAction   = []string{"execute_action", "auto_verify", "compensate_action", "verify_deadline", "poll_forge_decision"}
+	jobKindsWebhook  = []string{jobWebhookDeliver}
 )
 
 // RunWorkerPools starts dedicated notify / escalate / act / outbox loops so slow
@@ -752,6 +760,7 @@ func (s *Service) RunWorkerPools(ctx context.Context, cfg WorkerPools) {
 	start("notify", cfg.NotifyWorkers, jobKindsNotify)
 	start("escalate", cfg.EscalateWorkers, jobKindsEscalate)
 	start("action", cfg.ActionWorkers, jobKindsAction)
+	start("webhook", cfg.WebhookWorkers, jobKindsWebhook)
 	outN := cfg.OutboxWorkers
 	if outN < 1 {
 		outN = 1

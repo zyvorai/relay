@@ -50,6 +50,7 @@ type Config struct {
 	NotifyWorkers      int
 	EscalateWorkers    int
 	ActionWorkers      int
+	WebhookWorkers     int
 	OutboxWorkers      int
 	JobBatchSize       int
 	TLSCert            string // path to PEM cert; set with TLSKey to serve HTTPS instead of HTTP
@@ -139,7 +140,7 @@ func Load() Config {
 		VerifyProbeURL: env("RELAY_VERIFY_PROBE_URL", ""),
 		NtfyURL: env("NTFY_URL", ""),
 		NotifyWorkers: envInt("RELAY_NOTIFY_WORKERS", 4), EscalateWorkers: envInt("RELAY_ESCALATE_WORKERS", 2),
-		ActionWorkers: envInt("RELAY_ACTION_WORKERS", 2), OutboxWorkers: envInt("RELAY_OUTBOX_WORKERS", 1),
+		ActionWorkers: envInt("RELAY_ACTION_WORKERS", 2), OutboxWorkers: envInt("RELAY_OUTBOX_WORKERS", 1), WebhookWorkers: envInt("RELAY_WEBHOOK_WORKERS", 2),
 		JobBatchSize: envInt("RELAY_JOB_BATCH_SIZE", 20),
 		TLSCert: os.Getenv("RELAY_TLS_CERT"), TLSKey: os.Getenv("RELAY_TLS_KEY"),
 		TLSInsecure:    envBool("RELAY_TLS_INSECURE", false),

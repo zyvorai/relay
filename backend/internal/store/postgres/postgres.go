@@ -484,6 +484,7 @@ func purgeTenantDataTx(ctx context.Context, tx pgx.Tx, tenant string) error {
 		"relay_actions", "relay_verifications", "relay_policies", "relay_jobs",
 		"relay_counters", "relay_outbox", "relay_inbox", "relay_scenarios",
 		"relay_settings", "relay_categories", "relay_api_keys", "relay_approvals",
+		"relay_webhooks", "relay_webhook_deliveries",
 	}
 	for _, tbl := range tables {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE tenant_id=$1`, tenant); err != nil {
@@ -1054,3 +1055,80 @@ func (s *Store) ClaimInbox(ctx context.Context, tenant, consumer, messageKey, ev
 }
 
 var _ = fmt.Sprintf
+
+const webhookCols = `id,tenant_id,name,url,secret,events,enabled,created_by,created_at,updated_at`
+
+func scanWebhook(row pgx.Row) (domain.Webhook, error) {
+	var w domain.Webhook
+	err := row.Scan(&w.ID, &w.TenantID, &w.Name, &w.URL, &w.Secret, &w.Events, &w.Enabled, &w.CreatedBy, &w.CreatedAt, &w.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return w, store.ErrNotFound
+	}
+	return w, err
+}
+func (s *Store) PutWebhook(ctx context.Context, w domain.Webhook) error {
+	if w.Events == nil {
+		w.Events = []string{}
+	}
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_webhooks(`+webhookCols+`) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+		ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,url=excluded.url,secret=excluded.secret,events=excluded.events,enabled=excluded.enabled,updated_at=excluded.updated_at`,
+		w.ID, w.TenantID, w.Name, w.URL, w.Secret, w.Events, w.Enabled, w.CreatedBy, w.CreatedAt, w.UpdatedAt)
+	return err
+}
+func (s *Store) GetWebhook(ctx context.Context, tenant, id string) (domain.Webhook, error) {
+	return scanWebhook(s.pool.QueryRow(ctx, `SELECT `+webhookCols+` FROM relay_webhooks WHERE tenant_id=$1 AND id=$2`, tenant, id))
+}
+func (s *Store) ListWebhooks(ctx context.Context, tenant string) ([]domain.Webhook, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+webhookCols+` FROM relay_webhooks WHERE tenant_id=$1 ORDER BY created_at DESC`, tenant)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Webhook{}
+	for rows.Next() {
+		w, err := scanWebhook(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, w)
+	}
+	return out, rows.Err()
+}
+func (s *Store) DeleteWebhook(ctx context.Context, tenant, id string) error {
+	tag, err := s.pool.Exec(ctx, `DELETE FROM relay_webhooks WHERE tenant_id=$1 AND id=$2`, tenant, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return store.ErrNotFound
+	}
+	_, err = s.pool.Exec(ctx, `DELETE FROM relay_webhook_deliveries WHERE tenant_id=$1 AND webhook_id=$2`, tenant, id)
+	return err
+}
+func (s *Store) PutWebhookDelivery(ctx context.Context, d domain.WebhookDelivery) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_webhook_deliveries(id,tenant_id,webhook_id,event_id,topic,status,attempts,http_status,response,last_error,created_at,updated_at)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+		ON CONFLICT(tenant_id,id) DO UPDATE SET status=excluded.status,attempts=excluded.attempts,http_status=excluded.http_status,response=excluded.response,last_error=excluded.last_error,updated_at=excluded.updated_at`,
+		d.ID, d.TenantID, d.WebhookID, d.EventID, d.Topic, d.Status, d.Attempts, d.HTTPStatus, d.Response, d.LastError, d.CreatedAt, d.UpdatedAt)
+	return err
+}
+func (s *Store) ListWebhookDeliveries(ctx context.Context, tenant, webhookID string, limit int) ([]domain.WebhookDelivery, error) {
+	if limit <= 0 {
+		limit = 100
+	}
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,webhook_id,event_id,topic,status,attempts,http_status,response,last_error,created_at,updated_at
+		FROM relay_webhook_deliveries WHERE tenant_id=$1 AND ($2='' OR webhook_id=$2) ORDER BY created_at DESC LIMIT $3`, tenant, webhookID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.WebhookDelivery{}
+	for rows.Next() {
+		var d domain.WebhookDelivery
+		if err := rows.Scan(&d.ID, &d.TenantID, &d.WebhookID, &d.EventID, &d.Topic, &d.Status, &d.Attempts, &d.HTTPStatus, &d.Response, &d.LastError, &d.CreatedAt, &d.UpdatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}

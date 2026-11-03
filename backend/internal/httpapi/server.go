@@ -128,6 +128,13 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/api-keys", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.listAPIKeys)), auth.PermManageKeys)))
 	mux.Handle("POST /v1/api-keys", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.createAPIKey)), auth.PermManageKeys)))
 	mux.Handle("DELETE /v1/api-keys/{id}", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.revokeAPIKey)), auth.PermManageKeys)))
+	mux.Handle("GET /v1/webhooks", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.listWebhooks)), auth.PermManageWebhooks)))
+	mux.Handle("POST /v1/webhooks", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.createWebhook)), auth.PermManageWebhooks)))
+	mux.Handle("PUT /v1/webhooks/{id}", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.updateWebhook)), auth.PermManageWebhooks)))
+	mux.Handle("DELETE /v1/webhooks/{id}", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.deleteWebhook)), auth.PermManageWebhooks)))
+	mux.Handle("POST /v1/webhooks/{id}/rotate-secret", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.rotateWebhookSecret)), auth.PermManageWebhooks)))
+	mux.Handle("POST /v1/webhooks/{id}/test", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.testWebhook)), auth.PermManageWebhooks)))
+	mux.Handle("GET /v1/webhooks/{id}/deliveries", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.webhookDeliveries)), auth.PermManageWebhooks)))
 	mux.Handle("GET /v1/admin-audit", s.authn(auth.Require(http.HandlerFunc(s.adminAudit), auth.PermManageTenants)))
 	if s.Static != nil {
 		mux.Handle("/", s.Static)

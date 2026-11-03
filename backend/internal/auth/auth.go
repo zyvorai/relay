@@ -110,22 +110,23 @@ func HasRole(have, need string) bool {
 type Permission string
 
 const (
-	PermReadEvents    Permission = "events:read"
-	PermWriteEvents   Permission = "events:write"
-	PermAckEvents     Permission = "events:ack"
-	PermReadPolicies  Permission = "policies:read"
-	PermWritePolicies Permission = "policies:write"
-	PermSimulate      Permission = "simulate:run"
-	PermVerifyAction  Permission = "actions:verify"
-	PermPubSubPush    Permission = "pubsub:push"
-	PermManageTenants Permission = "tenants:manage"
-	PermManageKeys    Permission = "apikeys:manage"
+	PermReadEvents     Permission = "events:read"
+	PermWriteEvents    Permission = "events:write"
+	PermAckEvents      Permission = "events:ack"
+	PermReadPolicies   Permission = "policies:read"
+	PermWritePolicies  Permission = "policies:write"
+	PermSimulate       Permission = "simulate:run"
+	PermVerifyAction   Permission = "actions:verify"
+	PermPubSubPush     Permission = "pubsub:push"
+	PermManageTenants  Permission = "tenants:manage"
+	PermManageKeys     Permission = "apikeys:manage"
+	PermManageWebhooks Permission = "webhooks:manage"
 )
 
 var rolePermissions = map[string][]Permission{
 	RoleViewer:     {PermReadEvents, PermReadPolicies},
 	RoleOperator:   {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermVerifyAction},
-	RoleAdmin:      {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermWritePolicies, PermSimulate, PermVerifyAction, PermPubSubPush, PermManageKeys},
+	RoleAdmin:      {PermReadEvents, PermWriteEvents, PermAckEvents, PermReadPolicies, PermWritePolicies, PermSimulate, PermVerifyAction, PermPubSubPush, PermManageKeys, PermManageWebhooks},
 	RoleSuperAdmin: {PermManageTenants},
 }
 

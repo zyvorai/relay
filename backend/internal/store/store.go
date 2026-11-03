@@ -106,6 +106,15 @@ type Store interface {
 	RevokeAPIKey(ctx context.Context, tenant, id string, at time.Time) error
 	TouchAPIKey(ctx context.Context, id string, at time.Time) error
 
+	// Outbound webhooks. PutWebhook upserts. Deliveries are a log keyed by their webhook-id;
+	// PutWebhookDelivery upserts so each attempt updates the same row.
+	PutWebhook(ctx context.Context, w domain.Webhook) error
+	GetWebhook(ctx context.Context, tenant, id string) (domain.Webhook, error)
+	ListWebhooks(ctx context.Context, tenant string) ([]domain.Webhook, error)
+	DeleteWebhook(ctx context.Context, tenant, id string) error
+	PutWebhookDelivery(ctx context.Context, d domain.WebhookDelivery) error
+	ListWebhookDeliveries(ctx context.Context, tenant, webhookID string, limit int) ([]domain.WebhookDelivery, error)
+
 	// Category is a reusable onboarding template (see domain.Category).
 	PutCategory(ctx context.Context, c domain.Category) error
 	ListCategories(ctx context.Context, tenant string) ([]domain.Category, error)

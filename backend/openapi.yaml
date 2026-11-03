@@ -322,6 +322,47 @@ paths:
         '413': {description: More than 500 alerts}
         '429': {description: Rate limited}
         '503': {description: At least one alert could not be stored; retry}
+  /v1/webhooks:
+    get:
+      summary: List outbound webhook subscriptions (admin; secrets are never returned) and the topics that can be subscribed to
+      responses: {'200': {description: 'webhooks[] and topics[]'}}
+    post:
+      summary: Create an outbound webhook (admin, signed in as a user). The signing secret is returned once
+      description: |
+        Relay POSTs a JSON message to `url` for each subscribed topic, signed per the Standard Webhooks
+        specification (headers `webhook-id`, `webhook-timestamp`, `webhook-signature`). `events` takes
+        topics, `*`, or globs such as `verification.*`. Failed deliveries are retried with backoff up to 8
+        attempts, then dead-lettered. Link-local addresses (cloud metadata) are refused; redirects are not followed.
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name, url, events], properties: {name: {type: string}, url: {type: string}, events: {type: array, items: {type: string}}, enabled: {type: boolean}}}}}}
+      responses:
+        '201': {description: 'The webhook including `secret` (shown only now)'}
+        '400': {description: Invalid name, URL or events}
+        '403': {description: API keys cannot manage webhooks}
+  /v1/webhooks/{id}:
+    put:
+      summary: Update name, URL, events or enabled (the secret is unchanged)
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses: {'200': {description: Updated webhook}, '400': {description: Invalid}, '404': {description: Not found}}
+    delete:
+      summary: Delete a webhook and its delivery log
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}, '404': {description: Not found}}
+  /v1/webhooks/{id}/rotate-secret:
+    post:
+      summary: Replace the signing secret. The old secret stops working immediately; the new one is returned once
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: 'The webhook including the new `secret`'}, '404': {description: Not found}}
+  /v1/webhooks/{id}/test:
+    post:
+      summary: Queue a signed `webhook.test` message to the endpoint
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'202': {description: Queued; see deliveries for the outcome}, '404': {description: Not found}}
+  /v1/webhooks/{id}/deliveries:
+    get:
+      summary: Recent deliveries to this endpoint with status, attempts and the endpoint's response
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}, {in: query, name: limit, schema: {type: integer, default: 100}}]
+      responses: {'200': {description: 'deliveries[]'}, '404': {description: Not found}}
   /v1/events/export:
     get:
       summary: Export the tenant's events as NDJSON (default) or CSV, newest first. Rate limited to 6/min per tenant

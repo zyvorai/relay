@@ -465,3 +465,33 @@ func (k APIKey) Usable(now time.Time) bool {
 	}
 	return k.ExpiresAt == nil || now.Before(*k.ExpiresAt)
 }
+
+// Webhook is an outbound subscription: Relay posts signed JSON to URL for every topic in Events.
+type Webhook struct {
+	ID        string    `json:"id"`
+	TenantID  string    `json:"tenant_id"`
+	Name      string    `json:"name"`
+	URL       string    `json:"url"`
+	Secret    string    `json:"secret,omitempty"` // signing secret; returned only when created or rotated
+	Events    []string  `json:"events"`
+	Enabled   bool      `json:"enabled"`
+	CreatedBy string    `json:"created_by,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// WebhookDelivery is the log of one message to one endpoint, updated on every attempt.
+type WebhookDelivery struct {
+	ID         string    `json:"id"` // the webhook-id header; stable across retries
+	TenantID   string    `json:"tenant_id"`
+	WebhookID  string    `json:"webhook_id"`
+	EventID    string    `json:"event_id,omitempty"`
+	Topic      string    `json:"topic"`
+	Status     string    `json:"status"` // pending, delivered, retrying, failed
+	Attempts   int       `json:"attempts"`
+	HTTPStatus int       `json:"http_status,omitempty"`
+	Response   string    `json:"response,omitempty"`
+	LastError  string    `json:"last_error,omitempty"`
+	CreatedAt  time.Time `json:"created_at"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}

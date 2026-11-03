@@ -33,7 +33,7 @@ func TestEveryProcessedJobKindHasExactlyOneWorkerPool(t *testing.T) {
 		t.Fatalf("expected at least 7 job kinds, found %v", kinds)
 	}
 
-	pools := map[string][]string{"notify": jobKindsNotify, "escalate": jobKindsEscalate, "action": jobKindsAction}
+	pools := map[string][]string{"notify": jobKindsNotify, "escalate": jobKindsEscalate, "action": jobKindsAction, "webhook": jobKindsWebhook}
 	for _, kind := range kinds {
 		var owners []string
 		for name, list := range pools {

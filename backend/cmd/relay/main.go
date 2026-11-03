@@ -181,6 +181,7 @@ func main() {
 		NotifyWorkers:   cfg.NotifyWorkers,
 		EscalateWorkers: cfg.EscalateWorkers,
 		ActionWorkers:   cfg.ActionWorkers,
+		WebhookWorkers:  cfg.WebhookWorkers,
 		OutboxWorkers:   cfg.OutboxWorkers,
 		BatchSize:       cfg.JobBatchSize,
 		Lease:           30 * time.Second,
