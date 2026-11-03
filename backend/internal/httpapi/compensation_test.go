@@ -98,3 +98,23 @@ func TestRecordingAFailedVerificationOverHTTPStartsTheRollback(t *testing.T) {
 		t.Fatalf("rollback action missing or wrong in /v1/actions: %v", acts)
 	}
 }
+
+func TestPolicyVerifyDeadlineIsValidatedAndRoundTrips(t *testing.T) {
+	e := newKeyEnv(t)
+	for _, bad := range []int{-1, 1, 4, 604801} {
+		code, out := e.putPolicyBody(map[string]any{"verify_deadline_seconds": bad})
+		if code != 400 || !strings.Contains(out["error"].(string), "verify_deadline_seconds") {
+			t.Errorf("deadline %d = %d %v, want 400", bad, code, out)
+		}
+	}
+	for _, ok := range []int{0, 5, 90, 604800} {
+		if code, out := e.putPolicyBody(map[string]any{"verify_deadline_seconds": ok}); code != 200 {
+			t.Errorf("deadline %d = %d %v, want 200", ok, code, out)
+		}
+	}
+	e.putPolicyBody(map[string]any{"verify_deadline_seconds": 90})
+	_, list := e.do("GET", "/v1/policies", e.admin, nil)
+	if got := list["items"].([]any)[0].(map[string]any)["verify_deadline_seconds"]; got != float64(90) {
+		t.Fatalf("deadline lost on the way back: %v", got)
+	}
+}

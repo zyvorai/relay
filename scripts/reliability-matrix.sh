@@ -99,6 +99,33 @@ assert rb[0]["idempotency_key"]=="comp/"+fwd[0]["id"], rb[0]
 print("rollback", rb[0]["command"], "executed once, compensates", fwd[0]["id"])
 ' "$RB_EVENT"
 
+echo "[unverified outcome past its deadline rolls back]"
+DL_TYPE="matrix.deadline.$(date +%s)"
+curl -fsS -X PUT "$BASE/v1/policies/matrix-deadline" "${AUTH[@]}" -H 'content-type: application/json' -d "{
+  \"name\":\"matrix deadline\",\"event_types\":[\"$DL_TYPE\"],\"severities\":[],\"initial_channels\":[\"fcm\"],
+  \"ack_required\":true,\"ack_timeout_seconds\":120,\"max_attempts\":3,\"enabled\":true,
+  \"require_approval\":true,\"verify_action\":false,\"verify_deadline_seconds\":5,
+  \"compensation\":{\"command\":\"matrix.undo\"}}" >/dev/null
+DL_RESP=$(curl -fsS -X POST "$BASE/v1/events" "${AUTH[@]}" -H 'content-type: application/json' -d "{
+  \"type\":\"$DL_TYPE\",\"severity\":\"critical\",\"idempotency_key\":\"$DL_TYPE\",
+  \"data\":{\"recipient\":\"matrix\",\"recommended_action\":{\"target\":\"farm-controller\",\"command\":\"matrix.do\"}}}")
+DL_EVENT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$DL_RESP")
+wait_state "$DL_EVENT" "awaiting_ack" 20 >/dev/null || { echo "deadline event never reached awaiting_ack" >&2; exit 1; }
+curl -fsS -X POST "$BASE/v1/events/$DL_EVENT/ack" "${AUTH[@]}" -H 'content-type: application/json' -d '{"decision":"approve","note":"deadline matrix"}' >/dev/null
+# Nobody verifies; the deadline (5s after the action runs) must turn that into a rollback.
+if ! DL_STATE=$(wait_state "$DL_EVENT" "compensated" 60); then
+  echo "expected compensated after the verification deadline, got $DL_STATE" >&2; exit 1
+fi
+curl -fsS "$BASE/v1/events/$DL_EVENT" "${AUTH[@]}" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+vs=d["verifications"]
+assert len(vs)==1 and vs[0]["state"]=="failed" and vs[0]["verifier"]=="relay-deadline", vs
+assert vs[0]["evidence"]["state_at_deadline"]=="action_executed", ("the action should have run before the deadline fired", vs[0]["evidence"])
+print("deadline verdict recorded:", vs[0]["evidence"])
+'
+curl -fsS -X DELETE "$BASE/v1/policies/matrix-deadline" "${AUTH[@]}" >/dev/null
+
 echo "[control loop smoke]"
 "$ROOT/scripts/smoke.sh"
 

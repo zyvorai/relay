@@ -237,6 +237,10 @@ type Policy struct {
 	DecisionBackend        string            `json:"decision_backend,omitempty"`
 	VerifyAction           bool              `json:"verify_action"`
 	VerificationTTLSeconds int               `json:"verification_ttl_seconds"`
+	// VerifyDeadlineSeconds, when > 0, is how long after an action executes its outcome may
+	// stay unverified. Past it, the verification counts as failed (rollback if configured,
+	// else the event fails). 0 means no deadline.
+	VerifyDeadlineSeconds int `json:"verify_deadline_seconds,omitempty"`
 	MaxAttempts            int               `json:"max_attempts"`
 	Enabled                bool              `json:"enabled"`
 	Labels                 map[string]string `json:"labels,omitempty"`

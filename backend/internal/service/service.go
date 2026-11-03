@@ -22,7 +22,6 @@ import (
 	"github.com/zyvorai/relay/backend/internal/metrics"
 	"github.com/zyvorai/relay/backend/internal/notify"
 	"github.com/zyvorai/relay/backend/internal/store"
-	"github.com/zyvorai/relay/backend/internal/verify"
 )
 
 type Broadcaster struct {
@@ -393,6 +392,8 @@ func (s *Service) ProcessJob(ctx context.Context, j domain.Job) error {
 		err = s.processAutoVerify(ctx, j)
 	case "compensate_action":
 		err = s.processCompensate(ctx, j)
+	case "verify_deadline":
+		err = s.processVerifyDeadline(ctx, j)
 	case "poll_forge_decision":
 		err = s.processPollForgeDecision(ctx, j)
 	default:
@@ -436,7 +437,7 @@ func (s *Service) processPublish(ctx context.Context, j domain.Job) error {
 		}
 	}
 	if p.AckRequired {
-		_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateAwaitingAck, s.Now())
+		s.enterAwaitingAck(ctx, e.TenantID, e.ID)
 		t := p.AckTimeoutSeconds
 		if t <= 0 {
 			t = 300
@@ -468,7 +469,7 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 			return err
 		}
 		if p.AckRequired {
-			_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateAwaitingAck, s.Now())
+			s.enterAwaitingAck(ctx, e.TenantID, e.ID)
 		}
 		return nil
 	}
@@ -483,7 +484,7 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 		}
 	}
 	if p.AckRequired {
-		_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateAwaitingAck, s.Now())
+		s.enterAwaitingAck(ctx, e.TenantID, e.ID)
 		t := p.AckTimeoutSeconds
 		if t <= 0 {
 			t = 300
@@ -493,6 +494,26 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 	}
 	s.audit(ctx, e.TenantID, e.ID, "workflow", "notified", "system", "Notification complete; acknowledgement not required", nil)
 	return nil
+}
+
+// enterAwaitingAck is moveWithinNotifyStage(awaiting_ack).
+func (s *Service) enterAwaitingAck(ctx context.Context, tenant, eventID string) {
+	s.moveWithinNotifyStage(ctx, tenant, eventID, domain.StateAwaitingAck)
+}
+
+// moveWithinNotifyStage sets notifying / awaiting_ack only while the event is still in the
+// notification stage. A notification that starts or finishes after the operator already
+// acknowledged, or after the action ran, must not drag the event back: that hid real progress
+// and made the state lie.
+func (s *Service) moveWithinNotifyStage(ctx context.Context, tenant, eventID, to string) {
+	cur, err := s.Store.GetEvent(ctx, tenant, eventID)
+	if err != nil {
+		return
+	}
+	switch cur.State {
+	case domain.StateAccepted, domain.StateNotifying, domain.StateAwaitingAck:
+		_ = s.Store.UpdateEventState(ctx, tenant, eventID, to, s.Now())
+	}
 }
 
 // notifyRunAt prioritizes critical/high over bulk advisories via earlier run_at.
@@ -523,7 +544,7 @@ func (s *Service) sendNotification(ctx context.Context, e domain.Event, p domain
 	if !created {
 		return nil
 	}
-	_ = s.Store.UpdateEventState(ctx, e.TenantID, e.ID, domain.StateNotifying, s.Now())
+	s.moveWithinNotifyStage(ctx, e.TenantID, e.ID, domain.StateNotifying)
 	r, err := s.Notify.Send(ctx, n)
 	if err != nil {
 		_ = s.Store.UpdateNotification(ctx, e.TenantID, n.ID, "failed", r.ProviderID, err.Error(), s.Now())
@@ -600,6 +621,9 @@ func (s *Service) processAction(ctx context.Context, j domain.Job) error {
 	s.audit(ctx, a.TenantID, a.EventID, "action", "executed", "system", "Action executed by gateway", map[string]any{"action_id": a.ID, "provider_id": r.ProviderID})
 	e, _ := s.Store.GetEvent(ctx, a.TenantID, a.EventID)
 	p, _ := s.policy(ctx, e)
+	if err := s.scheduleVerifyDeadline(ctx, a, p); err != nil {
+		return err
+	}
 	if p.VerifyAction {
 		_ = s.Store.UpdateEventState(ctx, a.TenantID, a.EventID, domain.StateVerifying, s.Now())
 		delay := 3 * time.Second
@@ -611,37 +635,6 @@ func (s *Service) processAction(ctx context.Context, j domain.Job) error {
 	}
 	return nil
 }
-func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
-	e, err := s.Store.GetEvent(ctx, j.TenantID, j.EventID)
-	if err != nil {
-		return err
-	}
-	if b, ok := e.Data["verification_fail"].(bool); ok && b {
-		return errors.New("simulated verification timeout")
-	}
-	actionID := mapString(j.Payload, "action_id", "")
-	if spec, ok := verify.SpecFromEvent(e.Data, s.VerifyProbeURLFor(j.TenantID)); ok {
-		res, err := verify.Probe(ctx, s.VerifyHTTP, spec)
-		if err != nil {
-			return err
-		}
-		v := domain.Verification{
-			TenantID: j.TenantID, EventID: j.EventID, ActionID: actionID,
-			Verifier: "relay-http-probe", State: "verified", ObservedAt: s.Now(),
-			Evidence: map[string]any{
-				"probe_url": res.URL, "status_code": res.StatusCode,
-				"body_snippet": res.BodySnippet, "matched_path": res.MatchedPath, "matched_value": res.MatchedValue,
-			},
-		}
-		_, err = s.Verify(ctx, v)
-		return err
-	}
-	// PoV / demo path: delay-based auto_verify with synthetic evidence (not production telemetry).
-	v := domain.Verification{TenantID: j.TenantID, EventID: j.EventID, ActionID: actionID, Verifier: "relay-demo-telemetry", State: "verified", Evidence: map[string]any{"signal": "controller.state", "observed": "expected_state"}, ObservedAt: s.Now()}
-	_, err = s.Verify(ctx, v)
-	return err
-}
-
 func (s *Service) processPollForgeDecision(ctx context.Context, j domain.Job) error {
 	decisions := s.DecisionsFor(j.TenantID)
 	if decisions == nil {
@@ -719,7 +712,7 @@ func DefaultWorkerPools(interval time.Duration) WorkerPools {
 var (
 	jobKindsNotify   = []string{"publish_event", "notify_initial"}
 	jobKindsEscalate = []string{"ack_timeout"}
-	jobKindsAction   = []string{"execute_action", "auto_verify", "compensate_action", "poll_forge_decision"}
+	jobKindsAction   = []string{"execute_action", "auto_verify", "compensate_action", "verify_deadline", "poll_forge_decision"}
 )
 
 // RunWorkerPools starts dedicated notify / escalate / act / outbox loops so slow

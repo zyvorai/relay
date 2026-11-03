@@ -30,12 +30,21 @@ type compEnv struct {
 
 func newCompEnv(t *testing.T, comp *domain.Compensation, verifyAction bool, eventData map[string]any) *compEnv {
 	t.Helper()
+	return newCompEnvPolicy(t, comp, verifyAction, eventData, nil)
+}
+
+// newCompEnvPolicy is newCompEnv with a hook to adjust the policy before it is stored.
+func newCompEnvPolicy(t *testing.T, comp *domain.Compensation, verifyAction bool, eventData map[string]any, mutate func(*domain.Policy)) *compEnv {
+	t.Helper()
 	e := &compEnv{t: t, ctx: context.Background(), st: memory.New(), exec: action.NewMock(), now: time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)}
 	e.s = New(e.st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, e.exec, "events")
 	e.s.Now = func() time.Time { return e.now }
 	p := domain.Policy{ID: "p1", TenantID: "t1", Name: "irrigation", EventTypes: []string{"irrigation.required"}, Severities: []string{"critical"},
 		InitialChannels: []string{"fcm"}, AckRequired: true, AckTimeoutSeconds: 30, RequireApproval: true, VerifyAction: verifyAction,
 		MaxAttempts: 4, Enabled: true, Compensation: comp, CreatedAt: e.now, UpdatedAt: e.now}
+	if mutate != nil {
+		mutate(&p)
+	}
 	if err := e.st.PutPolicy(e.ctx, p); err != nil {
 		t.Fatal(err)
 	}

@@ -79,6 +79,7 @@ components:
         decision_backend: {type: string, enum: [native, forge]}
         verify_action: {type: boolean}
         verification_ttl_seconds: {type: integer}
+        verify_deadline_seconds: {type: integer, minimum: 0, maximum: 604800, description: 'Seconds after an action executes by which its outcome must be verified; 0 or absent means none. Unverified past it counts as a failed verification (rollback if configured, else the event fails). Otherwise 5 to 604800'}
         max_attempts: {type: integer}
         enabled: {type: boolean}
         labels: {type: object, additionalProperties: {type: string}}

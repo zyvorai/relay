@@ -10,6 +10,7 @@ import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { PolicyStoreCard } from '../components/StoreCard';
 import { parseSchemaText, schemaToText } from '../utils/policyschema.mjs';
 import { buildCompensation, compensationFields } from '../utils/compensation.mjs';
+import { describeDeadline, parseDeadlineSeconds } from '../utils/verification.mjs';
 
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
@@ -56,6 +57,11 @@ export function PoliciesScreen() {
                       </View>
                     );
                   })}
+                  {p.verify_deadline_seconds ? (
+                    <View key="deadline" style={chip(C)}>
+                      <Text style={chipText(C)}>verify within {describeDeadline(p.verify_deadline_seconds)}</Text>
+                    </View>
+                  ) : null}
                   {p.compensation ? (
                     <View key="rollback" style={chip(C)}>
                       <Text style={chipText(C)}>rollback: {p.compensation.command}</Text>
@@ -147,6 +153,8 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   const [rbTarget, setRbTarget] = useState(initialComp.target);
   const [rbPayload, setRbPayload] = useState(initialComp.payloadText);
   const [rbError, setRbError] = useState('');
+  const [deadline, setDeadline] = useState(String(policy?.verify_deadline_seconds || ''));
+  const [deadlineError, setDeadlineError] = useState('');
 
   const save = () => {
     const policyId = isNew
@@ -169,6 +177,12 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       return;
     }
     setRbError('');
+    const parsedDeadline = parseDeadlineSeconds(deadline);
+    if (parsedDeadline.error) {
+      setDeadlineError(parsedDeadline.error);
+      return;
+    }
+    setDeadlineError('');
     const esc = parseCsv(escalations)
       .map((x) => {
         const [channel, after] = x.split(':');
@@ -196,6 +210,7 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       payload_schema: parsedSchema.schema,
       // undefined (all rollback fields blank) drops the key, which removes any existing rollback.
       compensation: rollback.compensation,
+      verify_deadline_seconds: parsedDeadline.seconds,
     }).then(() => onSaved?.());
   };
 
@@ -224,6 +239,21 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} mono />
       <Toggle label="Require human approval before acting" value={requireApproval} onValueChange={setRequireApproval} />
       <Toggle label="Verify action outcome" value={verifyAction} onValueChange={setVerifyAction} />
+      <Field
+        label="VERIFICATION DEADLINE (seconds after the action runs; blank = none — unverified past it counts as failed)"
+        value={deadline}
+        onChangeText={(v) => {
+          setDeadline(v);
+          if (deadlineError) setDeadlineError('');
+        }}
+        placeholder="120"
+        mono
+      />
+      {deadlineError ? (
+        <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 6 }}>
+          {deadlineError}
+        </Text>
+      ) : null}
       <Field
         label="PAYLOAD SCHEMA (optional JSON — events whose data does not match are rejected with 422)"
         value={schemaText}

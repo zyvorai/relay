@@ -206,8 +206,17 @@ test('policies: a rollback can be set in the form and shows on the card', async 
 
   await page.getByLabel(/ROLLBACK COMMAND/).fill('irrigation.stop');
   await page.getByLabel(/ROLLBACK PAYLOAD/).fill('{"zone":"A4"}');
+
+  // A bad verification deadline is explained and nothing is saved.
+  const deadline = page.getByLabel(/VERIFICATION DEADLINE/);
+  await deadline.fill('soon');
+  await page.getByRole('button', { name: 'Save policy' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'whole number of seconds' })).toBeVisible();
+
+  await deadline.fill('90');
   await page.getByRole('button', { name: 'Save policy' }).click();
   await expect(page.getByText('rollback: irrigation.stop')).toBeVisible();
+  await expect(page.getByText('verify within 1m 30s')).toBeVisible();
 });
 
 test.describe('DLQ (stubbed queue)', () => {

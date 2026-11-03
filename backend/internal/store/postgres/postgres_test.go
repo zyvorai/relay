@@ -454,3 +454,23 @@ func TestCompensatedIsTerminalInPostgres(t *testing.T) {
 		t.Fatalf("dashboard should count only e2 as active: %+v", d)
 	}
 }
+
+func TestPolicyVerifyDeadlineRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
+	p := domain.Policy{ID: "p", TenantID: "acme", Name: "P", EventTypes: []string{"x"}, InitialChannels: []string{"fcm"}, Enabled: true, MaxAttempts: 3, VerifyDeadlineSeconds: 90, CreatedAt: now, UpdatedAt: now}
+	if err := s.PutPolicy(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := s.ListPolicies(ctx, "acme"); len(list) != 1 || list[0].VerifyDeadlineSeconds != 90 {
+		t.Fatalf("deadline lost: %+v", list)
+	}
+	p.VerifyDeadlineSeconds = 0
+	p.UpdatedAt = now.Add(time.Minute)
+	_ = s.PutPolicy(ctx, p)
+	if list, _ := s.ListPolicies(ctx, "acme"); list[0].VerifyDeadlineSeconds != 0 {
+		t.Fatalf("deadline should clear: %+v", list)
+	}
+}

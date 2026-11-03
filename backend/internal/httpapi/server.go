@@ -664,6 +664,10 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if d := p.VerifyDeadlineSeconds; d != 0 && (d < service.MinVerifyDeadline || d > service.MaxVerifyDeadline) {
+		jsonOut(w, 400, map[string]any{"error": fmt.Sprintf("verify_deadline_seconds must be 0 (none) or between %d and %d", service.MinVerifyDeadline, service.MaxVerifyDeadline)})
+		return
+	}
 	p.ID = r.PathValue("id")
 	p.TenantID = tenant(r)
 	p.UpdatedAt = time.Now().UTC()
