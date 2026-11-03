@@ -145,6 +145,8 @@ func Scenario(name, tenant string) domain.Event {
 			"recommended_action": map[string]any{
 				"target": "farm-controller", "command": "irrigation.start",
 				"payload": map[string]any{"zone": "A4", "duration_minutes": 15},
+				// The inverse of the action: if its outcome cannot be verified, Relay runs this.
+				"compensation": map[string]any{"command": "irrigation.stop", "payload": map[string]any{"zone": "A4"}},
 			},
 			"verification_delay_seconds": 3,
 			"fasal_scenario":             name,
@@ -168,7 +170,7 @@ func Scenario(name, tenant string) domain.Event {
 	case "soil-moisture-critical":
 		base.Type = "soil.moisture.critical"
 		base.Source = "Soil Moisture Unit / Bed 12"
-		base.Data["recommended_action"] = map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"zone": "Bed12", "duration_minutes": 12, "trigger": "soil_moisture_low"}}
+		base.Data["recommended_action"] = map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"zone": "Bed12", "duration_minutes": 12, "trigger": "soil_moisture_low"}, "compensation": map[string]any{"command": "irrigation.stop", "payload": map[string]any{"zone": "Bed12"}}}
 	case "pump-control":
 		base.Type = "device.control.required"
 		base.Source = "FasalJet / Pump House"

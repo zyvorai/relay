@@ -40,6 +40,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Admin action audit trail | Done — migration `009_admin_audit.sql` |
 | Token revocation (logout invalidates immediately) | Done — [SECURITY.md](SECURITY.md) · migration `010_revoked_tokens.sql` |
 | Service-account API keys (machine ingest, revocable, hashed at rest) | Done — [SECURITY.md](SECURITY.md#api-keys) · migration `011_api_keys.sql` |
+| Automatic rollback on failed verification | Done — [ROLLBACK.md](ROLLBACK.md) · migration `013_compensation.sql` |
 | Event retention, bulk export and per-policy payload schemas | Done — [DEPLOYMENT.md](DEPLOYMENT.md#data-retention-and-export) · [PAYLOAD_SCHEMAS.md](PAYLOAD_SCHEMAS.md) · migration `012_policy_payload_schema.sql` |
 | Rate limiting (login / event ingestion / tenant creation) | Done — `internal/ratelimit` |
 | Frontend test coverage (`api/client.js`, `AppContext.js`, purge flows) | Done — `frontend/tests/*.test.mjs` |

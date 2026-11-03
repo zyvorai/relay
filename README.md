@@ -44,6 +44,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [examples/fasal-pubsub-gateway](examples/fasal-pubsub-gateway) | Go reference gateway (same wire contract as relay-pubsub) |
 | [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
+| [docs/ROLLBACK.md](docs/ROLLBACK.md) | Automatic rollback when a verified outcome fails |
 | [docs/PAYLOAD_SCHEMAS.md](docs/PAYLOAD_SCHEMAS.md) | Optional per-policy validation of event payloads |
 | [docs/CI.md](docs/CI.md) | CI workflows, self-hosted runner, browser e2e, cleanup and health check |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |

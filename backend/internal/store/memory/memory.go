@@ -166,8 +166,7 @@ func (s *Store) UpdateEventState(_ context.Context, t, id, state string, at time
 		return store.ErrNotFound
 	}
 	// Never regress out of terminal states (worker races after reject/verify).
-	if (e.State == domain.StateFailed || e.State == domain.StateVerified) &&
-		state != domain.StateFailed && state != domain.StateVerified {
+	if !domain.CanTransition(e.State, state) {
 		return nil
 	}
 	e.State = state
@@ -937,7 +936,7 @@ func (s *Store) Dashboard(_ context.Context, t string) (domain.Dashboard, error)
 			continue
 		}
 		d.AcceptedEvents++
-		if e.State != domain.StateVerified && e.State != domain.StateFailed {
+		if !domain.IsTerminalState(e.State) {
 			d.ActiveEvents++
 		}
 		if e.State == domain.StateAwaitingAck {

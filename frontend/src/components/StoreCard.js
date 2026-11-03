@@ -117,6 +117,8 @@ const STATE_EYEBROW = {
   action_pending: 'ACTION PENDING',
   action_executed: 'ACTION RUN',
   verifying: 'VERIFYING',
+  compensating: 'ROLLING BACK',
+  compensated: 'ROLLED BACK',
   accepted: 'ACCEPTED',
 };
 

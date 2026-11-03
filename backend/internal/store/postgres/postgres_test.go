@@ -384,3 +384,73 @@ func TestPolicyPayloadSchemaRoundTrip(t *testing.T) {
 		t.Fatalf("schema should be cleared: %+v", list[0].PayloadSchema)
 	}
 }
+
+func TestPolicyCompensationAndActionKindRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
+
+	p := domain.Policy{ID: "irrigation", TenantID: "acme", Name: "Irrigation", EventTypes: []string{"irrigation.required"}, InitialChannels: []string{"fcm"}, Enabled: true, MaxAttempts: 3, CreatedAt: now, UpdatedAt: now,
+		Compensation: &domain.Compensation{Command: "irrigation.stop", Target: "farm-controller", Payload: map[string]any{"zone": "A4"}}}
+	if err := s.PutPolicy(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.ListPolicies(ctx, "acme")
+	if err != nil || len(list) != 1 || list[0].Compensation == nil || list[0].Compensation.Command != "irrigation.stop" || list[0].Compensation.Payload["zone"] != "A4" {
+		t.Fatalf("compensation lost: %+v err=%v", list, err)
+	}
+	p.Compensation = nil
+	p.UpdatedAt = now.Add(time.Minute)
+	_ = s.PutPolicy(ctx, p)
+	if list, _ = s.ListPolicies(ctx, "acme"); list[0].Compensation != nil {
+		t.Fatalf("compensation should be cleared: %+v", list[0].Compensation)
+	}
+
+	fwd := domain.ActionIntent{ID: "act_f", TenantID: "acme", EventID: "e1", Target: "x", Command: "start", IdempotencyKey: "action/e1/start", Payload: map[string]any{}, State: "executed", CreatedAt: now, UpdatedAt: now}
+	comp := domain.ActionIntent{ID: "act_c", TenantID: "acme", EventID: "e1", Target: "x", Command: "stop", IdempotencyKey: "comp/act_f", Payload: map[string]any{"zone": "A4"}, State: "pending",
+		Kind: domain.ActionKindCompensation, CompensatesActionID: "act_f", CreatedAt: now.Add(time.Second), UpdatedAt: now.Add(time.Second)}
+	for _, a := range []domain.ActionIntent{fwd, comp} {
+		if created, _, err := s.CreateAction(ctx, a); err != nil || !created {
+			t.Fatalf("create %s: %v %v", a.ID, created, err)
+		}
+	}
+	got, err := s.GetAction(ctx, "acme", "act_c")
+	if err != nil || got.Kind != domain.ActionKindCompensation || got.CompensatesActionID != "act_f" {
+		t.Fatalf("kind/link lost: %+v err=%v", got, err)
+	}
+	// A repeat with the same idempotency key creates nothing and returns the original.
+	dup := comp
+	dup.ID = "act_dup"
+	created, orig, _ := s.CreateAction(ctx, dup)
+	if created || orig.ID != "act_c" || orig.Kind != domain.ActionKindCompensation {
+		t.Fatalf("idempotent create: created=%v %+v", created, orig)
+	}
+	all, _ := s.ListActions(ctx, "acme", 10)
+	if len(all) != 2 || all[0].ID != "act_c" || all[1].Kind != "" {
+		t.Fatalf("list: %+v", all)
+	}
+}
+
+func TestCompensatedIsTerminalInPostgres(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
+	seedPG(t, s, "acme", "e1", "t", "info", domain.StateCompensating, "k1", now)
+	if err := s.UpdateEventState(ctx, "acme", "e1", domain.StateCompensated, now); err != nil {
+		t.Fatal(err)
+	}
+	for _, back := range []string{domain.StateVerifying, domain.StateCompensating, domain.StateActionExecuted} {
+		if err := s.UpdateEventState(ctx, "acme", "e1", back, now.Add(time.Minute)); err != nil {
+			t.Fatalf("a refused regression must not be an error: %v", err)
+		}
+	}
+	if e, _ := s.GetEvent(ctx, "acme", "e1"); e.State != domain.StateCompensated {
+		t.Fatalf("compensated regressed to %s", e.State)
+	}
+	seedPG(t, s, "acme", "e2", "t", "info", domain.StateAwaitingAck, "k2", now)
+	if d, _ := s.Dashboard(ctx, "acme"); d.AcceptedEvents != 2 || d.ActiveEvents != 1 {
+		t.Fatalf("dashboard should count only e2 as active: %+v", d)
+	}
+}

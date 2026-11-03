@@ -22,6 +22,13 @@ const (
 	StateVerified         = "verified"
 	StateEscalated        = "escalated"
 	StateFailed           = "failed"
+	// StateCompensating: verification failed and the policy's rollback action is in flight.
+	StateCompensating = "compensating"
+	// StateCompensated: the rollback action ran. Terminal; the forward action did not stick.
+	StateCompensated = "compensated"
+
+	// ActionKindCompensation marks the rollback ActionIntent created after a failed verification.
+	ActionKindCompensation = "compensation"
 
 	// DecisionBackendNative is Relay's built-in approve→act path (default).
 	DecisionBackendNative = "native"
@@ -31,6 +38,18 @@ const (
 	TagForgeDecisionRecordID = "forge_decision_record_id"
 	TagForgeDecisionPhase    = "forge_decision_phase"
 )
+
+// IsTerminalState reports whether an event in state can no longer change course.
+func IsTerminalState(state string) bool {
+	return state == StateVerified || state == StateFailed || state == StateCompensated
+}
+
+// CanTransition reports whether an event may move from cur to next. A terminal event
+// may not return to an in-flight state (worker races after reject/verify/rollback);
+// moves between terminal states are allowed, as before.
+func CanTransition(cur, next string) bool {
+	return !IsTerminalState(cur) || IsTerminalState(next)
+}
 
 func NewID(prefix string) string {
 	b := make([]byte, 10)
@@ -134,8 +153,12 @@ type ActionIntent struct {
 	State          string         `json:"state"`
 	ProviderID     string         `json:"provider_id,omitempty"`
 	Error          string         `json:"error,omitempty"`
-	CreatedAt      time.Time      `json:"created_at"`
-	UpdatedAt      time.Time      `json:"updated_at"`
+	// Kind is empty for a forward action and ActionKindCompensation for a rollback.
+	Kind string `json:"kind,omitempty"`
+	// CompensatesActionID is the forward action a compensation rolls back.
+	CompensatesActionID string    `json:"compensates_action_id,omitempty"`
+	CreatedAt           time.Time `json:"created_at"`
+	UpdatedAt           time.Time `json:"updated_at"`
 }
 
 type Verification struct {
@@ -220,8 +243,21 @@ type Policy struct {
 	// PayloadSchema, when set, is a JSON-schema subset (see internal/jsonschema) that the
 	// event's data must satisfy; non-conforming events are rejected before they are accepted.
 	PayloadSchema map[string]any `json:"payload_schema,omitempty"`
+	// Compensation, when set, is the rollback Relay runs automatically if an executed action
+	// fails verification (manual "failed" verification, or automatic verification that
+	// exhausts its attempts). It is sent through the same Action Gateway with the
+	// Idempotency-Key "comp/<action id>".
+	Compensation *Compensation `json:"compensation,omitempty"`
 	CreatedAt     time.Time      `json:"created_at"`
 	UpdatedAt     time.Time      `json:"updated_at"`
+}
+
+// Compensation describes a rollback action. Target defaults to the target of the action
+// being rolled back.
+type Compensation struct {
+	Command string         `json:"command"`
+	Target  string         `json:"target,omitempty"`
+	Payload map[string]any `json:"payload,omitempty"`
 }
 
 // Tenant is a lightweight registry row — metadata only, not a duplicate of

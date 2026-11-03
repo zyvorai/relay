@@ -207,7 +207,11 @@ func TestAPIKeyListNeverExposesSecrets(t *testing.T) {
 	rec := httptest.NewRecorder()
 	e.handler.ServeHTTP(rec, req)
 	body := rec.Body.String()
-	secret := tok[strings.LastIndex(tok, "_")+1:]
+	// The secret is base64url and may itself contain "_", so take it from the parsed key.
+	_, secret, err := auth.ParseAPIKey(tok)
+	if err != nil || len(secret) < 20 {
+		t.Fatalf("could not parse the minted key: %v", err)
+	}
 	for _, forbidden := range []string{secret, "secret_hash", "SecretHash", tok} {
 		if strings.Contains(body, forbidden) {
 			t.Fatalf("list response leaked %q: %s", forbidden, body)

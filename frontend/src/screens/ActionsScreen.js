@@ -9,7 +9,7 @@ import { Badge, Button, Card, Empty, SkeletonCard } from '../components/UI';
 import { GlassChip } from '../components/GlassKit';
 import { PageHeader } from '../components/PageHeader';
 import { ago } from '../utils/reliability.mjs';
-import { countByState, effectiveActionState, isVerifiableAction } from '../utils/events.mjs';
+import { actionKindLabel, countByState, effectiveActionState, isVerifiableAction } from '../utils/events.mjs';
 
 /** Cross-event list of action intents, with manual verification for operators. */
 export function ActionsScreen() {
@@ -81,7 +81,7 @@ export function ActionsScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: S[4] }}>
           <GlassChip label={`${items.length} actions`} tone="muted" />
           {Object.entries(counts).map(([state, n]) => (
-            <GlassChip key={state} label={`${n} ${state.replaceAll('_', ' ')}`} tone={state === 'verified' ? 'healthy' : state === 'failed' ? 'critical' : 'muted'} />
+            <GlassChip key={state} label={`${n} ${state.replaceAll('_', ' ')}`} tone={state === 'verified' ? 'healthy' : state === 'failed' ? 'critical' : state === 'rolled_back' || state === 'rolling_back' ? 'warning' : 'muted'} />
           ))}
         </View>
       ) : null}
@@ -104,8 +104,13 @@ export function ActionsScreen() {
                   <Text style={{ color: C.text, fontSize: 16, fontWeight: '700', fontFamily: FONT.display, flex: 1 }} numberOfLines={2}>
                     {a.command}
                   </Text>
-                  <Badge state={a.state} label={(a.state || 'unknown').replaceAll('_', ' ')} />
+                  <Badge state={a.state === 'rolled_back' ? 'compensated' : a.state === 'rolling_back' ? 'compensating' : a.state} label={(a.state || 'unknown').replaceAll('_', ' ')} />
                 </View>
+                {actionKindLabel(a) ? (
+                  <Text style={{ color: C.amber, fontSize: 12, fontWeight: '700', marginTop: 4, fontFamily: FONT.body }}>
+                    {actionKindLabel(a)} of {a.compensates_action_id}
+                  </Text>
+                ) : null}
                 <Text style={{ color: C.muted, fontSize: 13, marginTop: 4, fontFamily: FONT.body }} numberOfLines={1}>
                   Target: {a.target || '—'}
                 </Text>

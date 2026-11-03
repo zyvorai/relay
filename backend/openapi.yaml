@@ -20,7 +20,9 @@ components:
         type: {type: string, examples: [irrigation.required]}
         source: {type: string}
         severity: {type: string, enum: [info, medium, high, critical]}
-        state: {type: string}
+        state:
+          type: string
+          description: 'accepted, notifying, awaiting_ack, acknowledged, awaiting_decision, action_pending, action_executed, verifying, verified, escalated, failed, compensating (rollback in flight), compensated (rolled back; terminal)'
         idempotency_key: {type: string}
         correlation_id: {type: string}
         data: {type: object, additionalProperties: true}
@@ -34,6 +36,17 @@ components:
         error: {type: string}
         policy_id: {type: string}
         violations: {type: array, items: {type: string, examples: ['data.zone: required property is missing']}}
+    Compensation:
+      description: |
+        Rollback Relay runs automatically when an executed action fails verification (an operator records
+        a failed verification, or automatic verification runs out of attempts). It goes through the same
+        Action Gateway with the Idempotency-Key comp/<forward action id>, so it can never run twice.
+      type: object
+      required: [command]
+      properties:
+        command: {type: string, maxLength: 200, examples: [irrigation.stop]}
+        target: {type: string, maxLength: 200, description: Defaults to the target of the action being rolled back}
+        payload: {type: object, additionalProperties: true}
     EscalationStep:
       type: object
       properties:
@@ -70,6 +83,7 @@ components:
         enabled: {type: boolean}
         labels: {type: object, additionalProperties: {type: string}}
         payload_schema: {$ref: '#/components/schemas/PayloadSchema'}
+        compensation: {$ref: '#/components/schemas/Compensation'}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
     APIKey:
@@ -129,10 +143,17 @@ components:
     Action:
       type: object
       properties:
+        id: {type: string}
+        event_id: {type: string}
         target: {type: string}
         command: {type: string}
         idempotency_key: {type: string}
         payload: {type: object, additionalProperties: true}
+        state: {type: string, enum: [pending, executed, failed]}
+        provider_id: {type: string}
+        error: {type: string}
+        kind: {type: string, enum: [compensation], description: 'Absent for a forward action; "compensation" for a rollback'}
+        compensates_action_id: {type: string, description: The forward action this rollback undoes}
 security: [{bearerAuth: []}]
 paths:
   /healthz:

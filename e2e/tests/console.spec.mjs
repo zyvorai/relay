@@ -131,7 +131,8 @@ test('settings: create an API key, use it, then revoke it', async ({ page, reque
   // The list shows the key but never its secret.
   const row = page.getByLabel('API key e2e-gateway, active', { exact: true });
   await expect(row).toBeVisible();
-  await expect(row).not.toContainText(key.split('_')[2]);
+  // zrk_ + 8 hex id + _ = 13 characters; the secret (which may contain '_') is the rest.
+  await expect(row).not.toContainText(key.slice(13));
 
   await row.getByRole('button', { name: 'Revoke' }).click();
   await page.getByRole('button', { name: 'CONFIRM' }).click();
@@ -165,6 +166,48 @@ test('policies: a payload schema rejects bad events and accepts good ones', asyn
   expect(JSON.stringify(await bad.json())).toContain('data.zone');
   expect((await post('schema-missing', {})).status()).toBe(422);
   expect((await post('schema-good', { zone: 'A4' })).status()).toBe(202);
+});
+
+test('rollback: a failed verification rolls the action back and the console shows it', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
+  const auth = { Authorization: `Bearer ${(await login.json()).token}` };
+
+  // The simulator's "verification failure" scenario executes the action but never verifies it.
+  const sim = await request.post('/v1/simulate/verification-failure', { headers: auth });
+  expect(sim.ok()).toBeTruthy();
+  const eventId = (await sim.json()).event.id;
+  expect((await request.post(`/v1/events/${eventId}/ack`, { headers: auth, data: { decision: 'approve', note: 'e2e rollback' } })).ok()).toBeTruthy();
+  await expect
+    .poll(async () => (await (await request.get(`/v1/events/${eventId}`, { headers: auth })).json()).event.state, { timeout: 90_000, intervals: [1000] })
+    .toBe('compensated');
+
+  await signIn(page);
+  await goTo(page, 'Actions');
+  const row = page.getByText(/^Rollback of act_/).first();
+  await expect(row).toBeVisible();
+  await expect(page.getByText('rolled back').first()).toBeVisible();
+
+  await goTo(page, 'Events');
+  await page.getByRole('textbox', { name: 'Search events' }).fill(eventId);
+  await expect(page.getByText('ROLLED BACK').first()).toBeVisible();
+});
+
+test('policies: a rollback can be set in the form and shows on the card', async ({ page }) => {
+  await signIn(page);
+  await goTo(page, 'Policies');
+  await page.getByRole('button', { name: '+ New policy' }).click();
+  await page.getByLabel('NAME', { exact: true }).fill('E2E rollback policy');
+  await page.getByLabel('EVENT TYPES (comma-separated)', { exact: true }).fill('e2e.rollback.test');
+  // A target without a command is refused with an explanation, nothing is saved.
+  await page.getByLabel(/ROLLBACK TARGET/).fill('farm-controller');
+  await page.getByRole('button', { name: 'Save policy' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'needs a command' })).toBeVisible();
+
+  await page.getByLabel(/ROLLBACK COMMAND/).fill('irrigation.stop');
+  await page.getByLabel(/ROLLBACK PAYLOAD/).fill('{"zone":"A4"}');
+  await page.getByRole('button', { name: 'Save policy' }).click();
+  await expect(page.getByText('rollback: irrigation.stop')).toBeVisible();
 });
 
 test.describe('DLQ (stubbed queue)', () => {

@@ -359,8 +359,19 @@ func (s *Service) Verify(ctx context.Context, v domain.Verification) (domain.Ver
 	if err := s.Store.CreateVerification(ctx, v); err != nil {
 		return v, err
 	}
-	if v.State == "verified" {
-		_ = s.Store.UpdateEventState(ctx, v.TenantID, v.EventID, domain.StateVerified, s.Now())
+	e, _ := s.Store.GetEvent(ctx, v.TenantID, v.EventID)
+	switch v.State {
+	case "verified":
+		// A rollback in flight (or done) means the outcome was rejected; do not flip it back.
+		if e.State != domain.StateCompensating && e.State != domain.StateCompensated {
+			_ = s.Store.UpdateEventState(ctx, v.TenantID, v.EventID, domain.StateVerified, s.Now())
+		}
+	case "failed":
+		defer func() {
+			if err := s.handleVerificationFailure(ctx, e, v.ActionID, "verification recorded as failed by "+v.Verifier); err != nil {
+				s.log().Error("could not handle verification failure", "tenant_id", v.TenantID, "event_id", v.EventID, "error", err)
+			}
+		}()
 	}
 	s.audit(ctx, v.TenantID, v.EventID, "verification", v.State, v.Verifier, "Action verification recorded", v.Evidence)
 	return v, nil
@@ -380,6 +391,8 @@ func (s *Service) ProcessJob(ctx context.Context, j domain.Job) error {
 		err = s.processAction(ctx, j)
 	case "auto_verify":
 		err = s.processAutoVerify(ctx, j)
+	case "compensate_action":
+		err = s.processCompensate(ctx, j)
 	case "poll_forge_decision":
 		err = s.processPollForgeDecision(ctx, j)
 	default:
@@ -706,7 +719,7 @@ func DefaultWorkerPools(interval time.Duration) WorkerPools {
 var (
 	jobKindsNotify   = []string{"publish_event", "notify_initial"}
 	jobKindsEscalate = []string{"ack_timeout"}
-	jobKindsAction   = []string{"execute_action", "auto_verify", "poll_forge_decision"}
+	jobKindsAction   = []string{"execute_action", "auto_verify", "compensate_action", "poll_forge_decision"}
 )
 
 // RunWorkerPools starts dedicated notify / escalate / act / outbox loops so slow
@@ -786,7 +799,13 @@ func (s *Service) processJobBatch(ctx context.Context, kinds []string, limit int
 			_ = s.Store.DeadLetterJob(ctx, j.TenantID, j.ID, err.Error())
 			s.audit(ctx, j.TenantID, j.EventID, "job", "dlq", "system", "Job moved to DLQ", map[string]any{"job": j.Kind, "error": err.Error()})
 			metrics.JobProcessed.WithLabelValues(j.Kind, "dlq").Inc()
-			if j.Kind == "auto_verify" || j.Kind == "execute_action" || j.Kind == "notify_initial" || j.Kind == "poll_forge_decision" {
+			switch j.Kind {
+			case "auto_verify":
+				// Unverifiable is a failed verification: roll back if the policy says how, else fail.
+				s.autoVerifyExhausted(ctx, j, err)
+			case "compensate_action":
+				s.compensationExhausted(ctx, j, err)
+			case "execute_action", "notify_initial", "poll_forge_decision":
 				_ = s.Store.UpdateEventState(ctx, j.TenantID, j.EventID, domain.StateFailed, s.Now())
 				s.audit(ctx, j.TenantID, j.EventID, "workflow", "failed", "system", "Critical job exhausted attempts", map[string]any{"job": j.Kind})
 			}

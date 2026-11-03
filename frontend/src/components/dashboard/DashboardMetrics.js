@@ -96,7 +96,7 @@ export function EventCapsuleStrip({ C, events, onOpen }) {
 // used everywhere else interactive.
 function EventCapsule({ C, event: e, onOpen }) {
   const [hover, setHover] = useState(false);
-  const hot = ['awaiting_ack', 'escalated', 'failed'].includes(e.state);
+  const hot = ['awaiting_ack', 'escalated', 'failed', 'compensating', 'compensated'].includes(e.state);
   return (
     <Pressable
       onPress={() => onOpen(e.id)}

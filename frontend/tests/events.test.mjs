@@ -128,3 +128,19 @@ test('effectiveActionState surfaces verification recorded on the event', () => {
   assert.equal(effectiveActionState({}, 'accepted'), 'unknown');
   assert.equal(effectiveActionState(null, 'verified'), 'unknown');
 });
+
+test('rollback: forward actions show the rollback state of their event, rollbacks keep their own', async () => {
+  const { effectiveActionState, isVerifiableAction, actionKindLabel } = await import('../src/utils/events.mjs');
+  const forward = { id: 'act_f', state: 'executed' };
+  const rollback = { id: 'act_c', state: 'pending', kind: 'compensation', compensates_action_id: 'act_f' };
+  assert.equal(effectiveActionState(forward, 'compensating'), 'rolling_back');
+  assert.equal(effectiveActionState(forward, 'compensated'), 'rolled_back');
+  assert.equal(effectiveActionState(rollback, 'compensating'), 'pending');
+  assert.equal(effectiveActionState({ ...rollback, state: 'executed' }, 'compensated'), 'executed');
+  assert.equal(effectiveActionState(forward, 'verified'), 'verified'); // unchanged
+  assert.equal(isVerifiableAction(forward), true);
+  assert.equal(isVerifiableAction(rollback), false);
+  assert.equal(isVerifiableAction({ state: 'rolled_back' }), false);
+  assert.equal(actionKindLabel(rollback), 'Rollback');
+  assert.equal(actionKindLabel(forward), '');
+});

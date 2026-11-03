@@ -9,6 +9,7 @@ import { Button, Card, Empty, Field, Toggle, tagColor } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { PolicyStoreCard } from '../components/StoreCard';
 import { parseSchemaText, schemaToText } from '../utils/policyschema.mjs';
+import { buildCompensation, compensationFields } from '../utils/compensation.mjs';
 
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
@@ -55,6 +56,11 @@ export function PoliciesScreen() {
                       </View>
                     );
                   })}
+                  {p.compensation ? (
+                    <View key="rollback" style={chip(C)}>
+                      <Text style={chipText(C)}>rollback: {p.compensation.command}</Text>
+                    </View>
+                  ) : null}
                   {p.payload_schema ? (
                     <View key="payload-schema" style={chip(C)}>
                       <Text style={chipText(C)}>payload schema</Text>
@@ -136,6 +142,11 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   const [enabled, setEnabled] = useState(policy?.enabled ?? true);
   const [schemaText, setSchemaText] = useState(schemaToText(policy?.payload_schema));
   const [schemaError, setSchemaError] = useState('');
+  const initialComp = compensationFields(policy?.compensation);
+  const [rbCommand, setRbCommand] = useState(initialComp.command);
+  const [rbTarget, setRbTarget] = useState(initialComp.target);
+  const [rbPayload, setRbPayload] = useState(initialComp.payloadText);
+  const [rbError, setRbError] = useState('');
 
   const save = () => {
     const policyId = isNew
@@ -152,6 +163,12 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       return;
     }
     setSchemaError('');
+    const rollback = buildCompensation({ command: rbCommand, target: rbTarget, payloadText: rbPayload });
+    if (rollback.error) {
+      setRbError(rollback.error);
+      return;
+    }
+    setRbError('');
     const esc = parseCsv(escalations)
       .map((x) => {
         const [channel, after] = x.split(':');
@@ -177,6 +194,8 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       enabled,
       // undefined (blank editor) drops the key, which clears any existing schema.
       payload_schema: parsedSchema.schema,
+      // undefined (all rollback fields blank) drops the key, which removes any existing rollback.
+      compensation: rollback.compensation,
     }).then(() => onSaved?.());
   };
 
@@ -219,6 +238,14 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       {schemaError ? (
         <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 6 }}>
           {schemaError}
+        </Text>
+      ) : null}
+      <Field label="ROLLBACK COMMAND (optional — runs automatically if verification fails)" value={rbCommand} onChangeText={(v) => { setRbCommand(v); if (rbError) setRbError(''); }} placeholder="irrigation.stop" mono />
+      <Field label="ROLLBACK TARGET (optional — defaults to the action's target)" value={rbTarget} onChangeText={setRbTarget} mono />
+      <Field label="ROLLBACK PAYLOAD (optional JSON)" value={rbPayload} onChangeText={setRbPayload} placeholder='{"zone":"A4"}' multiline mono />
+      {rbError ? (
+        <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 6 }}>
+          {rbError}
         </Text>
       ) : null}
       <Toggle label="Enabled" value={enabled} onValueChange={setEnabled} />

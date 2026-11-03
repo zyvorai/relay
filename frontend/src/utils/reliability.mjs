@@ -1,13 +1,13 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-export const terminalStates = new Set(['verified', 'failed']);
+export const terminalStates = new Set(['verified', 'failed', 'compensated']);
 export function stateTone(state) {
   if (state === 'verified' || state === 'healthy' || state === 'accepted_by_provider') return 'green';
   if (state === 'failed' || state === 'dlq' || state === 'unhealthy') return 'red';
-  if (state === 'escalated') return 'lavender';
+  if (state === 'escalated' || state === 'compensated') return 'lavender';
   if (state === 'notifying') return 'mistBlue';
-  if (state === 'awaiting_ack' || state === 'degraded') return 'amber';
+  if (state === 'awaiting_ack' || state === 'degraded' || state === 'compensating') return 'amber';
   return 'blue';
 }
 export function progressForState(state) {
@@ -20,6 +20,8 @@ export function progressForState(state) {
     action_executed: 4,
     verifying: 4,
     verified: 5,
+    compensating: 4,
+    compensated: 4,
     escalated: 2,
     failed: 1,
   };
@@ -56,7 +58,7 @@ export function filterEvents(events = [], filter = 'all', q = '') {
     .toLowerCase();
   return events.filter((e) => {
     if (filter === 'critical' && e.severity !== 'critical') return false;
-    if (filter === 'attention' && !['awaiting_ack', 'escalated', 'failed'].includes(e.state)) return false;
+    if (filter === 'attention' && !['awaiting_ack', 'escalated', 'failed', 'compensating', 'compensated'].includes(e.state)) return false;
     if (filter !== 'all' && filter !== 'critical' && filter !== 'attention' && e.state !== filter) return false;
     if (!query) return true;
     const hay = [e.id, e.type, e.source, e.policy_id, e.state, e.severity].join(' ').toLowerCase();

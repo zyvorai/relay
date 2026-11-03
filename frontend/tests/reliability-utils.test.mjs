@@ -72,3 +72,15 @@ test('healthStatus collapses readiness and stream state', async () => {
   assert.equal(healthStatus({ status: 'unknown' }, 'live').label, 'Checking');
   assert.equal(healthStatus(undefined, undefined).tone, 'amber');
 });
+
+test('rollback states are terminal-aware, visible and drawn at the verify stage', async () => {
+  const { terminalStates, stateTone, progressForState, filterEvents } = await import('../src/utils/reliability.mjs');
+  assert.equal(terminalStates.has('compensated'), true);
+  assert.equal(terminalStates.has('compensating'), false);
+  assert.equal(stateTone('compensating'), 'amber');
+  assert.equal(stateTone('compensated'), 'lavender');
+  assert.equal(progressForState('compensating'), 4);
+  assert.equal(progressForState('compensated'), 4);
+  const evs = [{ id: 'a', state: 'compensated' }, { id: 'b', state: 'compensating' }, { id: 'c', state: 'verified' }];
+  assert.deepEqual(filterEvents(evs, 'attention').map((e) => e.id), ['a', 'b']);
+});

@@ -5,7 +5,7 @@
 // without bound. It is off unless RELAY_EVENT_RETENTION_DAYS is set.
 //
 // Two rules keep it consistent with Relay's laws:
-//   - only events in a terminal state (verified, failed, escalated) are ever
+//   - only events in a terminal state (verified, failed, escalated, compensated) are ever
 //     deleted; anything still in flight is kept however old it is, so an
 //     accepted event is never lost mid-loop;
 //   - deleting an event also frees its idempotency key, so the "same key never
@@ -32,7 +32,7 @@ const (
 )
 
 // FinishedStates are the terminal event states that retention may delete.
-var FinishedStates = []string{domain.StateVerified, domain.StateFailed, domain.StateEscalated}
+var FinishedStates = []string{domain.StateVerified, domain.StateFailed, domain.StateEscalated, domain.StateCompensated}
 
 // EffectiveDays applies the minimum. days <= 0 means retention is off (0, false).
 func EffectiveDays(days int) (effective int, clamped bool) {

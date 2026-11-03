@@ -63,6 +63,16 @@ func TestSweepDeletesOnlyOldFinishedEvents(t *testing.T) {
 	}
 }
 
+func TestSweepDeletesCompensatedEventsToo(t *testing.T) {
+	st := memory.New()
+	seed(t, st, "rolled-back", domain.StateCompensated, 40*day)
+	seed(t, st, "rolling-back", domain.StateCompensating, 400*day) // still in flight: kept however old
+	n, err := Sweep(context.Background(), st, now, 30, 0)
+	if err != nil || n != 1 {
+		t.Fatalf("swept %d err=%v, want 1", n, err)
+	}
+}
+
 func TestSweepIsOffWhenDaysIsZero(t *testing.T) {
 	st := memory.New()
 	seed(t, st, "ancient", domain.StateVerified, 999*day)

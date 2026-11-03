@@ -112,7 +112,8 @@ export function countByState(items = []) {
 
 /** Actions the operator can still verify (not yet terminal). */
 export function isVerifiableAction(a) {
-  return !!a && !['verified', 'failed', 'cancelled'].includes(a.state);
+  // A rollback is the system's own correction; there is nothing for an operator to verify on it.
+  return !!a && a.kind !== 'compensation' && !['verified', 'failed', 'cancelled', 'rolled_back', 'rolling_back'].includes(a.state);
 }
 
 /** Case-insensitive tenant search over id, name and description. */
@@ -129,6 +130,16 @@ export function filterTenants(tenants = [], q = '') {
  */
 export function effectiveActionState(action, eventState) {
   if (!action) return 'unknown';
+  // A rollback is its own action: show its own state. Only the action it undoes is "rolled back".
+  if (action.kind !== 'compensation') {
+    if (eventState === 'compensated') return 'rolled_back';
+    if (eventState === 'compensating') return 'rolling_back';
+  }
   if (eventState === 'verified' && action.state !== 'failed') return 'verified';
   return action.state || 'unknown';
+}
+
+/** 'Rollback' for compensation actions, '' for forward actions. */
+export function actionKindLabel(action) {
+  return action?.kind === 'compensation' ? 'Rollback' : '';
 }

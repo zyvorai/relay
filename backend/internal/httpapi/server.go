@@ -656,6 +656,14 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if p.Compensation != nil {
+		p.Compensation.Command = strings.TrimSpace(p.Compensation.Command)
+		p.Compensation.Target = strings.TrimSpace(p.Compensation.Target)
+		if p.Compensation.Command == "" || len(p.Compensation.Command) > 200 || len(p.Compensation.Target) > 200 {
+			jsonOut(w, 400, map[string]any{"error": "invalid compensation: command is required (max 200 characters); target is optional (max 200)"})
+			return
+		}
+	}
 	p.ID = r.PathValue("id")
 	p.TenantID = tenant(r)
 	p.UpdatedAt = time.Now().UTC()

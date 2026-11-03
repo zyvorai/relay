@@ -153,3 +153,48 @@ func TestDeleteFinishedEventsBeforeHonoursLimitOldestFirst(t *testing.T) {
 		t.Fatal("an empty state list must delete nothing")
 	}
 }
+
+func TestCompensatedEventsAreTerminal(t *testing.T) {
+	st := New()
+	ctx := context.Background()
+	now := time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)
+	seed(t, st, "acme", "e1", "t", "info", domain.StateCompensating, "k1", now)
+	if err := st.UpdateEventState(ctx, "acme", "e1", domain.StateCompensated, now); err != nil {
+		t.Fatal(err)
+	}
+	// A late worker must not drag it back in flight.
+	_ = st.UpdateEventState(ctx, "acme", "e1", domain.StateVerifying, now)
+	_ = st.UpdateEventState(ctx, "acme", "e1", domain.StateCompensating, now)
+	if e, _ := st.GetEvent(ctx, "acme", "e1"); e.State != domain.StateCompensated {
+		t.Fatalf("compensated regressed to %s", e.State)
+	}
+	// It no longer counts as active on the dashboard...
+	if d, _ := st.Dashboard(ctx, "acme"); d.ActiveEvents != 0 || d.AcceptedEvents != 1 {
+		t.Fatalf("dashboard: %+v", d)
+	}
+	// ...and retention may delete it once old enough.
+	if n, _ := st.DeleteFinishedEventsBefore(ctx, now.Add(time.Hour), finished, 10); n != 0 {
+		t.Fatalf("test helper list should not include compensated: %d", n)
+	}
+	if n, _ := st.DeleteFinishedEventsBefore(ctx, now.Add(time.Hour), append(finished, domain.StateCompensated), 10); n != 1 {
+		t.Fatalf("compensated events must be deletable by retention, deleted %d", n)
+	}
+}
+
+func TestActionKindAndCompensationLinkSurviveTheStore(t *testing.T) {
+	st := New()
+	ctx := context.Background()
+	now := time.Now().UTC()
+	a := domain.ActionIntent{ID: "act_c", TenantID: "acme", EventID: "e1", Target: "x", Command: "stop", IdempotencyKey: "comp/act_f", State: "pending",
+		Kind: domain.ActionKindCompensation, CompensatesActionID: "act_f", CreatedAt: now, UpdatedAt: now}
+	if created, _, err := st.CreateAction(ctx, a); err != nil || !created {
+		t.Fatalf("create: %v %v", created, err)
+	}
+	// Same idempotency key: not created again, and the original comes back intact.
+	again := a
+	again.ID = "act_other"
+	created, got, _ := st.CreateAction(ctx, again)
+	if created || got.ID != "act_c" || got.Kind != domain.ActionKindCompensation || got.CompensatesActionID != "act_f" {
+		t.Fatalf("idempotent create returned %+v created=%v", got, created)
+	}
+}

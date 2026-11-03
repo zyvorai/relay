@@ -15,8 +15,10 @@ export function FlowProgress({ state, compact = false, C: colorOverride }) {
   const p = progressForState(state);
   const failed = state === 'failed';
   const verified = state === 'verified';
-  const activeColor = failed ? C.red : verified ? C.green : C.accent;
-  const activeSoft = failed ? C.red + '33' : verified ? C.greenSoft : C.accent + '33';
+  // Rolled back (or rolling back) is neither success nor plain failure: show it in amber.
+  const rolledBack = state === 'compensating' || state === 'compensated';
+  const activeColor = failed ? C.red : verified ? C.green : rolledBack ? C.amber : C.accent;
+  const activeSoft = failed ? C.red + '33' : verified ? C.greenSoft : rolledBack ? C.amber + '33' : C.accent + '33';
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', gap: 4 }}>

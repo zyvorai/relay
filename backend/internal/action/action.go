@@ -105,7 +105,13 @@ func (h *HTTPExecutor) Execute(ctx context.Context, a domain.ActionIntent) (Resu
 	if strings.HasPrefix(u, "mock://") {
 		return Result{ProviderID: domain.NewID("mockact"), State: "executed", Evidence: map[string]any{"mode": "mock", "target": a.Target}}, nil
 	}
-	b, _ := json.Marshal(map[string]any{"action_id": a.ID, "event_id": a.EventID, "command": a.Command, "payload": a.Payload})
+	body := map[string]any{"action_id": a.ID, "event_id": a.EventID, "command": a.Command, "payload": a.Payload}
+	if a.Kind != "" {
+		// A rollback tells the gateway what it is undoing; forward actions keep the original body.
+		body["kind"] = a.Kind
+		body["compensates_action_id"] = a.CompensatesActionID
+	}
+	b, _ := json.Marshal(body)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Idempotency-Key", a.IdempotencyKey)

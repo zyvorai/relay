@@ -21,6 +21,7 @@ services:
       - ./backend/migrations/010_revoked_tokens.sql:/docker-entrypoint-initdb.d/010_revoked_tokens.sql:ro
       - ./backend/migrations/011_api_keys.sql:/docker-entrypoint-initdb.d/011_api_keys.sql:ro
       - ./backend/migrations/012_policy_payload_schema.sql:/docker-entrypoint-initdb.d/012_policy_payload_schema.sql:ro
+      - ./backend/migrations/013_compensation.sql:/docker-entrypoint-initdb.d/013_compensation.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U relay -d relay"]
       interval: 3s

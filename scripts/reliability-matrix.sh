@@ -77,6 +77,28 @@ if ! DIS_STATE=$(wait_state "$DIS_EVENT" "verified,verifying,action_executed,act
 fi
 echo "disease-critical state: $DIS_STATE"
 
+echo "[failed verification rolls the action back, once]"
+SIM=$(curl -fsS -X POST "$BASE/v1/simulate/verification-failure" "${AUTH[@]}")
+RB_EVENT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
+wait_state "$RB_EVENT" "awaiting_ack,notifying,accepted,escalated" 15 >/dev/null || true
+curl -fsS -X POST "$BASE/v1/events/$RB_EVENT/ack" "${AUTH[@]}" -H 'content-type: application/json' -d '{"decision":"approve","note":"rollback matrix"}' >/dev/null
+# Verification never succeeds (the scenario withholds it); after its attempts run out Relay must roll back.
+if ! RB_STATE=$(wait_state "$RB_EVENT" "compensated" 90); then
+  echo "expected compensated after failed verification, got $RB_STATE" >&2; exit 1
+fi
+curl -fsS "$BASE/v1/actions?limit=200" "${AUTH[@]}" | python3 -c '
+import json,sys
+ev=sys.argv[1]
+acts=[a for a in json.load(sys.stdin)["items"] if a["event_id"]==ev]
+fwd=[a for a in acts if not a.get("kind")]
+rb=[a for a in acts if a.get("kind")=="compensation"]
+assert len(fwd)==1 and fwd[0]["state"]=="executed", ("forward action", fwd)
+assert len(rb)==1, ("want exactly one rollback", rb)
+assert rb[0]["state"]=="executed" and rb[0]["compensates_action_id"]==fwd[0]["id"], rb[0]
+assert rb[0]["idempotency_key"]=="comp/"+fwd[0]["id"], rb[0]
+print("rollback", rb[0]["command"], "executed once, compensates", fwd[0]["id"])
+' "$RB_EVENT"
+
 echo "[control loop smoke]"
 "$ROOT/scripts/smoke.sh"
 
