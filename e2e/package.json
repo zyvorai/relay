@@ -1,0 +1,12 @@
+{
+  "name": "relay-console-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser end-to-end tests for the Relay operator console (run by scripts/e2e-ui.sh)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.59.1"
+  }
+}

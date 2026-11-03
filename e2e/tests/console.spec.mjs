@@ -1,0 +1,150 @@
+// Copyright 2026 Zyvor AI Labs
+// SPDX-License-Identifier: Apache-2.0
+import { test, expect } from '@playwright/test';
+
+const USER = process.env.RELAY_DEMO_USER || 'demo';
+const PASS = process.env.RELAY_DEMO_PASSWORD || 'demo';
+
+let eventType = '';
+
+async function signIn(page) {
+  await page.goto('/');
+  await page.getByPlaceholder('demo').fill(USER);
+  await page.getByRole('button', { name: /continue/i }).click();
+  await page.getByPlaceholder('Enter your password').fill(PASS);
+  await page.getByRole('button', { name: /^sign in/i }).click();
+  await expect(page.getByLabel('Events', { exact: true }).first()).toBeVisible();
+}
+
+// The sidebar rail is icon-only; each icon carries its name as an aria-label.
+async function goTo(page, label) {
+  await page.getByLabel(label, { exact: true }).first().click();
+}
+
+test.beforeAll(async ({ request }) => {
+  // Seed through the public API: one critical event, approved so the action runs.
+  const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
+  expect(login.ok()).toBeTruthy();
+  const { token } = await login.json();
+  const auth = { Authorization: `Bearer ${token}` };
+
+  const sim = await request.post('/v1/simulate/irrigation-critical', { headers: auth });
+  expect(sim.ok()).toBeTruthy();
+  const { event } = await sim.json();
+  eventType = event.type;
+  const ack = await request.post(`/v1/events/${event.id}/ack`, {
+    headers: auth,
+    data: { decision: 'approve', note: 'e2e' },
+  });
+  expect(ack.ok()).toBeTruthy();
+  // Wait for the control loop to finish so the Actions screen has a row.
+  await expect
+    .poll(async () => (await (await request.get(`/v1/events/${event.id}`, { headers: auth })).json()).event.state, {
+      timeout: 60_000,
+    })
+    .toBe('verified');
+});
+
+test('signs in and lands on the console', async ({ page }) => {
+  await signIn(page);
+  for (const label of ['Events', 'DLQ', 'Actions']) {
+    await expect(page.getByLabel(label, { exact: true }).first()).toBeVisible();
+  }
+});
+
+test('rejects a wrong password', async ({ page }) => {
+  await page.goto('/');
+  await page.getByPlaceholder('demo').fill(USER);
+  await page.getByRole('button', { name: /continue/i }).click();
+  await page.getByPlaceholder('Enter your password').fill('not-the-password');
+  await page.getByRole('button', { name: /^sign in/i }).click();
+  await expect(page.getByLabel('Events', { exact: true })).toHaveCount(0);
+  await expect(page.getByPlaceholder('Enter your password')).toBeVisible();
+});
+
+test('events: search filters the list and a row opens its detail', async ({ page }) => {
+  await signIn(page);
+  await goTo(page, 'Events');
+  const search = page.getByRole('textbox', { name: 'Search events' });
+  await expect(search).toBeVisible();
+
+  await search.fill(eventType);
+  const row = page.getByRole('button', { name: new RegExp(eventType, 'i') }).first();
+  await expect(row).toBeVisible();
+
+  await search.fill('zz-no-such-event-zz');
+  await expect(page.getByText('Nothing in this view')).toBeVisible();
+
+  await search.fill(eventType);
+  await page.getByRole('button', { name: new RegExp(eventType, 'i') }).first().click();
+  await expect(page.getByText('Timeline', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy JSON' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(search).toBeVisible();
+});
+
+test('events: CSV export downloads a file', async ({ page }) => {
+  await signIn(page);
+  await goTo(page, 'Events');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+});
+
+test('actions: the executed action is listed and links to its event', async ({ page }) => {
+  await signIn(page);
+  await goTo(page, 'Actions');
+  // Page titles are plain text, not headings; assert on the content instead.
+  await expect(page.getByRole('button', { name: 'Open event' }).first()).toBeVisible();
+  await expect(page.getByText('No actions yet')).toHaveCount(0);
+});
+
+test.describe('DLQ (stubbed queue)', () => {
+  const jobs = [
+    { id: 'job_e2e_1', kind: 'notify', event_id: 'evt_a', attempts: 5, max_attempts: 5, last_error: 'fcm: unavailable' },
+    { id: 'job_e2e_2', kind: 'notify', event_id: 'evt_b', attempts: 5, max_attempts: 5, last_error: 'smtp: timeout' },
+  ];
+
+  // A job only reaches the real DLQ after the full retry backoff, which is far
+  // too slow for a test — so the queue is stubbed and the calls are recorded.
+  async function stubDlq(page, calls) {
+    await page.route('**/v1/dlq?*', (r) => r.fulfill({ json: { items: jobs.filter((j) => !calls.done.has(j.id)) } }));
+    await page.route(/\/v1\/dlq\/[^/]+\/(replay|resolve)$/, (r) => {
+      const [, id, verb] = new URL(r.request().url()).pathname.match(/dlq\/([^/]+)\/(replay|resolve)$/);
+      calls.list.push(`${verb}:${id}`);
+      if (verb === 'resolve') calls.done.add(id);
+      return r.fulfill({ json: {} });
+    });
+  }
+
+  test('select all, then bulk replay hits every job', async ({ page }) => {
+    const calls = { list: [], done: new Set() };
+    await stubDlq(page, calls);
+    await signIn(page);
+    await goTo(page, 'DLQ');
+    await expect(page.getByText('fcm: unavailable')).toBeVisible();
+    await page.getByRole('checkbox', { name: 'Select all shown jobs' }).click();
+    await expect(page.getByText('2 selected')).toBeVisible();
+    await page.getByRole('button', { name: 'Replay selected' }).click();
+    await expect(page.getByText('2 jobs queued for replay')).toBeVisible();
+    expect(calls.list.sort()).toEqual(['replay:job_e2e_1', 'replay:job_e2e_2']);
+  });
+
+  test('bulk resolve asks for confirmation and can be cancelled', async ({ page }) => {
+    const calls = { list: [], done: new Set() };
+    await stubDlq(page, calls);
+    await signIn(page);
+    await goTo(page, 'DLQ');
+    await page.getByRole('checkbox', { name: 'Select job job_e2e_1' }).click();
+    await page.getByRole('button', { name: 'Resolve selected' }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    await page.getByRole('button', { name: 'CANCEL' }).click();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    expect(calls.list).toEqual([]);
+
+    await page.getByRole('button', { name: 'Resolve selected' }).click();
+    await page.getByRole('button', { name: 'CONFIRM' }).click();
+    await expect(page.getByText('1 job resolved')).toBeVisible();
+    expect(calls.list).toEqual(['resolve:job_e2e_1']);
+  });
+});

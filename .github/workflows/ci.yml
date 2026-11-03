@@ -108,6 +108,39 @@ jobs:
           [ -f "$RUNNER_TEMP/relay.pid" ] && kill "$(cat "$RUNNER_TEMP/relay.pid")" 2>/dev/null || true
           [ -f "$RUNNER_TEMP/relay.log" ] && tail -n 30 "$RUNNER_TEMP/relay.log" || true
 
+  e2e-ui:
+    # Drives the real console in Chrome against an in-memory relay. Chrome comes
+    # from CHROME_PATH in the runner's environment (no browser download).
+    runs-on: [self-hosted, Linux, X64, relay-ci]
+    env:
+      E2E_UI_PORT: "18756"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            e2e/package-lock.json
+      - name: Install console dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - name: Browser e2e
+        run: ./scripts/e2e-ui.sh
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
   k8s-yaml:
     runs-on: [self-hosted, Linux, X64, relay-ci]
     steps:

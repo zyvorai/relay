@@ -11,5 +11,7 @@ OUT="${ROOT}/backend/internal/webui/dist"
 
 echo "  💡 Building web console → ${OUT}"
 ( cd "${ROOT}/frontend" && npx expo export --platform web --output-dir "${OUT}" )
+# expo export empties the output dir; keep the committed placeholder so the tree stays clean.
+touch "${OUT}/.gitkeep"
 [[ -f "${OUT}/index.html" ]] || { echo "  ❌ expo export did not produce index.html" >&2; exit 1; }
 echo "  ✅ Web console built ($(du -sh "${OUT}" | cut -f1))"
