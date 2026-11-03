@@ -198,3 +198,53 @@ func TestActionKindAndCompensationLinkSurviveTheStore(t *testing.T) {
 		t.Fatalf("idempotent create returned %+v created=%v", got, created)
 	}
 }
+
+func TestApprovalsAreUniquePerActorOrderedAndPurged(t *testing.T) {
+	st := New()
+	ctx := context.Background()
+	now := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
+	seed(t, st, "acme", "e1", "t", "info", domain.StateAwaitingAck, "k1", now)
+	seed(t, st, "acme", "e2", "t", "info", domain.StateAwaitingAck, "k2", now)
+	seed(t, st, "beta", "e1", "t", "info", domain.StateAwaitingAck, "k3", now)
+
+	add := func(tenant, event, actor string, at time.Time) bool {
+		ok, err := st.AddApproval(ctx, domain.Approval{TenantID: tenant, EventID: event, Actor: actor, CreatedAt: at})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	if !add("acme", "e1", "bob", now.Add(time.Second)) || !add("acme", "e1", "alice", now) {
+		t.Fatal("first approvals must be recorded")
+	}
+	if add("acme", "e1", "bob", now.Add(time.Hour)) {
+		t.Fatal("the same actor approving again must not be recorded twice")
+	}
+	add("acme", "e2", "carol", now)
+	add("beta", "e1", "zed", now)
+
+	got, _ := st.ListApprovals(ctx, "acme", "e1")
+	if len(got) != 2 || got[0].Actor != "alice" || got[1].Actor != "bob" {
+		t.Fatalf("oldest first, scoped to the event: %+v", got)
+	}
+	if other, _ := st.ListApprovals(ctx, "beta", "e1"); len(other) != 1 || other[0].Actor != "zed" {
+		t.Fatalf("tenants must not see each other's approvals: %+v", other)
+	}
+
+	// Deleting events removes their approvals (retention / category purge), and only theirs.
+	if n, _ := st.DeleteEventsByType(ctx, "acme", []string{"t"}); n != 2 {
+		t.Fatalf("deleted %d events", n)
+	}
+	if left, _ := st.ListApprovals(ctx, "acme", "e1"); len(left) != 0 {
+		t.Fatalf("approvals survived the event: %+v", left)
+	}
+	if kept, _ := st.ListApprovals(ctx, "beta", "e1"); len(kept) != 1 {
+		t.Fatal("another tenant's approvals must survive")
+	}
+	if err := st.PurgeTenantData(ctx, "beta"); err != nil {
+		t.Fatal(err)
+	}
+	if left, _ := st.ListApprovals(ctx, "beta", "e1"); len(left) != 0 {
+		t.Fatalf("a tenant purge must remove approvals: %+v", left)
+	}
+}

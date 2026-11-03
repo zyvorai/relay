@@ -37,7 +37,7 @@ func openTestStore(t *testing.T) (*Store, func()) {
 		t.Skipf("postgres not ready: %v", err)
 	}
 	s := st.(*Store)
-	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters, relay_outbox, relay_inbox, relay_categories, relay_tenants, relay_scenarios, relay_settings, relay_admin_audit, relay_revoked_tokens, relay_api_keys RESTART IDENTITY`)
+	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters, relay_outbox, relay_inbox, relay_categories, relay_tenants, relay_scenarios, relay_settings, relay_admin_audit, relay_revoked_tokens, relay_api_keys, relay_approvals RESTART IDENTITY`)
 	return s, closeFn
 }
 
@@ -472,5 +472,52 @@ func TestPolicyVerifyDeadlineRoundTrip(t *testing.T) {
 	_ = s.PutPolicy(ctx, p)
 	if list, _ := s.ListPolicies(ctx, "acme"); list[0].VerifyDeadlineSeconds != 0 {
 		t.Fatalf("deadline should clear: %+v", list)
+	}
+}
+
+func TestApprovalsAndPolicyApprovalTierInPostgres(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
+
+	p := domain.Policy{ID: "p", TenantID: "acme", Name: "P", EventTypes: []string{"x"}, InitialChannels: []string{"fcm"}, Enabled: true, MaxAttempts: 3, Approval: "dual", CreatedAt: now, UpdatedAt: now}
+	if err := s.PutPolicy(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := s.ListPolicies(ctx, "acme"); len(list) != 1 || list[0].Approval != "dual" {
+		t.Fatalf("approval tier lost: %+v", list)
+	}
+
+	seedPG(t, s, "acme", "e1", "t", "info", domain.StateAwaitingAck, "k1", now)
+	seedPG(t, s, "beta", "e1", "t", "info", domain.StateAwaitingAck, "k2", now)
+	add := func(tenant, actor string, at time.Time) bool {
+		ok, err := s.AddApproval(ctx, domain.Approval{TenantID: tenant, EventID: "e1", Actor: actor, Note: "n", CreatedAt: at})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	if !add("acme", "bob", now.Add(time.Second)) || !add("acme", "alice", now) || add("acme", "bob", now.Add(time.Hour)) || !add("beta", "zed", now) {
+		t.Fatal("unique-per-actor semantics broken")
+	}
+	got, _ := s.ListApprovals(ctx, "acme", "e1")
+	if len(got) != 2 || got[0].Actor != "alice" || got[1].Actor != "bob" || got[1].Note != "n" {
+		t.Fatalf("list: %+v", got)
+	}
+	if other, _ := s.ListApprovals(ctx, "beta", "e1"); len(other) != 1 {
+		t.Fatalf("tenant scoping: %+v", other)
+	}
+	if n, _ := s.DeleteEventsByType(ctx, "acme", []string{"t"}); n != 1 {
+		t.Fatalf("deleted %d", n)
+	}
+	if left, _ := s.ListApprovals(ctx, "acme", "e1"); len(left) != 0 {
+		t.Fatalf("approvals must go with their event: %+v", left)
+	}
+	if err := s.PurgeTenantData(ctx, "beta"); err != nil {
+		t.Fatal(err)
+	}
+	if left, _ := s.ListApprovals(ctx, "beta", "e1"); len(left) != 0 {
+		t.Fatalf("a tenant purge must remove approvals: %+v", left)
 	}
 }

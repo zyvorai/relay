@@ -45,6 +45,11 @@ type Store interface {
 	CreateAck(ctx context.Context, a domain.Ack) (bool, error)
 	HasAck(ctx context.Context, tenant, eventID string) (bool, domain.Ack, error)
 
+	// AddApproval records that actor approved the event's action. created is false when actor
+	// had already approved (it never counts twice). ListApprovals returns them oldest first.
+	AddApproval(ctx context.Context, a domain.Approval) (created bool, err error)
+	ListApprovals(ctx context.Context, tenant, eventID string) ([]domain.Approval, error)
+
 	CreateNotification(ctx context.Context, n domain.NotificationAttempt) (bool, error)
 	UpdateNotification(ctx context.Context, tenant, id, state, providerID, errMsg string, at time.Time) error
 	ListNotifications(ctx context.Context, tenant, eventID string) ([]domain.NotificationAttempt, error)

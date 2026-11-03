@@ -191,6 +191,15 @@ test('rollback: a failed verification rolls the action back and the console show
   await goTo(page, 'Events');
   await page.getByRole('textbox', { name: 'Search events' }).fill(eventId);
   await expect(page.getByText('ROLLED BACK').first()).toBeVisible();
+
+  // The proof chain tells the whole story in one place.
+  await page.getByRole('button', { name: /irrigation\.required/i }).first().click();
+  const proof = page.getByLabel('Proof of effect', { exact: true });
+  await expect(proof).toContainText('Rolled back: verification failed and the action was undone');
+  await expect(proof).toContainText('irrigation.start');
+  await expect(proof).toContainText('relay-auto-verify');
+  await expect(proof).toContainText('irrigation.stop');
+  await expect(proof).toContainText('rolled back');
 });
 
 test('policies: a rollback can be set in the form and shows on the card', async ({ page }) => {
@@ -250,6 +259,54 @@ test('review impact: shows what approving would do without doing it', async ({ p
 
   // Reviewing created nothing.
   expect((await (await request.get('/v1/actions', { headers: auth })).json()).items.length).toBe(actionsBefore);
+});
+
+test('approval tiers: auto is refused for critical events and a dual approval needs two people', async ({ page, request }) => {
+  const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
+  const admin = { Authorization: `Bearer ${(await login.json()).token}` };
+
+  // --- the form explains the rule before the server has to refuse ---
+  await signIn(page);
+  await goTo(page, 'Policies');
+  await page.getByRole('button', { name: '+ New policy' }).click();
+  await page.getByLabel('NAME', { exact: true }).fill('E2E auto policy');
+  await page.getByLabel('EVENT TYPES (comma-separated)', { exact: true }).fill('e2e.auto.test');
+  await page.getByRole('radio', { name: 'Auto' }).click(); // severities default to "critical, high"
+  await page.getByRole('button', { name: 'Save policy' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'not allowed for critical' })).toBeVisible();
+  await page.getByLabel('SEVERITIES (comma-separated)', { exact: true }).fill('info, medium');
+  await page.getByRole('button', { name: 'Save policy' }).click();
+  await expect(page.getByText('approval: auto')).toBeVisible();
+
+  // --- dual approval: two different people ---
+  const type = 'e2e.dual.test';
+  expect((await request.put('/v1/policies/e2e-dual', { headers: admin, data: {
+    name: 'E2E dual', event_types: [type], severities: [], initial_channels: ['fcm'], ack_required: true, ack_timeout_seconds: 600,
+    max_attempts: 3, enabled: true, approval: 'dual',
+  } })).ok()).toBeTruthy();
+  const created = await request.post('/v1/events', { headers: admin, data: { type, severity: 'critical', idempotency_key: 'dual-ui-1',
+    data: { recommended_action: { target: 'farm-controller', command: 'irrigation.start' } } } });
+  const eventId = (await created.json()).event.id;
+  const actionCount = async () => (await (await request.get('/v1/actions', { headers: admin })).json()).items.length;
+  const before = await actionCount();
+
+  await goTo(page, 'Events');
+  await page.getByRole('textbox', { name: 'Search events' }).fill(eventId);
+  await page.getByRole('button', { name: new RegExp(type, 'i') }).first().click();
+  await page.getByRole('button', { name: 'Approve (1 of 2)' }).click();
+
+  await expect(page.getByLabel('Approval progress', { exact: true })).toContainText(`1 of 2 approved (${USER})`);
+  await expect(page.getByRole('button', { name: /You approved/ })).toBeDisabled(); // you cannot be your own second approver
+  expect(await actionCount()).toBe(before); // one approval does not run a dual action
+  await expect(page.getByLabel('Proof of effect', { exact: true })).toContainText('1 more person must approve');
+
+  // A second, different person (an operator API key) approves.
+  const key = (await (await request.post('/v1/api-keys', { headers: admin, data: { name: 'e2e-second-approver', role: 'operator' } })).json()).key;
+  const second = await request.post(`/v1/events/${eventId}/ack`, { headers: { Authorization: `Bearer ${key}` }, data: { decision: 'approve' } });
+  expect(second.ok()).toBeTruthy();
+  expect(await actionCount()).toBe(before + 1);
+  const detail = await (await request.get(`/v1/events/${eventId}`, { headers: admin })).json();
+  expect(detail.approvals.map((a) => a.actor).sort()).toEqual([USER, 'key:e2e-second-approver'].sort());
 });
 
 test.describe('DLQ (stubbed queue)', () => {

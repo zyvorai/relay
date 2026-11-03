@@ -8,6 +8,8 @@ import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, SkeletonCard } from '../components/UI';
 import { copyText } from '../utils/download';
 import { impactSections } from '../utils/impact.mjs';
+import { approvalProgressLine, approvalState, approveButtonLabel, tierOf } from '../utils/approval.mjs';
+import { proofChain } from '../utils/proof.mjs';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { FlowProgress } from '../components/FlowProgress';
 import { Timeline } from '../components/Timeline';
@@ -41,7 +43,7 @@ export function EventDetailScreen() {
 
 export function EventDetailConsole() {
   const { width } = useWindowDimensions();
-  const { C, api, selectedEvent: x, setScreen, ack, execute, confirm, loading, showToast, setError } = useApp();
+  const { C, api, selectedEvent: x, setScreen, ack, execute, confirm, loading, showToast, setError, policies, session } = useApp();
   const [impact, setImpact] = useState(null);
   const [impactBusy, setImpactBusy] = useState(false);
   const reviewImpact = async () => {
@@ -59,9 +61,17 @@ export function EventDetailConsole() {
     showToast?.(ok ? 'Event JSON copied' : 'Copy is not available in this browser', ok ? 'green' : 'amber');
   };
   const e = x.event;
+  const tier = tierOf((policies || []).find((p) => p.id === e.policy_id));
+  const ap = approvalState({ tier, approvals: x.approvals || [], user: session?.username });
+  const apLine = approvalProgressLine(ap);
   const wide = width > 980;
   const canAck = ['awaiting_ack', 'notifying', 'accepted'].includes(e.state);
-  const canAct = e.state === 'acknowledged';
+  // Once someone has acknowledged (or given the first of two approvals) the event is `acknowledged`,
+  // but the approval it is waiting for can still be given, and an approver can still reject it.
+  const awaitingApproval = ap.needed > 0 && !ap.complete && e.state === 'acknowledged';
+  const canDecide = canAck || awaitingApproval;
+  // Under dual approval the action cannot be run by hand until two different people have approved.
+  const canAct = e.state === 'acknowledged' && !(tier === 'dual' && !ap.complete);
   const terminal = ['verified', 'failed', 'escalated', 'compensated'].includes(e.state);
 
   return (
@@ -100,7 +110,7 @@ export function EventDetailConsole() {
                 {e.state === 'compensating' ? (
                   <Text style={{ color: C.amber, fontSize: 12, fontWeight: '700', alignSelf: 'center' }}>Rolling back the action…</Text>
                 ) : null}
-                {canAck || canAct ? (
+                {canDecide || canAct ? (
                   <Button title={impactBusy ? 'Checking…' : 'Review impact'} icon="eye" kind="secondary" disabled={impactBusy} onPress={reviewImpact} />
                 ) : null}
                 {canAck ? (
@@ -112,10 +122,15 @@ export function EventDetailConsole() {
                     onPress={() => ack(e.id, 'acknowledge')}
                   />
                 ) : null}
-                {canAck ? (
-                  <Button title="Approve & execute" icon="play" disabled={loading} onPress={() => ack(e.id, 'approve')} />
+                {canDecide ? (
+                  <Button
+                    title={approveButtonLabel(ap)}
+                    icon="play"
+                    disabled={loading || (tier === 'dual' && !ap.canApprove)}
+                    onPress={() => ack(e.id, 'approve')}
+                  />
                 ) : null}
-                {canAck ? (
+                {canDecide ? (
                   <Button
                     title="Reject"
                     icon="x-circle"
@@ -133,6 +148,11 @@ export function EventDetailConsole() {
                 ) : null}
               </View>
             )}
+            {apLine ? (
+              <Text accessibilityLabel="Approval progress" style={{ color: C.muted, fontSize: 12, marginTop: 12 }}>
+                {apLine}
+              </Text>
+            ) : null}
             {impact ? <ImpactPanel preview={impact} onClose={() => setImpact(null)} /> : null}
           </Card>
 
@@ -149,11 +169,13 @@ export function EventDetailConsole() {
         </View>
 
         <View style={{ flex: 1 }}>
-          <PageHeader eyebrow="Proof" title="Evidence" sub="Contract fields and verification proof." style={{ marginBottom: S[3] }} />
+          <ProofCard detail={x} tier={tier} user={session?.username} />
+          <PageHeader eyebrow="Contract" title="Evidence" sub="Event fields and delivery." style={{ marginTop: 22, marginBottom: S[3] }} />
           <Card>
             <KV k="Severity" v={e.severity} />
             <KV k="Policy" v={e.policy_id || 'unmatched'} />
             <KV k="Correlation" v={e.correlation_id || e.id} />
+            <KV k="Approvals" v={tier === 'none' ? 'not required' : ap.actors.length ? ap.actors.map((a) => (a === 'policy:auto' ? 'automatic (policy)' : a)).join(', ') : tier === 'auto' ? 'automatic' : 'none yet'} />
             <KV k="Idempotency" v={e.idempotency_key} last />
           </Card>
 
@@ -278,6 +300,36 @@ function ImpactPanel({ preview, onClose }) {
           ))}
         </View>
       ))}
+    </View>
+  );
+}
+
+// One chain from approval to action to verification evidence to rollback: what happened, and
+// whether the outcome is actually proven.
+function ProofCard({ detail, tier, user }) {
+  const { C } = useApp();
+  const chain = proofChain(detail, { tier, user });
+  const color = (st) => (st === 'ok' ? C.green : st === 'fail' ? C.red : st === 'warn' || st === 'pending' ? C.amber : C.muted);
+  const headColor = chain.verdict === 'verified' ? C.green : chain.verdict === 'failed' ? C.red : chain.verdict === 'in_progress' ? C.muted : C.amber;
+  return (
+    <View accessibilityLabel="Proof of effect">
+      <PageHeader eyebrow="Proof" title="Proof of effect" sub="From approval to evidence." style={{ marginBottom: S[3] }} />
+      <Card elevated>
+        <Text style={{ color: headColor, fontSize: 13, fontWeight: '700', lineHeight: 19, fontFamily: FONT.body }}>{chain.headline}</Text>
+        {chain.steps.map((st) => (
+          <View key={st.key} accessibilityLabel={`${st.title}: ${st.status}`} style={{ flexDirection: 'row', gap: 10, marginTop: S[3] }}>
+            <View style={{ width: 9, height: 9, borderRadius: 5, marginTop: 5, backgroundColor: color(st.status) }} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>{st.title.toUpperCase()}</Text>
+              {st.lines.map((l, i) => (
+                <Text key={i} selectable style={{ color: C.text, fontSize: 12, lineHeight: 18, marginTop: i ? 1 : 3, fontFamily: i === 0 ? FONT.body : FONT.mono }}>
+                  {l}
+                </Text>
+              ))}
+            </View>
+          </View>
+        ))}
+      </Card>
     </View>
   );
 }

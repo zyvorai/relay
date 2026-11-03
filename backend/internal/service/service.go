@@ -215,11 +215,22 @@ func (s *Service) Ack(ctx context.Context, tenant, eventID, actor, decision, not
 	if err != nil {
 		return a, false, err
 	}
+	p, _ := s.policy(ctx, e)
+	mode := approvalMode(p)
+	approve := strings.EqualFold(decision, "approve")
 	if !created {
 		// Idempotent ack replay — still honor reject onto a failed terminal state.
 		if strings.EqualFold(decision, "reject") {
 			_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateFailed, s.Now())
 			s.audit(ctx, tenant, eventID, "workflow", "rejected", actor, "Operator rejected the event; action cancelled", nil)
+		}
+		// An approval is not a replay even when the event was acknowledged before: it is the
+		// approval, or on a dual tier the second signature.
+		if approve && approvalsNeeded(mode) > 0 {
+			if err := s.recordApproval(ctx, e, p, mode, actor, note); err != nil {
+				return a, false, err
+			}
+			return a, true, nil
 		}
 		return a, false, nil
 	}
@@ -231,21 +242,9 @@ func (s *Service) Ack(ctx context.Context, tenant, eventID, actor, decision, not
 	}
 	_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateAcknowledged, s.Now())
 	s.audit(ctx, tenant, eventID, "ack", decision, actor, "Operator acknowledgement recorded", map[string]any{"note": note})
-	p, _ := s.policy(ctx, e)
-	if strings.EqualFold(decision, "approve") && p.RequireApproval {
-		backend := domain.NormalizeDecisionBackend(p.DecisionBackend)
-		if backend == domain.DecisionBackendForge {
-			if err := s.openForgeDecision(ctx, e, actor); err != nil {
-				s.audit(ctx, tenant, eventID, "decision", "forge_error", actor, err.Error(), nil)
-				_ = s.Store.UpdateEventState(ctx, tenant, eventID, domain.StateFailed, s.Now())
-				s.audit(ctx, tenant, eventID, "workflow", "failed", "system", "Forge decision open failed; fail-closed", nil)
-				return a, true, err
-			}
-		} else {
-			_, _, err = s.CreateActionFromEvent(ctx, e)
-			if err != nil {
-				s.audit(ctx, tenant, eventID, "action", "not_created", "system", err.Error(), nil)
-			}
+	if approve && approvalsNeeded(mode) > 0 {
+		if err := s.recordApproval(ctx, e, p, mode, actor, note); err != nil {
+			return a, true, err
 		}
 	}
 	return a, true, nil
@@ -471,6 +470,7 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 		if p.AckRequired {
 			s.enterAwaitingAck(ctx, e.TenantID, e.ID)
 		}
+		s.autoApprove(ctx, e, p)
 		return nil
 	}
 	// Legacy: one job fans all initial channels sequentially.
@@ -483,6 +483,7 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 			return err
 		}
 	}
+	s.autoApprove(ctx, e, p)
 	if p.AckRequired {
 		s.enterAwaitingAck(ctx, e.TenantID, e.ID)
 		t := p.AckTimeoutSeconds

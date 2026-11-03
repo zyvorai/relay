@@ -210,6 +210,29 @@ func (s *Store) HasAck(ctx context.Context, t, e string) (bool, domain.Ack, erro
 	}
 	return err == nil, a, err
 }
+func (s *Store) AddApproval(ctx context.Context, a domain.Approval) (bool, error) {
+	tag, err := s.pool.Exec(ctx, `INSERT INTO relay_approvals(tenant_id,event_id,actor,note,created_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, a.TenantID, a.EventID, a.Actor, a.Note, a.CreatedAt)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() == 1, nil
+}
+func (s *Store) ListApprovals(ctx context.Context, t, e string) ([]domain.Approval, error) {
+	rows, err := s.pool.Query(ctx, `SELECT tenant_id,event_id,actor,note,created_at FROM relay_approvals WHERE tenant_id=$1 AND event_id=$2 ORDER BY created_at, actor`, t, e)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Approval{}
+	for rows.Next() {
+		var a domain.Approval
+		if err := rows.Scan(&a.TenantID, &a.EventID, &a.Actor, &a.Note, &a.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
 func (s *Store) CreateNotification(ctx context.Context, n domain.NotificationAttempt) (bool, error) {
 	_, err := s.pool.Exec(ctx, `INSERT INTO relay_notifications(tenant_id,id,event_id,channel,recipient,template,variables,idempotency_key,attempt,state,provider,provider_id,error,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`, n.TenantID, n.ID, n.EventID, n.Channel, n.Recipient, n.Template, js(n.Variables), n.IdempotencyKey, n.Attempt, n.State, n.Provider, n.ProviderID, n.Error, n.CreatedAt, n.UpdatedAt)
 	if isUnique(err) {
@@ -312,14 +335,14 @@ func (s *Store) PutPolicy(ctx context.Context, p domain.Policy) error {
 	if p.Compensation != nil {
 		comp = js(p.Compensation)
 	}
-	_, err := s.pool.Exec(ctx, `INSERT INTO relay_policies(tenant_id,id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,decision_backend,payload_schema,compensation,verify_deadline_seconds) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,event_types=excluded.event_types,severities=excluded.severities,initial_channels=excluded.initial_channels,ack_required=excluded.ack_required,ack_timeout_seconds=excluded.ack_timeout_seconds,escalations=excluded.escalations,require_approval=excluded.require_approval,verify_action=excluded.verify_action,verification_ttl_seconds=excluded.verification_ttl_seconds,max_attempts=excluded.max_attempts,enabled=excluded.enabled,labels=excluded.labels,updated_at=excluded.updated_at,decision_backend=excluded.decision_backend,payload_schema=excluded.payload_schema,compensation=excluded.compensation,verify_deadline_seconds=excluded.verify_deadline_seconds`, p.TenantID, p.ID, p.Name, p.Description, js(p.EventTypes), js(p.Severities), js(p.InitialChannels), p.AckRequired, p.AckTimeoutSeconds, js(p.Escalations), p.RequireApproval, p.VerifyAction, p.VerificationTTLSeconds, p.MaxAttempts, p.Enabled, js(p.Labels), p.CreatedAt, p.UpdatedAt, backend, schema, comp, p.VerifyDeadlineSeconds)
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_policies(tenant_id,id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,decision_backend,payload_schema,compensation,verify_deadline_seconds,approval) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,event_types=excluded.event_types,severities=excluded.severities,initial_channels=excluded.initial_channels,ack_required=excluded.ack_required,ack_timeout_seconds=excluded.ack_timeout_seconds,escalations=excluded.escalations,require_approval=excluded.require_approval,verify_action=excluded.verify_action,verification_ttl_seconds=excluded.verification_ttl_seconds,max_attempts=excluded.max_attempts,enabled=excluded.enabled,labels=excluded.labels,updated_at=excluded.updated_at,decision_backend=excluded.decision_backend,payload_schema=excluded.payload_schema,compensation=excluded.compensation,verify_deadline_seconds=excluded.verify_deadline_seconds,approval=excluded.approval`, p.TenantID, p.ID, p.Name, p.Description, js(p.EventTypes), js(p.Severities), js(p.InitialChannels), p.AckRequired, p.AckTimeoutSeconds, js(p.Escalations), p.RequireApproval, p.VerifyAction, p.VerificationTTLSeconds, p.MaxAttempts, p.Enabled, js(p.Labels), p.CreatedAt, p.UpdatedAt, backend, schema, comp, p.VerifyDeadlineSeconds, p.Approval)
 	return err
 }
 func scanPolicy(row pgx.Row) (domain.Policy, error) {
 	var p domain.Policy
 	var ets, sevs, chs, esc, labels, schema, comp []byte
 	var backend string
-	err := row.Scan(&p.ID, &p.TenantID, &p.Name, &p.Description, &ets, &sevs, &chs, &p.AckRequired, &p.AckTimeoutSeconds, &esc, &p.RequireApproval, &p.VerifyAction, &p.VerificationTTLSeconds, &p.MaxAttempts, &p.Enabled, &labels, &p.CreatedAt, &p.UpdatedAt, &backend, &schema, &comp, &p.VerifyDeadlineSeconds)
+	err := row.Scan(&p.ID, &p.TenantID, &p.Name, &p.Description, &ets, &sevs, &chs, &p.AckRequired, &p.AckTimeoutSeconds, &esc, &p.RequireApproval, &p.VerifyAction, &p.VerificationTTLSeconds, &p.MaxAttempts, &p.Enabled, &labels, &p.CreatedAt, &p.UpdatedAt, &backend, &schema, &comp, &p.VerifyDeadlineSeconds, &p.Approval)
 	_ = json.Unmarshal(ets, &p.EventTypes)
 	_ = json.Unmarshal(sevs, &p.Severities)
 	_ = json.Unmarshal(chs, &p.InitialChannels)
@@ -335,7 +358,7 @@ func scanPolicy(row pgx.Row) (domain.Policy, error) {
 	return p, err
 }
 func (s *Store) ListPolicies(ctx context.Context, t string) ([]domain.Policy, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,COALESCE(decision_backend,'native'),payload_schema,compensation,verify_deadline_seconds FROM relay_policies WHERE tenant_id=$1 ORDER BY name`, t)
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,COALESCE(decision_backend,'native'),payload_schema,compensation,verify_deadline_seconds,approval FROM relay_policies WHERE tenant_id=$1 ORDER BY name`, t)
 	if err != nil {
 		return nil, err
 	}
@@ -460,7 +483,7 @@ func purgeTenantDataTx(ctx context.Context, tx pgx.Tx, tenant string) error {
 		"relay_events", "relay_audit", "relay_acks", "relay_notifications",
 		"relay_actions", "relay_verifications", "relay_policies", "relay_jobs",
 		"relay_counters", "relay_outbox", "relay_inbox", "relay_scenarios",
-		"relay_settings", "relay_categories", "relay_api_keys",
+		"relay_settings", "relay_categories", "relay_api_keys", "relay_approvals",
 	}
 	for _, tbl := range tables {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE tenant_id=$1`, tenant); err != nil {
@@ -538,7 +561,7 @@ func (s *Store) DeleteEventsByType(ctx context.Context, tenant string, types []s
 // deleteEventIDsTx removes the given events of tenant plus every row that
 // references them, inside tx.
 func deleteEventIDsTx(ctx context.Context, tx pgx.Tx, tenant string, ids []string) error {
-	refTables := []string{"relay_jobs", "relay_outbox", "relay_audit", "relay_acks", "relay_notifications", "relay_actions", "relay_verifications"}
+	refTables := []string{"relay_jobs", "relay_outbox", "relay_audit", "relay_acks", "relay_approvals", "relay_notifications", "relay_actions", "relay_verifications"}
 	for _, tbl := range refTables {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE tenant_id=$1 AND event_id=ANY($2)`, tenant, ids); err != nil {
 			return fmt.Errorf("purge %s: %w", tbl, err)

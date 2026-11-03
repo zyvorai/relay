@@ -11,6 +11,8 @@ import { PolicyStoreCard } from '../components/StoreCard';
 import { parseSchemaText, schemaToText } from '../utils/policyschema.mjs';
 import { buildCompensation, compensationFields } from '../utils/compensation.mjs';
 import { describeDeadline, parseDeadlineSeconds } from '../utils/verification.mjs';
+import { APPROVAL_TIERS, tierOf, validateTier } from '../utils/approval.mjs';
+import { Choice } from '../components/Choice';
 
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
@@ -57,6 +59,11 @@ export function PoliciesScreen() {
                       </View>
                     );
                   })}
+                  {tierOf(p) !== 'none' ? (
+                    <View key="approval" style={chip(C)}>
+                      <Text style={chipText(C)}>approval: {tierOf(p)}</Text>
+                    </View>
+                  ) : null}
                   {p.verify_deadline_seconds ? (
                     <View key="deadline" style={chip(C)}>
                       <Text style={chipText(C)}>verify within {describeDeadline(p.verify_deadline_seconds)}</Text>
@@ -143,7 +150,8 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   const [decisionBackend, setDecisionBackend] = useState(policy?.decision_backend || 'native');
   const [verifyTTL, setVerifyTTL] = useState(String(policy?.verification_ttl_seconds ?? 60));
   const [maxAttempts, setMaxAttempts] = useState(String(policy?.max_attempts ?? 5));
-  const [requireApproval, setRequireApproval] = useState(policy?.require_approval ?? false);
+  const [tier, setTier] = useState(tierOf(policy));
+  const [tierError, setTierError] = useState('');
   const [verifyAction, setVerifyAction] = useState(policy?.verify_action ?? false);
   const [enabled, setEnabled] = useState(policy?.enabled ?? true);
   const [schemaText, setSchemaText] = useState(schemaToText(policy?.payload_schema));
@@ -165,6 +173,12 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
           .replace(/(^-|-$)/g, '')
       : policy.id;
     if (!policyId || !name.trim() || !parseCsv(eventTypes).length) return;
+    const tierProblem = validateTier({ tier, severities: parseCsv(severities) });
+    if (tierProblem) {
+      setTierError(tierProblem);
+      return;
+    }
+    setTierError('');
     const parsedSchema = parseSchemaText(schemaText);
     if (parsedSchema.error) {
       setSchemaError(parsedSchema.error);
@@ -201,7 +215,8 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       ack_timeout_seconds: parseInt(ackTimeout, 10) || 0,
       escalations: esc,
       decision_backend: decisionBackend.trim() || 'native',
-      require_approval: requireApproval,
+      approval: tier,
+      require_approval: tier === 'single' || tier === 'dual',
       verify_action: verifyAction,
       verification_ttl_seconds: parseInt(verifyTTL, 10) || 60,
       max_attempts: parseInt(maxAttempts, 10) || 5,
@@ -237,7 +252,27 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       <Field label="DECISION BACKEND (native|forge)" value={decisionBackend} onChangeText={setDecisionBackend} mono />
       <Field label="VERIFICATION TTL (seconds)" value={verifyTTL} onChangeText={setVerifyTTL} mono />
       <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} mono />
-      <Toggle label="Require human approval before acting" value={requireApproval} onValueChange={setRequireApproval} />
+      <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1, marginTop: 16, marginBottom: 8 }}>APPROVAL BEFORE ACTING</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Approval tier" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {APPROVAL_TIERS.map((t) => (
+          <Choice
+            key={t.id}
+            label={t.label}
+            help={t.help}
+            checked={tier === t.id}
+            onPress={() => {
+              setTier(t.id);
+              if (tierError) setTierError('');
+            }}
+          />
+        ))}
+      </View>
+      <Text style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>{APPROVAL_TIERS.find((t) => t.id === tier)?.help}</Text>
+      {tierError ? (
+        <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 6 }}>
+          {tierError}
+        </Text>
+      ) : null}
       <Toggle label="Verify action outcome" value={verifyAction} onValueChange={setVerifyAction} />
       <Field
         label="VERIFICATION DEADLINE (seconds after the action runs; blank = none — unverified past it counts as failed)"

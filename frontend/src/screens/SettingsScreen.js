@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Empty, Field, Toggle } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
+import { Choice } from '../components/Choice';
 import { copyText, downloadText } from '../utils/download';
 import { parseEnv } from '../utils/envfile.mjs';
 import { KEY_EXPIRIES, KEY_ROLES, activeKeyCount, buildCreateBody, keyStatus, relativeWhen } from '../utils/apikeys.mjs';
@@ -109,31 +110,6 @@ function EnvPanel() {
         )
       ) : null}
     </Card>
-  );
-}
-
-// One selectable option in a radio group (role, expiry).
-function Choice({ label, checked, onPress, help }) {
-  const { C } = useApp();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked }}
-      accessibilityLabel={label}
-      accessibilityHint={help}
-      style={{
-        paddingHorizontal: 14,
-        height: 36,
-        borderRadius: 18,
-        borderWidth: 1,
-        borderColor: checked ? C.accent : C.line,
-        backgroundColor: checked ? C.accentTint : 'transparent',
-        justifyContent: 'center',
-      }}
-    >
-      <Text style={{ color: checked ? C.accent : C.text, fontSize: 13, fontWeight: checked ? '600' : '400', fontFamily: FONT.body }}>{label}</Text>
-    </Pressable>
   );
 }
 

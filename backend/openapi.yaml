@@ -341,7 +341,9 @@ paths:
     post:
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]
       requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/Action'}}}}
-      responses: {'202': {description: Action intent scheduled}}
+      responses:
+        '202': {description: Action intent scheduled}
+        '409': {description: 'The policy is in the dual approval tier and fewer than two different people have approved. Body has approvals and needed'}
   /v1/actions:
     get:
       responses: {'200': {description: Actions}}

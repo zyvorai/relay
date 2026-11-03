@@ -40,8 +40,11 @@ type PreviewedAction struct {
 }
 
 type ApprovalSummary struct {
-	Mode     string `json:"mode"` // none | single
+	Mode     string `json:"mode"` // none | single | dual | auto
 	Required bool   `json:"required"`
+	// Needed is how many different people must approve; Approvers are those who already have.
+	Needed    int      `json:"needed"`
+	Approvers []string `json:"approvers"`
 }
 
 type RollbackSummary struct {
@@ -91,7 +94,15 @@ func (s *Service) PreviewAction(ctx context.Context, tenant, eventID, actor stri
 	}
 
 	mode := approvalMode(p)
-	out.Approval = ApprovalSummary{Mode: mode, Required: mode != "none"}
+	out.Approval = ApprovalSummary{Mode: mode, Required: approvalsNeeded(mode) > 0, Needed: approvalsNeeded(mode), Approvers: []string{}}
+	if have, err := s.Store.ListApprovals(ctx, tenant, eventID); err == nil {
+		for _, a := range have {
+			out.Approval.Approvers = append(out.Approval.Approvers, a.Actor)
+		}
+	}
+	if mode == ApprovalAuto {
+		out.Warnings = append(out.Warnings, "This policy approves automatically: no person will be asked before the action runs.")
+	}
 
 	if spec := compensationSpec(p, e); spec != nil {
 		r := RollbackSummary{Available: true, Command: spec.Command, Target: spec.Target, Source: "policy"}
@@ -171,13 +182,4 @@ func (s *Service) previewGateway(ctx context.Context, a domain.ActionIntent) Gat
 		return GatewaySummary{Supported: true, Message: fmt.Sprintf("The gateway could not preview this action: %v", err)}
 	}
 	return GatewaySummary{Supported: true, WouldExecute: res.WouldExecute, Summary: res.Summary, Affected: res.Affected, Warnings: res.Warnings}
-}
-
-// approvalMode is how an event's action is approved under policy p. Today a policy either
-// requires one approver or none.
-func approvalMode(p domain.Policy) string {
-	if p.RequireApproval {
-		return "single"
-	}
-	return "none"
 }

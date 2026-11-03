@@ -43,7 +43,14 @@ export function rollbackLine(r) {
 
 /** Who has to approve, in words. */
 export function approvalLine(a) {
-  if (!a || !a.required) return 'No approval step: acknowledging does not run the action.';
+  if (!a) return 'No approval step: acknowledging does not run the action.';
+  if (a.mode === 'auto') return 'Nobody: this policy approves automatically after notifying.';
+  if (!a.required) return 'No approval step: acknowledging does not run the action.';
+  if (a.mode === 'dual' || a.needed > 1) {
+    const done = (a.approvers || []).length;
+    if (!done) return 'Two different operators must approve before the action runs.';
+    return `Two different operators must approve; ${done} so far (${a.approvers.join(', ')}).`;
+  }
   return 'One operator must approve before the action runs.';
 }
 

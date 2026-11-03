@@ -140,6 +140,52 @@ print("deadline verdict recorded:", vs[0]["evidence"])
 '
 curl -fsS -X DELETE "$BASE/v1/policies/matrix-deadline" "${AUTH[@]}" >/dev/null
 
+echo "[dual approval needs two different people; the action cannot be forced by hand]"
+DU_TYPE="matrix.dual.$(date +%s)"
+curl -fsS -X PUT "$BASE/v1/policies/matrix-dual" "${AUTH[@]}" -H 'content-type: application/json' -d "{
+  \"name\":\"matrix dual\",\"event_types\":[\"$DU_TYPE\"],\"severities\":[],\"initial_channels\":[\"fcm\"],\"ack_required\":true,
+  \"ack_timeout_seconds\":120,\"max_attempts\":3,\"enabled\":true,\"approval\":\"dual\"}" >/dev/null
+DU_EVENT=$(curl -fsS -X POST "$BASE/v1/events" "${AUTH[@]}" -H 'content-type: application/json' -d "{
+  \"type\":\"$DU_TYPE\",\"severity\":\"critical\",\"idempotency_key\":\"$DU_TYPE\",
+  \"data\":{\"recipient\":\"matrix\",\"recommended_action\":{\"target\":\"farm-controller\",\"command\":\"matrix.dual\"}}}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])')
+wait_state "$DU_EVENT" "awaiting_ack" 20 >/dev/null || { echo "dual event never reached awaiting_ack" >&2; exit 1; }
+count_actions() { curl -fsS "$BASE/v1/actions?limit=500" "${AUTH[@]}" | python3 -c 'import json,sys; print(len([a for a in json.load(sys.stdin)["items"] if a["event_id"]==sys.argv[1]]))' "$DU_EVENT"; }
+curl -fsS -X POST "$BASE/v1/events/$DU_EVENT/ack" "${AUTH[@]}" -H 'content-type: application/json' -d '{"decision":"approve"}' >/dev/null
+[[ "$(count_actions)" == 0 ]] || { echo "one approval ran a dual-approval action" >&2; exit 1; }
+curl -fsS -X POST "$BASE/v1/events/$DU_EVENT/ack" "${AUTH[@]}" -H 'content-type: application/json' -d '{"decision":"approve"}' >/dev/null  # same person again
+[[ "$(count_actions)" == 0 ]] || { echo "the same person approving twice unlocked a dual action" >&2; exit 1; }
+FORCE=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$BASE/v1/events/$DU_EVENT/actions" "${AUTH[@]}")
+[[ "$FORCE" == 409 ]] || { echo "manual execution skipped dual approval (HTTP $FORCE)" >&2; exit 1; }
+KEY2=$(curl -fsS -X POST "$BASE/v1/api-keys" "${AUTH[@]}" -H 'content-type: application/json' -d '{"name":"matrix-second-approver","role":"operator"}' | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["key"]+" "+d["api_key"]["id"])')
+KEY2_ID=${KEY2##* }; KEY2=${KEY2%% *}
+curl -fsS -X POST "$BASE/v1/events/$DU_EVENT/ack" -H "Authorization: Bearer $KEY2" -H 'content-type: application/json' -d '{"decision":"approve"}' >/dev/null
+[[ "$(count_actions)" == 1 ]] || { echo "the second approver should have created exactly one action" >&2; exit 1; }
+curl -fsS -X DELETE "$BASE/v1/api-keys/$KEY2_ID" "${AUTH[@]}" >/dev/null
+curl -fsS -X DELETE "$BASE/v1/policies/matrix-dual" "${AUTH[@]}" >/dev/null
+
+echo "[auto approval runs low-risk actions, and is refused for critical]"
+AU_TYPE="matrix.auto.$(date +%s)"
+CODE=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "$BASE/v1/policies/matrix-auto" "${AUTH[@]}" -H 'content-type: application/json' -d "{
+  \"name\":\"matrix auto\",\"event_types\":[\"$AU_TYPE\"],\"severities\":[\"critical\"],\"initial_channels\":[\"fcm\"],\"approval\":\"auto\",\"enabled\":true}")
+[[ "$CODE" == 400 ]] || { echo "auto approval for critical events must be refused (got HTTP $CODE)" >&2; exit 1; }
+curl -fsS -X PUT "$BASE/v1/policies/matrix-auto" "${AUTH[@]}" -H 'content-type: application/json' -d "{
+  \"name\":\"matrix auto\",\"event_types\":[\"$AU_TYPE\"],\"severities\":[\"info\"],\"initial_channels\":[\"fcm\"],\"ack_required\":false,
+  \"max_attempts\":3,\"enabled\":true,\"approval\":\"auto\"}" >/dev/null
+AU_EVENT=$(curl -fsS -X POST "$BASE/v1/events" "${AUTH[@]}" -H 'content-type: application/json' -d "{
+  \"type\":\"$AU_TYPE\",\"severity\":\"info\",\"idempotency_key\":\"$AU_TYPE\",
+  \"data\":{\"recipient\":\"matrix\",\"recommended_action\":{\"target\":\"farm-controller\",\"command\":\"matrix.auto\"}}}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])')
+# No person acts; the action must still run, and the record must say nobody approved it.
+for _ in $(seq 1 40); do
+  if curl -fsS "$BASE/v1/events/$AU_EVENT" "${AUTH[@]}" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+ok=any(a["state"]=="executed" for a in d["actions"]) and [x["actor"] for x in d["approvals"]]==["policy:auto"]
+sys.exit(0 if ok else 1)'; then AU_OK=1; break; fi
+  sleep 1
+done
+[[ "${AU_OK:-0}" == 1 ]] || { echo "auto-approved action did not execute with a policy:auto approval" >&2; exit 1; }
+curl -fsS -X DELETE "$BASE/v1/policies/matrix-auto" "${AUTH[@]}" >/dev/null
+
 echo "[control loop smoke]"
 "$ROOT/scripts/smoke.sh"
 

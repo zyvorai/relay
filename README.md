@@ -44,6 +44,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [examples/fasal-pubsub-gateway](examples/fasal-pubsub-gateway) | Go reference gateway (same wire contract as relay-pubsub) |
 | [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
+| [docs/APPROVALS.md](docs/APPROVALS.md) | Approval tiers: single, dual (four eyes) and auto (low risk only) |
 | [docs/VERIFICATION.md](docs/VERIFICATION.md) | Multi-signal verification, stability window and verification deadline |
 | [docs/ROLLBACK.md](docs/ROLLBACK.md) | Automatic rollback when a verified outcome fails |
 | [docs/PAYLOAD_SCHEMAS.md](docs/PAYLOAD_SCHEMAS.md) | Optional per-policy validation of event payloads |

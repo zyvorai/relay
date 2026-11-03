@@ -232,6 +232,11 @@ type Policy struct {
 	AckTimeoutSeconds      int               `json:"ack_timeout_seconds"`
 	Escalations            []EscalationStep  `json:"escalations"`
 	RequireApproval        bool              `json:"require_approval"`
+	// Approval is the policy's approval tier: "" (legacy: RequireApproval decides), "none",
+	// "single" (one operator approves), "dual" (two different operators must approve before the
+	// action runs) or "auto" (no human approval; Relay runs the action after notifying, and is
+	// refused for critical events). See service.approvalMode.
+	Approval string `json:"approval,omitempty"`
 	// DecisionBackend is "native" (default) or "forge". Forge creates a Decision Record
 	// for human research/freeze; native approves and acts inside Relay.
 	DecisionBackend        string            `json:"decision_backend,omitempty"`
@@ -254,6 +259,16 @@ type Policy struct {
 	Compensation *Compensation `json:"compensation,omitempty"`
 	CreatedAt     time.Time      `json:"created_at"`
 	UpdatedAt     time.Time      `json:"updated_at"`
+}
+
+// Approval records one person approving an event's action. There is at most one per
+// (event, actor): approving twice does not count twice.
+type Approval struct {
+	TenantID  string    `json:"tenant_id"`
+	EventID   string    `json:"event_id"`
+	Actor     string    `json:"actor"`
+	Note      string    `json:"note,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // Compensation describes a rollback action. Target defaults to the target of the action

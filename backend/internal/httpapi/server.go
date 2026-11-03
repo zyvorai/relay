@@ -577,7 +577,8 @@ func (s *Server) eventDetail(w http.ResponseWriter, r *http.Request) {
 			ea = append(ea, a)
 		}
 	}
-	jsonOut(w, 200, map[string]any{"event": e, "timeline": tl, "notifications": nt, "actions": ea, "verifications": vs})
+	ap, _ := s.Service.Store.ListApprovals(r.Context(), tenant(r), e.ID)
+	jsonOut(w, 200, map[string]any{"event": e, "timeline": tl, "notifications": nt, "actions": ea, "verifications": vs, "approvals": ap})
 }
 func (s *Server) timeline(w http.ResponseWriter, r *http.Request) {
 	x, err := s.Service.Store.Timeline(r.Context(), tenant(r), r.PathValue("id"))
@@ -612,6 +613,14 @@ func (s *Server) createAction(w http.ResponseWriter, r *http.Request) {
 	e, err := s.Service.Store.GetEvent(r.Context(), tenant(r), r.PathValue("id"))
 	if err != nil {
 		jsonOut(w, 404, map[string]any{"error": err.Error()})
+		return
+	}
+	var gate *service.ApprovalsIncompleteError
+	if err := s.Service.CheckManualAction(r.Context(), e); errors.As(err, &gate) {
+		jsonOut(w, 409, map[string]any{"error": gate.Error(), "approvals": gate.Have, "needed": gate.Need})
+		return
+	} else if err != nil {
+		jsonOut(w, 500, map[string]any{"error": err.Error()})
 		return
 	}
 	var a domain.ActionIntent
@@ -682,6 +691,15 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request) {
 			jsonOut(w, 400, map[string]any{"error": "invalid compensation: command is required (max 200 characters); target is optional (max 200)"})
 			return
 		}
+	}
+	mode, aerr := service.ValidateApproval(p)
+	if aerr != nil {
+		jsonOut(w, 400, map[string]any{"error": "invalid approval: " + aerr.Error()})
+		return
+	}
+	if strings.TrimSpace(p.Approval) != "" {
+		p.Approval = mode
+		p.RequireApproval = mode == service.ApprovalSingle || mode == service.ApprovalDual // keep the legacy flag in step
 	}
 	if d := p.VerifyDeadlineSeconds; d != 0 && (d < service.MinVerifyDeadline || d > service.MaxVerifyDeadline) {
 		jsonOut(w, 400, map[string]any{"error": fmt.Sprintf("verify_deadline_seconds must be 0 (none) or between %d and %d", service.MinVerifyDeadline, service.MaxVerifyDeadline)})

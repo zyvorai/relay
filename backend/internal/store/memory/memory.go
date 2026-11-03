@@ -21,6 +21,7 @@ type Store struct {
 	eventIdem        map[string]string
 	audits           map[string][]domain.AuditEntry
 	acks             map[string]domain.Ack
+	approvals        map[string]domain.Approval // tenant/event/actor
 	notifications    map[string]domain.NotificationAttempt
 	notificationIdem map[string]string
 	actions          map[string]domain.ActionIntent
@@ -48,7 +49,7 @@ func (s *Store) Health(_ context.Context) error { return nil }
 
 func New() *Store {
 	return &Store{
-		events: map[string]domain.Event{}, eventIdem: map[string]string{}, audits: map[string][]domain.AuditEntry{}, acks: map[string]domain.Ack{},
+		events: map[string]domain.Event{}, eventIdem: map[string]string{}, audits: map[string][]domain.AuditEntry{}, acks: map[string]domain.Ack{}, approvals: map[string]domain.Approval{},
 		notifications: map[string]domain.NotificationAttempt{}, notificationIdem: map[string]string{}, actions: map[string]domain.ActionIntent{}, actionIdem: map[string]string{},
 		verifications: map[string][]domain.Verification{}, policies: map[string]domain.Policy{}, categories: map[string]domain.Category{}, tenants: map[string]domain.Tenant{}, scenarios: map[string]domain.Scenario{},
 		settings: map[string]domain.TenantSettings{}, jobs: map[string]domain.Job{}, duplicate: map[string]int{},
@@ -225,6 +226,35 @@ func (s *Store) HasAck(_ context.Context, t, e string) (bool, domain.Ack, error)
 	defer s.mu.Unlock()
 	a, ok := s.acks[k(t, e)]
 	return ok, a, nil
+}
+func (s *Store) AddApproval(_ context.Context, a domain.Approval) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key := a.TenantID + "/" + a.EventID + "/" + a.Actor
+	if _, ok := s.approvals[key]; ok {
+		return false, nil
+	}
+	s.approvals[key] = a
+	return true, nil
+}
+func (s *Store) ListApprovals(_ context.Context, tenant, eventID string) ([]domain.Approval, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []domain.Approval{}
+	prefix := tenant + "/" + eventID + "/"
+	for key, a := range s.approvals {
+		if strings.HasPrefix(key, prefix) {
+			out = append(out, a)
+		}
+	}
+	// Oldest first; equal timestamps fall back to the actor so the order is deterministic (the Postgres query does the same).
+	sort.Slice(out, func(i, j int) bool {
+		if !out[i].CreatedAt.Equal(out[j].CreatedAt) {
+			return out[i].CreatedAt.Before(out[j].CreatedAt)
+		}
+		return out[i].Actor < out[j].Actor
+	})
+	return out, nil
 }
 func (s *Store) CreateNotification(_ context.Context, n domain.NotificationAttempt) (bool, error) {
 	s.mu.Lock()
@@ -443,6 +473,11 @@ func (s *Store) purgeTenantDataLocked(tenant string) {
 			delete(s.acks, key)
 		}
 	}
+	for key := range s.approvals {
+		if strings.HasPrefix(key, prefix) {
+			delete(s.approvals, key)
+		}
+	}
 	for key := range s.notifications {
 		if strings.HasPrefix(key, prefix) {
 			delete(s.notifications, key)
@@ -553,6 +588,11 @@ func (s *Store) deleteEventIDsLocked(tenant string, ids map[string]bool) int {
 		delete(s.audits, key)
 		delete(s.acks, key)
 		delete(s.verifications, key)
+		for ak := range s.approvals {
+			if strings.HasPrefix(ak, tenant+"/"+id+"/") {
+				delete(s.approvals, ak)
+			}
+		}
 	}
 	for key, j := range s.jobs {
 		if strings.HasPrefix(key, prefix) && ids[j.EventID] {

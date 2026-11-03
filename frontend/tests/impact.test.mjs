@@ -76,6 +76,9 @@ test('rollbackLine and approvalLine', () => {
   assert.match(approvalLine({ required: true }), /One operator must approve/);
   assert.match(approvalLine({ required: false }), /No approval step/);
   assert.match(approvalLine(undefined), /No approval step/);
+  assert.match(approvalLine({ mode: 'auto', required: false }), /approves automatically/);
+  assert.match(approvalLine({ mode: 'dual', required: true, needed: 2, approvers: [] }), /Two different operators must approve before/);
+  assert.match(approvalLine({ mode: 'dual', required: true, needed: 2, approvers: ['alice'] }), /1 so far \(alice\)/);
 });
 
 test('impactSections tolerates a missing preview', () => {
