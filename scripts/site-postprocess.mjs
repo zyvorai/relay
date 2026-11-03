@@ -57,3 +57,21 @@ if (!html.includes('<!--CSP-->')) throw new Error('index.html is missing the <!-
 html = html.replace('<!--CSP-->', `<meta http-equiv="Content-Security-Policy" content="${csp}">`);
 writeFileSync(htmlPath, html);
 console.log(`postprocess: minified+hashed 3 assets, CSP with ${inline.length} inline hash(es)`);
+
+// changelog.html: static page, one inline <style>, no scripts. Same policy, hashes for its own style.
+const clPath = join(dist, 'changelog.html');
+let cl = readFileSync(clPath, 'utf8');
+if (!cl.includes('<!--CSP-->')) throw new Error('changelog.html is missing the <!--CSP--> placeholder');
+if (/<script[\s>]/i.test(cl)) throw new Error('changelog.html must not contain scripts');
+const clStyles = [...cl.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => sri(m[1])).join(' ');
+const clCsp = [
+  "default-src 'none'",
+  "script-src 'none'",
+  `style-src ${clStyles}`,
+  "img-src 'self' data:",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+cl = cl.replace('<!--CSP-->', `<meta http-equiv="Content-Security-Policy" content="${clCsp}">`);
+writeFileSync(clPath, cl);
+console.log('postprocess: changelog.html CSP injected');

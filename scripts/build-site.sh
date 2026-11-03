@@ -4,16 +4,16 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT/site"
 
-for f in index.html 404.html robots.txt manifest.webmanifest css/site.css js/core.js js/site.js assets/og.png assets/zyvor-mark.svg assets/apple-touch-icon.png assets/console-light.webp assets/console-dark.webp; do
+for f in index.html 404.html changelog.html robots.txt manifest.webmanifest css/site.css js/core.js js/site.js assets/og.png assets/zyvor-mark.svg assets/apple-touch-icon.png assets/console-light.webp assets/console-dark.webp; do
   [ -f "$f" ] || { echo "build-site: missing required file: $f" >&2; exit 1; }
 done
 
 rm -rf dist && mkdir dist
-cp -R index.html 404.html robots.txt manifest.webmanifest css js assets dist/
+cp -R index.html 404.html changelog.html robots.txt manifest.webmanifest css js assets dist/
 rm -f dist/assets/og.svg
 cat > dist/sitemap.xml <<X
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://zyvorai.github.io/relay-site/</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://zyvorai.github.io/relay-site/</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url><url><loc>https://zyvorai.github.io/relay-site/changelog.html</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url></urlset>
 X
 touch dist/.nojekyll
 
@@ -38,6 +38,7 @@ budget() { # glob-under-dist max
   [ "$sz" -le "$2" ] || { echo "build-site: $f is $sz bytes (budget $2)" >&2; exit 1; }
 }
 budget index.html 45000
+budget changelog.html 12000
 budget 'css/site.*.css' 30000
 budget 'js/site.*.js' 20000
 budget 'js/core.*.js' 5000
