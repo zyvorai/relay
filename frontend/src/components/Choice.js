@@ -6,13 +6,14 @@ import { Pressable, Text } from 'react-native';
 import { FONT } from '../theme';
 import { useApp } from '../state/AppContext';
 
-// One selectable option in a radio group (role, expiry, approval tier).
-export function Choice({ label, checked, onPress, help }) {
+// One selectable option: a radio in a single-choice group (role, expiry, approval tier), or with
+// `multi` a checkbox in a pick-several group (team members, topics).
+export function Choice({ label, checked, onPress, help, multi = false }) {
   const { C } = useApp();
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="radio"
+      accessibilityRole={multi ? 'checkbox' : 'radio'}
       accessibilityState={{ checked }}
       accessibilityLabel={label}
       accessibilityHint={help}

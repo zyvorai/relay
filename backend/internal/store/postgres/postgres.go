@@ -335,18 +335,19 @@ func (s *Store) PutPolicy(ctx context.Context, p domain.Policy) error {
 	if p.Compensation != nil {
 		comp = js(p.Compensation)
 	}
-	_, err := s.pool.Exec(ctx, `INSERT INTO relay_policies(tenant_id,id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,decision_backend,payload_schema,compensation,verify_deadline_seconds,approval) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,event_types=excluded.event_types,severities=excluded.severities,initial_channels=excluded.initial_channels,ack_required=excluded.ack_required,ack_timeout_seconds=excluded.ack_timeout_seconds,escalations=excluded.escalations,require_approval=excluded.require_approval,verify_action=excluded.verify_action,verification_ttl_seconds=excluded.verification_ttl_seconds,max_attempts=excluded.max_attempts,enabled=excluded.enabled,labels=excluded.labels,updated_at=excluded.updated_at,decision_backend=excluded.decision_backend,payload_schema=excluded.payload_schema,compensation=excluded.compensation,verify_deadline_seconds=excluded.verify_deadline_seconds,approval=excluded.approval`, p.TenantID, p.ID, p.Name, p.Description, js(p.EventTypes), js(p.Severities), js(p.InitialChannels), p.AckRequired, p.AckTimeoutSeconds, js(p.Escalations), p.RequireApproval, p.VerifyAction, p.VerificationTTLSeconds, p.MaxAttempts, p.Enabled, js(p.Labels), p.CreatedAt, p.UpdatedAt, backend, schema, comp, p.VerifyDeadlineSeconds, p.Approval)
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_policies(tenant_id,id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,decision_backend,payload_schema,compensation,verify_deadline_seconds,approval,initial_targets) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,event_types=excluded.event_types,severities=excluded.severities,initial_channels=excluded.initial_channels,ack_required=excluded.ack_required,ack_timeout_seconds=excluded.ack_timeout_seconds,escalations=excluded.escalations,require_approval=excluded.require_approval,verify_action=excluded.verify_action,verification_ttl_seconds=excluded.verification_ttl_seconds,max_attempts=excluded.max_attempts,enabled=excluded.enabled,labels=excluded.labels,updated_at=excluded.updated_at,decision_backend=excluded.decision_backend,payload_schema=excluded.payload_schema,compensation=excluded.compensation,verify_deadline_seconds=excluded.verify_deadline_seconds,approval=excluded.approval,initial_targets=excluded.initial_targets`, p.TenantID, p.ID, p.Name, p.Description, js(p.EventTypes), js(p.Severities), js(p.InitialChannels), p.AckRequired, p.AckTimeoutSeconds, js(p.Escalations), p.RequireApproval, p.VerifyAction, p.VerificationTTLSeconds, p.MaxAttempts, p.Enabled, js(p.Labels), p.CreatedAt, p.UpdatedAt, backend, schema, comp, p.VerifyDeadlineSeconds, p.Approval, js(p.InitialTargets))
 	return err
 }
 func scanPolicy(row pgx.Row) (domain.Policy, error) {
 	var p domain.Policy
-	var ets, sevs, chs, esc, labels, schema, comp []byte
+	var ets, sevs, chs, esc, labels, schema, comp, targets []byte
 	var backend string
-	err := row.Scan(&p.ID, &p.TenantID, &p.Name, &p.Description, &ets, &sevs, &chs, &p.AckRequired, &p.AckTimeoutSeconds, &esc, &p.RequireApproval, &p.VerifyAction, &p.VerificationTTLSeconds, &p.MaxAttempts, &p.Enabled, &labels, &p.CreatedAt, &p.UpdatedAt, &backend, &schema, &comp, &p.VerifyDeadlineSeconds, &p.Approval)
+	err := row.Scan(&p.ID, &p.TenantID, &p.Name, &p.Description, &ets, &sevs, &chs, &p.AckRequired, &p.AckTimeoutSeconds, &esc, &p.RequireApproval, &p.VerifyAction, &p.VerificationTTLSeconds, &p.MaxAttempts, &p.Enabled, &labels, &p.CreatedAt, &p.UpdatedAt, &backend, &schema, &comp, &p.VerifyDeadlineSeconds, &p.Approval, &targets)
 	_ = json.Unmarshal(ets, &p.EventTypes)
 	_ = json.Unmarshal(sevs, &p.Severities)
 	_ = json.Unmarshal(chs, &p.InitialChannels)
 	_ = json.Unmarshal(esc, &p.Escalations)
+	_ = json.Unmarshal(targets, &p.InitialTargets)
 	_ = json.Unmarshal(labels, &p.Labels)
 	if len(schema) > 0 {
 		_ = json.Unmarshal(schema, &p.PayloadSchema)
@@ -358,7 +359,7 @@ func scanPolicy(row pgx.Row) (domain.Policy, error) {
 	return p, err
 }
 func (s *Store) ListPolicies(ctx context.Context, t string) ([]domain.Policy, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,COALESCE(decision_backend,'native'),payload_schema,compensation,verify_deadline_seconds,approval FROM relay_policies WHERE tenant_id=$1 ORDER BY name`, t)
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,COALESCE(decision_backend,'native'),payload_schema,compensation,verify_deadline_seconds,approval,initial_targets FROM relay_policies WHERE tenant_id=$1 ORDER BY name`, t)
 	if err != nil {
 		return nil, err
 	}
@@ -484,7 +485,7 @@ func purgeTenantDataTx(ctx context.Context, tx pgx.Tx, tenant string) error {
 		"relay_actions", "relay_verifications", "relay_policies", "relay_jobs",
 		"relay_counters", "relay_outbox", "relay_inbox", "relay_scenarios",
 		"relay_settings", "relay_categories", "relay_api_keys", "relay_approvals",
-		"relay_webhooks", "relay_webhook_deliveries",
+		"relay_webhooks", "relay_webhook_deliveries", "relay_oncall",
 	}
 	for _, tbl := range tables {
 		if _, err := tx.Exec(ctx, `DELETE FROM `+tbl+` WHERE tenant_id=$1`, tenant); err != nil {
@@ -1131,4 +1132,44 @@ func (s *Store) ListWebhookDeliveries(ctx context.Context, tenant, webhookID str
 		out = append(out, d)
 	}
 	return out, rows.Err()
+}
+
+func (s *Store) PutOnCallDoc(ctx context.Context, kind, tenant, id string, doc []byte) error {
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_oncall(tenant_id,kind,id,doc,updated_at) VALUES($1,$2,$3,$4::jsonb,now())
+		ON CONFLICT(tenant_id,kind,id) DO UPDATE SET doc=excluded.doc, updated_at=now()`, tenant, kind, id, string(doc))
+	return err
+}
+func (s *Store) GetOnCallDoc(ctx context.Context, kind, tenant, id string) ([]byte, error) {
+	var doc []byte
+	err := s.pool.QueryRow(ctx, `SELECT doc FROM relay_oncall WHERE tenant_id=$1 AND kind=$2 AND id=$3`, tenant, kind, id).Scan(&doc)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, store.ErrNotFound
+	}
+	return doc, err
+}
+func (s *Store) ListOnCallDocs(ctx context.Context, kind, tenant string) ([][]byte, error) {
+	rows, err := s.pool.Query(ctx, `SELECT doc FROM relay_oncall WHERE tenant_id=$1 AND kind=$2 ORDER BY id`, tenant, kind)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := [][]byte{}
+	for rows.Next() {
+		var d []byte
+		if err := rows.Scan(&d); err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+func (s *Store) DeleteOnCallDoc(ctx context.Context, kind, tenant, id string) error {
+	tag, err := s.pool.Exec(ctx, `DELETE FROM relay_oncall WHERE tenant_id=$1 AND kind=$2 AND id=$3`, tenant, kind, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return store.ErrNotFound
+	}
+	return nil
 }

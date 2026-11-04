@@ -8,6 +8,7 @@ export const SUBNAV_ITEMS = [
   { id: 'actions', label: 'Actions' },
   { id: 'categories', label: 'Categories' },
   { id: 'policies', label: 'Policies' },
+  { id: 'oncall', label: 'On-call' },
   { id: 'providers', label: 'Providers' },
   { id: 'simulator', label: 'Simulator' },
 ];

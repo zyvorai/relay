@@ -322,6 +322,79 @@ paths:
         '413': {description: More than 500 alerts}
         '429': {description: Rate limited}
         '503': {description: At least one alert could not be stored; retry}
+  /v1/contacts:
+    get:
+      summary: List contacts (people Relay can notify). Viewers and agents see addresses masked; admins see them
+      responses: {'200': {description: 'items[]'}}
+  /v1/contacts/{id}:
+    put:
+      summary: Create or replace a contact (admin). `channels` maps a channel to the contact's address; `enabled` defaults to true
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name, channels], properties: {name: {type: string}, channels: {type: object, additionalProperties: {type: string}}, preferred: {type: array, items: {type: string}}, enabled: {type: boolean}}}}}}
+      responses: {'200': {description: 'The contact, addresses masked'}, '400': {description: Invalid}}
+    delete:
+      summary: Delete a contact (admin). Refused with 409 while a team, schedule or policy still uses it
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}, '404': {description: Not found}, '409': {description: 'In use; `used_by` lists where'}}
+  /v1/teams:
+    get:
+      summary: List teams
+      responses: {'200': {description: 'items[]'}}
+  /v1/teams/{id}:
+    put:
+      summary: Create or replace a team of contacts (admin). Paging a team pages every enabled member once
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name, members], properties: {name: {type: string}, members: {type: array, items: {type: string}}}}}}}
+      responses: {'200': {description: The team}, '400': {description: Invalid or unknown member}}
+    delete:
+      summary: Delete a team (admin). 409 while a policy uses it
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}, '404': {description: Not found}, '409': {description: In use}}
+  /v1/schedules:
+    get:
+      summary: List on-call schedules
+      responses: {'200': {description: 'items[]'}}
+  /v1/schedules/{id}:
+    put:
+      summary: Create or replace an on-call schedule (admin)
+      description: |
+        A schedule has one or more layers, highest priority first; the first layer with someone on shift wins.
+        A layer rotates `participants` every `rotation.every` `hours` (absolute) or `days` (calendar days in the
+        schedule's `timezone`, so a 09:00 handoff stays at 09:00 local across daylight saving), starting at `start`.
+        An optional `window` limits a layer to part of the day (from/to as HH:MM, may cross midnight; days 0=Sunday).
+        `fallback` is a contact paged when no layer has anyone on shift. Overrides beat every layer.
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object}}}}
+      responses: {'200': {description: The schedule}, '400': {description: Invalid (bad time zone, unknown contact, ...)}}
+    delete:
+      summary: Delete a schedule and its overrides (admin). 409 while a policy escalates to it
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}, '404': {description: Not found}, '409': {description: In use}}
+  /v1/schedules/{id}/oncall:
+    get:
+      summary: Who is on call at `at` (RFC 3339, default now). Names only, never addresses
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}, {in: query, name: at, schema: {type: string}}]
+      responses: {'200': {description: '`on_call` is null when nobody is'}, '400': {description: Bad time}, '404': {description: Not found}}
+  /v1/schedules/{id}/shifts:
+    get:
+      summary: Preview who is on call across a range (default the next 14 days, at most 90)
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}, {in: query, name: from, schema: {type: string}}, {in: query, name: to, schema: {type: string}}]
+      responses: {'200': {description: 'shifts[] with contact, name, source, from, to'}, '400': {description: Bad range}}
+  /v1/schedules/{id}/overrides:
+    get:
+      summary: List a schedule's overrides
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: 'items[]'}, '404': {description: Not found}}
+    post:
+      summary: Put a contact on call for a period (operators and admins), for swaps and holidays
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [contact, from, to], properties: {contact: {type: string}, from: {type: string}, to: {type: string}, note: {type: string}}}}}}
+      responses: {'201': {description: The override}, '400': {description: Invalid}, '404': {description: Schedule not found}}
+  /v1/schedules/{id}/overrides/{oid}:
+    delete:
+      summary: Remove an override (operators and admins)
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}, {in: path, name: oid, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}, '404': {description: Not found}}
   /v1/webhooks:
     get:
       summary: List outbound webhook subscriptions (admin; secrets are never returned) and the topics that can be subscribed to

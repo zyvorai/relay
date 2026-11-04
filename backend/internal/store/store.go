@@ -23,6 +23,14 @@ type EventFilter struct {
 	State    string
 }
 
+// On-call document kinds.
+const (
+	OnCallContact  = "contact"
+	OnCallTeam     = "team"
+	OnCallSchedule = "schedule"
+	OnCallOverride = "override"
+)
+
 type Store interface {
 	Health(ctx context.Context) error
 	CreateEvent(ctx context.Context, e domain.Event, initial domain.Job, audit domain.AuditEntry) (bool, domain.Event, error)
@@ -114,6 +122,14 @@ type Store interface {
 	DeleteWebhook(ctx context.Context, tenant, id string) error
 	PutWebhookDelivery(ctx context.Context, d domain.WebhookDelivery) error
 	ListWebhookDeliveries(ctx context.Context, tenant, webhookID string, limit int) ([]domain.WebhookDelivery, error)
+
+	// On-call documents: contacts, teams, schedules and overrides, stored as JSON keyed by
+	// (tenant, kind, id). kind is one of OnCallContact, OnCallTeam, OnCallSchedule, OnCallOverride.
+	// Get and Delete return ErrNotFound for a missing document; Put replaces.
+	PutOnCallDoc(ctx context.Context, kind, tenant, id string, doc []byte) error
+	GetOnCallDoc(ctx context.Context, kind, tenant, id string) ([]byte, error)
+	ListOnCallDocs(ctx context.Context, kind, tenant string) ([][]byte, error)
+	DeleteOnCallDoc(ctx context.Context, kind, tenant, id string) error
 
 	// Category is a reusable onboarding template (see domain.Category).
 	PutCategory(ctx context.Context, c domain.Category) error

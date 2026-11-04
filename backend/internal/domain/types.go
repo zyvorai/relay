@@ -222,6 +222,9 @@ type EscalationStep struct {
 	AfterSeconds int    `json:"after_seconds"`
 	Channel      string `json:"channel"`
 	Template     string `json:"template"`
+	// Targets, when set, are who this step notifies (contacts, teams, or whoever is on call on a
+	// schedule when the step runs). Without targets the step goes to the event's own recipient.
+	Targets []Target `json:"targets,omitempty"`
 }
 
 type Policy struct {
@@ -232,6 +235,8 @@ type Policy struct {
 	EventTypes        []string         `json:"event_types"`
 	Severities        []string         `json:"severities"`
 	InitialChannels   []string         `json:"initial_channels"`
+	// InitialTargets, when set, are who the first notification goes to; see EscalationStep.Targets.
+	InitialTargets    []Target         `json:"initial_targets,omitempty"`
 	AckRequired       bool             `json:"ack_required"`
 	AckTimeoutSeconds int              `json:"ack_timeout_seconds"`
 	Escalations       []EscalationStep `json:"escalations"`

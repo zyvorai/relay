@@ -470,6 +470,24 @@ func (s *Service) processNotify(ctx context.Context, j domain.Job, phase string)
 	// Per-channel job (preferred): isolate provider failures across channels.
 	if ch := mapString(j.Payload, "channel", ""); ch != "" {
 		step := intValue(j.Payload["step"])
+		if len(p.InitialTargets) > 0 {
+			replay, _ := j.Payload["replay"].(bool)
+			nctx := ctx
+			if replay {
+				nctx = withReplay(ctx) // a replay sends only; it never moves state or re-runs approval
+			}
+			if err := s.notifyTargets(nctx, e, p, ch, phase, step, j.Attempts, p.InitialTargets); err != nil {
+				return err
+			}
+			if replay {
+				return nil
+			}
+			if p.AckRequired {
+				s.enterAwaitingAck(ctx, e.TenantID, e.ID)
+			}
+			s.autoApprove(ctx, e, p)
+			return nil
+		}
 		if replay, _ := j.Payload["replay"].(bool); replay {
 			// A replayed notification only sends. It must not move the event's state, re-enter
 			// the ack wait or re-run auto-approval: those belong to the original run.
@@ -544,11 +562,18 @@ func notifyRunAt(now time.Time, severity string) time.Time {
 }
 func (s *Service) sendNotification(ctx context.Context, e domain.Event, p domain.Policy, ch, phase string, step int, deliveryAttempt int) error {
 	recipient := mapString(e.Data, ch+"_recipient", mapString(e.Data, "recipient", "demo-device-token"))
+	return s.sendTo(ctx, e, p, ch, phase, step, deliveryAttempt, recipient, "")
+}
+
+// sendTo sends one notification to one recipient. who names the contact it is for (empty for the
+// event's own recipient) and is part of the idempotency key, so a retry after a partial failure
+// re-sends only to the people who were not reached.
+func (s *Service) sendTo(ctx context.Context, e domain.Event, p domain.Policy, ch, phase string, step int, deliveryAttempt int, recipient, who string) error {
 	vars := map[string]string{"title": fmt.Sprintf("%s · %s", strings.ToUpper(e.Severity), e.Type), "body": fmt.Sprintf("%s from %s requires attention", e.Type, e.Source)}
 	if v, ok := e.Data["force_"+ch+"_failure"].(bool); ok && v {
 		vars["force_fail"] = "true"
 	}
-	n := domain.NotificationAttempt{ID: domain.NewID("ntf"), TenantID: e.TenantID, EventID: e.ID, Channel: ch, Recipient: recipient, Template: phase, Variables: vars, IdempotencyKey: fmt.Sprintf("notify/%s/%s/%d/%d", e.ID, ch, step, max(1, deliveryAttempt)), Attempt: max(1, deliveryAttempt), State: "queued", Provider: ch, CreatedAt: s.Now(), UpdatedAt: s.Now()}
+	n := domain.NotificationAttempt{ID: domain.NewID("ntf"), TenantID: e.TenantID, EventID: e.ID, Channel: ch, Recipient: recipient, Template: phase, Variables: vars, IdempotencyKey: notifyKey(e.ID, ch, step, deliveryAttempt, who), Attempt: max(1, deliveryAttempt), State: "queued", Provider: ch, CreatedAt: s.Now(), UpdatedAt: s.Now()}
 	created, err := s.Store.CreateNotification(ctx, n)
 	if err != nil {
 		return err
@@ -568,7 +593,7 @@ func (s *Service) sendNotification(ctx context.Context, e domain.Event, p domain
 		return err
 	}
 	_ = s.Store.UpdateNotification(ctx, e.TenantID, n.ID, r.State, r.ProviderID, "", s.Now())
-	s.audit(ctx, e.TenantID, e.ID, "notification", r.State, "system", fmt.Sprintf("%s notification accepted", ch), map[string]any{"channel": ch, "provider": r.Provider, "provider_id": r.ProviderID})
+	s.audit(ctx, e.TenantID, e.ID, "notification", r.State, "system", fmt.Sprintf("%s notification accepted", ch), map[string]any{"channel": ch, "provider": r.Provider, "provider_id": r.ProviderID, "contact": who})
 	return nil
 }
 func (s *Service) processAckTimeout(ctx context.Context, j domain.Job) error {
@@ -594,7 +619,11 @@ func (s *Service) processAckTimeout(ctx context.Context, j domain.Job) error {
 		return nil
 	}
 	step := p.Escalations[idx]
-	if err := s.sendNotification(ctx, e, p, step.Channel, "escalation", idx+1, j.Attempts); err != nil {
+	if len(step.Targets) > 0 {
+		if err := s.notifyTargets(ctx, e, p, step.Channel, "escalation", idx+1, j.Attempts, step.Targets); err != nil {
+			return err
+		}
+	} else if err := s.sendNotification(ctx, e, p, step.Channel, "escalation", idx+1, j.Attempts); err != nil {
 		return err
 	}
 	next := idx + 1

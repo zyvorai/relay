@@ -19,6 +19,7 @@ import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TenantsScreen } from './src/screens/TenantsScreen';
 import { ActionsScreen } from './src/screens/ActionsScreen';
+import { OnCallScreen } from './src/screens/OnCallScreen';
 import './src/theme';
 
 function AppBody() {
@@ -39,6 +40,7 @@ function AppBody() {
     actions: <ActionsScreen />,
     categories: <CategoriesScreen />,
     policies: <PoliciesScreen />,
+    oncall: <OnCallScreen />,
     providers: <ProvidersScreen />,
     simulator: <SimulatorScreen />,
     settings: <SettingsScreen />,

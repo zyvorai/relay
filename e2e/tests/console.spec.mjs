@@ -417,7 +417,7 @@ test('dashboard: insights show response times, and "no data" is not zero', async
   const panel = page.getByLabel('Insights, last 7 days', { exact: true });
   await expect(panel).toBeVisible();
   for (const label of ['Time to acknowledge', 'Time to verified', 'Acknowledged', 'Outcome proven']) {
-    await expect(panel).toContainText(label);
+    await expect(panel).toContainText(new RegExp(label, 'i')); // the panel upper-cases its labels
   }
   // The seeded event was approved and verified, so time-to-verified has a real figure.
   await expect(panel.getByLabel(/^Time to verified: /)).not.toContainText('no data');
@@ -452,4 +452,68 @@ test('event detail: replaying needs a reason and is recorded', async ({ page, re
   const tl = await (await request.get(`/v1/events/${eventId}/timeline`, { headers: auth })).json();
   const entries = Array.isArray(tl) ? tl : tl.items || tl.timeline || [];
   expect(entries.some((a) => a.kind === 'replay' && a.state === 'notify' && /never got the page/.test(a.message))).toBeTruthy();
+});
+
+test('on-call: build a rotation, see who is on call, arrange cover, and see it end', async ({ page, request }) => {
+  const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
+  const auth = { Authorization: `Bearer ${(await login.json()).token}` };
+  const today = new Date().toISOString().slice(0, 10);
+  await signIn(page);
+  await goTo(page, 'On-call');
+
+  // People: a malformed contact is refused with a useful message.
+  await page.getByLabel('NAME', { exact: true }).first().fill('Ann Lee');
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await expect(page.getByText('Add at least one way to reach them')).toBeVisible();
+  await page.getByLabel(/WAYS TO REACH THEM/).fill('sms=+4915100123');
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await expect(page.getByText('Person added')).toBeVisible();
+  await page.getByLabel('NAME', { exact: true }).first().fill('Bo Park');
+  await page.getByLabel(/WAYS TO REACH THEM/).fill('email=bo@example.com');
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await expect(page.getByLabel('Person Bo Park', { exact: true })).toBeVisible();
+
+  // Addresses are visible to an admin here, but the API masks them for anyone else.
+  const key = await request.post('/v1/api-keys', { headers: auth, data: { name: 'e2e-viewer', role: 'viewer' } });
+  const viewer = { Authorization: `Bearer ${(await key.json()).key}` };
+  const masked = await (await request.get('/v1/contacts', { headers: viewer })).text();
+  expect(masked).not.toContain('4915100123');
+  expect(masked).toContain('••••');
+
+  // A rotation starting today at 00:00 UTC: Ann (first) is on call.
+  const rot = page.getByLabel('New rotation', { exact: true });
+  await rot.getByLabel('SCHEDULE NAME').fill('E2E rota');
+  await rot.getByRole('checkbox', { name: 'Ann Lee' }).click();
+  await rot.getByRole('checkbox', { name: /Bo Park/ }).click();
+  await rot.getByLabel('ROTATE EVERY').fill('1');
+  await rot.getByLabel('FIRST PERSON STARTS (DATE)').fill(today);
+  await rot.getByLabel('FIRST PERSON STARTS (LOCAL TIME)').fill('00:00');
+  await rot.getByRole('button', { name: 'Create rotation' }).click();
+  await expect(page.getByText('Rotation created')).toBeVisible();
+
+  const card = page.getByLabel('Schedule E2E rota', { exact: true });
+  await expect(card.getByLabel('On call now')).toHaveText('Ann Lee is on call');
+
+  // Cover: Bo takes over for today; the card and the API agree. Then remove it.
+  await card.getByRole('button', { name: 'Arrange cover' }).click();
+  const form = card.getByLabel('Arrange cover', { exact: true });
+  await form.getByRole('radio', { name: 'Bo Park' }).click();
+  await form.getByLabel('FROM DATE').fill(today);
+  await form.getByLabel('FROM TIME').fill('00:00');
+  await form.getByLabel('TO DATE').fill(new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));
+  await form.getByLabel('TO TIME').fill('00:00');
+  await form.getByRole('button', { name: 'Arrange cover' }).click();
+  await expect(page.getByText('Cover arranged')).toBeVisible();
+  await expect(card.getByLabel('On call now')).toHaveText('Bo Park is on call');
+  const now = await (await request.get('/v1/schedules/e2e-rota/oncall', { headers: auth })).json();
+  expect(now.on_call.source).toBe('override');
+  await card.getByLabel('Overrides').getByRole('button', { name: 'Remove' }).click();
+  await expect(card.getByLabel('On call now')).toHaveText('Ann Lee is on call');
+
+  // A policy cannot point at something that does not exist; once it points at the schedule, the
+  // schedule cannot be deleted from under it.
+  const policy = { name: 'E2E on-call', event_types: ['e2e.oncall.test'], severities: [], initial_channels: ['fcm'], ack_required: true, ack_timeout_seconds: 600, max_attempts: 3, enabled: true };
+  expect((await request.put('/v1/policies/e2e-oncall', { headers: auth, data: { ...policy, initial_targets: [{ kind: 'schedule', id: 'ghost' }] } })).status()).toBe(400);
+  expect((await request.put('/v1/policies/e2e-oncall', { headers: auth, data: { ...policy, initial_targets: [{ kind: 'schedule', id: 'e2e-rota' }] } })).ok()).toBeTruthy();
+  expect((await request.delete('/v1/schedules/e2e-rota', { headers: auth })).status()).toBe(409);
 });

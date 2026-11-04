@@ -122,6 +122,9 @@ export function Card({ children, style, onPress, elevated = false, accessibility
   const interactive = !!onPress;
   const body = (
     <View
+      // A pressable card carries the label on its Pressable; a plain one must carry it itself,
+      // or the label (used by tests and assistive technology to find a panel) is silently dropped.
+      accessibilityLabel={interactive ? undefined : accessibilityLabel}
       style={[
         {
           borderWidth: 1,

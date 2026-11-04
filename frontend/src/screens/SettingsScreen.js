@@ -367,7 +367,7 @@ function WebhooksPanel() {
         <View key={g.group} style={{ marginBottom: S[2] }}>
           <View accessibilityLabel={`${g.group} topics`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {g.topics.map((t) => (
-              <Choice key={t} label={t} checked={picked.includes(t)} onPress={() => toggleTopic(t)} />
+              <Choice key={t} multi label={t} checked={picked.includes(t)} onPress={() => toggleTopic(t)} />
             ))}
           </View>
         </View>

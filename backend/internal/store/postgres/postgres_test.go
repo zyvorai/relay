@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -37,7 +38,7 @@ func openTestStore(t *testing.T) (*Store, func()) {
 		t.Skipf("postgres not ready: %v", err)
 	}
 	s := st.(*Store)
-	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters, relay_outbox, relay_inbox, relay_categories, relay_tenants, relay_scenarios, relay_settings, relay_admin_audit, relay_revoked_tokens, relay_api_keys, relay_approvals, relay_webhooks, relay_webhook_deliveries RESTART IDENTITY`)
+	_, _ = s.pool.Exec(ctx, `TRUNCATE relay_audit, relay_acks, relay_notifications, relay_actions, relay_verifications, relay_jobs, relay_events, relay_policies, relay_counters, relay_outbox, relay_inbox, relay_categories, relay_tenants, relay_scenarios, relay_settings, relay_admin_audit, relay_revoked_tokens, relay_api_keys, relay_approvals, relay_webhooks, relay_webhook_deliveries, relay_oncall RESTART IDENTITY`)
 	return s, closeFn
 }
 
@@ -307,6 +308,83 @@ func TestWebhooksAndDeliveries(t *testing.T) {
 	}
 	if ds, _ = s.ListWebhookDeliveries(ctx, "t1", "", 10); len(ds) != 0 {
 		t.Fatalf("purge left deliveries: %+v", ds)
+	}
+}
+
+func TestPolicyTargetsRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC)
+	p := domain.Policy{ID: "p1", TenantID: "t1", Name: "P", EventTypes: []string{"x"}, Severities: []string{}, InitialChannels: []string{"sms"}, Enabled: true,
+		InitialTargets: []domain.Target{{Kind: "schedule", ID: "primary"}},
+		Escalations:    []domain.EscalationStep{{AfterSeconds: 60, Channel: "sms", Targets: []domain.Target{{Kind: "team", ID: "ops"}, {Kind: "contact", ID: "boss"}}}},
+		MaxAttempts:    3, CreatedAt: now, UpdatedAt: now}
+	if err := s.PutPolicy(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	ps, err := s.ListPolicies(ctx, "t1")
+	if err != nil || len(ps) != 1 {
+		t.Fatalf("%v %v", ps, err)
+	}
+	got := ps[0]
+	if len(got.InitialTargets) != 1 || got.InitialTargets[0].ID != "primary" {
+		t.Fatalf("initial targets lost: %+v", got.InitialTargets)
+	}
+	if len(got.Escalations) != 1 || len(got.Escalations[0].Targets) != 2 || got.Escalations[0].Targets[0].Kind != "team" {
+		t.Fatalf("escalation targets lost: %+v", got.Escalations)
+	}
+	// A policy saved without targets reads back with none.
+	p.InitialTargets, p.Escalations = nil, nil
+	_ = s.PutPolicy(ctx, p)
+	ps, _ = s.ListPolicies(ctx, "t1")
+	if len(ps[0].InitialTargets) != 0 {
+		t.Fatalf("targets not cleared: %+v", ps[0].InitialTargets)
+	}
+}
+
+func TestOnCallDocs(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+
+	if err := s.PutOnCallDoc(ctx, store.OnCallContact, "t1", "c2", []byte(`{"id":"c2","name":"Bo"}`)); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.PutOnCallDoc(ctx, store.OnCallContact, "t1", "c1", []byte(`{"id":"c1","name":"Al"}`))
+	_ = s.PutOnCallDoc(ctx, store.OnCallContact, "t2", "c1", []byte(`{"id":"c1","name":"Other tenant"}`))
+	_ = s.PutOnCallDoc(ctx, store.OnCallTeam, "t1", "c1", []byte(`{"id":"c1","name":"A team with the same id"}`))
+
+	docs, err := s.ListOnCallDocs(ctx, store.OnCallContact, "t1")
+	if err != nil || len(docs) != 2 || !strings.Contains(string(docs[0]), "Al") || !strings.Contains(string(docs[1]), "Bo") {
+		t.Fatalf("list must be tenant+kind scoped and ordered by id: %s err=%v", docs, err)
+	}
+	// Put replaces.
+	_ = s.PutOnCallDoc(ctx, store.OnCallContact, "t1", "c1", []byte(`{"id":"c1","name":"Alice"}`))
+	d, err := s.GetOnCallDoc(ctx, store.OnCallContact, "t1", "c1")
+	if err != nil || !strings.Contains(string(d), "Alice") {
+		t.Fatalf("get after replace: %s %v", d, err)
+	}
+	if _, err := s.GetOnCallDoc(ctx, store.OnCallContact, "t1", "nope"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("missing get: %v", err)
+	}
+	if err := s.DeleteOnCallDoc(ctx, store.OnCallContact, "t2", "zzz"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("missing delete: %v", err)
+	}
+	if err := s.DeleteOnCallDoc(ctx, store.OnCallContact, "t1", "c1"); err != nil {
+		t.Fatal(err)
+	}
+	if l, _ := s.ListOnCallDocs(ctx, store.OnCallTeam, "t1"); len(l) != 1 {
+		t.Fatal("deleting a contact must not delete a team with the same id")
+	}
+	if err := s.PurgeTenantData(ctx, "t1"); err != nil {
+		t.Fatal(err)
+	}
+	if l, _ := s.ListOnCallDocs(ctx, store.OnCallTeam, "t1"); len(l) != 0 {
+		t.Fatalf("purge left on-call docs: %d", len(l))
+	}
+	if l, _ := s.ListOnCallDocs(ctx, store.OnCallContact, "t2"); len(l) != 1 {
+		t.Fatal("purge touched another tenant")
 	}
 }
 

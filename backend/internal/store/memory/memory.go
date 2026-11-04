@@ -44,6 +44,7 @@ type Store struct {
 	revokedTokens map[string]time.Time     // jti -> expiresAt
 	apiKeys       map[string]domain.APIKey // key id -> key (ids are globally unique)
 	webhooks      map[string]domain.Webhook
+	oncallDocs    map[string][]byte // tenant/kind/id -> JSON
 	deliveries    map[string]domain.WebhookDelivery
 }
 
@@ -59,6 +60,7 @@ func New() *Store {
 		revokedTokens: map[string]time.Time{},
 		apiKeys:       map[string]domain.APIKey{},
 		webhooks:      map[string]domain.Webhook{},
+		oncallDocs:    map[string][]byte{},
 		deliveries:    map[string]domain.WebhookDelivery{},
 	}
 }
@@ -452,6 +454,11 @@ func (s *Store) GetTenant(_ context.Context, id string) (domain.Tenant, error) {
 // tenant-scoped maps. Caller must hold s.mu. Does not touch s.tenants.
 func (s *Store) purgeTenantDataLocked(tenant string) {
 	prefix := tenant + "/"
+	for k := range s.oncallDocs {
+		if strings.HasPrefix(k, prefix) {
+			delete(s.oncallDocs, k)
+		}
+	}
 	for k := range s.webhooks {
 		if strings.HasPrefix(k, prefix) {
 			delete(s.webhooks, k)
@@ -1183,4 +1190,48 @@ func (s *Store) ListWebhookDeliveries(_ context.Context, tenant, webhookID strin
 		out = out[:limit]
 	}
 	return out, nil
+}
+
+func ocKey(tenant, kind, id string) string { return tenant + "/" + kind + "/" + id }
+
+func (s *Store) PutOnCallDoc(_ context.Context, kind, tenant, id string, doc []byte) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.oncallDocs[ocKey(tenant, kind, id)] = append([]byte(nil), doc...)
+	return nil
+}
+func (s *Store) GetOnCallDoc(_ context.Context, kind, tenant, id string) ([]byte, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	d, ok := s.oncallDocs[ocKey(tenant, kind, id)]
+	if !ok {
+		return nil, store.ErrNotFound
+	}
+	return append([]byte(nil), d...), nil
+}
+func (s *Store) ListOnCallDocs(_ context.Context, kind, tenant string) ([][]byte, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	prefix := tenant + "/" + kind + "/"
+	keys := []string{}
+	for k := range s.oncallDocs {
+		if strings.HasPrefix(k, prefix) {
+			keys = append(keys, k)
+		}
+	}
+	sort.Strings(keys)
+	out := make([][]byte, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, append([]byte(nil), s.oncallDocs[k]...))
+	}
+	return out, nil
+}
+func (s *Store) DeleteOnCallDoc(_ context.Context, kind, tenant, id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.oncallDocs[ocKey(tenant, kind, id)]; !ok {
+		return store.ErrNotFound
+	}
+	delete(s.oncallDocs, ocKey(tenant, kind, id))
+	return nil
 }

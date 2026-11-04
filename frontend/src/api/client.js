@@ -186,6 +186,48 @@ export class RelayAPI {
   revokeApiKey(id) {
     return this.request(`/v1/api-keys/${id}`, { method: 'DELETE' });
   }
+  contacts() {
+    return this.request('/v1/contacts');
+  }
+  putContact(id, body) {
+    return this.request(`/v1/contacts/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) });
+  }
+  deleteContact(id) {
+    return this.request(`/v1/contacts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+  teams() {
+    return this.request('/v1/teams');
+  }
+  putTeam(id, body) {
+    return this.request(`/v1/teams/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) });
+  }
+  deleteTeam(id) {
+    return this.request(`/v1/teams/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+  schedules() {
+    return this.request('/v1/schedules');
+  }
+  putSchedule(id, body) {
+    return this.request(`/v1/schedules/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) });
+  }
+  deleteSchedule(id) {
+    return this.request(`/v1/schedules/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+  scheduleOnCall(id) {
+    return this.request(`/v1/schedules/${encodeURIComponent(id)}/oncall`);
+  }
+  scheduleShifts(id) {
+    return this.request(`/v1/schedules/${encodeURIComponent(id)}/shifts`);
+  }
+  scheduleOverrides(id) {
+    return this.request(`/v1/schedules/${encodeURIComponent(id)}/overrides`);
+  }
+  addScheduleOverride(id, body) {
+    return this.request(`/v1/schedules/${encodeURIComponent(id)}/overrides`, { method: 'POST', body: JSON.stringify(body) });
+  }
+  deleteScheduleOverride(id, oid) {
+    return this.request(`/v1/schedules/${encodeURIComponent(id)}/overrides/${encodeURIComponent(oid)}`, { method: 'DELETE' });
+  }
   webhooks() {
     return this.request('/v1/webhooks');
   }

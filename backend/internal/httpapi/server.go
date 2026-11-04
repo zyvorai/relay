@@ -132,6 +132,20 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/api-keys", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.listAPIKeys)), auth.PermManageKeys)))
 	mux.Handle("POST /v1/api-keys", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.createAPIKey)), auth.PermManageKeys)))
 	mux.Handle("DELETE /v1/api-keys/{id}", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.revokeAPIKey)), auth.PermManageKeys)))
+	mux.Handle("GET /v1/contacts", s.authn(auth.Require(http.HandlerFunc(s.listContacts), auth.PermReadPolicies)))
+	mux.Handle("PUT /v1/contacts/{id}", s.authn(auth.Require(http.HandlerFunc(s.putContact), auth.PermWritePolicies)))
+	mux.Handle("DELETE /v1/contacts/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteContact), auth.PermWritePolicies)))
+	mux.Handle("GET /v1/teams", s.authn(auth.Require(http.HandlerFunc(s.listTeams), auth.PermReadPolicies)))
+	mux.Handle("PUT /v1/teams/{id}", s.authn(auth.Require(http.HandlerFunc(s.putTeam), auth.PermWritePolicies)))
+	mux.Handle("DELETE /v1/teams/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteTeam), auth.PermWritePolicies)))
+	mux.Handle("GET /v1/schedules", s.authn(auth.Require(http.HandlerFunc(s.listSchedules), auth.PermReadPolicies)))
+	mux.Handle("PUT /v1/schedules/{id}", s.authn(auth.Require(http.HandlerFunc(s.putSchedule), auth.PermWritePolicies)))
+	mux.Handle("DELETE /v1/schedules/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteSchedule), auth.PermWritePolicies)))
+	mux.Handle("GET /v1/schedules/{id}/oncall", s.authn(auth.Require(http.HandlerFunc(s.whoIsOnCall), auth.PermReadPolicies)))
+	mux.Handle("GET /v1/schedules/{id}/shifts", s.authn(auth.Require(http.HandlerFunc(s.scheduleShifts), auth.PermReadPolicies)))
+	mux.Handle("GET /v1/schedules/{id}/overrides", s.authn(auth.Require(http.HandlerFunc(s.listOverrides), auth.PermReadPolicies)))
+	mux.Handle("POST /v1/schedules/{id}/overrides", s.authn(auth.Require(http.HandlerFunc(s.addOverride), auth.PermAckEvents)))
+	mux.Handle("DELETE /v1/schedules/{id}/overrides/{oid}", s.authn(auth.Require(http.HandlerFunc(s.deleteOverride), auth.PermAckEvents)))
 	mux.Handle("GET /v1/webhooks", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.listWebhooks)), auth.PermManageWebhooks)))
 	mux.Handle("POST /v1/webhooks", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.createWebhook)), auth.PermManageWebhooks)))
 	mux.Handle("PUT /v1/webhooks/{id}", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.updateWebhook)), auth.PermManageWebhooks)))
@@ -721,6 +735,16 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request) {
 	if d := p.VerifyDeadlineSeconds; d != 0 && (d < service.MinVerifyDeadline || d > service.MaxVerifyDeadline) {
 		jsonOut(w, 400, map[string]any{"error": fmt.Sprintf("verify_deadline_seconds must be 0 (none) or between %d and %d", service.MinVerifyDeadline, service.MaxVerifyDeadline)})
 		return
+	}
+	if err := s.Service.ValidateTargets(r.Context(), tenant(r), p.InitialTargets); err != nil {
+		onCallErr(w, err)
+		return
+	}
+	for _, step := range p.Escalations {
+		if err := s.Service.ValidateTargets(r.Context(), tenant(r), step.Targets); err != nil {
+			onCallErr(w, err)
+			return
+		}
 	}
 	p.ID = r.PathValue("id")
 	p.TenantID = tenant(r)

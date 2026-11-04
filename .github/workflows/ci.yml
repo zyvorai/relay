@@ -111,6 +111,8 @@ jobs:
           ./scripts/sdk-test.sh
           # An agent-role key drives relay-mcp: nothing runs until a person approves.
           ./scripts/mcp-test.sh
+          # On-call routing: schedules, covers, escalation to the current person, and the no-one-on-shift fallback.
+          ./scripts/oncall-test.sh
       - name: Stop relay
         if: always()
         run: |

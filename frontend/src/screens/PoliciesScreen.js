@@ -1,6 +1,7 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
+import { formatEscalations, formatTargets, parseEscalations, parseTargets } from '../utils/oncall.mjs';
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S, gridCols, staggerIn } from '../theme';
@@ -81,7 +82,7 @@ export function PoliciesScreen() {
                   ) : null}
                 </View>
                 <PanelLabel>Delivery contract</PanelLabel>
-                <Step n="01" title={(p.initial_channels || []).join(' + ') || 'none'} body="Initial notification" />
+                <Step n="01" title={(p.initial_channels || []).join(' + ') || 'none'} body={`Initial notification${p.initial_targets?.length ? ' to ' + formatTargets(p.initial_targets) : ''}`} />
                 <Step
                   n="02"
                   title={p.ack_required ? `ACK within ${p.ack_timeout_seconds}s` : 'No ACK required'}
@@ -92,7 +93,7 @@ export function PoliciesScreen() {
                     key={i}
                     n={String(i + 3).padStart(2, '0')}
                     title={`${String(e.channel).toUpperCase()} escalation`}
-                    body={`after ${e.after_seconds}s`}
+                    body={`after ${e.after_seconds}s${e.targets?.length ? ' to ' + formatTargets(e.targets) : ''}`}
                   />
                 ))}
                 <Step
@@ -145,8 +146,10 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   const [ackRequired, setAckRequired] = useState(policy?.ack_required ?? true);
   const [ackTimeout, setAckTimeout] = useState(String(policy?.ack_timeout_seconds ?? 300));
   const [escalations, setEscalations] = useState(
-    (policy?.escalations || []).map((e) => `${e.channel}:${e.after_seconds}`).join(', ') || '',
+    formatEscalations(policy?.escalations),
   );
+  const [initialTargets, setInitialTargets] = useState(formatTargets(policy?.initial_targets));
+  const [targetError, setTargetError] = useState('');
   const [decisionBackend, setDecisionBackend] = useState(policy?.decision_backend || 'native');
   const [verifyTTL, setVerifyTTL] = useState(String(policy?.verification_ttl_seconds ?? 60));
   const [maxAttempts, setMaxAttempts] = useState(String(policy?.max_attempts ?? 5));
@@ -197,12 +200,14 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       return;
     }
     setDeadlineError('');
-    const esc = parseCsv(escalations)
-      .map((x) => {
-        const [channel, after] = x.split(':');
-        return { channel: (channel || '').trim(), after_seconds: parseInt(after, 10) || 0 };
-      })
-      .filter((e) => e.channel);
+    const parsedEsc = parseEscalations(escalations, policy?.escalations);
+    const parsedTargets = parseTargets(initialTargets);
+    if (parsedEsc.error || parsedTargets.error) {
+      setTargetError(parsedEsc.error || parsedTargets.error);
+      return;
+    }
+    setTargetError('');
+    const esc = parsedEsc.steps;
     putPolicy({
       ...policy,
       id: policyId,
@@ -214,6 +219,8 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       ack_required: ackRequired,
       ack_timeout_seconds: parseInt(ackTimeout, 10) || 0,
       escalations: esc,
+      // undefined drops the key, which clears any targets.
+      initial_targets: parsedTargets.targets.length ? parsedTargets.targets : undefined,
       decision_backend: decisionBackend.trim() || 'native',
       approval: tier,
       require_approval: tier === 'single' || tier === 'dual',
@@ -243,12 +250,20 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       <Toggle label="ACK required" value={ackRequired} onValueChange={setAckRequired} />
       <Field label="ACK TIMEOUT (seconds)" value={ackTimeout} onChangeText={setAckTimeout} mono />
       <Field
-        label="ESCALATIONS (channel:seconds CSV)"
-        value={escalations}
-        onChangeText={setEscalations}
-        placeholder="sms:300, email:900"
+        label="NOTIFY FIRST (optional: schedule/ID, team/ID, contact/ID)"
+        value={initialTargets}
+        onChangeText={setInitialTargets}
+        placeholder="schedule/primary"
         mono
       />
+      <Field
+        label="ESCALATIONS (channel:seconds, then > who)"
+        value={escalations}
+        onChangeText={setEscalations}
+        placeholder="sms:300>schedule/primary, email:900>team/ops"
+        mono
+      />
+      {targetError ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 8 }}>{targetError}</Text> : null}
       <Field label="DECISION BACKEND (native|forge)" value={decisionBackend} onChangeText={setDecisionBackend} mono />
       <Field label="VERIFICATION TTL (seconds)" value={verifyTTL} onChangeText={setVerifyTTL} mono />
       <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} mono />
