@@ -4,19 +4,84 @@
 
 Relay is an **edge reliability control plane**: Accept → Notify → Ack → Act → Verify, with three product laws — never lose an accepted event; never knowingly double-execute a critical action; never mark `verified` without evidence.
 
-Open-source neighbors cover **slices**. They do **not** fill Relay’s loop. This page maps each “Gap vs Relay” to how we fill it.
+Neighbors cover **slices**. None we know of fills Relay's whole loop, in particular the last step: checking that the real-world effect happened. This page says where each neighbor stops and what Relay does about it. It also says where Relay does **not** compete.
+
+**How to read the status columns.** *Shipped* means it is in the repository, covered by tests, and exercised by a script in CI. *Planned* means not built. Statements about other products are taken from their own documentation or from the sources linked below; vendor-written sources are marked, and a claim we could not confirm is left out rather than softened. Check a vendor's current docs before relying on a row. Last reviewed 4 November 2026.
 
 ```text
-OnCall / Alertmanager / Keep / ntfy  →  notify + ack only
-Temporal / Conductor / Argo          →  durable steps / batch only
+PagerDuty / incident.io / Rootly     →  page, coordinate and resolve people (cloud)
+GoAlert / Alertmanager / Keep / ntfy →  notify + ack only
+Svix / Hookdeck / Convoy             →  deliver webhooks reliably
+Temporal / Inngest / Restate         →  durable code (build the loop yourself)
+AWS IoT Events / ThingsBoard / Node-RED → device logic without the three nevers
 NATS / Kafka / Debezium              →  transport / CDC only
-ThingsBoard / Ditto / Node-RED / HA  →  device act without three nevers
 OPA / Forge DR                       →  approve / freeze only
                     ↓
               Zyvor Relay loop
 ```
 
-## Gap → fill matrix
+## Where Relay is different
+
+1. **It checks the effect.** After an approved action runs, Relay probes telemetry and records evidence (several probes with a quorum, and a time the reading must hold). It does not mark an event `verified` without it. If an executed action fails verification, a declared rollback runs automatically, with its own idempotency key.
+2. **It will not double-execute.** Actions go through a gateway contract with an `Idempotency-Key`; the dry-run shows what would be touched and whether rollback exists before anyone approves.
+3. **It runs on your edge.** One binary with the console embedded, a Postgres or in-memory store, and an edge spool that keeps accepting events while the central Relay is down and forwards them later with the same keys, so a replay cannot duplicate.
+4. **It treats agents as untrusted.** An `agent` role can propose but never approve or run; the MCP server has no approve or execute tool; event text is labelled as untrusted data.
+
+## What Relay ships against the 2026 table-stakes list
+
+| Capability | Status | Where |
+|------------|--------|-------|
+| Service accounts / API keys (hashed, scoped, revocable) | Shipped | [AGENTS.md](AGENTS.md), Settings |
+| Schedules, rotations, overrides, teams, escalation to whoever is on call | Shipped | [ONCALL.md](ONCALL.md) |
+| Silences, maintenance windows, grouping of repeats, inhibition | Shipped | [NOISE_CONTROL.md](NOISE_CONTROL.md) |
+| Acknowledge from a notification link or SMS reply (acknowledge only) | Shipped | [REPLY_TO_ACK.md](REPLY_TO_ACK.md) |
+| Signed outbound webhooks (Standard Webhooks), retries, DLQ, replay | Shipped | [WEBHOOKS.md](WEBHOOKS.md), [REPLAY.md](REPLAY.md) |
+| Native Alertmanager and Grafana receivers | Shipped | [ALERT_RECEIVERS.md](ALERT_RECEIVERS.md) |
+| Go, TypeScript and Python clients; `relayctl` | Shipped (in the repo; not published to package registries) | [SDKS.md](SDKS.md) |
+| W3C `traceparent` propagation; MTTA, MTTR and rate insights | Shipped | [INSIGHTS_AND_TRACING.md](INSIGHTS_AND_TRACING.md) |
+| MCP server for agents | Shipped (stdio only) | [AGENTS.md](AGENTS.md) |
+| AWS IoT Events importer | Shipped (translates a documented subset) | [AWS_IOT_EVENTS_MIGRATION.md](AWS_IOT_EVENTS_MIGRATION.md) |
+| OTLP export of traces and metrics | **Planned** (propagation only today) | |
+| AI triage / summarisation of incidents | **Planned**, not started | |
+| PagerDuty import, iCal feeds, per-user quiet hours | **Planned** | |
+| Multi-layer schedule builder in the console | **Planned** (the API accepts layers; the console builds one) | |
+| Wildcard policy matching (policies match an exact event type) | **Planned** | |
+| Sampled review of auto-approved actions | **Planned** | [APPROVALS.md](APPROVALS.md) |
+
+## Commercial incident and on-call products
+
+| Product | What it is built for | Where it stops, relative to Relay | Relay's position |
+|---------|---------------------|-----------------------------------|------------------|
+| [PagerDuty](https://www.pagerduty.com/) | Paging, schedules, alert grouping, and an AI "SRE Agent" announced for Spring 2026 (vendor source) | Cloud service centred on people responding to alerts; we found nothing in its documentation about verifying a physical or real-world outcome | Relay does not have an AI responder. It adds approval-gated action and verified outcome, and runs on-prem |
+| [incident.io](https://incident.io/) and [Rootly](https://rootly.com/) | Slack-native incident response, AI-assisted (vendor-written comparisons) | Same shape: coordinating people in chat | Relay has no Slack-native incident workflow; its Slack support is notification with a link button |
+| [GoAlert](https://github.com/target/goalert) | Self-hosted on-call; open source | Needs your own SMS/voice provider; no runbook execution or verification (per a third-party comparison) | Relay has comparable schedules and escalation, and adds the Act and Verify steps |
+| Grafana OnCall OSS | Self-hosted on-call | Archived by Grafana on 24 March 2026 and its cloud SMS/push connection ended ([Grafana docs](https://grafana.com/docs/oncall/latest/set-up/open-source/)) | If you ran it, Relay is a self-hosted option, though there is no importer for its data |
+| Opsgenie | Atlassian paging product | One vendor source reports it is being sunset; we could not confirm a date and give none | Not compared |
+
+Relay does **not** match these products on: phone-call paging out of the box (SMS and voice need your own provider), mobile apps with rich push, status pages, post-incident reviews, SSO breadth, or integrations catalogue size.
+
+## Webhook delivery platforms
+
+| Product | Strength | Gap relative to Relay | Relay's position |
+|---------|----------|-----------------------|------------------|
+| [Svix](https://www.svix.com/), [Hookdeck](https://hookdeck.com/), [Convoy](https://github.com/frain-dev/convoy) | Signing, retries, logs, replay, SDKs, portals for your customers (vendor-written overview) | Aimed at delivering webhooks, not at approval or verification | Relay signs outbound webhooks to the Standard Webhooks scheme and retries through the same jobs and DLQ, but has no customer-facing portal and no hosted edge. Use Svix or Hookdeck if delivery to many third parties is your problem |
+
+## Durable-execution frameworks
+
+| Product | Strength | Gap relative to Relay | Relay's position |
+|---------|----------|-----------------------|------------------|
+| [Temporal](https://temporal.io/), [Inngest](https://www.inngest.com/), [Restate](https://restate.dev/) | Durable code, with human-in-the-loop primitives being added | A framework you program; notify, acknowledge, act and verify are yours to build | Relay is the packaged loop with a console. If you need arbitrary workflows, use one of these; Relay does not run user code |
+
+## AWS IoT Events
+
+AWS ended support for AWS IoT Events on 20 May 2026 and stopped taking new customers on 20 May 2025 ([AWS notice](https://docs.aws.amazon.com/iotevents/latest/developerguide/iotevents-end-of-support.html)). `relayctl import aws-iot-events` turns a detector model into Relay policies. It does not evaluate conditions (your sender now owns them), and it has no variables or timers, data sinks, or per-device state; each is listed in the import report and in [AWS_IOT_EVENTS_MIGRATION.md](AWS_IOT_EVENTS_MIGRATION.md). Treat the output as a starting point to review, not a finished migration.
+
+## Agent approval gates
+
+Practitioner guidance on approving agent actions agrees on a few points: gate before the side effect, make the action idempotent, show the impact, and avoid rubber-stamping (these are blog posts, not standards). Relay's version: an agent key can only propose; approval tiers (`auto`, `single`, `dual`) per policy; a dry-run preview of affected targets and whether rollback exists. Sampled review of auto-approved actions is **planned, not built** ([APPROVALS.md](APPROVALS.md)). Relay does not rate the risk of an agent's request for you; the tier is whatever the policy says.
+
+## Open-source neighbors
+
 
 ### On-call / notify / ack
 
@@ -76,10 +141,13 @@ OPA / Forge DR                       →  approve / freeze only
 
 ## Still open (not claimed)
 
+See also the **Planned** rows above.
+
 | Gap | Why open |
 |-----|----------|
 | Live FasalJet credentials | Customer-owned; adapter `FASALJET_MODE=live` + [FASALJET_WEEK2.md](FASALJET_WEEK2.md) |
 | HA Postgres / Patroni | Optional [k8s/ha/](../k8s/ha/); default edge = single PVC |
+| Per-process rate limiting is not shared across replicas | Fix before advertising multi-replica HA |
 | Contractual 99.99% SLO | Explicitly out — ops targets only: [OPERATIONAL_SLO.md](OPERATIONAL_SLO.md) |
 | Chaos E8–E10 multi-node k3s | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) follow-up |
 
