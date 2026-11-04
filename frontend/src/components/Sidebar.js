@@ -15,6 +15,7 @@ const NAV_ICONS = {
   categories: 'layers',
   policies: 'shield',
   oncall: 'phone-call',
+  silences: 'volume-x',
   providers: 'share-2',
   simulator: 'activity',
   onboarding: 'rocket',

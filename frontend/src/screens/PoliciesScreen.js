@@ -1,6 +1,7 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
+import { parseGroupBy } from '../utils/silences.mjs';
 import { formatEscalations, formatTargets, parseEscalations, parseTargets } from '../utils/oncall.mjs';
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
@@ -150,6 +151,9 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   );
   const [initialTargets, setInitialTargets] = useState(formatTargets(policy?.initial_targets));
   const [targetError, setTargetError] = useState('');
+  const [groupBy, setGroupBy] = useState((policy?.group_by || []).join(', '));
+  const [groupWindow, setGroupWindow] = useState(String(policy?.group_window_seconds || ''));
+  const [groupError, setGroupError] = useState('');
   const [decisionBackend, setDecisionBackend] = useState(policy?.decision_backend || 'native');
   const [verifyTTL, setVerifyTTL] = useState(String(policy?.verification_ttl_seconds ?? 60));
   const [maxAttempts, setMaxAttempts] = useState(String(policy?.max_attempts ?? 5));
@@ -207,6 +211,13 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       return;
     }
     setTargetError('');
+    const parsedGroup = parseGroupBy(groupBy);
+    const gw = groupWindow.trim() === '' ? 0 : Number(groupWindow);
+    if (parsedGroup.error || !Number.isInteger(gw) || (gw !== 0 && (gw < 10 || gw > 86400))) {
+      setGroupError(parsedGroup.error || 'The grouping window is a whole number of seconds from 10 to 86400, or blank for 5 minutes.');
+      return;
+    }
+    setGroupError('');
     const esc = parsedEsc.steps;
     putPolicy({
       ...policy,
@@ -221,6 +232,9 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       escalations: esc,
       // undefined drops the key, which clears any targets.
       initial_targets: parsedTargets.targets.length ? parsedTargets.targets : undefined,
+      // undefined drops the keys, which turns grouping off.
+      group_by: parsedGroup.keys.length ? parsedGroup.keys : undefined,
+      group_window_seconds: parsedGroup.keys.length && gw ? gw : undefined,
       decision_backend: decisionBackend.trim() || 'native',
       approval: tier,
       require_approval: tier === 'single' || tier === 'dual',
@@ -264,6 +278,15 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
         mono
       />
       {targetError ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 8 }}>{targetError}</Text> : null}
+      <Field
+        label="FOLD REPEATS (optional: group by, e.g. type, tag.site)"
+        value={groupBy}
+        onChangeText={setGroupBy}
+        placeholder="type, tag.site"
+        mono
+      />
+      <Field label="GROUPING WINDOW (seconds, blank = 300)" value={groupWindow} onChangeText={setGroupWindow} placeholder="300" mono />
+      {groupError ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 8 }}>{groupError}</Text> : null}
       <Field label="DECISION BACKEND (native|forge)" value={decisionBackend} onChangeText={setDecisionBackend} mono />
       <Field label="VERIFICATION TTL (seconds)" value={verifyTTL} onChangeText={setVerifyTTL} mono />
       <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} mono />

@@ -302,3 +302,22 @@ func windowEdges(w domain.Window, loc *time.Location, from, to time.Time) []time
 	}
 	return out
 }
+
+// WindowActive reports whether the daily window covers the instant at, in the zone loc. It is the
+// same rule layers use, exported so silences and maintenance windows read time the same way.
+func WindowActive(w domain.Window, loc *time.Location, at time.Time) bool {
+	return windowActive(w, at.In(loc))
+}
+
+// ValidateWindow checks a window's times and weekdays.
+func ValidateWindow(w domain.Window) error {
+	if _, _, err := windowMinutes(w); err != nil {
+		return err
+	}
+	for _, d := range w.Days {
+		if d < 0 || d > 6 {
+			return errors.New("window days use 0 (Sunday) to 6 (Saturday)")
+		}
+	}
+	return nil
+}

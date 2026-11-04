@@ -10,6 +10,7 @@ import { copyText } from '../utils/download';
 import { impactSections } from '../utils/impact.mjs';
 import { approvalProgressLine, approvalState, approveButtonLabel, tierOf } from '../utils/approval.mjs';
 import { proofChain } from '../utils/proof.mjs';
+import { suppressionReason } from '../utils/silences.mjs';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { FlowProgress } from '../components/FlowProgress';
 import { Timeline } from '../components/Timeline';
@@ -114,6 +115,14 @@ export function EventDetailConsole() {
             <View style={{ marginTop: 4 }}>
               <FlowProgress state={e.state} />
             </View>
+            {e.state === 'suppressed' ? (
+              <View accessibilityLabel="Why nobody was paged" style={{ marginTop: 20, padding: S[3], borderRadius: 12, borderWidth: 1, borderColor: C.line }}>
+                <Text style={{ color: C.text, fontSize: 13, fontWeight: '700', fontFamily: FONT.display }}>Nobody was paged for this event</Text>
+                <Text style={{ color: C.muted, fontSize: 12, marginTop: 4, lineHeight: 18 }}>
+                  {suppressionReason(x.timeline) || 'A silence, an earlier event, or a related open event covered it.'} It was still accepted and recorded. To page by hand, use "Send notification again" below.
+                </Text>
+              </View>
+            ) : null}
             {terminal ? (
               <Text style={{ color: C.muted, fontSize: 12, marginTop: 20, lineHeight: 18 }}>
                 {e.state === 'verified'

@@ -517,3 +517,48 @@ test('on-call: build a rotation, see who is on call, arrange cover, and see it e
   expect((await request.put('/v1/policies/e2e-oncall', { headers: auth, data: { ...policy, initial_targets: [{ kind: 'schedule', id: 'e2e-rota' }] } })).ok()).toBeTruthy();
   expect((await request.delete('/v1/schedules/e2e-rota', { headers: auth })).status()).toBe(409);
 });
+
+test('silences: preview what a silence covers, mute it, see the reason on the event, then end it', async ({ page, request }) => {
+  const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
+  const auth = { Authorization: `Bearer ${(await login.json()).token}` };
+  const type = 'e2e.silence.test';
+  expect((await request.put('/v1/policies/e2e-silence', { headers: auth, data: {
+    name: 'E2E silence', event_types: [type], severities: [], initial_channels: ['fcm'], ack_required: true, ack_timeout_seconds: 600, max_attempts: 3, enabled: true,
+  } })).ok()).toBeTruthy();
+  // One event already exists that the silence would cover.
+  expect((await request.post('/v1/events', { headers: auth, data: { type, severity: 'high', idempotency_key: 'sil-existing', tags: { site: 'e2e-quiet' }, data: {} } })).ok()).toBeTruthy();
+
+  await signIn(page);
+  await goTo(page, 'Silences');
+  const form = page.getByLabel('New silence', { exact: true });
+  await form.getByLabel(/WHAT TO MUTE/).fill('tag.site=e2e-quiet');
+  await form.getByRole('button', { name: 'Mute' }).click();
+  await expect(page.getByText('Say why')).toBeVisible();
+  await form.getByLabel('WHY', { exact: true }).fill('e2e cable work');
+  await form.getByRole('button', { name: 'See what it would cover' }).click();
+  await expect(page.getByLabel('Silence preview')).toContainText('Would cover 1 event');
+  await form.getByRole('button', { name: 'Mute' }).click();
+  await expect(page.getByText('Silence created')).toBeVisible();
+
+  const row = page.getByLabel(/^Silence tag\.site=e2e-quiet, active$/);
+  await expect(row).toContainText('e2e cable work');
+
+  // A new event for that site is accepted but nobody is paged, and the console says why.
+  const created = await request.post('/v1/events', { headers: auth, data: { type, severity: 'high', idempotency_key: 'sil-new', tags: { site: 'e2e-quiet' }, data: {} } });
+  const id = (await created.json()).event.id;
+  await expect.poll(async () => (await (await request.get(`/v1/events/${id}`, { headers: auth })).json()).event.state, { timeout: 30_000 }).toBe('suppressed');
+  await goTo(page, 'Events');
+  await page.getByRole('textbox', { name: 'Search events' }).fill(id);
+  await page.getByRole('button', { name: new RegExp(type, 'i') }).first().click();
+  const why = page.getByLabel('Why nobody was paged', { exact: true });
+  await expect(why).toContainText('Nobody was paged for this event');
+  await expect(why).toContainText('e2e cable work');
+
+  // End the silence; the next event pages.
+  await goTo(page, 'Silences');
+  await page.getByLabel(/^Silence tag\.site=e2e-quiet, active$/).getByRole('button', { name: 'End now' }).click();
+  await expect(page.getByText('Silence ended')).toBeVisible();
+  const after = await request.post('/v1/events', { headers: auth, data: { type, severity: 'high', idempotency_key: 'sil-after', tags: { site: 'e2e-quiet' }, data: {} } });
+  const afterId = (await after.json()).event.id;
+  await expect.poll(async () => (await (await request.get(`/v1/events/${afterId}`, { headers: auth })).json()).notifications.length, { timeout: 30_000 }).toBeGreaterThan(0);
+});

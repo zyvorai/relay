@@ -25,6 +25,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/ratelimit"
 	"github.com/zyvorai/relay/backend/internal/service"
 	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/relay/backend/internal/suppress"
 )
 
 type Server struct {
@@ -132,6 +133,13 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/api-keys", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.listAPIKeys)), auth.PermManageKeys)))
 	mux.Handle("POST /v1/api-keys", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.createAPIKey)), auth.PermManageKeys)))
 	mux.Handle("DELETE /v1/api-keys/{id}", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.revokeAPIKey)), auth.PermManageKeys)))
+	mux.Handle("GET /v1/silences", s.authn(auth.Require(http.HandlerFunc(s.listSilences), auth.PermReadEvents)))
+	mux.Handle("POST /v1/silences", s.authn(auth.Require(http.HandlerFunc(s.createSilence), auth.PermAckEvents)))
+	mux.Handle("POST /v1/silences/preview", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.previewSilence), s.insightsLimiter, tenant), auth.PermAckEvents)))
+	mux.Handle("POST /v1/silences/{id}/expire", s.authn(auth.Require(http.HandlerFunc(s.expireSilence), auth.PermAckEvents)))
+	mux.Handle("GET /v1/inhibitions", s.authn(auth.Require(http.HandlerFunc(s.listInhibitions), auth.PermReadPolicies)))
+	mux.Handle("PUT /v1/inhibitions/{id}", s.authn(auth.Require(http.HandlerFunc(s.putInhibition), auth.PermWritePolicies)))
+	mux.Handle("DELETE /v1/inhibitions/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteInhibition), auth.PermWritePolicies)))
 	mux.Handle("GET /v1/contacts", s.authn(auth.Require(http.HandlerFunc(s.listContacts), auth.PermReadPolicies)))
 	mux.Handle("PUT /v1/contacts/{id}", s.authn(auth.Require(http.HandlerFunc(s.putContact), auth.PermWritePolicies)))
 	mux.Handle("DELETE /v1/contacts/{id}", s.authn(auth.Require(http.HandlerFunc(s.deleteContact), auth.PermWritePolicies)))
@@ -734,6 +742,20 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request) {
 	}
 	if d := p.VerifyDeadlineSeconds; d != 0 && (d < service.MinVerifyDeadline || d > service.MaxVerifyDeadline) {
 		jsonOut(w, 400, map[string]any{"error": fmt.Sprintf("verify_deadline_seconds must be 0 (none) or between %d and %d", service.MinVerifyDeadline, service.MaxVerifyDeadline)})
+		return
+	}
+	if len(p.GroupBy) > 5 {
+		jsonOut(w, 400, map[string]any{"error": "group_by can list at most 5 keys"})
+		return
+	}
+	for _, k := range p.GroupBy {
+		if !suppress.ValidKey(k) {
+			jsonOut(w, 400, map[string]any{"error": fmt.Sprintf("group_by key %q must be type, severity, source, tag.<name> or data.<name>", k)})
+			return
+		}
+	}
+	if gw := p.GroupWindowSeconds; gw != 0 && (gw < 10 || gw > 86400) {
+		jsonOut(w, 400, map[string]any{"error": "group_window_seconds must be 0 (default 300) or between 10 and 86400"})
 		return
 	}
 	if err := s.Service.ValidateTargets(r.Context(), tenant(r), p.InitialTargets); err != nil {

@@ -26,6 +26,7 @@ services:
       - ./backend/migrations/015_approvals.sql:/docker-entrypoint-initdb.d/015_approvals.sql:ro
       - ./backend/migrations/016_webhooks.sql:/docker-entrypoint-initdb.d/016_webhooks.sql:ro
       - ./backend/migrations/017_oncall.sql:/docker-entrypoint-initdb.d/017_oncall.sql:ro
+      - ./backend/migrations/018_suppression.sql:/docker-entrypoint-initdb.d/018_suppression.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U relay -d relay"]
       interval: 3s

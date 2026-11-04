@@ -343,6 +343,34 @@ func TestPolicyTargetsRoundTrip(t *testing.T) {
 	}
 }
 
+func TestPolicyGroupingAndSuppressionDocsRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	s, closeFn := openTestStore(t)
+	defer closeFn()
+	now := time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC)
+	p := domain.Policy{ID: "p1", TenantID: "t1", Name: "P", EventTypes: []string{"x"}, Severities: []string{}, InitialChannels: []string{"sms"}, Enabled: true,
+		GroupBy: []string{"type", "tag.site"}, GroupWindowSeconds: 600, MaxAttempts: 3, CreatedAt: now, UpdatedAt: now}
+	if err := s.PutPolicy(ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	ps, err := s.ListPolicies(ctx, "t1")
+	if err != nil || len(ps) != 1 || len(ps[0].GroupBy) != 2 || ps[0].GroupBy[1] != "tag.site" || ps[0].GroupWindowSeconds != 600 {
+		t.Fatalf("group_by lost: %+v err=%v", ps, err)
+	}
+	p.GroupBy, p.GroupWindowSeconds = nil, 0
+	_ = s.PutPolicy(ctx, p)
+	ps, _ = s.ListPolicies(ctx, "t1")
+	if len(ps[0].GroupBy) != 0 || ps[0].GroupWindowSeconds != 0 {
+		t.Fatalf("grouping not cleared: %+v", ps[0])
+	}
+	// Silences and inhibition rules are documents of their own kinds.
+	_ = s.PutOnCallDoc(ctx, store.OnCallSilence, "t1", "sil1", []byte(`{"id":"sil1"}`))
+	_ = s.PutOnCallDoc(ctx, store.OnCallInhibit, "t1", "sil1", []byte(`{"id":"sil1","name":"rule"}`))
+	if l, _ := s.ListOnCallDocs(ctx, store.OnCallSilence, "t1"); len(l) != 1 || strings.Contains(string(l[0]), "rule") {
+		t.Fatalf("silence and inhibition docs must not mix: %s", l)
+	}
+}
+
 func TestOnCallDocs(t *testing.T) {
 	ctx := context.Background()
 	s, closeFn := openTestStore(t)

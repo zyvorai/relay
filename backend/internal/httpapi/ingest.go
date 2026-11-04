@@ -94,6 +94,8 @@ func sanitizeIncoming(e *domain.Event) {
 	delete(e.Tags, domain.TagForgeDecisionPhase)
 	delete(e.Tags, domain.TagOrigin)
 	delete(e.Tags, domain.TagProposedBy)
+	delete(e.Tags, domain.TagGroupKey)
+	delete(e.Tags, domain.TagSuppressedBy)
 }
 
 // markOrigin records that an event was proposed by an agent. The tag is set here, from the

@@ -42,6 +42,7 @@ Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kuber
 | [docs/SDKS.md](docs/SDKS.md) | Go, TypeScript and Python clients with safe retries |
 | [docs/AGENTS.md](docs/AGENTS.md) | AI agents via MCP: propose, never approve (agent role, `relay-mcp`) |
 | [docs/ONCALL.md](docs/ONCALL.md) | People, teams, schedules, cover and routing escalations to whoever is on call |
+| [docs/NOISE_CONTROL.md](docs/NOISE_CONTROL.md) | Silences, maintenance windows, grouping repeats, inhibition |
 | [docs/INSIGHTS_AND_TRACING.md](docs/INSIGHTS_AND_TRACING.md) | `/v1/insights` (MTTA, MTTR, rates) and W3C trace propagation |
 | [examples/alertmanager-webhook](examples/alertmanager-webhook) | Alertmanager/OnCall → Relay Accept |
 | [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co |

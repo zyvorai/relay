@@ -97,3 +97,46 @@ type Override struct {
 	CreatedBy  string    `json:"created_by,omitempty"`
 	CreatedAt  time.Time `json:"created_at"`
 }
+
+// Matcher selects events by one field. Key is type, severity, source, tag.<name> or data.<name>;
+// Op is "=" (equal), "!=" (not equal), "glob" (shell-style pattern such as hvac.*) or "!glob".
+// A key an event does not have never equals anything, so "!=" and "!glob" match it.
+type Matcher struct {
+	Key   string `json:"key"`
+	Op    string `json:"op"`
+	Value string `json:"value"`
+}
+
+// Silence mutes paging for matching events for a period or on a recurring schedule (a maintenance
+// window). Muted events are still accepted, recorded and visible; they are marked suppressed and
+// nobody is paged.
+type Silence struct {
+	ID       string    `json:"id"`
+	TenantID string    `json:"tenant_id"`
+	Name     string    `json:"name,omitempty"`
+	Matchers []Matcher `json:"matchers"`
+	// From and To bound when the silence applies. A one-off silence needs both. A recurring one
+	// needs To (so a forgotten window cannot mute forever); From defaults to when it was created.
+	From time.Time `json:"from,omitempty"`
+	To   time.Time `json:"to,omitempty"`
+	// Recurring, with Timezone, limits the silence to part of the day inside [From, To).
+	Recurring *Window   `json:"recurring,omitempty"`
+	Timezone  string    `json:"timezone,omitempty"`
+	Reason    string    `json:"reason"`
+	CreatedBy string    `json:"created_by,omitempty"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// InhibitRule suppresses events that match Target while an open event matching Source exists whose
+// Equal keys have the same values: "site down" inhibits "sensor offline" at the same site.
+type InhibitRule struct {
+	ID        string    `json:"id"`
+	TenantID  string    `json:"tenant_id"`
+	Name      string    `json:"name"`
+	Source    []Matcher `json:"source"`
+	Target    []Matcher `json:"target"`
+	Equal     []string  `json:"equal,omitempty"`
+	Enabled   bool      `json:"enabled"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}

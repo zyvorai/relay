@@ -22,6 +22,10 @@ const (
 	StateVerified         = "verified"
 	StateEscalated        = "escalated"
 	StateFailed           = "failed"
+	// StateSuppressed: accepted and recorded, but nobody was paged because a silence, a repeat of
+	// an earlier event, or a related open event covered it. Not terminal: an operator can still
+	// replay the notification or act on it.
+	StateSuppressed = "suppressed"
 	// StateCompensating: verification failed and the policy's rollback action is in flight.
 	StateCompensating = "compensating"
 	// StateCompensated: the rollback action ran. Terminal; the forward action did not stick.
@@ -38,6 +42,10 @@ const (
 	TagForgeDecisionRecordID = "forge_decision_record_id"
 	TagForgeDecisionPhase    = "forge_decision_phase"
 	// TagOrigin is "agent" on an event proposed by an agent-role caller; TagProposedBy names it.
+	// TagGroupKey is the server-computed group an event belongs to under its policy's group_by;
+	// TagSuppressedBy says why it did not page ("silence:<id>", "group:<leader id>", "inhibit:<rule>:<event>").
+	TagGroupKey     = "group_key"
+	TagSuppressedBy = "suppressed_by"
 	TagOrigin     = "origin"
 	TagProposedBy = "proposed_by"
 	OriginAgent   = "agent"
@@ -237,6 +245,11 @@ type Policy struct {
 	InitialChannels   []string         `json:"initial_channels"`
 	// InitialTargets, when set, are who the first notification goes to; see EscalationStep.Targets.
 	InitialTargets    []Target         `json:"initial_targets,omitempty"`
+	// GroupBy folds repeats: events of this policy with the same values for these keys (type,
+	// severity, source, tag.<n>, data.<n>) within GroupWindowSeconds of the first one are accepted
+	// but not paged again. Empty means no grouping.
+	GroupBy            []string `json:"group_by,omitempty"`
+	GroupWindowSeconds int      `json:"group_window_seconds,omitempty"`
 	AckRequired       bool             `json:"ack_required"`
 	AckTimeoutSeconds int              `json:"ack_timeout_seconds"`
 	Escalations       []EscalationStep `json:"escalations"`

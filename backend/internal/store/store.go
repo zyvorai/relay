@@ -29,6 +29,8 @@ const (
 	OnCallTeam     = "team"
 	OnCallSchedule = "schedule"
 	OnCallOverride = "override"
+	OnCallSilence  = "silence"
+	OnCallInhibit  = "inhibit"
 )
 
 type Store interface {

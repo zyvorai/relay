@@ -395,6 +395,48 @@ paths:
       summary: Remove an override (operators and admins)
       parameters: [{in: path, name: id, required: true, schema: {type: string}}, {in: path, name: oid, required: true, schema: {type: string}}]
       responses: {'200': {description: Deleted}, '404': {description: Not found}}
+  /v1/silences:
+    get:
+      summary: List silences (viewer and up), newest first, with whether each is in force now. Expired ones stay as a record
+      responses: {'200': {description: 'items[] each with `active`'}}
+    post:
+      summary: Mute paging for matching events for a period or on a recurring window (operators and admins)
+      description: |
+        Muted events are still accepted, recorded and visible; they are marked `suppressed`, nobody is paged, and
+        no acknowledgement timer or automatic approval starts. A silence needs a `reason` (shown on the event's
+        timeline), at least one matcher, and an end (`to`, at most 31 days after `from`, which defaults to now).
+        Matchers select on `type`, `severity`, `source`, `tag.<name>` or `data.<name>` with `=`, `!=`, `glob`, `!glob`.
+        `recurring` ({from, to as HH:MM, days}) with a `timezone` limits it to part of each day, e.g. a weekly
+        maintenance window. Agents cannot create silences.
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [reason, matchers, to]}}}}
+      responses: {'201': {description: The silence}, '400': {description: Invalid}, '403': {description: Not allowed for this role}}
+  /v1/silences/preview:
+    post:
+      summary: How many recent events a set of matchers would cover (last 24 h), without creating anything
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [matchers]}}}}
+      responses: {'200': {description: '`recent`, `open` and up to 5 `sample` events without payloads'}, '400': {description: Invalid or empty matchers}}
+  /v1/silences/{id}/expire:
+    post:
+      summary: End a silence now (it stays on record)
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: The silence}, '404': {description: Not found}}
+  /v1/inhibitions:
+    get:
+      summary: List inhibition rules
+      responses: {'200': {description: 'items[]'}}
+  /v1/inhibitions/{id}:
+    put:
+      summary: Create or replace an inhibition rule (admin)
+      description: |
+        While an open event matches `source`, events matching `target` whose `equal` keys have the same value on
+        both are suppressed ("site down" hides "sensor offline" at the same site). The rule is directional.
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name, source, target]}}}}
+      responses: {'200': {description: The rule}, '400': {description: Invalid}}
+    delete:
+      summary: Delete an inhibition rule (admin)
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: Deleted}, '404': {description: Not found}}
   /v1/webhooks:
     get:
       summary: List outbound webhook subscriptions (admin; secrets are never returned) and the topics that can be subscribed to

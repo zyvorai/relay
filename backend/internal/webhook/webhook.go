@@ -44,6 +44,7 @@ var Topics = []string{
 	"event.escalated",
 	"event.failed",
 	"event.rejected",
+	"event.suppressed",
 	"approval.approved",
 	"action.requested",
 	"action.executed",

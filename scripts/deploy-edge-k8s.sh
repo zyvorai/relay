@@ -96,6 +96,7 @@ $KUBECTL -n zyvor-relay create configmap postgres-init \
   --from-file=015_approvals.sql=backend/migrations/015_approvals.sql \
   --from-file=016_webhooks.sql=backend/migrations/016_webhooks.sql \
   --from-file=017_oncall.sql=backend/migrations/017_oncall.sql \
+  --from-file=018_suppression.sql=backend/migrations/018_suppression.sql \
   --dry-run=client -o yaml | $KUBECTL apply -f -
 
 # Apply core manifests with sed-patched hostPath deployments
@@ -235,7 +236,7 @@ EOF
 echo "Waiting for postgres…"
 $KUBECTL -n zyvor-relay rollout status deployment/postgres --timeout=240s
 PGPOD=$($KUBECTL -n zyvor-relay get pod -l app=postgres -o jsonpath='{.items[0].metadata.name}')
-for f in 001_init.sql 002_outbox_inbox.sql 003_outbox_retry.sql 004_decision_backend.sql 005_scenarios.sql 006_settings.sql 007_categories.sql 008_tenants.sql 009_admin_audit.sql 010_revoked_tokens.sql 011_api_keys.sql 012_policy_payload_schema.sql 013_compensation.sql 014_verify_deadline.sql 015_approvals.sql 016_webhooks.sql 017_oncall.sql; do
+for f in 001_init.sql 002_outbox_inbox.sql 003_outbox_retry.sql 004_decision_backend.sql 005_scenarios.sql 006_settings.sql 007_categories.sql 008_tenants.sql 009_admin_audit.sql 010_revoked_tokens.sql 011_api_keys.sql 012_policy_payload_schema.sql 013_compensation.sql 014_verify_deadline.sql 015_approvals.sql 016_webhooks.sql 017_oncall.sql 018_suppression.sql; do
   $KUBECTL -n zyvor-relay exec -i "$PGPOD" -- psql -U relay -d relay < "backend/migrations/${f}" >/dev/null 2>&1 || true
 done
 echo "Waiting for gateway + relay…"

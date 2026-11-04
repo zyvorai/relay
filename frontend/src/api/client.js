@@ -186,6 +186,27 @@ export class RelayAPI {
   revokeApiKey(id) {
     return this.request(`/v1/api-keys/${id}`, { method: 'DELETE' });
   }
+  silences() {
+    return this.request('/v1/silences');
+  }
+  createSilence(body) {
+    return this.request('/v1/silences', { method: 'POST', body: JSON.stringify(body) });
+  }
+  previewSilence(matchers) {
+    return this.request('/v1/silences/preview', { method: 'POST', body: JSON.stringify({ matchers }) });
+  }
+  expireSilence(id) {
+    return this.request(`/v1/silences/${encodeURIComponent(id)}/expire`, { method: 'POST', body: '{}' });
+  }
+  inhibitions() {
+    return this.request('/v1/inhibitions');
+  }
+  putInhibition(id, body) {
+    return this.request(`/v1/inhibitions/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) });
+  }
+  deleteInhibition(id) {
+    return this.request(`/v1/inhibitions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
   contacts() {
     return this.request('/v1/contacts');
   }

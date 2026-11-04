@@ -25,6 +25,7 @@ curl $RELAY/v1/webhooks/wh_…/deliveries -H "Authorization: Bearer $TOKEN"     
 | `event.acknowledged` | Someone acknowledged it |
 | `event.escalated` | The ack timeout expired and the next step ran |
 | `event.failed` / `event.rejected` | Terminal failure / an operator rejected it |
+| `event.suppressed` | Accepted but nobody was paged: a silence, a repeat of an earlier event, or an inhibiting event covered it |
 | `approval.approved` | An approval was recorded |
 | `action.requested` / `action.executed` / `action.failed` | The action gateway lifecycle |
 | `verification.verified` / `verification.failed` | The outcome was (not) proven |

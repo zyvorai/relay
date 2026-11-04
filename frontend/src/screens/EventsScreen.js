@@ -29,6 +29,7 @@ const FILTERS = [
   ['critical', 'Critical'],
   ['awaiting_ack', 'Awaiting Ack'],
   ['escalated', 'Escalated'],
+  ['suppressed', 'Suppressed'],
   ['failed', 'Failed'],
   ['verified', 'Verified'],
 ];

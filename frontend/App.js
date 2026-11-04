@@ -20,6 +20,7 @@ import { SettingsScreen } from './src/screens/SettingsScreen';
 import { TenantsScreen } from './src/screens/TenantsScreen';
 import { ActionsScreen } from './src/screens/ActionsScreen';
 import { OnCallScreen } from './src/screens/OnCallScreen';
+import { SilencesScreen } from './src/screens/SilencesScreen';
 import './src/theme';
 
 function AppBody() {
@@ -41,6 +42,7 @@ function AppBody() {
     categories: <CategoriesScreen />,
     policies: <PoliciesScreen />,
     oncall: <OnCallScreen />,
+    silences: <SilencesScreen />,
     providers: <ProvidersScreen />,
     simulator: <SimulatorScreen />,
     settings: <SettingsScreen />,

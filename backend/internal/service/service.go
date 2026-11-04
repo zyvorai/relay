@@ -22,6 +22,7 @@ import (
 	"github.com/zyvorai/relay/backend/internal/metrics"
 	"github.com/zyvorai/relay/backend/internal/notify"
 	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/relay/backend/internal/suppress"
 )
 
 type Broadcaster struct {
@@ -182,6 +183,12 @@ func (s *Service) AcceptEvent(ctx context.Context, e domain.Event) (domain.Event
 		e.PolicyID = p.ID
 		if err := s.checkPayload(p, e.Data); err != nil {
 			return e, false, err
+		}
+		if key, ok := suppress.GroupKey(p.GroupBy, e); ok {
+			if e.Tags == nil {
+				e.Tags = map[string]string{}
+			}
+			e.Tags[domain.TagGroupKey] = key
 		}
 	}
 	j := domain.Job{ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "publish_event", RunAt: now, Max: 8, Status: "pending", CreatedAt: now, UpdatedAt: now}
@@ -424,6 +431,9 @@ func (s *Service) processPublish(ctx context.Context, j domain.Job) error {
 	p, err := s.policy(ctx, e)
 	if err != nil {
 		return err
+	}
+	if s.suppressEvent(ctx, e, p) {
+		return nil // accepted and recorded; nobody is paged
 	}
 	chs := p.InitialChannels
 	if len(chs) == 0 {

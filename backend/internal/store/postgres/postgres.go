@@ -335,19 +335,20 @@ func (s *Store) PutPolicy(ctx context.Context, p domain.Policy) error {
 	if p.Compensation != nil {
 		comp = js(p.Compensation)
 	}
-	_, err := s.pool.Exec(ctx, `INSERT INTO relay_policies(tenant_id,id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,decision_backend,payload_schema,compensation,verify_deadline_seconds,approval,initial_targets) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,event_types=excluded.event_types,severities=excluded.severities,initial_channels=excluded.initial_channels,ack_required=excluded.ack_required,ack_timeout_seconds=excluded.ack_timeout_seconds,escalations=excluded.escalations,require_approval=excluded.require_approval,verify_action=excluded.verify_action,verification_ttl_seconds=excluded.verification_ttl_seconds,max_attempts=excluded.max_attempts,enabled=excluded.enabled,labels=excluded.labels,updated_at=excluded.updated_at,decision_backend=excluded.decision_backend,payload_schema=excluded.payload_schema,compensation=excluded.compensation,verify_deadline_seconds=excluded.verify_deadline_seconds,approval=excluded.approval,initial_targets=excluded.initial_targets`, p.TenantID, p.ID, p.Name, p.Description, js(p.EventTypes), js(p.Severities), js(p.InitialChannels), p.AckRequired, p.AckTimeoutSeconds, js(p.Escalations), p.RequireApproval, p.VerifyAction, p.VerificationTTLSeconds, p.MaxAttempts, p.Enabled, js(p.Labels), p.CreatedAt, p.UpdatedAt, backend, schema, comp, p.VerifyDeadlineSeconds, p.Approval, js(p.InitialTargets))
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_policies(tenant_id,id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,decision_backend,payload_schema,compensation,verify_deadline_seconds,approval,initial_targets,group_by,group_window_seconds) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,event_types=excluded.event_types,severities=excluded.severities,initial_channels=excluded.initial_channels,ack_required=excluded.ack_required,ack_timeout_seconds=excluded.ack_timeout_seconds,escalations=excluded.escalations,require_approval=excluded.require_approval,verify_action=excluded.verify_action,verification_ttl_seconds=excluded.verification_ttl_seconds,max_attempts=excluded.max_attempts,enabled=excluded.enabled,labels=excluded.labels,updated_at=excluded.updated_at,decision_backend=excluded.decision_backend,payload_schema=excluded.payload_schema,compensation=excluded.compensation,verify_deadline_seconds=excluded.verify_deadline_seconds,approval=excluded.approval,initial_targets=excluded.initial_targets,group_by=excluded.group_by,group_window_seconds=excluded.group_window_seconds`, p.TenantID, p.ID, p.Name, p.Description, js(p.EventTypes), js(p.Severities), js(p.InitialChannels), p.AckRequired, p.AckTimeoutSeconds, js(p.Escalations), p.RequireApproval, p.VerifyAction, p.VerificationTTLSeconds, p.MaxAttempts, p.Enabled, js(p.Labels), p.CreatedAt, p.UpdatedAt, backend, schema, comp, p.VerifyDeadlineSeconds, p.Approval, js(p.InitialTargets), js(p.GroupBy), p.GroupWindowSeconds)
 	return err
 }
 func scanPolicy(row pgx.Row) (domain.Policy, error) {
 	var p domain.Policy
-	var ets, sevs, chs, esc, labels, schema, comp, targets []byte
+	var ets, sevs, chs, esc, labels, schema, comp, targets, groupBy []byte
 	var backend string
-	err := row.Scan(&p.ID, &p.TenantID, &p.Name, &p.Description, &ets, &sevs, &chs, &p.AckRequired, &p.AckTimeoutSeconds, &esc, &p.RequireApproval, &p.VerifyAction, &p.VerificationTTLSeconds, &p.MaxAttempts, &p.Enabled, &labels, &p.CreatedAt, &p.UpdatedAt, &backend, &schema, &comp, &p.VerifyDeadlineSeconds, &p.Approval, &targets)
+	err := row.Scan(&p.ID, &p.TenantID, &p.Name, &p.Description, &ets, &sevs, &chs, &p.AckRequired, &p.AckTimeoutSeconds, &esc, &p.RequireApproval, &p.VerifyAction, &p.VerificationTTLSeconds, &p.MaxAttempts, &p.Enabled, &labels, &p.CreatedAt, &p.UpdatedAt, &backend, &schema, &comp, &p.VerifyDeadlineSeconds, &p.Approval, &targets, &groupBy, &p.GroupWindowSeconds)
 	_ = json.Unmarshal(ets, &p.EventTypes)
 	_ = json.Unmarshal(sevs, &p.Severities)
 	_ = json.Unmarshal(chs, &p.InitialChannels)
 	_ = json.Unmarshal(esc, &p.Escalations)
 	_ = json.Unmarshal(targets, &p.InitialTargets)
+	_ = json.Unmarshal(groupBy, &p.GroupBy)
 	_ = json.Unmarshal(labels, &p.Labels)
 	if len(schema) > 0 {
 		_ = json.Unmarshal(schema, &p.PayloadSchema)
@@ -359,7 +360,7 @@ func scanPolicy(row pgx.Row) (domain.Policy, error) {
 	return p, err
 }
 func (s *Store) ListPolicies(ctx context.Context, t string) ([]domain.Policy, error) {
-	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,COALESCE(decision_backend,'native'),payload_schema,compensation,verify_deadline_seconds,approval,initial_targets FROM relay_policies WHERE tenant_id=$1 ORDER BY name`, t)
+	rows, err := s.pool.Query(ctx, `SELECT id,tenant_id,name,description,event_types,severities,initial_channels,ack_required,ack_timeout_seconds,escalations,require_approval,verify_action,verification_ttl_seconds,max_attempts,enabled,labels,created_at,updated_at,COALESCE(decision_backend,'native'),payload_schema,compensation,verify_deadline_seconds,approval,initial_targets,group_by,group_window_seconds FROM relay_policies WHERE tenant_id=$1 ORDER BY name`, t)
 	if err != nil {
 		return nil, err
 	}

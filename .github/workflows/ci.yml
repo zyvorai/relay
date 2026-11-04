@@ -113,6 +113,8 @@ jobs:
           ./scripts/mcp-test.sh
           # On-call routing: schedules, covers, escalation to the current person, and the no-one-on-shift fallback.
           ./scripts/oncall-test.sh
+          # Noise control: grouped repeats, silences, inhibition; suppressed events stay visible.
+          ./scripts/suppress-test.sh
       - name: Stop relay
         if: always()
         run: |
