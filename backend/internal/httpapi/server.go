@@ -44,6 +44,7 @@ type Server struct {
 	tenantLimiter   *ratelimit.Limiter // keyed by actor — tenant creation, superadmin-only
 	exportLimiter   *ratelimit.Limiter // keyed by tenant — bulk event export is heavy
 	previewLimiter  *ratelimit.Limiter // keyed by tenant — each preview calls the action gateway
+	replyLimiter    *ratelimit.Limiter // keyed by client IP — the reply endpoints are unauthenticated
 	insightsLimiter *ratelimit.Limiter // keyed by tenant — reads up to 3000 events; the dashboard loads it on every visit
 }
 
@@ -69,7 +70,7 @@ func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
 	if eventLimit <= 0 {
 		eventLimit = 300
 	}
-	return &Server{
+	srv := &Server{
 		Cfg: cfg, Service: svc, Auth: auth.Manager{Secret: []byte(cfg.JWTSecret)}, OIDC: oidc, Logger: logger,
 		loginLimiter:    ratelimit.New(loginLimit, time.Minute),
 		eventLimiter:    ratelimit.New(eventLimit, time.Minute),
@@ -77,7 +78,11 @@ func New(cfg config.Config, svc *service.Service, logger *slog.Logger) *Server {
 		exportLimiter:   ratelimit.New(6, time.Minute),
 		previewLimiter:  ratelimit.New(30, time.Minute),
 		insightsLimiter: ratelimit.New(60, time.Minute),
+		replyLimiter:    ratelimit.New(60, time.Minute),
 	}
+	svc.AckLink = srv.ackLink
+	svc.SMSReplies = cfg.SMSAuthToken != ""
+	return srv
 }
 
 func (s *Server) Handler() http.Handler {
@@ -102,6 +107,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/events/{id}/timeline", s.authn(auth.Require(http.HandlerFunc(s.timeline), auth.PermReadEvents)))
 	mux.Handle("POST /v1/events/{id}/dry-run", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.previewAction), s.previewLimiter, tenant), auth.PermAckEvents)))
 	mux.Handle("POST /v1/events/{id}/replay", s.authn(auth.Require(rateLimited(http.HandlerFunc(s.replayEvent), s.eventLimiter, tenant), auth.PermWriteEvents)))
+	mux.Handle("GET /r/ack", rateLimited(http.HandlerFunc(s.ackPage), s.replyLimiter, clientIP))
+	mux.Handle("POST /v1/reply/ack", rateLimited(http.HandlerFunc(s.ackSubmit), s.replyLimiter, clientIP))
+	mux.Handle("POST /v1/inbound/sms", rateLimited(http.HandlerFunc(s.inboundSMS), s.replyLimiter, clientIP))
 	mux.Handle("POST /v1/events/{id}/ack", s.authn(auth.Require(http.HandlerFunc(s.ack), auth.PermAckEvents)))
 	mux.Handle("GET /v1/actions", s.authn(auth.Require(http.HandlerFunc(s.actions), auth.PermReadEvents)))
 	mux.Handle("POST /v1/events/{id}/actions", s.authn(auth.Require(http.HandlerFunc(s.createAction), auth.PermWriteEvents)))

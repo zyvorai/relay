@@ -115,6 +115,8 @@ jobs:
           ./scripts/oncall-test.sh
           # Noise control: grouped repeats, silences, inhibition; suppressed events stay visible.
           ./scripts/suppress-test.sh
+          # Reply to acknowledge: signed links (GET never acts) and signed SMS replies; acknowledge only.
+          ./scripts/replyack-test.sh
       - name: Stop relay
         if: always()
         run: |

@@ -71,6 +71,12 @@ type Service struct {
 	VerifyHTTP  *http.Client // optional; tests inject httptest client
 	WebhookHTTP *http.Client // optional; defaults to webhook.NewClient
 
+	// AckLink, when set, returns the confirm-page URL and the direct-POST URL that acknowledge one
+	// event for one recipient. It is nil when reply links are off (no usable signing secret).
+	AckLink func(tenant, eventID, who string) (page, post string)
+	// SMSReplies adds "Reply ACK <code>" to sms/whatsapp pages; set when the inbound SMS webhook is on.
+	SMSReplies bool
+
 	dispatchMu      sync.RWMutex
 	decisions       map[string]forge.Decisions // tenant -> optional Forge Decision Record client; missing/nil = native-only
 	verifyProbeURLs map[string]string          // tenant -> default probe URL when an event has no verification_probe
@@ -594,7 +600,9 @@ func (s *Service) sendTo(ctx context.Context, e domain.Event, p domain.Policy, c
 	if !isReplay(ctx) {
 		s.moveWithinNotifyStage(ctx, e.TenantID, e.ID, domain.StateNotifying)
 	}
-	r, err := s.Notify.Send(ctx, n)
+	// The reply links are added to the copy handed to the provider, never to the stored record:
+	// anyone who can read notifications must not be able to acknowledge with what they read.
+	r, err := s.Notify.Send(ctx, s.withReplyLinks(n, e, ch, who))
 	if err != nil {
 		_ = s.Store.UpdateNotification(ctx, e.TenantID, n.ID, "failed", r.ProviderID, err.Error(), s.Now())
 		s.audit(ctx, e.TenantID, e.ID, "notification", "failed", "system", fmt.Sprintf("%s notification failed", ch), map[string]any{"channel": ch, "error": err.Error(), "correlation_id": e.CorrelationID})

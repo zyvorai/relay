@@ -22,6 +22,7 @@ type Config struct {
 	SuperAdminPassword string
 	JWTSecret          string
 	PublicBaseURL      string
+	SMSAuthToken       string // Twilio auth token; when set, POST /v1/inbound/sms accepts signed replies
 	WorkerInterval     time.Duration
 	GCPProjectID       string
 	PubSubTopic        string
@@ -123,7 +124,7 @@ func Load() Config {
 		Storage: env("RELAY_STORAGE", "memory"), DatabaseURL: env("DATABASE_URL", "postgres://relay:relay@localhost:5432/relay?sslmode=disable"),
 		Demo: envBool("RELAY_DEMO", true), DemoUser: env("RELAY_DEMO_USER", "demo"), DemoPassword: env("RELAY_DEMO_PASSWORD", "demo"),
 		SuperAdminUser: os.Getenv("RELAY_SUPERADMIN_USER"), SuperAdminPassword: os.Getenv("RELAY_SUPERADMIN_PASSWORD"),
-		JWTSecret: env("RELAY_JWT_SECRET", "change-me-in-production"), PublicBaseURL: env("RELAY_PUBLIC_BASE_URL", "http://localhost:8080"),
+		JWTSecret: env("RELAY_JWT_SECRET", "change-me-in-production"), PublicBaseURL: env("RELAY_PUBLIC_BASE_URL", "http://localhost:8080"), SMSAuthToken: os.Getenv("RELAY_SMS_AUTH_TOKEN"),
 		WorkerInterval: envDuration("RELAY_WORKER_INTERVAL", 750*time.Millisecond),
 		GCPProjectID:   os.Getenv("GCP_PROJECT_ID"), PubSubTopic: env("GCP_PUBSUB_TOPIC", "zyvor-relay-events"), FirebaseProjectID: os.Getenv("FIREBASE_PROJECT_ID"),
 		SMTPAddr: os.Getenv("SMTP_ADDR"), SMTPFrom: os.Getenv("SMTP_FROM"), SMTPUser: os.Getenv("SMTP_USER"), SMTPPassword: os.Getenv("SMTP_PASSWORD"),

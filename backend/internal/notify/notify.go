@@ -318,6 +318,9 @@ func (p *SMTPProvider) Send(_ context.Context, n domain.NotificationAttempt) (Re
 	if body == "" {
 		body = n.Template
 	}
+	if u := n.Variables["ack_url"]; u != "" {
+		body += "\r\n\r\nAcknowledge this page: " + u
+	}
 	msg := []byte("To: " + n.Recipient + "\r\nFrom: " + cfg.From + "\r\nSubject: " + sub + "\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n" + body + "\r\n")
 	if err := smtp.SendMail(cfg.Addr, auth, cfg.From, []string{n.Recipient}, msg); err != nil {
 		return Receipt{Provider: "smtp", State: "failed"}, err
@@ -372,7 +375,14 @@ func (p *SlackProvider) Send(ctx context.Context, n domain.NotificationAttempt) 
 	if text == "" {
 		text = n.Template
 	}
-	payload := map[string]any{"text": text, "blocks": []any{map[string]any{"type": "section", "text": map[string]string{"type": "mrkdwn", "text": text}}}}
+	blocks := []any{map[string]any{"type": "section", "text": map[string]string{"type": "mrkdwn", "text": text}}}
+	if u := n.Variables["ack_url"]; u != "" {
+		// A link button: it opens Relay's confirm page and acknowledges only after a tap there.
+		// (An incoming webhook cannot receive button callbacks, and a link must not act on GET.)
+		blocks = append(blocks, map[string]any{"type": "actions", "elements": []any{map[string]any{
+			"type": "button", "text": map[string]string{"type": "plain_text", "text": "Acknowledge"}, "url": u, "style": "primary"}}})
+	}
+	payload := map[string]any{"text": text, "blocks": blocks}
 	b, _ := json.Marshal(payload)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
@@ -437,6 +447,9 @@ func (p *TeamsProvider) Send(ctx context.Context, n domain.NotificationAttempt) 
 	text := n.Variables["body"]
 	if text == "" {
 		text = n.Template
+	}
+	if u := n.Variables["ack_url"]; u != "" {
+		text += "\n\n[Acknowledge](" + u + ")"
 	}
 	payload := map[string]any{"@type": "MessageCard", "@context": "http://schema.org/extensions", "summary": "Zyvor Relay", "themeColor": "0076D7", "title": n.Variables["title"], "text": text}
 	b, _ := json.Marshal(payload)
@@ -520,6 +533,10 @@ func (p *NtfyProvider) Send(ctx context.Context, n domain.NotificationAttempt) (
 	}
 	req.Header.Set("Title", title)
 	req.Header.Set("Tags", "warning")
+	if u := n.Variables["ack_post_url"]; u != "" {
+		// ntfy's own http action: the phone POSTs straight to Relay when the button is tapped.
+		req.Header.Set("Actions", "http, Acknowledge, "+u+", method=POST, clear=true")
+	}
 	req.Header.Set("Idempotency-Key", n.IdempotencyKey)
 	c := p.Client
 	if c == nil {

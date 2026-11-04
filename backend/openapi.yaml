@@ -420,6 +420,37 @@ paths:
       summary: End a silence now (it stays on record)
       parameters: [{in: path, name: id, required: true, schema: {type: string}}]
       responses: {'200': {description: The silence}, '404': {description: Not found}}
+  /r/ack:
+    get:
+      summary: Confirm page for a notification's acknowledge link (no authentication; the link is the credential)
+      description: |
+        Shows what the link is for and a button. It never acknowledges: mail scanners, chat unfurlers and
+        browsers prefetch links with GET, and a GET that acted would silence a page nobody had read.
+      parameters: [{in: query, name: t, required: true, schema: {type: string}}]
+      security: []
+      responses: {'200': {description: HTML confirm page}, '400': {description: Link invalid or expired}, '404': {description: Event gone}}
+  /v1/reply/ack:
+    post:
+      summary: Acknowledge the event a signed notification link names (no authentication; the link is the credential)
+      description: |
+        The token (`t`, in the query or a form field) is an HMAC-signed claim of tenant, event, recipient and
+        expiry (24 h). It can only acknowledge: it cannot approve or reject an action. Enabled only when
+        `RELAY_JWT_SECRET` is set to a non-default value of at least 16 characters. Answers a form post with
+        an HTML page and anything else (for example an ntfy action button) with JSON.
+      parameters: [{in: query, name: t, required: false, schema: {type: string}}]
+      security: []
+      responses: {'200': {description: '`acknowledged` is false when it was already acknowledged or the event is finished'}, '400': {description: Link invalid or expired}, '404': {description: Event gone}, '429': {description: Rate limited}}
+  /v1/inbound/sms:
+    post:
+      summary: Inbound SMS reply (Twilio-style form post) that acknowledges a page
+      description: |
+        Off unless `RELAY_SMS_AUTH_TOKEN` is set. The request must carry a valid `X-Twilio-Signature` over the
+        public URL (`RELAY_PUBLIC_BASE_URL` plus path and query) and the form fields; the tenant is the signed
+        `?tenant=` query. The sender's number must belong to a contact who was paged for the event. Reply
+        `ACK`, or `ACK <code>` when more than one page is open. Only acknowledges. Answers with TwiML.
+      parameters: [{in: query, name: tenant, required: false, schema: {type: string}}]
+      security: []
+      responses: {'200': {description: TwiML reply}, '403': {description: Signature invalid}, '404': {description: SMS replies are not enabled}}
   /v1/inhibitions:
     get:
       summary: List inhibition rules
