@@ -35,8 +35,8 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: "1.27"
       - name: Apply migrations
@@ -66,8 +66,8 @@ jobs:
   frontend:
     runs-on: [self-hosted, Linux, X64, relay-ci]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -83,11 +83,11 @@ jobs:
     env:
       E2E_PORT: "18755"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: "1.27"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Build and run smoke + matrix + UX API
@@ -128,8 +128,8 @@ jobs:
     # here, and scripts/sdk-test.sh (in e2e-api) drives all three SDKs against a real relay.
     runs-on: [self-hosted, Linux, X64, relay-ci]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: TypeScript SDK
@@ -144,11 +144,11 @@ jobs:
     env:
       E2E_UI_PORT: "18756"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: "1.27"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -162,7 +162,7 @@ jobs:
         run: ./scripts/e2e-ui.sh
       - name: Upload Playwright report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
@@ -173,7 +173,7 @@ jobs:
   k8s-yaml:
     runs-on: [self-hosted, Linux, X64, relay-ci]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate Kubernetes YAML
         run: |
           # System Python + a throwaway venv (setup-python has no build for this OS image).
