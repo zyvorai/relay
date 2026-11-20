@@ -4,7 +4,6 @@ Zyvor Relay is available under an annual **enterprise subscription** for product
 
 | Plan | What you get | Coverage |
 |------|--------------|----------|
-| Community | Evaluation and non-production use, where the licence allows it | Community resources |
 | Professional | Entry edition, updates and upgrades | Business hours, next-business-day critical response |
 | Enterprise | Advanced edition, updates and upgrades | Priority business hours, four-business-hour critical response |
 | Premium | Contracted enterprise scope and critical escalation | 24x7 critical intake, one-hour initial response target |
