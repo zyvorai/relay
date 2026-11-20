@@ -9,9 +9,22 @@ Zyvor Relay is available under an annual **enterprise subscription** for product
 | Enterprise | Advanced edition, updates and upgrades | Priority business hours, four-business-hour critical response |
 | Premium | Contracted enterprise scope and critical escalation | 24x7 critical intake, one-hour initial response target |
 
-Priced per site, with an annual minimum. 
+## Prices
 
-Rates are quoted by Zyvor: contact [sales@zyvor.dev](mailto:sales@zyvor.dev).
+Priced per device per year on one edge ladder, with an annual minimum.
+
+| Devices | USD, excl. tax (outside India) | India, INR incl. 18% GST |
+|---------|--------------------------------|--------------------------|
+| 1-999 | USD 18 per device per year | INR 1,784 per device per year |
+| 1,000-9,999 | USD 12 per device per year | INR 1,189 per device per year |
+| 10,000 and above | USD 8 per device per year | INR 793 per device per year |
+| Annual minimum | USD 5,000 | INR 495,600 |
+
+Minimums are annual contract values and apply after discounts.
+
+Prices: INR incl. 18% GST in India; US dollars excl. tax elsewhere (VAT, GST or sales tax added where applicable). Standard orders: pay online with Razorpay (UPI, card, netbanking). Bigger orders, team and volume orders, and customers outside India: we send a US-dollar invoice and you pay through Skydo (international bank transfer, or card/ACH through a secure Skydo link). Custom pricing: contact [sales@zyvor.dev](mailto:sales@zyvor.dev).
+
+Trial: a 30-day trial is available for the paid production licence and support, with soft enforcement (nothing is disabled and no data is lost when it ends). Buy / get a quote: [zyvor.dev/buy](https://zyvor.dev/buy).
 
 ## Terms
 
