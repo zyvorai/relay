@@ -1,7 +1,7 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 //
-// Zyvor Relay client for Node 18+ and modern runtimes. No dependencies.
+// Zyvor Relay client for Node 22+ and modern runtimes. No dependencies.
 //
 //   import { Relay } from './relay.mjs';
 //   const relay = new Relay('https://relay.example', process.env.RELAY_TOKEN);

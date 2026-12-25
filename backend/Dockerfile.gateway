@@ -5,7 +5,7 @@ FROM golang:1.27 AS build
 WORKDIR /src
 COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/action-gateway ./cmd/action-gateway
-FROM gcr.io/distroless/static-debian12:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=build /out/action-gateway /action-gateway
 USER nonroot:nonroot
 EXPOSE 8090
