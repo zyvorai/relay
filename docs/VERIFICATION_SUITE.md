@@ -32,11 +32,10 @@ How we prove **Zyvor Relay** works end-to-end — unit → API/UX → reliabilit
 
 Orchestrator: `scripts/verify-all.sh` (L0–L8).  
 Lab production posture: `scripts/lab-prod-all.sh` (requires Keycloak on lab + `scripts/lib/auth.sh`; notify via `lab-notify-deploy.sh`).  
-Latest lab sign-off: [TEST_RESULTS.md](../TEST_RESULTS.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).  
+Latest lab sign-off: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).  
 Browser console: L13, L15 (require Google Chrome/Chromium + Node).  
 Multi-tenancy (L14, L15): run manually against a target booted with `RELAY_SUPERADMIN_USER`/`PASSWORD` set — **not** chained into `verify-all.sh`/`lab-prod-all.sh` (L14 deliberately exhausts the login rate limit as its own check, which would 429 a script run immediately after it from the same source).  
 k3s durable path: `make deploy-edge-k8s`.  
-Fasal customer accommodation: [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md).  
 Decision backends (native vs Forge): [ARCHITECTURE.md](ARCHITECTURE.md#approval-backends-native-vs-forge).  
 Async notify / multi-queue: [ARCHITECTURE.md](ARCHITECTURE.md#async--multi-queue-notification-volume).
 
@@ -113,7 +112,7 @@ RELAY_TLS_INSECURE=1 BASE=https://<ephemeral-ip>:18080 ./scripts/chrome-ui-test.
 
 Demo auth: `demo` / `demo` when `RELAY_DEMO=true`.
 
-Example verified host: `operator@<ephemeral-ip>:30808` — see [TEST_RESULTS.md](../TEST_RESULTS.md).
+Example verified host: `operator@<ephemeral-ip>:30808`.
 
 ## Not in this suite
 

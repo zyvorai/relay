@@ -149,7 +149,7 @@ API: `GET /v1/auth/oidc/config` · `POST /v1/auth/oidc/callback` (code + PKCE) �
 | `FCM_BASE_URL` | Optional — override Google FCM host for lab stub (`http://127.0.0.1:18084`) |
 | `GOOGLE_TOKEN_URL` | Optional — token metadata URL for lab stub |
 
-Deploy helpers: `scripts/lab-notify-deploy.sh` · evidence: [TEST_RESULTS.md](../TEST_RESULTS.md).
+Deploy helpers: `scripts/lab-notify-deploy.sh`.
 
 ### Verification probe (production)
 
@@ -290,7 +290,7 @@ Releases are cut from `main` by pushing a version tag:
 git tag v1.2.3 && git push origin v1.2.3
 ```
 
-The `Release` workflow (self-hosted runner) then runs the backend tests, exports
+The `Release` workflow then runs the backend tests, exports
 the web console, cross-compiles `relay` (postgres build, console embedded) and
 `action-gateway`, the edge `relay-agent`, `relayctl` and the agent `relay-mcp` for linux/amd64 and linux/arm64, checks that the binaries report
 the tag via `--version`, pushes `ghcr.io/<owner>/relay` and

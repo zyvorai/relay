@@ -145,7 +145,7 @@ See also the **Planned** rows above.
 
 | Gap | Why open |
 |-----|----------|
-| Live FasalJet credentials | Customer-owned; adapter `FASALJET_MODE=live` + [FASALJET_WEEK2.md](FASALJET_WEEK2.md) |
+| Live FasalJet credentials | Customer-owned; adapter `FASALJET_MODE=live` |
 | HA Postgres / Patroni | Optional [k8s/ha/](../k8s/ha/); default edge = single PVC |
 | Per-process rate limiting is not shared across replicas | Fix before advertising multi-replica HA |
 | Contractual 99.99% SLO | Explicitly out — ops targets only: [OPERATIONAL_SLO.md](OPERATIONAL_SLO.md) |
@@ -159,4 +159,4 @@ OIDC browser redirect (Expo web) — PKCE + `/v1/auth/oidc/callback` when `RELAY
 - **Use neighbors** when you only need paging, generic workflows, or device twins without the full three-never loop.
 - **Compose**: Alertmanager/OnCall → webhook → Relay Accept → … → Action Gateway → telemetry probe.
 
-Related: [ARCHITECTURE.md](ARCHITECTURE.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) · [brand/](brand/)
+Related: [ARCHITECTURE.md](ARCHITECTURE.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [brand/](brand/)

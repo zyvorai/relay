@@ -5,10 +5,10 @@
 # Deploy lab notify stack on a remote host: Mailpit (SMTP) + notify catcher (SMS + FCM stub).
 # Usage:
 #   ./scripts/lab-notify-deploy.sh [HOST] [USER]
-# Defaults: 212.8.248.187 sus
+# No defaults: pass HOST and USER, or set LAB_HOST and LAB_USER.
 set -euo pipefail
-HOST="${1:-212.8.248.187}"
-USER="${2:-sus}"
+HOST="${1:-${LAB_HOST:?set LAB_HOST or pass it as the first argument}}"
+USER="${2:-${LAB_USER:?set LAB_USER or pass it as the second argument}}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REMOTE_DIR="${REMOTE_DIR:-.deployments/lab-notify}"
 

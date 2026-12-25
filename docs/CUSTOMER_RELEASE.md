@@ -7,7 +7,7 @@ Honest posture for sales and engineering. This is **not** a contractual SLO.
 | Posture | Status | Meaning |
 |---------|--------|---------|
 | **PoV Ready** | **Yes** | Edge VM / k3s demo with mock notify, stub controller, demo login; L0–L13 green |
-| **Lab Production Posture** | **Yes** (reference lab `<ephemeral-ip>`) | `RELAY_DEMO=false`, OIDC, Postgres, live action gateway + verify probe, live notify path (Mailpit + SMS/FCM catcher), chaos E1–E7, `lab-prod-all` **PASS=10** — [TEST_RESULTS.md](../TEST_RESULTS.md) |
+| **Lab Production Posture** | **Yes** (reference lab `<ephemeral-ip>`) | `RELAY_DEMO=false`, OIDC, Postgres, live action gateway + verify probe, live notify path (Mailpit + SMS/FCM catcher), chaos E1–E7, `lab-prod-all` **PASS=10** |
 | **Customer Production Ready** | **No** (until site checklist) | Real CA TLS, customer FasalJet/API creds, real Firebase/SMS/SMTP vendors, evidence signed on **their** edge |
 
 ## PoV Ready (ship today)
@@ -65,12 +65,10 @@ Vs open-source glue: [COMPARISON.md](COMPARISON.md). Brand: [brand/](brand/).
 ## Explicitly out of release claim
 
 - **Contractual** 99.99% (or any MSA-backed) availability — see [OPERATIONAL_SLO.md](OPERATIONAL_SLO.md)  
-- Live FasalJet **customer credentials** (adapter supports `FASALJET_MODE=live`; Week-2: [FASALJET_WEEK2.md](FASALJET_WEEK2.md))  
+- Live FasalJet **customer credentials** (adapter supports `FASALJET_MODE=live`)  
 - Multi-AZ Patroni / HA Postgres as **default** edge deploy (example only under [k8s/ha/](../k8s/ha/))  
 - AgentOps POC — not part of Relay customer deploy readiness  
 
 OIDC browser redirect + PKCE is supported in the Expo web console when `RELAY_OIDC_REDIRECT_URI` is set; native still uses paste-token exchange.
 
-**Fasal weeks:** [FASAL_PILOT_WEEKS.md](FASAL_PILOT_WEEKS.md)
-
-Related: [PRODUCT_CHECKLIST.md](PRODUCT_CHECKLIST.md) · [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) · [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) · [TEST_RESULTS.md](../TEST_RESULTS.md)
+Related: [PRODUCT_CHECKLIST.md](PRODUCT_CHECKLIST.md) · [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md)

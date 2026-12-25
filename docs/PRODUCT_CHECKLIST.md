@@ -77,7 +77,7 @@ On-prem / edge reliability control plane. Cloud is optional.
 | Posture | Status |
 |---------|--------|
 | **PoV Ready** | **Yes** — mock/stub adapters, demo login, L0–L13 lab green |
-| **Lab Production Posture** | **Yes** — Zyvor `212` lab; [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [TEST_RESULTS.md](../TEST_RESULTS.md) |
+| **Lab Production Posture** | **Yes** — Zyvor reference lab; [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) |
 | **Customer Production Ready** | **No** until site P0 + signed evidence — [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) |
 
 Site-level chaos and HA Postgres remain customer hardening gates — [RELIABILITY_TEST_PLAN.md](RELIABILITY_TEST_PLAN.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).

@@ -3,7 +3,7 @@
 **Repo engineering for self-serve / remote customer config: complete.**
 **Multi-tenancy (registry, per-tenant dispatch isolation, superadmin, category-scoped deploy/purge, admin audit trail): complete.** See [MULTI_TENANCY.md](MULTI_TENANCY.md).
 **Token revocation, rate limiting, and frontend test coverage for the multi-tenancy work: complete.** See [SECURITY.md](SECURITY.md).
-**Zyvor reference lab production posture: signed off** — [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [TEST_RESULTS.md](../TEST_RESULTS.md).
+**Zyvor reference lab production posture: signed off** — [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).
 
 See [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md).
 
@@ -29,7 +29,7 @@ Customer-owned only (they configure via Settings + their IT):
 | Env | Notify |
 |-----|--------|
 | PoV (`RELAY_DEMO=true`) | In-process mocks |
-| Zyvor lab `212` | Mailpit SMTP + SMS webhook + FCM stub — `scripts/lab-notify-deploy.sh` |
+| Zyvor reference lab | Mailpit SMTP + SMS webhook + FCM stub — `scripts/lab-notify-deploy.sh` |
 | Customer production | Real vendor endpoints in Settings / env |
 
 ## Lab Act / Verify / gateway (done without customer secrets)

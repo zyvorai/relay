@@ -1,5 +1,5 @@
 # Weekly dependency updates, grouped so a run opens a few PRs rather than dozens.
-# CI runs on the self-hosted runner, so every update is tested before merge.
+# Every update is tested by CI before merge.
 version: 2
 updates:
   - package-ecosystem: gomod

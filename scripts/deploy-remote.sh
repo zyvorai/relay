@@ -16,12 +16,12 @@
 #                       through as-set instead of forcing demo/mock defaults.
 #                       Without --prod, behavior is unchanged (demo/PoV profile).
 #
-# Auth: SSH keys (BatchMode). Prefer: ssh-copy-id sus@host
+# Auth: SSH keys (BatchMode). Prefer: ssh-copy-id user@host
 #
 # Usage:
 #   ./scripts/deploy-remote.sh <host> <user> [options]
-#   ./scripts/deploy-remote.sh sus@80.79.5.173 --quick --build-local
-#   make deploy-remote H=80.79.5.173 U=sus
+#   ./scripts/deploy-remote.sh user@host --quick --build-local
+#   make deploy-remote H=<host> U=<user>
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
@@ -69,14 +69,14 @@ while [ $# -gt 0 ]; do
 done
 
 TARGET_HOST="${POSITIONAL[0]:-}"
-TARGET_USER="${POSITIONAL[1]:-sus}"
+TARGET_USER="${POSITIONAL[1]:-${DEPLOY_SSH_USER:-}}"
 
 if [[ -n "${TARGET_HOST}" && "${TARGET_HOST}" == *"@"* ]]; then
   TARGET_USER="${TARGET_HOST%%@*}"
   TARGET_HOST="${TARGET_HOST#*@}"
 fi
 
-[[ -n "${TARGET_HOST}" ]] || { usage; exit 1; }
+[[ -n "${TARGET_HOST}" && -n "${TARGET_USER}" ]] || { usage; exit 1; }
 
 REMOTE="${TARGET_USER}@${TARGET_HOST}"
 # Prefer host options from ~/.ssh/config (ControlMaster / IdentityFile).
@@ -149,8 +149,7 @@ print_banner() {
 
 # Gates on scripts/check-prod-config.sh, entirely locally, before we ever SSH
 # to the target. Without --prod this is a no-op reminder — deploy-remote.sh's
-# default profile is demo/PoV (see start_and_verify_remote), matching how
-# docs/FASAL_ACCOMMODATION.md's Week-0 rollout uses this script today.
+# default profile is demo/PoV (see start_and_verify_remote).
 check_prod_config() {
   if ! $PROD_MODE; then
     warn "Demo/PoV profile — pass --prod to gate production config (scripts/check-prod-config.sh)"
@@ -333,7 +332,8 @@ else
   # PoV/demo deploys seed one tenant so demo login and smoke tests work out of the box.
   export RELAY_TENANT="${RELAY_TENANT:-fasal-demo}"
 fi
-export RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-remote-demo-change-me}"
+# No published fallback: without RELAY_JWT_SECRET each deploy gets a random signing key.
+export RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-$(openssl rand -hex 32)}"
 export RELAY_ADDR=":${RELAY_PORT}"
 # Prod: leave RELAY_TENANT as-set (may be empty for superadmin-only boot).
 if [[ "${PROD_MODE:-false}" == "true" ]]; then

@@ -5,7 +5,7 @@
 // Headless Chrome operator-console regression (L13).
 // Requires: puppeteer-core + Google Chrome/Chromium on PATH or CHROME env.
 //
-//   BASE=https://212.8.248.187:18080 ./scripts/chrome-ui-test.sh
+//   BASE=https://<lab-host>:18080 ./scripts/chrome-ui-test.sh
 
 import { createRequire } from 'module';
 import fs from 'fs';

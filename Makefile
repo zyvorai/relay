@@ -1,4 +1,4 @@
-.PHONY: e2e-ui runner-health test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix fasal-scenarios decision-backend-scenarios fasal-pdfs notify-flood deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres compose-fasal-pubsub
+.PHONY: e2e-ui test test-postgres backend frontend run zip postgres-up smoke-postgres reliability-matrix fasal-scenarios decision-backend-scenarios notify-flood deploy-validate deploy-remote deploy-k8s deploy-edge-k8s verify verify-postgres verify-remote compose-up compose-postgres compose-fasal-pubsub
 
 test:
 	cd backend && go test ./...
@@ -7,10 +7,6 @@ test:
 # Browser e2e for the console (builds console + relay, runs Playwright in Chrome)
 e2e-ui:
 	./scripts/e2e-ui.sh
-
-# Read-only health check of the self-hosted CI runner (needs gh + ssh)
-runner-health:
-	./scripts/runner-health.sh
 
 test-postgres: postgres-up
 	cd backend && go test -tags postgres ./...
@@ -28,9 +24,6 @@ decision-backend-scenarios:
 	chmod +x scripts/decision-backend-scenarios.sh
 	./scripts/decision-backend-scenarios.sh
 
-fasal-pdfs:
-	node scripts/build-fasal-pdfs.mjs
-
 notify-flood:
 	chmod +x scripts/notify-flood.sh
 	COUNT=$${COUNT:-100} ./scripts/notify-flood.sh
@@ -39,9 +32,9 @@ verify-postgres:
 	chmod +x scripts/verify-all.sh
 	WITH_POSTGRES=1 ./scripts/verify-all.sh
 
-# Deploy + verify on edge/on-prem host. Example: make verify-remote H=192.168.1.50 U=sus
+# Deploy + verify on edge/on-prem host. Example: make verify-remote H=<host> U=<user>
 H ?=
-U ?= sus
+U ?=
 verify-remote:
 	chmod +x scripts/verify-all.sh scripts/deploy-remote.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh
 	WITH_REMOTE=1 REMOTE_HOST="$(H)" REMOTE_USER="$(U)" ./scripts/verify-all.sh
@@ -73,7 +66,7 @@ deploy-k8s:
 	chmod +x scripts/deploy-k8s.sh
 	./scripts/deploy-k8s.sh $(CMD)
 
-# Edge / on-prem SSH deploy. Example: make deploy-remote H=192.168.1.50 U=sus
+# Edge / on-prem SSH deploy. Example: make deploy-remote H=<host> U=<user>
 deploy-remote:
 	chmod +x scripts/deploy-remote.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh
 	./scripts/deploy-remote.sh "$(H)" "$(U)" --quick --build-local
@@ -89,7 +82,7 @@ compose-up:
 compose-postgres:
 	docker compose --profile postgres up -d --build postgres relay-postgres
 
-# On-prem Pub/Sub-compatible gateway for Fasal. See docs/FASAL_PUBSUB_GATEWAY.md
+# On-prem Pub/Sub-compatible gateway for Fasal. See examples/fasal-pubsub-gateway/README.md
 compose-fasal-pubsub:
 	docker compose --profile fasal-pubsub up -d --build relay fasal-pubsub-gateway
 

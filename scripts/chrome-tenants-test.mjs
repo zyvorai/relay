@@ -11,7 +11,7 @@
 // without clobbering others, Purge's confirm dialog works end to end.
 //
 //   RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=... \
-//   BASE=https://212.8.248.187:8443 node scripts/chrome-tenants-test.mjs
+//   BASE=https://<lab-host>:8443 node scripts/chrome-tenants-test.mjs
 //
 // CHECK_TENANTS (default "demo,sensors") — comma-separated tenant ids that
 // must all be present in the list. EDIT_TENANT (default "sensors") — the

@@ -1,6 +1,6 @@
 # Customer deployment checklist — Zyvor Relay
 
-**Posture:** PoV Ready **Yes** · Lab Production Posture **Yes** (Zyvor `212` lab) · Customer Production Ready **No** until every **P0** below is green **on the customer site**.
+**Posture:** PoV Ready **Yes** · Lab Production Posture **Yes** (Zyvor reference lab) · Customer Production Ready **No** until every **P0** below is green **on the customer site**.
 
 **Remote handoff:** Zyvor does not need an on-site visit for Relay configuration — admins use console **Settings**.  
 Guide: [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) · Full UX knobs: [UX_SETTINGS.md](UX_SETTINGS.md) · Honesty: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md)
@@ -78,7 +78,7 @@ Token revocation (logout invalidates immediately) and rate limiting (login/event
 - [ ] Action targets have **no** `mock://` (env or **Settings → Act**)
 - [ ] Points at Action Gateway or [examples/fasaljet-adapter](../examples/fasaljet-adapter) with `FASALJET_MODE=live`
 - [ ] Duplicate `Idempotency-Key` does not double-actuate (staging smoke)
-- [ ] Follow [FASALJET_WEEK2.md](FASALJET_WEEK2.md) for credentials (customer-owned)
+- [ ] Obtain the controller credentials (customer-owned); adapter: [examples/fasaljet-adapter](../examples/fasaljet-adapter)
 
 ### 7. Console Settings (admin)
 
@@ -136,7 +136,7 @@ Token revocation (logout invalidates immediately) and rate limiting (login/event
 
 ## Fasal.co pilot weeks
 
-See [FASAL_PILOT_WEEKS.md](FASAL_PILOT_WEEKS.md):
+Pilot exit criteria:
 
 | Week | Outcome |
 |------|---------|
@@ -155,6 +155,5 @@ See [FASAL_PILOT_WEEKS.md](FASAL_PILOT_WEEKS.md):
 | [config/customer.env.example](../config/customer.env.example) | Production env template |
 | [scripts/check-prod-config.sh](../scripts/check-prod-config.sh) | Fail-closed gate |
 | [scripts/customer-ready.sh](../scripts/customer-ready.sh) | Gate + remaining checklist printout |
-| [FASAL_ACCOMMODATION.md](FASAL_ACCOMMODATION.md) | Domain integration |
 | [runbooks/DLQ.md](runbooks/DLQ.md) | Operator DLQ procedure |
 | [ATLAS_STORAGE.md](ATLAS_STORAGE.md) | Optional Atlas PVC + volume backups for Postgres |

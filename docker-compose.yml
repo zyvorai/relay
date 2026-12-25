@@ -101,7 +101,7 @@ services:
   # no Authorization header of its own; net/http supplies Basic auth
   # automatically for URL userinfo) — the username can be anything:
   #   RELAY_ACTION_TARGETS=farm-controller=http://gateway:local-demo-only@fasal-pubsub-gateway:7080/v1/actions
-  # See docs/FASAL_PUBSUB_GATEWAY.md.
+  # See examples/fasal-pubsub-gateway/README.md.
   fasal-pubsub-gateway:
     profiles: ["fasal-pubsub"]
     build:

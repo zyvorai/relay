@@ -11,7 +11,7 @@ WITH_POSTGRES="${WITH_POSTGRES:-0}"
 WITH_E2E="${WITH_E2E:-1}"
 WITH_REMOTE="${WITH_REMOTE:-0}"
 REMOTE_HOST="${REMOTE_HOST:-}"
-REMOTE_USER="${REMOTE_USER:-sus}"
+REMOTE_USER="${REMOTE_USER:-}"
 KEEP_RELAY="${KEEP_RELAY:-0}"
 
 PASS=0
@@ -120,8 +120,8 @@ fi
 
 if [[ "$WITH_REMOTE" == "1" ]]; then
   section "L8  Remote deploy + verify"
-  if [[ -z "$REMOTE_HOST" ]]; then
-    echo "REMOTE_HOST required for L8"
+  if [[ -z "$REMOTE_HOST" || -z "$REMOTE_USER" ]]; then
+    echo "REMOTE_HOST and REMOTE_USER required for L8"
     record "L8 remote deploy" FAIL
   else
     if ./scripts/deploy-remote.sh "$REMOTE_HOST" "$REMOTE_USER" --quick --build-local; then

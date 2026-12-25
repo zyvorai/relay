@@ -56,8 +56,7 @@ func TestPublishMapsToRelayEvent(t *testing.T) {
 }
 
 // TestPublishAllCatalogEventTypes proves every entry in the fixed Fasal
-// catalog (docs/FASAL_ACCOMMODATION.md #4.1/#4.2 in tt/relay, mirrored in
-// fasalCatalog) maps correctly — not just the one representative type
+// catalog (fasalCatalog) maps correctly — not just the one representative type
 // (irrigation.required) every other test/live check exercises. Publish
 // doesn't gate on catalog membership, so this also covers topics outside
 // the fixed list behaving the same way.

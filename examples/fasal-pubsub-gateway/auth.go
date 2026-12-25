@@ -28,7 +28,7 @@ type gatewayAuth struct {
 // HTTPExecutor) sends no Authorization header at all and has no config for
 // one — but net/http automatically sends Basic auth for userinfo embedded in
 // a target URL, so RELAY_ACTION_TARGETS=farm-controller=http://gateway:<token>@host:7080/v1/actions
-// authenticates with zero changes to Relay. See docs/FASAL_PUBSUB_GATEWAY.md.
+// authenticates with zero changes to Relay.
 func (a gatewayAuth) httpMiddleware(next http.Handler) http.Handler {
 	if a.token == "" {
 		return next

@@ -14,11 +14,10 @@
 | Export Settings → env | `GET /v1/settings/env` · `scripts/export-settings-env.sh` |
 | OIDC-aware lab scripts | `scripts/lib/auth.sh` · `scripts/lab-prod-all.sh` |
 | Lab live notify stack | `scripts/lab-notify-deploy.sh` (Mailpit + SMS/FCM catcher) |
-| FasalJet adapter | `examples/fasaljet-adapter` + [FASALJET_WEEK2.md](FASALJET_WEEK2.md) |
+| FasalJet adapter | `examples/fasaljet-adapter` |
 | Atlas PVC/backup (optional) | [ATLAS_STORAGE.md](ATLAS_STORAGE.md) |
 | Evidence blank | [RELIABILITY_EVIDENCE_TEMPLATE.md](RELIABILITY_EVIDENCE_TEMPLATE.md) |
 | DLQ runbook | [runbooks/DLQ.md](runbooks/DLQ.md) |
-| Pilot weeks | [FASAL_PILOT_WEEKS.md](FASAL_PILOT_WEEKS.md) |
 
 ## Remote sequence (customer performs)
 

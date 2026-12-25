@@ -18,7 +18,7 @@
 #
 # Usage:
 #   RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=... \
-#   RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:8443 ./scripts/multi-tenancy-test.sh
+#   RELAY_TLS_INSECURE=1 BASE=https://<lab-host>:8443 ./scripts/multi-tenancy-test.sh
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
 source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"

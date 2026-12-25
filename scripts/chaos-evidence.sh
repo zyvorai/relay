@@ -2,7 +2,7 @@
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: Apache-2.0
 # Chaos / reliability evidence E1–E7 against a live Relay (lab).
-# Usage: RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chaos-evidence.sh
+# Usage: RELAY_TLS_INSECURE=1 BASE=https://<lab-host>:18080 ./scripts/chaos-evidence.sh
 # Optional: RELAY_SSH=user@host RELAY_SSH_UNIT=relay  for E1 process kill
 # Writes markdown rows to stdout; fill docs/RELIABILITY_EVIDENCE.md from the run.
 set -euo pipefail

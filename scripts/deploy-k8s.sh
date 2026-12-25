@@ -21,6 +21,7 @@ Commands:
 
 Environment:
   IMAGE           Container image reference
+  RELAY_JWT_SECRET  Token signing key, required for apply
   NAMESPACE       Kubernetes namespace (default zyvor-relay)
   RELAY_BASE_URL  Target for smoke (default http://127.0.0.1:\${RELAY_PORT}, see config/ports.yaml)
 EOF
@@ -32,6 +33,7 @@ cmd_build() {
 }
 
 cmd_apply() {
+  : "${RELAY_JWT_SECRET:?set RELAY_JWT_SECRET (for example: openssl rand -hex 32)}"
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   cp -R "$ROOT/k8s/." "$tmp/"
@@ -46,6 +48,7 @@ cmd_apply() {
       "$f"
     rm -f "${f}.bak"
   done
+  JWT="$RELAY_JWT_SECRET" awk '{i=index($0,"__RELAY_JWT_SECRET__"); if(i) $0=substr($0,1,i-1) ENVIRON["JWT"] substr($0,i+20); print}' "$ROOT/k8s/secret.yaml" >"$tmp/secret.yaml"
   kubectl apply -k "$tmp"
   echo "Applied kustomization to cluster (namespace ${NAMESPACE})"
 }

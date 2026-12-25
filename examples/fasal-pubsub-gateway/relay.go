@@ -13,7 +13,6 @@ import (
 )
 
 // RelayEvent mirrors backend/internal/domain.Event's JSON shape for POST /v1/events
-// (see docs/FASAL_ACCOMMODATION.md #5 Step A).
 type RelayEvent struct {
 	Type           string         `json:"type"`
 	Source         string         `json:"source,omitempty"`
