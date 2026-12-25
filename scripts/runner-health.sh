@@ -14,7 +14,7 @@ set -uo pipefail
 
 REPO="${RUNNER_REPO:-zyvorai/relay}"
 RUNNER_NAME="${RUNNER_NAME:-dev-relay-ci}"
-RUNNER_SSH="${RUNNER_SSH:-sus@212.8.248.187}"
+RUNNER_SSH="${RUNNER_SSH:?set RUNNER_SSH to user@runner-host}"
 SERVICE="${RUNNER_SERVICE:-actions.runner.zyvorai-relay.dev-relay-ci.service}"
 DISK_WARN="${DISK_WARN:-90}"   # % used on / that triggers a warning
 DISK_FAIL="${DISK_FAIL:-95}"   # % used on / that fails the check

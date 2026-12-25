@@ -20,7 +20,7 @@ Companions: **relay-pubsub** (Pub/Sub + Action Gateway) · **relay-edge** (stamp
 node scripts/customer-docs/build-customer-pdfs.mjs
 ```
 
-Output lands in [`pdf/`](pdf/):
+Output lands in `pdf/`:
 
 - `Zyvor-Relay-Customer-README.pdf`
 - `Zyvor-Relay-Getting-Started.pdf`

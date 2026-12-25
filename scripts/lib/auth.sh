@@ -4,10 +4,10 @@
 # Obtain a Relay JWT: RELAY_AUTH_TOKEN, demo login, or Keycloak OIDC exchange.
 #
 # Lab prod (demo=false):
-#   KEYCLOAK_SSH=sus@212.8.248.187 \
-#   KEYCLOAK_ISSUER=http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome \
-#   KEYCLOAK_OPERATOR_USER=app-admin KEYCLOAK_OPERATOR_PASSWORD=AppAdmin@321 \
-#   BASE=https://212.8.248.187:18080 RELAY_TLS_INSECURE=1 \
+#   KEYCLOAK_SSH=<user>@<lab-host> \
+#   KEYCLOAK_ISSUER=http://auth.<lab-host>.nip.io:30591/realms/relay-chrome \
+#   KEYCLOAK_OPERATOR_USER=app-admin KEYCLOAK_OPERATOR_PASSWORD=<password> \
+#   BASE=https://<lab-host>:18080 RELAY_TLS_INSECURE=1 \
 #   source scripts/lib/auth.sh && relay_auth_setup
 
 _relay_curl() {
@@ -43,7 +43,11 @@ relay_auth_token() {
   fi
 
   local user="${KEYCLOAK_OPERATOR_USER:-app-admin}"
-  local pass="${KEYCLOAK_OPERATOR_PASSWORD:-AppAdmin@321}"
+  local pass="${KEYCLOAK_OPERATOR_PASSWORD:-}"
+  if [[ -z "$pass" ]]; then
+    echo "relay_auth_token: set KEYCLOAK_OPERATOR_PASSWORD" >&2
+    return 1
+  fi
   local client="${KEYCLOAK_CLIENT_ID:-zyvor-relay}"
   local kc_resp id_token
 

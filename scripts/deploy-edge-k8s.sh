@@ -8,12 +8,12 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 source "${SCRIPT_DIR}/lib/ports.sh"
 TARGET_HOST="${1:-}"
-TARGET_USER="${2:-sus}"
+TARGET_USER="${2:-${DEPLOY_SSH_USER:-}}"
 
 if [[ -n "${TARGET_HOST}" && "${TARGET_HOST}" == *"@"* ]]; then
   TARGET_USER="${TARGET_HOST%%@*}"; TARGET_HOST="${TARGET_HOST#*@}"
 fi
-[[ -n "${TARGET_HOST}" ]] || { echo "Usage: $0 <host> [user]"; exit 1; }
+[[ -n "${TARGET_HOST}" && -n "${TARGET_USER}" ]] || { echo "Usage: $0 <host> <user>  (or set DEPLOY_SSH_USER)"; exit 1; }
 
 REMOTE="${TARGET_USER}@${TARGET_HOST}"
 SSH=(ssh -o BatchMode=yes -o LogLevel=ERROR -o ConnectTimeout=30)
@@ -65,6 +65,7 @@ info "Render hostPath overlay and apply to k3s"
   RELAY_OIDC_ISSUER="${RELAY_OIDC_ISSUER:-}" RELAY_OIDC_CLIENT_ID="${RELAY_OIDC_CLIENT_ID:-}" \
   RELAY_OIDC_REDIRECT_URI="${RELAY_OIDC_REDIRECT_URI:-}" RELAY_OIDC_ROLE_CLAIM="${RELAY_OIDC_ROLE_CLAIM:-}" \
   RELAY_OIDC_ADMIN_GROUPS="${RELAY_OIDC_ADMIN_GROUPS:-}" RELAY_OIDC_OPERATOR_GROUPS="${RELAY_OIDC_OPERATOR_GROUPS:-}" \
+  RELAY_JWT_SECRET="${RELAY_JWT_SECRET:-}" \
   bash <<'REMOTE'
 set -euo pipefail
 KUBECTL="sudo k3s kubectl"
@@ -103,7 +104,9 @@ $KUBECTL -n zyvor-relay create configmap postgres-init \
 $KUBECTL apply -f k8s/namespace.yaml
 $KUBECTL apply -f k8s/serviceaccount.yaml
 $KUBECTL apply -f k8s/configmap.yaml
-$KUBECTL apply -f k8s/secret.yaml
+# Use the caller's signing key, or a random one. Never a value published in this repository.
+JWT="${RELAY_JWT_SECRET:-$(openssl rand -hex 32)}"
+JWT="$JWT" awk '{i=index($0,"__RELAY_JWT_SECRET__"); if(i) $0=substr($0,1,i-1) ENVIRON["JWT"] substr($0,i+20); print}' k8s/secret.yaml | $KUBECTL apply -f -
 # Ports come from config/ports.yaml (overridable via RELAY_PORT / ACTION_GATEWAY_PORT env)
 $KUBECTL -n zyvor-relay patch configmap relay-config --type merge -p "$(cat <<EOF
 {"data":{"RELAY_ADDR":":${RELAY_PORT}","RELAY_ACTION_TARGETS":"farm-controller=http://action-gateway.zyvor-relay.svc:${ACTION_GATEWAY_PORT}/v1/actions"}}

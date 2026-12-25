@@ -9,7 +9,7 @@
 #
 # Usage:
 #   RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=... \
-#   RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:8443 ./scripts/chrome-tenants-test.sh
+#   RELAY_TLS_INSECURE=1 BASE=https://<lab-host>:8443 ./scripts/chrome-tenants-test.sh
 #
 # Installs puppeteer-core into scripts/.chrome-ui-deps on first run (shared
 # with chrome-ui-test.sh — same dependency, not reinstalled twice).

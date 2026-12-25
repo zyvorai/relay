@@ -27,7 +27,7 @@ SPDX-License-Identifier: Apache-2.0
 |----------|----------|
 | `backend/`, `agentops/`, `examples/`, `frontend/` sources | Markdown under `docs/` |
 | Scripts under `scripts/` | `node_modules/`, `.chrome-ui-deps/` |
-| Presentation HTML under `docs/presentations/` | Generated webui embed build artifacts (gitignored) |
+| Presentation decks | Generated webui embed build artifacts (gitignored) |
 
 Some older scripts list SPDX before Copyright — both orders are acceptable.
 

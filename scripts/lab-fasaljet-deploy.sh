@@ -7,8 +7,8 @@
 #
 # Usage: ./scripts/lab-fasaljet-deploy.sh [HOST] [USER]
 set -euo pipefail
-HOST="${1:-212.8.248.187}"
-USER="${2:-sus}"
+HOST="${1:-${LAB_HOST:?set LAB_HOST or pass it as the first argument}}"
+USER="${2:-${LAB_USER:?set LAB_USER or pass it as the second argument}}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 REMOTE_DIR="${REMOTE_DIR:-.deployments/fasaljet-adapter}"
 ADDR="${FASALJET_STUB_ADDR:-:18091}"

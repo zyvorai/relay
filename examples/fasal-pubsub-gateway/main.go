@@ -4,11 +4,11 @@
 // Command fasal-pubsub-gateway is an on-prem Google Pub/Sub-protocol-compatible
 // gateway in front of Zyvor Relay, for customers (Fasal) whose tooling is
 // already built against Pub/Sub semantics with no real Google Cloud project
-// involved. See docs/FASAL_PUBSUB_GATEWAY.md.
+// involved. See README.md in this directory.
 //
 // Inbound (Fasal publishes -> Relay events): the topic name a message is
 // published to IS the Relay event type (e.g. "irrigation.required"); message
-// attributes/data map onto docs/FASAL_ACCOMMODATION.md #5 Step A's event
+// attributes/data map onto Relay's event
 // schema, and each publish becomes a POST /v1/events call.
 //
 // Outbound (Relay actions -> Fasal pulls): this binary also implements
@@ -30,9 +30,8 @@ import (
 	"google.golang.org/grpc"
 )
 
-// fasalCatalog is the fixed set of inbound event types from
-// docs/FASAL_ACCOMMODATION.md #4.1 (critical, action-gated) and #4.2
-// (advisory, notify-only). Topic name == Relay event type.
+// fasalCatalog is the fixed set of inbound event types: critical
+// (action-gated) and advisory (notify-only). Topic name == Relay event type.
 var fasalCatalog = []string{
 	"irrigation.required",
 	"soil.moisture.critical",

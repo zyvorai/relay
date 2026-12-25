@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: Apache-2.0
-# Drives the full Fasal event catalog (docs/FASAL_ACCOMMODATION.md #4.1/#4.2)
+# Drives the full Fasal event catalog
 # through examples/fasal-pubsub-gateway's REST publish endpoint and Relay's
 # real API, proving every catalog entry — not just irrigation.required, the
 # only one any prior manual/live check exercised — routes to the correct

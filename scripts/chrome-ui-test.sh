@@ -4,7 +4,7 @@
 #
 # L13 — headless Chrome operator-console regression.
 # Usage:
-#   RELAY_TLS_INSECURE=1 BASE=https://212.8.248.187:18080 ./scripts/chrome-ui-test.sh
+#   RELAY_TLS_INSECURE=1 BASE=https://<lab-host>:18080 ./scripts/chrome-ui-test.sh
 #
 # Installs puppeteer-core into scripts/.chrome-ui-deps on first run (local only).
 set -euo pipefail

@@ -10,29 +10,29 @@
 #   ./scripts/keycloak-bootstrap.sh [--verify]
 #
 # Env:
-#   KEYCLOAK_URL              default http://175.110.122.71:30180
+#   KEYCLOAK_URL              required, no default
 #   KEYCLOAK_ADMIN_USER       default admin
-#   KEYCLOAK_ADMIN_PASSWORD   default Admin@321
+#   KEYCLOAK_ADMIN_PASSWORD   required, no default
 #   KEYCLOAK_REALM            default relay-chrome
 #   KEYCLOAK_CLIENT_ID        default zyvor-relay
 #   KEYCLOAK_OPERATOR_USER    default operator
-#   KEYCLOAK_OPERATOR_PASSWORD default Operator@321
+#   KEYCLOAK_OPERATOR_PASSWORD required, no default
 #   KEYCLOAK_ADMIN_APP_USER      default app-admin (Relay relay-admins group, distinct
 #                                 from KEYCLOAK_ADMIN_USER which logs into Keycloak itself)
-#   KEYCLOAK_ADMIN_APP_PASSWORD  default AppAdmin@321
+#   KEYCLOAK_ADMIN_APP_PASSWORD  required, no default
 #   KEYCLOAK_REDIRECT_URIS    default http://localhost:8081/*,http://127.0.0.1:8081/*
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 
-KEYCLOAK_URL="${KEYCLOAK_URL:-http://175.110.122.71:30180}"
+KEYCLOAK_URL="${KEYCLOAK_URL:?set KEYCLOAK_URL}"
 KEYCLOAK_ADMIN_USER="${KEYCLOAK_ADMIN_USER:-admin}"
-KEYCLOAK_ADMIN_PASSWORD="${KEYCLOAK_ADMIN_PASSWORD:-Admin@321}"
+KEYCLOAK_ADMIN_PASSWORD="${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD}"
 KEYCLOAK_REALM="${KEYCLOAK_REALM:-relay-chrome}"
 KEYCLOAK_CLIENT_ID="${KEYCLOAK_CLIENT_ID:-zyvor-relay}"
 KEYCLOAK_OPERATOR_USER="${KEYCLOAK_OPERATOR_USER:-operator}"
-KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:-Operator@321}"
+KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:?set KEYCLOAK_OPERATOR_PASSWORD}"
 KEYCLOAK_ADMIN_APP_USER="${KEYCLOAK_ADMIN_APP_USER:-app-admin}"
-KEYCLOAK_ADMIN_APP_PASSWORD="${KEYCLOAK_ADMIN_APP_PASSWORD:-AppAdmin@321}"
+KEYCLOAK_ADMIN_APP_PASSWORD="${KEYCLOAK_ADMIN_APP_PASSWORD:?set KEYCLOAK_ADMIN_APP_PASSWORD}"
 IFS=',' read -r -a REDIRECT_URIS <<<"${KEYCLOAK_REDIRECT_URIS:-http://localhost:8081/*,http://127.0.0.1:8081/*}"
 
 VERIFY_ONLY=false

@@ -149,7 +149,7 @@ API: `GET /v1/auth/oidc/config` · `POST /v1/auth/oidc/callback` (code + PKCE) �
 | `FCM_BASE_URL` | Optional — override Google FCM host for lab stub (`http://127.0.0.1:18084`) |
 | `GOOGLE_TOKEN_URL` | Optional — token metadata URL for lab stub |
 
-Deploy helpers: `scripts/lab-notify-deploy.sh` · evidence: [TEST_RESULTS.md](../TEST_RESULTS.md).
+Deploy helpers: `scripts/lab-notify-deploy.sh`.
 
 ### Verification probe (production)
 

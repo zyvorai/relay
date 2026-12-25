@@ -123,7 +123,7 @@ hr{border:none;border-top:1px solid #e5e7eb;margin:1.2em 0}
 <h1>${theme.brandHtml}</h1>
 <div class="sub">${title}</div>
 <div class="badge">${today}</div>
-<div class="foot">zyvor.dev · Confidential — for licensed customers</div></section>
+<div class="foot">zyvor.dev</div></section>
 <main>${bodyHtml}</main></body></html>`
 }
 

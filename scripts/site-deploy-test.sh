@@ -8,7 +8,7 @@
 # replaced/stopped when the listener is our own `python3 -m http.server PORT`
 # serving ~/relay-site; any other process on the port aborts the run.
 set -euo pipefail
-H="${H:-175.110.122.71}"; U="${U:-sus}"; PORT="${PORT:-18095}"
+H="${H:?set H to the preview host}"; U="${U:?set U to the SSH user}"; PORT="${PORT:-18095}"
 cmd="${1:-deploy}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 

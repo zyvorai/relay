@@ -182,7 +182,7 @@ func (g *Gateway) publishOne(ctx context.Context, fullTopic string, m *pubsubpb.
 
 // eventFromMessage maps a Pub/Sub message onto a Relay event using the wire
 // contract this gateway defines: topic name is the Relay event type, and
-// attributes/data map 1:1 onto docs/FASAL_ACCOMMODATION.md #5 Step A's schema.
+// attributes/data map 1:1 onto Relay's event schema.
 func eventFromMessage(topic string, m *pubsubpb.PubsubMessage) RelayEvent {
 	data := map[string]any{}
 	if len(m.GetData()) > 0 {

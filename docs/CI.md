@@ -24,7 +24,7 @@ backend DLQ flow. `SKIP_BUILD=1` reuses the last console export.
 
 ## The runner host
 
-- Host `dev` (`sus@212.8.248.187`), runner `dev-relay-ci`, label `relay-ci`, service
+- Host `dev` (`<user>@<lab-host>`), runner `dev-relay-ci`, label `relay-ci`, service
   `actions.runner.zyvorai-relay.dev-relay-ci.service`.
 - Runs as the unprivileged `gha-runner` user (no sudo, no docker group) with rootless
   podman (`docker` is a podman shim). The host is shared and runs k3s and other runners,
@@ -42,7 +42,7 @@ CI leaves about 1–1.4 GB behind (workspace, tool and action caches, Go/pip/npm
 - It skips if a job is running or the scratch space is under 1 GB (`THRESH_MB`).
 - Otherwise it stops the runner, deletes only its eight explicit paths, and restarts it.
 - It never touches the runner install, Chrome or the podman image store.
-- Force a run: `ssh sus@212.8.248.187 'sudo THRESH_MB=0 /usr/local/sbin/gha-runner-cleanup.sh'`.
+- Force a run: `ssh <user>@<lab-host> 'sudo THRESH_MB=0 /usr/local/sbin/gha-runner-cleanup.sh'`.
 - History: `journalctl -t gha-runner-cleanup`.
 
 Images built by release dry runs stay in the podman store (`podman images` as `gha-runner`).

@@ -74,7 +74,7 @@ function rewriteIndexPdfSection(md) {
     `${PDF_PREFIX}-Stack-Day0`,
   ]
   let out = md.replace(
-    /```bash\nnode scripts\/customer-docs\/build-customer-pdfs\.mjs\n```\n\nOutput lands in \[`pdf\/`\]\(pdf\/\):/,
+    /```bash\nnode scripts\/customer-docs\/build-customer-pdfs\.mjs\n```\n\nOutput lands in `pdf\/`:/,
     'Prefer paper or offline reading? Download the print-ready PDFs:',
   )
   for (const name of pdfNames) {

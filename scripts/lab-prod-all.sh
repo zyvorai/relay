@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: Apache-2.0
-# Run production-lab verification on 212.8.248.187 (Fasal demo stack).
+# Run production-lab verification on your lab host.
 #
 # Usage:
 #   ./scripts/lab-prod-all.sh
@@ -23,13 +23,13 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-export BASE="${BASE:-https://212.8.248.187:18080}"
-export GATEWAY="${GATEWAY:-http://212.8.248.187:18083}"
+export BASE="${BASE:?set BASE to the relay URL}"
+export GATEWAY="${GATEWAY:?set GATEWAY to the gateway URL}"
 export RELAY_TLS_INSECURE="${RELAY_TLS_INSECURE:-1}"
-export KEYCLOAK_SSH="${KEYCLOAK_SSH:-sus@212.8.248.187}"
-export KEYCLOAK_ISSUER="${KEYCLOAK_ISSUER:-http://auth.212.8.248.187.nip.io:30591/realms/relay-chrome}"
+export KEYCLOAK_SSH="${KEYCLOAK_SSH:?set KEYCLOAK_SSH to user@host}"
+export KEYCLOAK_ISSUER="${KEYCLOAK_ISSUER:?set KEYCLOAK_ISSUER}"
 export KEYCLOAK_OPERATOR_USER="${KEYCLOAK_OPERATOR_USER:-app-admin}"
-export KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:-AppAdmin@321}"
+export KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:?set KEYCLOAK_OPERATOR_PASSWORD}"
 export EXPECT_OIDC_ENABLED=1
 if [[ -z "${GATEWAY_AUTH_TOKEN:-}" && -f /tmp/lab-gateway.token ]]; then
   export GATEWAY_AUTH_TOKEN

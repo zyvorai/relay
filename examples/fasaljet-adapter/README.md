@@ -5,7 +5,7 @@ Honors the Relay **Action Gateway contract**. Two modes:
 | Mode | Env | Use |
 |------|-----|-----|
 | `stub` (default) | — | PoV / staging without credentials |
-| `live` | `FASALJET_API_BASE_URL` + `FASALJET_API_KEY` | Customer Week-2 — [FASALJET_WEEK2.md](../../docs/FASALJET_WEEK2.md) |
+| `live` | `FASALJET_API_BASE_URL` + `FASALJET_API_KEY` | Customer Week-2 |
 
 ```bash
 # Stub

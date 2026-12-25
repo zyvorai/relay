@@ -4,14 +4,14 @@
 
 > **Never lose an accepted event. Never knowingly execute a critical side effect twice. Never call an action successful until the expected outcome is verified.**
 
-**Site:** [zyvorai.github.io/relay-site](https://zyvorai.github.io/relay-site/) (public, source in `site/`, publish with `make site-publish`) · **Repository:** [github.com/zyvorai/relay](https://github.com/zyvorai/relay) (private) · **Module:** `github.com/zyvorai/relay/backend` · **Naming:** [docs/NAMING.md](docs/NAMING.md)
+**Site:** [zyvorai.github.io/relay-site](https://zyvorai.github.io/relay-site/) (public, source in `site/`, publish with `make site-publish`) · **Repository:** [github.com/zyvorai/relay](https://github.com/zyvorai/relay) · **Module:** `github.com/zyvorai/relay/backend` · **Naming:** [docs/NAMING.md](docs/NAMING.md)
 
 Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kubernetes / k3s (Postgres pod + Action Gateway + Relay). Cloud Pub/Sub/FCM adapters are optional only.
 
 ## Clone
 
 ```bash
-git clone git@github.com:zyvorai/relay.git
+git clone https://github.com/zyvorai/relay.git
 cd relay           # the commands below start from the repository root
 ```
 
@@ -150,15 +150,13 @@ Zyvor Relay does not claim universal exactly-once across humans and radios. It p
 | [docs/SECURITY.md](docs/SECURITY.md) | Auth model, token revocation, rate limiting |
 | [docs/ATLAS_STORAGE.md](docs/ATLAS_STORAGE.md) | Atlas storage control plane — Postgres PVC + backups |
 | [config/customer.env.example](config/customer.env.example) | Production env template (OIDC, TLS, probe, live act) |
-| [config/lab-fasal-demo.env.example](config/lab-fasal-demo.env.example) | Zyvor `212` lab env (OIDC + Mailpit notify) |
+| [config/lab-fasal-demo.env.example](config/lab-fasal-demo.env.example) | Zyvor reference lab env (OIDC + Mailpit notify) |
 | [scripts/lab-prod-all.sh](scripts/lab-prod-all.sh) | Full lab verification (OIDC auth → Chrome → prod gate) |
 | [scripts/lab-notify-deploy.sh](scripts/lab-notify-deploy.sh) | Lab Mailpit + SMS/FCM catcher |
-| [docs/FASAL_PILOT_WEEKS.md](docs/FASAL_PILOT_WEEKS.md) | Fasal Week 1–3 pilot exit criteria |
 | [docs/RELIABILITY_EVIDENCE_TEMPLATE.md](docs/RELIABILITY_EVIDENCE_TEMPLATE.md) | Blank E1–E7 evidence sheet for a customer site |
 | [docs/runbooks/DLQ.md](docs/runbooks/DLQ.md) | Operator DLQ inspect / replay / resolve |
 | [docs/OPERATIONAL_SLO.md](docs/OPERATIONAL_SLO.md) | Ops SLIs / targets (**not** contractual) |
 | [docs/ACTION_GATEWAY_CONTRACT.md](docs/ACTION_GATEWAY_CONTRACT.md) | Action Gateway / FasalJet adapter HTTP contract |
-| [docs/FASALJET_WEEK2.md](docs/FASALJET_WEEK2.md) | Live FasalJet adapter credentials runbook |
 | [examples/fasaljet-adapter](examples/fasaljet-adapter) | Stub + `FASALJET_MODE=live` adapter |
 | [k8s/ha/](k8s/ha/) | Optional CloudNativePG / Patroni-class HA example |
 | [docs/ALERT_RECEIVERS.md](docs/ALERT_RECEIVERS.md) | Native Alertmanager and Grafana webhook receivers (`/v1/ingest/*`) |
@@ -171,12 +169,9 @@ Zyvor Relay does not claim universal exactly-once across humans and radios. It p
 | [docs/REPLY_TO_ACK.md](docs/REPLY_TO_ACK.md) | Acknowledge from a notification link or an SMS reply (acknowledge only) |
 | [docs/INSIGHTS_AND_TRACING.md](docs/INSIGHTS_AND_TRACING.md) | `/v1/insights` (MTTA, MTTR, rates) and W3C trace propagation |
 | [examples/alertmanager-webhook](examples/alertmanager-webhook) | Alertmanager/OnCall → Relay Accept |
-| [docs/FASAL_ACCOMMODATION.md](docs/FASAL_ACCOMMODATION.md) | How to accommodate fasal.co |
-| [docs/FASAL_PUBSUB_GATEWAY.md](docs/FASAL_PUBSUB_GATEWAY.md) | On-prem Pub/Sub-compatible gateway for Fasal (no public cloud) |
 | [github.com/zyvorai/relay-pubsub](https://github.com/zyvorai/relay-pubsub) | **OSS** Google Pub/Sub gateway → Relay (`relay-events` backend) |
 | [github.com/zyvorai/relay-edge](https://github.com/zyvorai/relay-edge) | **OSS** farm-domain companion — seasons, sites/zones, devices, contacts, probes |
 | [examples/fasal-pubsub-gateway](examples/fasal-pubsub-gateway) | Go reference gateway (same wire contract as relay-pubsub) |
-| [docs/presentations/fasal/](docs/presentations/fasal/) | Colorful Fasal PDFs (edge stack + control loop) — `make fasal-pdfs` |
 | [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
 | [docs/EDGE_OFFLINE.md](docs/EDGE_OFFLINE.md) | Edge spool (`relay-agent`): accept events offline, deliver exactly once |
 | [docs/AWS_IOT_EVENTS_MIGRATION.md](docs/AWS_IOT_EVENTS_MIGRATION.md) | Migrating AWS IoT Events models with `relayctl` |
@@ -187,18 +182,12 @@ Zyvor Relay does not claim universal exactly-once across humans and radios. It p
 | [docs/CI.md](docs/CI.md) | CI workflows, self-hosted runner, browser e2e, cleanup and health check |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, **async multi-queue notify** |
-| [docs/presentations/relay/Zyvor-Relay-Architecture.pdf](docs/presentations/relay/Zyvor-Relay-Architecture.pdf) | Full product & architecture PDF (laws, loop, topology, deploy) |
-| [docs/presentations/fasal/DEMO_RUNBOOK.md](docs/presentations/fasal/DEMO_RUNBOOK.md) | Fasal live demo → zyvor.dev (Pub/Sub + SQL) |
-| [docs/presentations/fasal/Zyvor-Relay-Fasal-E2E-Demo.odt](docs/presentations/fasal/Zyvor-Relay-Fasal-E2E-Demo.odt) | OpenDocument brief of the Fasal E2E demo lab |
-| [docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Explained.pdf](docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Explained.pdf) | Non-tech PDF: what Relay does, simulation diagrams, talk track |
-| [docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Technical.pdf](docs/presentations/fasal/Zyvor-Relay-Fasal-Demo-Technical.pdf) | Technical PDF: topology, wire contract, state machine, SQL, redeploy |
 | [agentops/](agentops/) | Adjacent AgentOps POC (event→incident→agent→approval); separate binary |
 | [docs/UX.md](docs/UX.md) | Operator console — Fabric / zyvor.dev chrome, screens, buttons |
 | [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L13 test layers |
 | [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |
 | [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md) | Production hardening gates |
 | [docs/PRODUCT_CHECKLIST.md](docs/PRODUCT_CHECKLIST.md) | Feature status |
-| [TEST_RESULTS.md](TEST_RESULTS.md) | Latest validation results |
 | [infra/gcp/README.md](infra/gcp/README.md) | Optional cloud only |
 
 ## License

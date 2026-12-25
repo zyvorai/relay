@@ -30,3 +30,6 @@ site/dist/
 
 # release artifacts (scripts/release-build.sh)
 dist-release/
+# local verification log written by verify-all.sh / lab-prod-all.sh
+TEST_RESULTS.md
+docs/customer/pdf/

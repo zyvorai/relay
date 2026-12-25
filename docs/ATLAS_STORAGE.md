@@ -122,4 +122,3 @@ Registered in Atlas [docs/PRODUCTS.md](../../atlas/docs/PRODUCTS.md) (sibling re
 | [../atlas/docs/PRODUCTS.md](../../atlas/docs/PRODUCTS.md) | Product ownership |
 | `scripts/atlas-provision-relay-storage.sh` | Provision + optional backup |
 | `k8s/postgres-atlas.example.yaml` | Deploy Postgres on Atlas PVC |
-| [FASALJET_WEEK2.md](FASALJET_WEEK2.md) | Parallel pattern (live adapter vs infra script) |

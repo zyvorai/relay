@@ -6,8 +6,8 @@
 # print console URL + event IDs, and emit SQL with live keys filled in.
 #
 # Usage:
-#   BASE=https://212.8.248.187:18080 \
-#   GATEWAY=http://212.8.248.187:18083 \
+#   BASE=https://<lab-host>:18080 \
+#   GATEWAY=http://<lab-host>:18083 \
 #   RELAY_TLS_INSECURE=1 \
 #   ./scripts/fasal-live-demo.sh
 set -euo pipefail

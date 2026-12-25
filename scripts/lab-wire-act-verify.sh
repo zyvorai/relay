@@ -10,8 +10,8 @@
 #   ./scripts/lab-wire-act-verify.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-HOST="${LAB_HOST:-212.8.248.187}"
-USER="${LAB_USER:-sus}"
+HOST="${LAB_HOST:?set LAB_HOST}"
+USER="${LAB_USER:?set LAB_USER}"
 PORT="${LAB_RELAY_PORT:-18080}"
 BASE="${BASE:-https://${HOST}:${PORT}}"
 GATEWAY="${GATEWAY:-http://${HOST}:18083}"
@@ -29,7 +29,7 @@ if [[ -z "${RELAY_AUTH_TOKEN:-}" ]]; then
   export KEYCLOAK_SSH="${KEYCLOAK_SSH:-${USER}@${HOST}}"
   export KEYCLOAK_ISSUER="${KEYCLOAK_ISSUER:-http://auth.${HOST}.nip.io:30591/realms/relay-chrome}"
   export KEYCLOAK_OPERATOR_USER="${KEYCLOAK_OPERATOR_USER:-app-admin}"
-  export KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:-AppAdmin@321}"
+  export KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:?set KEYCLOAK_OPERATOR_PASSWORD}"
   export BASE RELAY_TLS_INSECURE=1
   relay_auth_setup
 fi
