@@ -1,196 +1,137 @@
-# Zyvor Relay
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="Zyvor Relay: never lose an accepted event" width="100%">
+</p>
 
-**On-prem and edge reliability control plane** for durable events, acknowledged notifications, idempotent actions and verified outcomes.
+<p align="center">
+  A reliability control plane for the alerts and actions that must not be dropped.<br>
+  Relay tracks each event until someone owns it and the outcome has been checked.
+</p>
 
-> **Never lose an accepted event. Never knowingly execute a critical side effect twice. Never call an action successful until the expected outcome is verified.**
+<p align="center">
+  <a href="https://zyvorai.github.io/relay/"><b>Website</b></a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="docs/README.md">Documentation</a> ·
+  <a href="LICENSE">Apache-2.0</a>
+</p>
 
-**Site:** [zyvorai.github.io/relay-site](https://zyvorai.github.io/relay-site/) (public, source in `site/`, publish with `make site-publish`) · **Repository:** [github.com/zyvorai/relay](https://github.com/zyvorai/relay) · **Module:** `github.com/zyvorai/relay/backend` · **Naming:** [docs/NAMING.md](docs/NAMING.md)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/assets/console-dark.webp">
+    <img src="site/assets/console-light.webp" alt="The Relay console listing events that are awaiting acknowledgement, notifying, acknowledged and verified" width="90%">
+  </picture>
+</p>
 
-Runs **without GCP**: laptop PoV, edge VMs, Docker appliances, and private Kubernetes / k3s (Postgres pod + Action Gateway + Relay). Cloud Pub/Sub/FCM adapters are optional only.
+## Why
 
-## Clone
+Sent is not the same as done. A message can be delivered and still be ignored. A command can return success and still change nothing. Relay keeps the loop open past both.
 
-```bash
-git clone https://github.com/zyvorai/relay.git
-cd relay           # the commands below start from the repository root
-```
+| | What Relay does |
+|---|---|
+| **Durable** | Stores the event, its first job and an audit entry before it answers. Use PostgreSQL to keep them across restarts. |
+| **Acknowledged** | Follows the policy's escalation steps when nobody answers in time. |
+| **Idempotent** | Returns the original event for a repeated idempotency key, and sends a key with every action. |
+| **Verified** | Where a policy asks for verification, does not call an action successful until the probes agree. |
 
-## Deployment (primary)
+Relay does not claim exactly-once delivery to people or radios.
 
-| Tier | Command |
-|------|---------|
-| Laptop | `cd backend && RELAY_TENANT=fasal-edge go run ./cmd/relay` |
-| Edge VM (memory) | `make deploy-remote H=HOST U=user` |
-| Edge + Forge decisions | `RELAY_PORT=18080 RELAY_FORGE_BASE_URL=http://127.0.0.1:30631 RELAY_FORGE_API_KEY=… ./scripts/deploy-remote.sh HOST operator --quick --build-local` |
-| Docker | `docker compose up -d --build relay` |
-| **k3s full stack** (Postgres + gateway + Relay) | `make deploy-edge-k8s H=HOST U=user` |
+## Quickstart
 
-Verified reference lab: `https://<ephemeral-ip>:18080` (Postgres, self-signed TLS, **OIDC**, live notify) · Pub/Sub gateway `:18083` · Mailpit UI `:18025` · Keycloak `auth.<ephemeral-ip>.nip.io:30591` · `./scripts/lab-prod-all.sh` (**PASS=10**).
-
-## What is implemented
-
-- **Multi-tenant** — one process serves many tenants: registry (add/modify/purge/delete), fully isolated per-tenant data and live dispatch, superadmin role, category-scoped deploy/purge, admin audit trail — [docs/MULTI_TENANCY.md](docs/MULTI_TENANCY.md)  
-- **Security** — custom JWT auth with per-token revocation (immediate logout, not TTL-delayed) and rate limiting (login / event ingestion / tenant creation) — [docs/SECURITY.md](docs/SECURITY.md)  
-- Durable events, transactional outbox / inbox, leased jobs + DLQ (list / replay / resolve)  
-- **Multi-queue async workers** — notify / escalate / act / outbox pools (`RELAY_NOTIFY_WORKERS`, …); per-channel notify jobs; critical severity prioritized over bulk advisories — [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#async--multi-queue-notification-volume)  
-- Correlation IDs (auto-gen on accept) + structured slog + Prometheus `/metrics` (`relay_jobs_pending`)  
-- Exponential backoff (`BackoffDuration` 2s→60s) on jobs and outbox publish retries  
-- Circuit breakers around notify channels and action execution  
-- State machine: Accept → Notify → Ack → Act → Verify (`escalated` / `failed` / `awaiting_decision`)  
-- **Optional Forge Decision Records** — policy `decision_backend: forge`; AI recommends, human freezes/attests; native path remains default  
-- Terminal states protected from worker race (reject stays `failed`)  
-- Notify: mocks when `RELAY_DEMO=true`; live SMTP/SMS/WhatsApp/Slack/Teams/FCM when demo=false (lab: Mailpit + catcher)  
-- Bus: in-process mock by default  
-- Helm chart (edge defaults): `deploy/helm/zyvor-relay/` (kustomize / `deploy-edge-k8s` remains primary)  
-- **`cmd/action-gateway`** — persist Idempotency-Key before side effects  
-- Postgres or memory store; OIDC (required for lab/customer prod) + optional demo login  
-- k8s: Postgres PVC, Action Gateway, Relay, ReliabilityPolicy CRD  
-- Fasal scenario catalog + `scripts/fasal-scenarios.sh` (L10)  
-- Fasal Pub/Sub gateway catalog (all 10 event types) + `scripts/fasal-pubsub-catalog-smoke.sh` (L12)  
-- Decision backend scenarios + `scripts/decision-backend-scenarios.sh` (L11)  
-- Notify flood regression + `scripts/notify-flood.sh`  
-- **Embedded operator console** — Expo web build compiled into the Go binary (`backend/internal/webui/`, `go:embed dist/`), served at `/`. Admin **Settings** edits full tenant config ([docs/UX_SETTINGS.md](docs/UX_SETTINGS.md)). Visual system: matches Fabric / zyvor.dev (orange Z lockup, AirPods palette) — [docs/UX.md](docs/UX.md). Build with `scripts/build-webui.sh` before deploy (`deploy-remote.sh` runs this automatically)  
-- Operator UX — [docs/UX.md](docs/UX.md)  
-- Verification suite — [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)  
-
-## Quick start
+You need Git, Go 1.27, Node.js and `curl`. This starts a throwaway instance: demo sign-in is on and everything is held in memory.
 
 ```bash
-cd backend && RELAY_TENANT=fasal-edge go run ./cmd/relay
-# http://localhost:8080  ·  demo / demo
-# RELAY_TENANT is required: with it unset the tenant registry is empty and
-# every login (including demo / demo) fails with "invalid credentials".
-# Setting it bootstraps that single tenant; any tenant ID will do.
+git clone https://github.com/zyvorai/relay
+cd relay
 
+# Build the web console into the binary (skip this to run the API only)
+(cd frontend && npm ci)
+./scripts/build-webui.sh
 
-# Optional, each in a second terminal from the repository root:
-cd frontend && npm install && npm start     # console dev server
-make verify
+# Start Relay. The tenant name is required.
+cd backend
+RELAY_TENANT=demo go run ./cmd/relay
 ```
 
-### Edge VM (single binary)
-
-TLS is native in the binary (self-signed cert, generated and reused automatically —
-no reverse proxy). Remote deploy is **HTTPS-only**; plain HTTP is not supported.
+Open <http://localhost:8080> and sign in with `demo` / `demo`. To drive it from a second terminal, send a critical event that asks for an action:
 
 ```bash
-make deploy-remote H=192.168.1.50 U=operator
-curl -k https://192.168.1.50:8443/healthz
-# open https://192.168.1.50:8443/ in a browser for the operator console (embedded in the binary)
+TOKEN=$(curl -s localhost:8080/v1/auth/login -d '{"username":"demo","password":"demo"}' \
+  | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])')
+
+curl -s localhost:8080/v1/events -H "Authorization: Bearer $TOKEN" -d '{
+  "type": "irrigation.required", "severity": "critical",
+  "source": "Pump Room 1", "idempotency_key": "pump-1-run-42",
+  "data": {"recommended_action": {"target": "farm-controller", "command": "irrigation.start"}}
+}'
 ```
 
-### k3s full stack (Postgres pod wired)
+Then approve it, using the `event.id` from the reply:
 
 ```bash
-make deploy-edge-k8s H=<ephemeral-ip> U=operator
-curl http://<ephemeral-ip>:30808/readyz
-# smoke + reliability + UX API run automatically
+curl -s -X POST localhost:8080/v1/events/EVENT_ID/ack \
+  -H "Authorization: Bearer $TOKEN" -d '{"decision":"approve"}'
+
+curl -s localhost:8080/v1/events/EVENT_ID -H "Authorization: Bearer $TOKEN"
 ```
 
-### Docker (on-prem)
+Within a few seconds the event reads `verified`. In this demo setup the action and its verification are simulated. Sending the same event again returns `"duplicate": true` and does nothing twice.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph sources [Sources]
+    A[Your systems and SDKs]
+    B[Alertmanager and Grafana]
+    C[relay-agent offline spool]
+  end
+  subgraph core [Relay]
+    API[HTTP API and console]
+    DB[(Store: memory or PostgreSQL)]
+    W[Worker pools: notify, escalate, act, outbox]
+  end
+  A --> API
+  B --> API
+  C --> API
+  API -->|event, job, audit| DB
+  DB -->|leased jobs| W
+  W --> N[Notification channels]
+  N --> P((People))
+  P -->|acknowledge, approve, reject| API
+  W -->|action with idempotency key| G[Action target or Action Gateway]
+  G --> H[Your adapter and equipment]
+  W -->|verification probes| T[Telemetry]
+```
+
+Accepting an event is synchronous. Everything after it is a durable job that is retried with backoff and ends in a dead-letter queue if it keeps failing. The bundled Action Gateway records idempotency keys; reaching real equipment takes an adapter that follows the [same contract](docs/ACTION_GATEWAY_CONTRACT.md). More detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Features
+
+- **Channels:** push, SMS, email, WhatsApp, Slack, Teams, ntfy and [signed webhooks](docs/WEBHOOKS.md). Demo mode uses mocks.
+- **[On call](docs/ONCALL.md):** contacts, teams, rotations and overrides.
+- **[Noise control](docs/NOISE_CONTROL.md):** silences, maintenance windows, grouping and inhibition.
+- **[Approvals](docs/APPROVALS.md):** one approver, two different approvers, or automatic for low-risk events.
+- **[Verification](docs/VERIFICATION.md) and [rollback](docs/ROLLBACK.md):** several probes with a quorum, and a compensating action when the check fails.
+- **[Reply to acknowledge](docs/REPLY_TO_ACK.md):** from a notification link or SMS. These cannot approve an action.
+- **[Alert receivers](docs/ALERT_RECEIVERS.md):** Alertmanager and Grafana.
+- **[Multi-tenancy](docs/MULTI_TENANCY.md) and [security](docs/SECURITY.md):** isolated tenants, OIDC sign-in, roles, revocable tokens, rate limits, native TLS.
+- **[Clients](docs/SDKS.md):** Go, TypeScript and Python, plus the `relayctl` command line.
+- **[Offline edge spool](docs/EDGE_OFFLINE.md):** `relay-agent` keeps events on disk while the server is unreachable.
+- **[AI agents](docs/AGENTS.md):** over MCP, agents can propose and never approve.
+
+## Running it for real
+
+The quickstart is not a production setup. For that you need PostgreSQL (build with `-tags postgres`), demo sign-in off, your own signing secret and an identity provider. The [deployment guide](docs/DEPLOYMENT.md) covers a single VM, Docker Compose, Kubernetes and the Helm chart, and `scripts/check-prod-config.sh` rejects unsafe production settings.
+
+## Develop
 
 ```bash
-docker compose up -d --build relay
-docker compose --profile postgres up -d --build postgres relay-postgres   # :8081
-docker compose --profile gateway up -d --build action-gateway            # :8090
+cd backend && go test ./...      # server
+cd frontend && npm test          # console
+make e2e-ui                      # console in a real browser
+make site-test && make site      # website
 ```
 
-## Verify
+## Licence
 
-```bash
-make verify                              # L0–L7 local
-make verify-remote H=HOST U=user         # + L8 SSH memory deploy
-make deploy-edge-k8s H=HOST U=user       # L9 k3s Postgres stack + E2E
-BASE=http://HOST:30808 ./scripts/smoke.sh
-BASE=http://HOST:30808 ./scripts/reliability-matrix.sh
-BASE=http://HOST:30808 ./scripts/ux-api-matrix.sh
-BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh   # L10 Fasal / farm scenarios
-RELAY_TLS_INSECURE=1 BASE=https://HOST:18080 ./scripts/chrome-ui-test.sh   # L13 Chrome UI
-make e2e-ui                              # console browser tests (Playwright, local relay)
-```
-
-## Layout
-
-```text
-backend/cmd/relay, action-gateway
-backend/internal/webui/   go:embed dist/ — built frontend, served at / (see build-webui.sh)
-frontend/                 Expo console; theme in src/theme.js
-e2e/                      Playwright browser tests for the console (make e2e-ui)
-config/ports.yaml         Single source of truth for default ports
-k8s/                      namespace zyvor-relay, postgres, gateway, relay, overlays/edge
-scripts/                  smoke, matrix, ux-api, fasal-scenarios, verify-all,
-                          chrome-ui-test (L13 headless Chrome console),
-                          build-webui (compiles frontend into backend/internal/webui/dist),
-                          deploy-remote, deploy-k8s, deploy-edge-k8s
-                          lib/ports.sh — loads config/ports.yaml (env vars still win)
-docs/                     naming, plan, deploy, architecture, UX, verification, Fasal
-infra/gcp/                optional cloud only
-docker-compose.yml        memory / postgres / gateway profiles (ports from config/ports.yaml)
-```
-
-## Reliability
-
-Zyvor Relay does not claim universal exactly-once across humans and radios. It provides durable acceptance, duplicate suppression, leased jobs, provider recording, ACK, durable intents, downstream idempotency, verification, and audit. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Documentation map
-
-| Doc | Contents |
-|-----|----------|
-| [config/ports.yaml](config/ports.yaml) | Single source of truth for every default port (deploy scripts, docker-compose) |
-| [docs/NAMING.md](docs/NAMING.md) | Product vs repo vs k8s names |
-| [docs/COMPARISON.md](docs/COMPARISON.md) | Vs OnCall / Temporal / IoT — what Relay owns |
-| [docs/brand/](docs/brand/) | Zyvor logos (PNG / WebP / favicon SVG) |
-| [docs/CUSTOMER_RELEASE.md](docs/CUSTOMER_RELEASE.md) | PoV Ready · Lab Production Posture · Customer Production Ready |
-| [docs/CUSTOMER_DEPLOY.md](docs/CUSTOMER_DEPLOY.md) | Customer deploy P0/P1 checklist + pilot sequence |
-| [docs/CUSTOMER_HANDOFF.md](docs/CUSTOMER_HANDOFF.md) | Remote-only customer handoff (no site visit for config) |
-| [docs/GAPS.md](docs/GAPS.md) | Remaining customer-owned secrets only |
-| [docs/UX_SETTINGS.md](docs/UX_SETTINGS.md) | All configs editable via admin Settings |
-| [docs/MULTI_TENANCY.md](docs/MULTI_TENANCY.md) | Tenant registry, per-tenant dispatch isolation, superadmin, category-scoped deploy/purge |
-| [docs/SECURITY.md](docs/SECURITY.md) | Auth model, token revocation, rate limiting |
-| [docs/ATLAS_STORAGE.md](docs/ATLAS_STORAGE.md) | Atlas storage control plane — Postgres PVC + backups |
-| [config/customer.env.example](config/customer.env.example) | Production env template (OIDC, TLS, probe, live act) |
-| [config/lab-fasal-demo.env.example](config/lab-fasal-demo.env.example) | Zyvor reference lab env (OIDC + Mailpit notify) |
-| [scripts/lab-prod-all.sh](scripts/lab-prod-all.sh) | Full lab verification (OIDC auth → Chrome → prod gate) |
-| [scripts/lab-notify-deploy.sh](scripts/lab-notify-deploy.sh) | Lab Mailpit + SMS/FCM catcher |
-| [docs/RELIABILITY_EVIDENCE_TEMPLATE.md](docs/RELIABILITY_EVIDENCE_TEMPLATE.md) | Blank E1–E7 evidence sheet for a customer site |
-| [docs/runbooks/DLQ.md](docs/runbooks/DLQ.md) | Operator DLQ inspect / replay / resolve |
-| [docs/OPERATIONAL_SLO.md](docs/OPERATIONAL_SLO.md) | Ops SLIs / targets (**not** contractual) |
-| [docs/ACTION_GATEWAY_CONTRACT.md](docs/ACTION_GATEWAY_CONTRACT.md) | Action Gateway / FasalJet adapter HTTP contract |
-| [examples/fasaljet-adapter](examples/fasaljet-adapter) | Stub + `FASALJET_MODE=live` adapter |
-| [k8s/ha/](k8s/ha/) | Optional CloudNativePG / Patroni-class HA example |
-| [docs/ALERT_RECEIVERS.md](docs/ALERT_RECEIVERS.md) | Native Alertmanager and Grafana webhook receivers (`/v1/ingest/*`) |
-| [docs/WEBHOOKS.md](docs/WEBHOOKS.md) | Signed outbound webhooks (Standard Webhooks), topics, retries |
-| [docs/REPLAY.md](docs/REPLAY.md) | Replay an event: resend the page, or restart a finished incident |
-| [docs/SDKS.md](docs/SDKS.md) | Go, TypeScript and Python clients with safe retries |
-| [docs/AGENTS.md](docs/AGENTS.md) | AI agents via MCP: propose, never approve (agent role, `relay-mcp`) |
-| [docs/ONCALL.md](docs/ONCALL.md) | People, teams, schedules, cover and routing escalations to whoever is on call |
-| [docs/NOISE_CONTROL.md](docs/NOISE_CONTROL.md) | Silences, maintenance windows, grouping repeats, inhibition |
-| [docs/REPLY_TO_ACK.md](docs/REPLY_TO_ACK.md) | Acknowledge from a notification link or an SMS reply (acknowledge only) |
-| [docs/INSIGHTS_AND_TRACING.md](docs/INSIGHTS_AND_TRACING.md) | `/v1/insights` (MTTA, MTTR, rates) and W3C trace propagation |
-| [examples/alertmanager-webhook](examples/alertmanager-webhook) | Alertmanager/OnCall → Relay Accept |
-| [github.com/zyvorai/relay-pubsub](https://github.com/zyvorai/relay-pubsub) | **OSS** Google Pub/Sub gateway → Relay (`relay-events` backend) |
-| [github.com/zyvorai/relay-edge](https://github.com/zyvorai/relay-edge) | **OSS** farm-domain companion — seasons, sites/zones, devices, contacts, probes |
-| [examples/fasal-pubsub-gateway](examples/fasal-pubsub-gateway) | Go reference gateway (same wire contract as relay-pubsub) |
-| [docs/ON_PREM_EDGE_PLAN.md](docs/ON_PREM_EDGE_PLAN.md) | Deployment strategy (primary) |
-| [docs/EDGE_OFFLINE.md](docs/EDGE_OFFLINE.md) | Edge spool (`relay-agent`): accept events offline, deliver exactly once |
-| [docs/AWS_IOT_EVENTS_MIGRATION.md](docs/AWS_IOT_EVENTS_MIGRATION.md) | Migrating AWS IoT Events models with `relayctl` |
-| [docs/APPROVALS.md](docs/APPROVALS.md) | Approval tiers: single, dual (four eyes) and auto (low risk only) |
-| [docs/VERIFICATION.md](docs/VERIFICATION.md) | Multi-signal verification, stability window and verification deadline |
-| [docs/ROLLBACK.md](docs/ROLLBACK.md) | Automatic rollback when a verified outcome fails |
-| [docs/PAYLOAD_SCHEMAS.md](docs/PAYLOAD_SCHEMAS.md) | Optional per-policy validation of event payloads |
-| [docs/CI.md](docs/CI.md) | CI and release workflows, browser e2e |
-| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, **async multi-queue notify** |
-| [agentops/](agentops/) | Adjacent AgentOps POC (event→incident→agent→approval); separate binary |
-| [docs/UX.md](docs/UX.md) | Operator console — Fabric / zyvor.dev chrome, screens, buttons |
-| [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md) | L0–L13 test layers |
-| [docs/RELIABILITY_EVIDENCE.md](docs/RELIABILITY_EVIDENCE.md) | Chaos / failure-matrix evidence template |
-| [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md) | Production hardening gates |
-| [docs/PRODUCT_CHECKLIST.md](docs/PRODUCT_CHECKLIST.md) | Feature status |
-| [infra/gcp/README.md](infra/gcp/README.md) | Optional cloud only |
-
-## License
-
-Commercial subscriptions and support: see [docs/SUBSCRIPTION-MODEL.md](docs/SUBSCRIPTION-MODEL.md).
-
-[Apache-2.0](LICENSE) · Copyright 2026 Zyvor AI Labs
+[Apache License 2.0](LICENSE). Copyright 2026 Zyvor AI Labs. Commercial support is described in [docs/SUBSCRIPTION-MODEL.md](docs/SUBSCRIPTION-MODEL.md).

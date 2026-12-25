@@ -156,7 +156,7 @@ spec:
     spec:
       containers:
         - name: action-gateway
-          image: alpine:3.20
+          image: alpine:3.25
           imagePullPolicy: IfNotPresent
           command: ["/app/action-gateway"]
           env:
@@ -202,7 +202,7 @@ spec:
       serviceAccountName: relay
       containers:
         - name: relay
-          image: alpine:3.20
+          image: alpine:3.25
           imagePullPolicy: IfNotPresent
           command: ["/app/relay"]
           ports: [{name: http, containerPort: ${RELAY_PORT}}]

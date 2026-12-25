@@ -1,90 +1,93 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: Apache-2.0
 
-import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, NAV_H, glassNav } from '../theme';
 import { BrandLink } from './BrandMark';
+import { getSubnavItems } from '../lib/nav';
 
-export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, health, showMobileBrand = false, onBrandProductPress }) {
-  const [hoverSearch, setHoverSearch] = useState(false);
+/**
+ * Top navigation: brand, screens and account actions in one bar. Below `wide`
+ * the screens move to a second, horizontally scrolling row.
+ */
+export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, health, active, onNavigate, badges = {}, isAdmin, isSuperAdmin, wide }) {
   const username = session?.username || session?.email || '';
+  const links = getSubnavItems(isAdmin, isSuperAdmin).map((item) => (
+    <NavLink key={item.id} C={C} label={item.label} active={active === item.id} badge={badges[item.id]} onPress={() => onNavigate(item.id)} />
+  ));
+  const nav = (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="navigation"
+      accessibilityLabel="Primary"
+      style={wide ? { flex: 1, minWidth: 0 } : { flexGrow: 0, maxHeight: 44 }}
+      contentContainerStyle={{ flexGrow: 1, justifyContent: wide ? 'center' : 'flex-start', alignItems: 'center', gap: 2, paddingHorizontal: wide ? 0 : 12, paddingVertical: wide ? 0 : 6 }}
+    >
+      {links}
+    </ScrollView>
+  );
 
   return (
-    <View
-      style={{
-        height: NAV_H,
-        borderBottomWidth: 1,
-        borderColor: C.navBorder,
-        paddingHorizontal: 20,
+    <View style={{ borderBottomWidth: 1, borderColor: C.navBorder, zIndex: 30, ...glassNav(C) }}>
+      <View style={{ height: NAV_H, paddingHorizontal: wide ? 20 : 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <BrandLink C={C} size={24} product="Relay" />
+        {wide ? nav : <View style={{ flex: 1 }} />}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <IconBtn C={C} onPress={onSearchClick} title="Open search">
+            <Feather name="search" size={15} color={C.muted} />
+          </IconBtn>
+          <IconBtn C={C} onPress={toggleTheme} title={mode === 'dark' ? 'Light theme' : 'Dark theme'}>
+            <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={15} color={C.muted} />
+          </IconBtn>
+          {health ? (
+            <View
+              accessibilityRole="text"
+              accessibilityLabel={`System status: ${health.label}. ${health.detail}`}
+              title={`${health.label}. ${health.detail}`}
+              style={{ width: 20, height: 28, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C[health.tone] || C.muted }} />
+            </View>
+          ) : null}
+          {username && wide ? (
+            <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.body }} numberOfLines={1}>
+              {username}
+            </Text>
+          ) : null}
+          <IconBtn C={C} onPress={logout} title="Sign out">
+            <Feather name="log-out" size={15} color={C.muted} />
+          </IconBtn>
+        </View>
+      </View>
+      {wide ? null : nav}
+    </View>
+  );
+}
+
+function NavLink({ C, label, active, badge, onPress }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      aria-current={active ? 'page' : undefined}
+      style={({ hovered }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
-        zIndex: 30,
-        ...glassNav(C),
-      }}
+        gap: 4,
+        height: 30,
+        paddingHorizontal: 9,
+        borderRadius: 15,
+        backgroundColor: active ? C.accentTint : hovered ? C.navHover : 'transparent',
+        ...MOTION.fast,
+      })}
     >
-      <BrandLink C={C} size={24} product="Relay" onProductPress={onBrandProductPress} />
-
-      <View style={{ flex: 1 }} />
-
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {showMobileBrand ? (
-          <IconBtn C={C} onPress={onSearchClick} title="Search">
-            <Feather name="search" size={14} color={C.muted} />
-          </IconBtn>
-        ) : (
-          <Pressable
-            onPress={onSearchClick}
-            onHoverIn={() => setHoverSearch(true)}
-            onHoverOut={() => setHoverSearch(false)}
-            accessibilityLabel="Open search"
-            style={{
-              height: 32,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: hoverSearch ? C.lineStrong : C.hairline,
-              backgroundColor: 'transparent',
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingHorizontal: 10,
-              gap: 6,
-              ...MOTION.fast,
-            }}
-          >
-            <Feather name="search" size={13} color={C.muted} />
-            <Text style={{ color: C.muted, fontSize: 13, fontFamily: FONT.body }}>Search</Text>
-            <Text style={{ color: C.muted2, fontSize: 10, fontWeight: '600', fontFamily: FONT.mono, marginLeft: 4 }}>⌘K</Text>
-          </Pressable>
-        )}
-
-        <IconBtn C={C} onPress={toggleTheme} title={mode === 'dark' ? 'Light theme' : 'Dark theme'}>
-          <Feather name={mode === 'dark' ? 'sun' : 'moon'} size={14} color={C.muted} />
-        </IconBtn>
-
-        {health ? (
-          <View
-            accessibilityRole="text"
-            accessibilityLabel={`System status: ${health.label}. ${health.detail}`}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 8, height: 28, borderRadius: 14, borderWidth: 1, borderColor: C.line }}
-          >
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C[health.tone] || C.muted }} />
-            {!showMobileBrand ? <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.body }}>{health.label}</Text> : null}
-          </View>
-        ) : null}
-
-        {username && !showMobileBrand ? (
-          <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.body }} numberOfLines={1}>
-            {username}
-          </Text>
-        ) : null}
-
-        <IconBtn C={C} onPress={logout} title="Sign out">
-          <Feather name="log-out" size={14} color={C.muted} />
-        </IconBtn>
-      </View>
-    </View>
+      <Text style={{ color: active ? C.accent : C.text, fontSize: 13, fontWeight: active ? '600' : '400', fontFamily: FONT.body }}>{label}</Text>
+      {badge > 0 ? <Text style={{ color: C.accent, fontSize: 10, fontWeight: '700' }}>{badge}</Text> : null}
+    </Pressable>
   );
 }
 
@@ -93,11 +96,12 @@ function IconBtn({ C, onPress, title, children }) {
     <Pressable
       onPress={onPress}
       title={title}
+      accessibilityRole="button"
       accessibilityLabel={title}
       style={({ hovered }) => ({
         width: 32,
         height: 32,
-        borderRadius: 8,
+        borderRadius: 16,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: hovered ? C.navHover : 'transparent',

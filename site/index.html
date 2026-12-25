@@ -4,217 +4,140 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--CSP-->
-<title>Zyvor Relay — Never lose an accepted event</title>
-<meta name="description" content="Zyvor Relay is the reliability control plane for durable events, acknowledged notifications, idempotent actions and verified outcomes.">
-<link rel="canonical" href="https://zyvorai.github.io/relay-site/">
-<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Zyvor Relay: never lose an accepted event</title>
+<meta name="description" content="Zyvor Relay accepts events durably, notifies people until someone acknowledges, runs approved actions with idempotency keys and verifies the outcome. Apache-2.0.">
+<link rel="canonical" href="https://zyvorai.github.io/relay/">
+<meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161617" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zyvor Relay">
-<meta property="og:title" content="Zyvor Relay — Never lose an accepted event">
-<meta property="og:description" content="Durable events. Acknowledged notifications. Idempotent actions. Verified outcomes.">
-<meta property="og:image" content="https://zyvorai.github.io/relay-site/assets/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:title" content="Zyvor Relay: never lose an accepted event">
+<meta property="og:description" content="Durable. Acknowledged. Idempotent. Verified.">
+<meta property="og:url" content="https://zyvorai.github.io/relay/">
+<meta property="og:image" content="https://zyvorai.github.io/relay/assets/og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
 <meta property="og:image:alt" content="Zyvor Relay: never lose an accepted event.">
-<meta property="og:url" content="https://zyvorai.github.io/relay-site/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Zyvor Relay — Never lose an accepted event">
-<meta name="twitter:description" content="Durable events. Acknowledged notifications. Idempotent actions. Verified outcomes.">
-<meta name="twitter:image" content="https://zyvorai.github.io/relay-site/assets/og.png">
+<meta name="twitter:title" content="Zyvor Relay: never lose an accepted event">
+<meta name="twitter:description" content="Durable. Acknowledged. Idempotent. Verified.">
+<meta name="twitter:image" content="https://zyvorai.github.io/relay/assets/og.png">
 <link rel="icon" type="image/svg+xml" href="assets/zyvor-mark.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/archivo-latin-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
-<noscript><style>.reveal{opacity:1;transform:none}.r{stroke-dashoffset:calc(var(--c)*.06);opacity:1}.story{height:auto}.story-in{position:static;height:auto}.steps li{opacity:1}</style></noscript>
-<script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Zyvor Relay","applicationCategory":"DeveloperApplication","operatingSystem":"Linux","description":"Reliability control plane for durable events, acknowledged notifications, idempotent actions and verified outcomes.","url":"https://zyvorai.github.io/relay-site/","license":"https://www.apache.org/licenses/LICENSE-2.0","publisher":{"@type":"Organization","name":"Zyvor AI Labs","url":"https://zyvor.dev"}}</script>
+<script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="nav" id="nav">
+<header class="nav">
   <div class="nav-in">
-    <a class="brand" href="#top" aria-label="Zyvor Relay home"><img src="assets/zyvor-mark.svg" alt="" width="22" height="22"><span>Relay</span></a>
+    <a class="brand" href="#main" aria-label="Zyvor Relay, top of page"><img src="assets/zyvor-mark.svg" alt="" width="22" height="22"><span>Relay</span></a>
     <nav aria-label="Primary">
       <a href="#overview">Overview</a>
       <a href="#how">How it works</a>
-      <a href="#demo">Console</a>
-      <a href="#faq">FAQ</a>
+      <a href="#features">Features</a>
+      <a href="#quickstart">Quickstart</a>
+      <a href="#licence">Licence</a>
+      <a href="https://github.com/zyvorai/relay">GitHub</a>
     </nav>
-    <div class="nav-actions">
-      <button type="button" class="icon-btn" id="palette-btn" aria-haspopup="dialog"><span class="kbd" id="kbd">⌘K</span><span class="jump">Menu</span><span class="sr"> command palette</span></button>
-      <button type="button" class="icon-btn" id="theme-btn" aria-label="Dark mode" aria-pressed="false"><span aria-hidden="true">◐</span></button>
-    </div>
+    <button type="button" id="theme-btn" aria-label="Dark mode" aria-pressed="false" hidden><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
   </div>
 </header>
 
 <main id="main">
-<section class="hero" id="top">
-  <p class="eyebrow reveal">Zyvor Relay</p>
-  <h1 class="reveal d1">Never lose<br><span class="grad">an accepted event.</span></h1>
-  <p class="lede reveal d2">The reliability control plane for durable events, acknowledged notifications, idempotent actions and verified outcomes.</p>
-  <p class="cta reveal d3"><a class="btn" href="#demo">Try the console</a><a class="link" href="#how">See how it works</a></p>
-  <figure class="device reveal d3" data-parallax>
-    <div class="device-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-    <picture class="shot shot-light">
-      <source type="image/webp" srcset="assets/console-light-720.webp 720w, assets/console-light.webp 1440w" sizes="(min-width: 900px) 880px, 92vw">
-      <img src="assets/console-light.jpg" width="1440" height="730" alt="The Relay operator console overview in light mode: tenant health, escalated events and accepted, awaiting-ack, verified and dead-letter counters." loading="lazy" decoding="async">
-    </picture>
-    <picture class="shot shot-dark">
-      <source type="image/webp" srcset="assets/console-dark-720.webp 720w, assets/console-dark.webp 1440w" sizes="(min-width: 900px) 880px, 92vw">
-      <img src="assets/console-dark.jpg" width="1440" height="730" alt="The Relay operator console overview in dark mode." loading="lazy" decoding="async">
-    </picture>
+<section class="hero">
+  <p class="eyebrow">Zyvor Relay</p>
+  <h1>Never lose<br><span class="grad">an accepted event.</span></h1>
+  <p class="lede">A reliability control plane for the alerts and actions that must not be dropped. It tracks each one until someone owns it and the outcome is checked.</p>
+  <p class="cta"><a class="btn" href="#quickstart">Get started</a><a class="more" href="#how">See how it works</a></p>
+  <ol class="loop">
+    <li>Accept</li><li>Notify</li><li>Acknowledge</li><li>Act</li><li>Verify</li>
+  </ol>
+  <figure class="shot">
+    <picture class="on-light"><source type="image/webp" srcset="assets/console-light-720.webp 720w, assets/console-light.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-light.webp" width="1440" height="810" loading="lazy" alt="Relay console event list: events shown as notifying, acknowledged, verifying and verified, each with a progress line."></picture>
+    <picture class="on-dark"><source type="image/webp" srcset="assets/console-dark-720.webp 720w, assets/console-dark.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-dark.webp" width="1440" height="810" loading="lazy" alt="Relay console event list in dark mode: events shown as escalated, acknowledged, rolled back and verified."></picture>
   </figure>
+  <p class="caption">The operator console, running locally with made-up data.</p>
 </section>
 
-<section class="band" id="overview">
-  <h2 class="reveal">Accepted means <em>durable.</em></h2>
-  <p class="sub reveal d1">Once Relay says yes, the event is on disk and tracked until a verified outcome. No silent drops. No double execution. No guesswork.</p>
-  <div class="stats reveal d2">
-    <div class="stat"><b data-count="5">0</b><span>stage control loop</span></div>
-    <div class="stat"><b data-count="0">0</b><span>unverified successes</span></div>
-    <div class="stat"><b data-count="1">0</b><span>binary to deploy</span></div>
-  </div>
-</section>
-
-<section class="grid4" id="guarantees">
-  <h2 class="sr">Four guarantees</h2>
-  <article class="card reveal"><span class="num">01</span><h3>Durable</h3><p>Accepted events are persisted before acknowledgement and survive restarts.</p></article>
-  <article class="card reveal d1"><span class="num">02</span><h3>Acknowledged</h3><p>Notifications retry with backoff until a human or system confirms.</p></article>
-  <article class="card reveal d2"><span class="num">03</span><h3>Idempotent</h3><p>Critical actions execute once, even when the network repeats itself.</p></article>
-  <article class="card reveal d3"><span class="num">04</span><h3>Verified</h3><p>Outcomes are checked against reality, not assumed from a 200 OK.</p></article>
-</section>
-
-<section class="story" id="how" aria-labelledby="story-h">
-  <div class="story-in">
-    <div class="story-copy">
-      <h2 id="story-h">One closed loop.</h2>
-      <ol class="steps" id="steps">
-        <li data-step="0" class="on"><h3>Accept</h3><p>The event is written durably before Relay answers. A repeated idempotency key returns the original event instead of a duplicate.</p></li>
-        <li data-step="1"><h3>Notify</h3><p>People and systems are told first, over push, email, SMS, chat and more, with backoff when delivery fails.</p></li>
-        <li data-step="2"><h3>Acknowledge</h3><p>No acknowledgement means escalation, not silence. The loop stays open until someone owns the event.</p></li>
-        <li data-step="3"><h3>Act</h3><p>Critical actions wait for approval and run once, protected by idempotency keys.</p></li>
-        <li data-step="4"><h3>Verify</h3><p>The outcome is checked against real telemetry. Only a verified event is a finished event.</p></li>
-      </ol>
+<section class="alt" id="overview" aria-labelledby="overview-h">
+  <div class="wrap">
+    <h2 id="overview-h" class="reveal">Sent is not the same as done.</h2>
+    <p class="lede reveal">A message can be delivered and still be ignored. A command can return success and still change nothing. Relay keeps the loop open past both.</p>
+    <div class="grid">
+      <article class="card reveal"><h3>Durable</h3><p>An event is stored, with its first job and audit entry, before Relay answers. Build with PostgreSQL support to keep it across restarts.</p></article>
+      <article class="card reveal"><h3>Acknowledged</h3><p>If nobody acknowledges in time, Relay follows the policy's escalation steps and marks the event escalated when they run out.</p></article>
+      <article class="card reveal"><h3>Idempotent</h3><p>A repeated idempotency key returns the original event. Actions carry a key that the Action Gateway records, so a retry gets the first result back.</p></article>
+      <article class="card reveal"><h3>Verified</h3><p>Where a policy asks for verification, an action is not called successful until the evidence says so.</p></article>
     </div>
-    <svg class="rings story-rings" id="rings" viewBox="0 0 200 200" role="img" aria-label="Five concentric rings, one per stage, that fill as the loop progresses.">
-      <circle class="r r1" cx="100" cy="100" r="90"/><circle class="r r2" cx="100" cy="100" r="74"/><circle class="r r3" cx="100" cy="100" r="58"/><circle class="r r4" cx="100" cy="100" r="42"/><circle class="r r5" cx="100" cy="100" r="26"/>
-    </svg>
   </div>
 </section>
 
-<section class="arch" id="fits" aria-labelledby="arch-h">
-  <h2 id="arch-h" class="reveal">Where it fits.</h2>
-  <p class="sub reveal d1">Relay sits between the systems that raise events and the people and machines that must act on them.</p>
-  <div class="diagram-wrap reveal d2"><svg class="diagram" viewBox="0 0 760 220" role="img" aria-labelledby="arch-t arch-d">
-    <title id="arch-t">Relay architecture</title>
-    <desc id="arch-d">Your systems send events to Relay. Relay stores them durably, notifies people over several channels, runs approved actions through the Action Gateway, and verifies the outcome against a probe.</desc>
-    <g class="dg-box">
-      <rect x="10" y="80" width="150" height="60" rx="14"/><rect x="230" y="60" width="170" height="100" rx="16" class="dg-main"/>
-      <rect x="480" y="10" width="190" height="56" rx="14"/><rect x="480" y="82" width="190" height="56" rx="14"/><rect x="480" y="154" width="190" height="56" rx="14"/>
-    </g>
-    <g class="dg-text" text-anchor="middle">
-      <text x="85" y="115">Your systems</text>
-      <text x="315" y="104" class="dg-strong">Relay</text><text x="315" y="126" class="dg-sub">durable store · policy</text>
-      <text x="575" y="43">Notify: push, email, chat</text><text x="575" y="115">Action Gateway</text><text x="575" y="187">Verify against telemetry</text>
-    </g>
-    <g class="dg-line" fill="none"><path d="M160 110h70"/><path d="M400 90c30 0 40-52 80-52"/><path d="M400 110h80"/><path d="M400 130c30 0 40 52 80 52"/></g>
-  </svg></div>
-</section>
-
-<section class="compare" aria-labelledby="cmp-h">
-  <h2 id="cmp-h" class="reveal">More than a retry queue.</h2>
-  <div class="table-wrap reveal d1">
-    <table>
-      <caption class="sr">Zyvor Relay compared with a typical retry queue</caption>
-      <thead><tr><th scope="col">Capability</th><th scope="col">Typical retry queue</th><th scope="col">Zyvor Relay</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">Accepted events survive a crash</th><td>Depends on configuration</td><td>Persisted before acknowledgement</td></tr>
-        <tr><th scope="row">Duplicate side effects</th><td>Possible on retry</td><td>Idempotency keys fence actions</td></tr>
-        <tr><th scope="row">Someone owns the event</th><td>Delivery is the goal</td><td>Acknowledgement with escalation</td></tr>
-        <tr><th scope="row">Did it actually work?</th><td>A 200 OK counts</td><td>Verified against telemetry</td></tr>
-        <tr><th scope="row">Audit trail</th><td>Logs</td><td>Immutable per-event timeline</td></tr>
-      </tbody>
-    </table>
+<section id="how" aria-labelledby="how-h">
+  <div class="narrow">
+    <h2 id="how-h" class="reveal">How it works.</h2>
+    <p class="lede reveal">A policy, matched on event type and severity, decides who is told, how long to wait, who approves and what counts as proof.</p>
+    <ol class="flow">
+      <li class="reveal"><h3>Accept</h3><p>Your systems, Alertmanager or Grafana send an event over HTTP. Relay writes the event, a job and an audit entry to the store, then replies.</p></li>
+      <li class="reveal"><h3>Notify</h3><p>Worker pools lease durable jobs and send through each channel in the policy. Failed jobs retry with backoff.</p><span class="off">Retries exhausted: the job goes to the dead-letter queue, where you can replay or resolve it.</span></li>
+      <li class="reveal"><h3>Acknowledge</h3><p>A person acknowledges, approves or rejects. Policies can require one approver, two different approvers, or none for low-risk events.</p><span class="off">No answer: escalate. Rejected: the event fails and nothing runs.</span></li>
+      <li class="reveal"><h3>Act</h3><p>Relay records the action intent, then calls your action target with an idempotency key. The bundled Action Gateway stores that key before it answers; reaching real equipment takes an adapter behind the same contract.</p></li>
+      <li class="reveal"><h3>Verify</h3><p>Relay consults up to five probes, with a quorum and an optional stability window. With no probe configured, demo mode simulates the check.</p><span class="off">Not proven: the event is not marked verified. A declared compensating action can roll the change back.</span></li>
+    </ol>
+    <p class="states reveal">States on the main path<br><code>accepted</code> <code>notifying</code> <code>awaiting_ack</code> <code>acknowledged</code> <code>action_pending</code> <code>action_executed</code> <code>verifying</code> <code>verified</code></p>
   </div>
 </section>
 
-<section class="demo" id="demo">
-  <h2 class="reveal">Feel the console.</h2>
-  <p class="sub reveal d1">A live simulation with fake data. Nothing leaves your browser.</p>
-  <div class="console reveal d2">
-    <div class="tabs">
-      <div role="tablist" aria-label="Console views">
-        <button type="button" role="tab" id="tab-dash" aria-controls="pane-dash" aria-selected="true" tabindex="0" data-tab="dash">Dashboard</button>
-        <button type="button" role="tab" id="tab-events" aria-controls="pane-events" aria-selected="false" tabindex="-1" data-tab="events">Events</button>
-        <button type="button" role="tab" id="tab-dlq" aria-controls="pane-dlq" aria-selected="false" tabindex="-1" data-tab="dlq">DLQ</button>
-      </div>
-      <span class="grow"></span>
-      <label class="ctl">Failures <select id="fail"><option value="off">None</option><option value="low" selected>Some</option><option value="high">Many</option></select></label>
-      <label class="ctl">Speed <select id="speed"><option value="normal" selected>Normal</option><option value="fast">Fast</option></select></label>
-      <button type="button" class="btn sm" id="send">Send event</button>
-    </div>
-    <div class="pane" id="pane-dash" role="tabpanel" aria-labelledby="tab-dash" tabindex="0">
-      <div class="kpis">
-        <div><b id="k-acc">0</b><span>Accepted</span></div>
-        <div><b id="k-ack">0</b><span>Acknowledged</span></div>
-        <div><b id="k-ver">0</b><span>Verified</span></div>
-        <div><b id="k-dlq">0</b><span>Dead-lettered</span></div>
-      </div>
-      <ol class="timeline" id="timeline"></ol>
-      <p class="sr" id="demo-status" role="status" aria-live="polite"></p>
-    </div>
-    <div class="pane" id="pane-events" role="tabpanel" aria-labelledby="tab-events" tabindex="0" hidden>
-      <ul class="list" id="list-events"></ul>
-      <section class="detail" id="detail" aria-label="Event detail" hidden>
-        <h3 id="detail-title">Event</h3><p class="muted" id="detail-meta"></p><ol class="timeline" id="detail-steps"></ol>
-      </section>
-    </div>
-    <div class="pane" id="pane-dlq" role="tabpanel" aria-labelledby="tab-dlq" tabindex="0" hidden><ul class="list" id="list-dlq"><li class="empty">Nothing here. That is the point.</li></ul></div>
+<section class="alt" id="features" aria-labelledby="features-h">
+  <div class="wrap">
+    <h2 id="features-h" class="reveal">What is in the box.</h2>
+    <dl class="parts reveal">
+      <div><dt>Channels</dt><dd>Push, SMS, email, WhatsApp, Slack, Teams, ntfy and webhooks. The demo mode uses mocks.</dd></div>
+      <div><dt>On call</dt><dd>Contacts, teams, rotation schedules and overrides.</dd></div>
+      <div><dt>Noise control</dt><dd>Silences, maintenance windows, grouping and inhibition rules.</dd></div>
+      <div><dt>Reply to acknowledge</dt><dd>From a notification link or an SMS reply. These cannot approve an action.</dd></div>
+      <div><dt>Operator console</dt><dd>A web console that builds into the Go binary.</dd></div>
+      <div><dt>Audit and insights</dt><dd>A timeline per event, time to acknowledge and verify, Prometheus metrics.</dd></div>
+      <div><dt>Security</dt><dd>Native TLS, OIDC sign-in, roles, revocable tokens, rate limits.</dd></div>
+      <div><dt>Multi-tenant</dt><dd>One process serves many tenants, each with isolated data and dispatch.</dd></div>
+      <div><dt>Clients</dt><dd>Go, TypeScript and Python clients with safe retries, and the <code>relayctl</code> command line.</dd></div>
+      <div><dt>Edge spool</dt><dd><code>relay-agent</code> keeps events on disk while the server is unreachable.</dd></div>
+      <div><dt>AI agents</dt><dd>Over MCP, agents can propose. They can never approve.</dd></div>
+      <div><dt>Deployment</dt><dd>A single binary, Docker Compose, Kubernetes manifests and a Helm chart.</dd></div>
+    </dl>
   </div>
 </section>
 
-<section class="specs" id="specs">
-  <h2 class="reveal">Tech specs.</h2>
-  <dl class="spec-list reveal d1">
-    <div><dt>Runtime</dt><dd>Single Go binary, embedded console</dd></div>
-    <div><dt>Storage</dt><dd>PostgreSQL, ordered migrations</dd></div>
-    <div><dt>Deploy</dt><dd>Bare VM, k3s or Helm</dd></div>
-    <div><dt>Security</dt><dd>Native TLS, OIDC with PKCE, multi-tenant</dd></div>
-    <div><dt>License</dt><dd>Apache-2.0</dd></div>
-  </dl>
-</section>
-
-<section class="faq" id="faq" aria-labelledby="faq-h">
-  <h2 id="faq-h" class="reveal">Questions.</h2>
-  <div class="reveal d1">
-    <details><summary>What does “accepted” mean?</summary><p>The event has been written durably. If you send the same idempotency key again, Relay returns the original event instead of creating a second one.</p></details>
-    <details><summary>Does it need a cloud?</summary><p>No. Relay runs on a laptop, an edge VM, in Docker or on private Kubernetes such as k3s. Cloud adapters are optional.</p></details>
-    <details><summary>How is it deployed?</summary><p>As a single Go binary with the operator console embedded, backed by PostgreSQL or an in-memory store for trials. A Helm chart and k3s manifests are included.</p></details>
-    <details><summary>Is it open source?</summary><p>Relay is licensed under Apache-2.0. The core repository is currently private; open components live at <a href="https://github.com/zyvorai">github.com/zyvorai</a>.</p></details>
-    <details><summary>Does the demo send anything anywhere?</summary><p>No. The console above is a simulation running entirely in your browser with made-up data.</p></details>
+<section id="quickstart" aria-labelledby="quickstart-h">
+  <div class="narrow">
+    <h2 id="quickstart-h" class="reveal">Quickstart.</h2>
+    <p class="lede reveal">Run it on your own machine with an in-memory store. You need Git and Go.</p>
+    <div class="step reveal"><p>1. Clone and start Relay. The tenant name is required.</p>
+<pre tabindex="0"><code>git clone https://github.com/zyvorai/relay
+cd relay/backend
+RELAY_TENANT=demo go run ./cmd/relay</code></pre></div>
+    <div class="step reveal"><p>2. In a second terminal, check that it is ready.</p>
+<pre tabindex="0"><code>curl http://localhost:8080/readyz</code></pre></div>
+    <p class="note reveal">This is a trial setup with demo sign-in enabled and nothing kept after a restart. Read the <a href="https://github.com/zyvorai/relay/blob/main/docs/DEPLOYMENT.md">deployment guide</a> before real use, and the <a href="https://github.com/zyvorai/relay#readme">README</a> to sign in and build the console.</p>
   </div>
 </section>
 
-<section class="closing" aria-labelledby="close-h">
-  <h2 id="close-h" class="reveal">Make every accepted event count.</h2>
-  <p class="cta reveal d1"><a class="btn" href="https://zyvor.dev" rel="noopener">Request access</a><a class="link" href="https://github.com/zyvorai" rel="noopener">See open components</a></p>
+<section class="alt" id="licence" aria-labelledby="licence-h">
+  <div class="narrow">
+    <h2 id="licence-h" class="reveal">Apache-2.0.</h2>
+    <p class="lede reveal">The source is licensed under the <a href="https://github.com/zyvorai/relay/blob/main/LICENSE">Apache License, Version 2.0</a>. Copyright 2026 Zyvor AI Labs.</p>
+    <p class="cta reveal"><a class="btn" href="https://github.com/zyvorai/relay">View on GitHub</a><a class="more" href="https://github.com/zyvorai/relay/blob/main/docs/SUBSCRIPTION-MODEL.md">Commercial support</a></p>
+  </div>
 </section>
 </main>
 
 <footer class="foot">
-  <p>© 2026 Zyvor AI Labs. Zyvor Relay core is private; open components live at <a href="https://github.com/zyvorai">github.com/zyvorai</a>. <a href="changelog.html">What’s new</a>.</p>
+  <p>Zyvor Relay does not claim exactly-once delivery to people or radios.</p>
+  <p>© 2026 Zyvor AI Labs · <a href="changelog.html">What’s new</a> · <a href="https://zyvor.dev">zyvor.dev</a></p>
 </footer>
-
-<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Command palette">
-  <div class="palette-box">
-    <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-activedescendant="" placeholder="Jump to…" autocomplete="off" aria-label="Command">
-    <ul id="palette-list" role="listbox" aria-label="Commands"></ul>
-  </div>
-</div>
 <script src="js/core.js" defer></script>
 <script src="js/site.js" defer></script>
 </body>

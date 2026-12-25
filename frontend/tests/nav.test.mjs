@@ -4,7 +4,6 @@ import {
   SUBNAV_ITEMS,
   ADMIN_SUBNAV_ITEMS,
   SUPERADMIN_SUBNAV_ITEMS,
-  CONTROL_LOOP_STAGES,
   getSubnavItems,
   getCommandPaletteItems,
 } from '../src/lib/nav.js';
@@ -27,10 +26,6 @@ test('superadmin sees only the tenant registry, even if also flagged admin', () 
 test('screen ids are unique across every audience', () => {
   const all = [...SUBNAV_ITEMS, ...ADMIN_SUBNAV_ITEMS, ...SUPERADMIN_SUBNAV_ITEMS].map((i) => i.id);
   assert.equal(new Set(all).size, all.length);
-});
-
-test('control loop covers accept through verify in order', () => {
-  assert.deepEqual(CONTROL_LOOP_STAGES.map((s) => s.id), ['accept', 'notify', 'ack', 'act', 'verify']);
 });
 
 test('palette items route through go() and goEvents()', () => {

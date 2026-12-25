@@ -50,7 +50,7 @@ export function PageHeader({ eyebrow, title, sub, right, style }) {
           {title}
         </Text>
         {sub ? (
-          <Text style={{ color: C.muted, fontSize: 17, lineHeight: 1.47, marginTop: 8, maxWidth: 720 }}>{sub}</Text>
+          <Text style={{ color: C.muted, fontSize: 17, lineHeight: 25, marginTop: 8, maxWidth: 720 }}>{sub}</Text>
         ) : null}
       </View>
       {right ? <View style={{ flexShrink: 0, paddingTop: 4 }}>{right}</View> : null}

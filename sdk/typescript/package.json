@@ -6,7 +6,7 @@
   "main": "relay.mjs",
   "types": "relay.d.ts",
   "exports": { ".": { "types": "./relay.d.ts", "default": "./relay.mjs" } },
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=22" },
   "scripts": { "test": "node --test" },
   "license": "Apache-2.0",
   "private": true

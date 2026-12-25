@@ -5,8 +5,8 @@ Three small clients, each standard-library only, each with the same behaviour:
 | Language | Where | Install |
 |---|---|---|
 | Go | `backend/pkg/relay` | `import "github.com/zyvorai/relay/backend/pkg/relay"` |
-| TypeScript / JavaScript (Node 18+) | `sdk/typescript` | copy `relay.mjs` (+ `relay.d.ts`), or `npm i ./sdk/typescript` |
-| Python 3.9+ | `sdk/python` | `pip install ./sdk/python` |
+| TypeScript / JavaScript (Node 22+) | `sdk/typescript` | copy `relay.mjs` (+ `relay.d.ts`), or `npm i ./sdk/typescript` |
+| Python 3.10+ | `sdk/python` | `pip install ./sdk/python` |
 
 They are not published to npm, PyPI or a Go proxy yet. They are hand-written against the stable core
 of the API (`openapi.yaml` describes the whole surface), not generated, so each one is a single file

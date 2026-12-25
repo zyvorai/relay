@@ -22,8 +22,6 @@ if (typeof document !== 'undefined' && !document.getElementById('relay-console-s
 export const NAV_H = 52;
 export const SUBNAV_H = 0;
 export const NAV_TOTAL = NAV_H;
-export const SIDEBAR_W = 248;
-export const SIDEBAR_W_COLLAPSED = 60;
 export const CONTENT_MAX = 1400;
 export const GUTTER = 24;
 

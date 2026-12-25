@@ -21,19 +21,6 @@ export const ADMIN_SUBNAV_ITEMS = [
 
 export const SUPERADMIN_SUBNAV_ITEMS = [{ id: 'tenants', label: 'Tenants' }];
 
-export const CONTROL_LOOP_STAGES = [
-  { id: 'accept', label: 'Accept', filter: 'all', icon: 'inbox' },
-  { id: 'notify', label: 'Notify', filter: 'attention', icon: 'bell' },
-  { id: 'ack', label: 'Ack', filter: 'awaiting_ack', icon: 'check-circle' },
-  { id: 'act', label: 'Act', filter: 'critical', icon: 'zap' },
-  { id: 'verify', label: 'Verify', filter: 'verified', icon: 'shield' },
-];
-
-export const ATTENTION_RAIL_ITEMS = [
-  { id: 'attention', label: 'Attention queue', target: 'attention', icon: 'alert-triangle', countKey: 'total' },
-  { id: 'dlq', label: 'DLQ', target: 'dlq', icon: 'archive', countKey: 'dlq' },
-];
-
 export function getSubnavItems(isAdmin, isSuperAdmin) {
   // A superadmin session isn't scoped to any tenant, so none of the
   // tenant-data screens apply — it only sees the tenant registry itself.
