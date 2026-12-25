@@ -7,10 +7,8 @@ import { useApp } from '../state/AppContext';
 import { useKeyboardShortcut } from '../hooks/useKeyboardShortcut';
 import { getCommandPaletteItems } from '../lib/nav';
 import { ConfirmDialog, Toast } from './UI';
-import { Sidebar, MobileNavStrip, useSidebarCollapse } from './Sidebar';
 import { TopBar } from './TopBar';
 import { CommandPalette } from './CommandPalette';
-import { dashboardRingsFromData } from './dashboard/ControlLoopRings';
 import { FONT } from '../theme';
 import { restartAnimation } from '../utils/motion';
 import { healthStatus } from '../utils/reliability.mjs';
@@ -37,11 +35,9 @@ export function Shell({ children }) {
     isAdmin,
     isSuperAdmin,
     goEvents,
-    dashboard,
   } = useApp();
-  const wide = width >= 1000;
+  const wide = width >= 1360;
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const { collapsed, setCollapsed, collapse, expand } = useSidebarCollapse();
   const active = screen === 'event-detail' ? 'events' : screen;
   const pageRef = useRef(null);
   const firstScreen = useRef(true);
@@ -60,28 +56,7 @@ export function Shell({ children }) {
     [setScreen],
   );
 
-  const onStagePress = useCallback(
-    (filter) => {
-      goEvents(filter);
-      setScreen('events');
-    },
-    [goEvents, setScreen],
-  );
-
-  const onAttentionPress = useCallback(
-    (target) => {
-      if (target === 'dlq') setScreen('dlq');
-      else {
-        goEvents('attention');
-        setScreen('events');
-      }
-    },
-    [goEvents, setScreen],
-  );
-
   useKeyboardShortcut({ key: 'k', ctrlOrMeta: true, handler: () => setPaletteOpen(true) });
-  useKeyboardShortcut({ key: '[', ctrlOrMeta: false, handler: collapse });
-  useKeyboardShortcut({ key: ']', ctrlOrMeta: false, handler: expand });
 
   const paletteItems = useMemo(
     () => getCommandPaletteItems({ isAdmin, isSuperAdmin, go, goEvents, toggleTheme, refresh }),
@@ -93,38 +68,9 @@ export function Shell({ children }) {
     dlq: attention.dlq,
   };
 
-  const stageValues = useMemo(() => {
-    const rings = dashboard ? dashboardRingsFromData(dashboard, C) : [];
-    const map = {};
-    rings.forEach((r) => {
-      map[r.id] = r.value;
-    });
-    return map;
-  }, [dashboard, C]);
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg, position: 'relative' }}>
-      <View style={{ flex: 1, flexDirection: 'row', minHeight: 0, position: 'relative', zIndex: 10 }}>
-        <Sidebar
-          C={C}
-          mode={mode}
-          active={active}
-          onNavigate={go}
-          session={session}
-          badges={badges}
-          stageValues={stageValues}
-          onStagePress={onStagePress}
-          onAttentionPress={onAttentionPress}
-          attention={attention}
-          ready={ready}
-          live={live}
-          wide={wide}
-          isAdmin={isAdmin}
-          isSuperAdmin={isSuperAdmin}
-          collapsed={collapsed}
-          onCollapsedChange={setCollapsed}
-        />
-
+      <View style={{ flex: 1, minHeight: 0, position: 'relative', zIndex: 10 }}>
         <View style={{ flex: 1, minWidth: 0, minHeight: 0, flexDirection: 'column' }}>
           <TopBar
             C={C}
@@ -134,12 +80,13 @@ export function Shell({ children }) {
             session={session}
             logout={logout}
             health={healthStatus(ready, live)}
-            showMobileBrand={!wide}
+            active={active}
+            onNavigate={go}
+            badges={badges}
+            isAdmin={isAdmin}
+            isSuperAdmin={isSuperAdmin}
+            wide={wide}
           />
-
-          {!wide ? (
-            <MobileNavStrip C={C} active={active} onNavigate={go} badges={badges} isAdmin={isAdmin} isSuperAdmin={isSuperAdmin} />
-          ) : null}
 
           {error ? (
             <Pressable

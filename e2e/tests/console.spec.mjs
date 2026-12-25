@@ -18,7 +18,7 @@ async function signIn(page) {
   await expect(page.getByLabel('Events', { exact: true }).first()).toBeVisible();
 }
 
-// The sidebar rail is icon-only; each icon carries its name as an aria-label.
+// Top navigation links carry the screen name as their aria-label.
 async function goTo(page, label) {
   await page.getByLabel(label, { exact: true }).first().click();
 }
