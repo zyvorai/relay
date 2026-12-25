@@ -107,7 +107,6 @@ BASE=http://HOST:30808 ./scripts/ux-api-matrix.sh
 BASE=http://HOST:30808 ./scripts/fasal-scenarios.sh   # L10 Fasal / farm scenarios
 RELAY_TLS_INSECURE=1 BASE=https://HOST:18080 ./scripts/chrome-ui-test.sh   # L13 Chrome UI
 make e2e-ui                              # console browser tests (Playwright, local relay)
-make runner-health                       # read-only check of the self-hosted CI runner
 ```
 
 ## Layout
@@ -179,7 +178,7 @@ Zyvor Relay does not claim universal exactly-once across humans and radios. It p
 | [docs/VERIFICATION.md](docs/VERIFICATION.md) | Multi-signal verification, stability window and verification deadline |
 | [docs/ROLLBACK.md](docs/ROLLBACK.md) | Automatic rollback when a verified outcome fails |
 | [docs/PAYLOAD_SCHEMAS.md](docs/PAYLOAD_SCHEMAS.md) | Optional per-policy validation of event payloads |
-| [docs/CI.md](docs/CI.md) | CI workflows, self-hosted runner, browser e2e, cleanup and health check |
+| [docs/CI.md](docs/CI.md) | CI and release workflows, browser e2e |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Step-by-step local → edge VM → Compose → k3s |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Control loop, topology, **async multi-queue notify** |
 | [agentops/](agentops/) | Adjacent AgentOps POC (event→incident→agent→approval); separate binary |

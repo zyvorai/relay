@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: [self-hosted, Linux, X64, relay-ci]
+    runs-on: ubuntu-latest
     env:
       PUBLISH: ${{ github.event_name == 'push' && 'true' || 'false' }}
       VERSION: ${{ github.event_name == 'push' && github.ref_name || inputs.version }}
