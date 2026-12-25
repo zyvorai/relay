@@ -28,7 +28,7 @@ jobs:
       - name: Validate HTML
         run: npx --yes html-validate@9 -c site/.htmlvalidate.json site/dist/index.html site/dist/404.html site/dist/changelog.html
       - name: Lighthouse
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@v13
         with:
           configPath: site/lighthouserc.json
           uploadArtifacts: true
