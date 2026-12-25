@@ -3,9 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ["site/**", "scripts/build-site.sh", "scripts/site-postprocess.mjs", "scripts/publish-site.sh", "scripts/site-deploy-test.sh", ".github/workflows/site.yml"]
+    paths-ignore: ["site/**", "scripts/build-site.sh", "scripts/site-postprocess.mjs", ".github/workflows/site.yml"]
   pull_request:
-    paths-ignore: ["site/**", "scripts/build-site.sh", "scripts/site-postprocess.mjs", "scripts/publish-site.sh", "scripts/site-deploy-test.sh", ".github/workflows/site.yml"]
+    paths-ignore: ["site/**", "scripts/build-site.sh", "scripts/site-postprocess.mjs", ".github/workflows/site.yml"]
 
 # Least privilege: CI only needs to read the repository.
 permissions:

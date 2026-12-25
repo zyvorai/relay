@@ -13,7 +13,7 @@ cp -R index.html 404.html changelog.html robots.txt manifest.webmanifest css js 
 rm -f dist/assets/og.svg
 cat > dist/sitemap.xml <<X
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://zyvorai.github.io/relay-site/</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url><url><loc>https://zyvorai.github.io/relay-site/changelog.html</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://zyvorai.github.io/relay/</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url><url><loc>https://zyvorai.github.io/relay/changelog.html</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url></urlset>
 X
 touch dist/.nojekyll
 
@@ -22,7 +22,7 @@ node "$ROOT/scripts/site-postprocess.mjs" dist
 
 # Leak guard: nothing internal may reach the public tree. Case-insensitive,
 # text files only (-I); binaries are covered by the file allowlist above.
-LEAK_RE='[a-z0-9_-]+@([0-9]{1,3}\.){3}[0-9]{1,3}|zyvorai/relay\.git|BEGIN [A-Z ]*PRIVATE|password|secret|api[_-]?key|ghp_[A-Za-z0-9]|github_pat_|AKIA[0-9A-Z]{12}|xox[baprs]-|Bearer [A-Za-z0-9._-]{20,}'
+LEAK_RE='([0-9]{1,3}\.){3}[0-9]{1,3}|nip\.io|BEGIN [A-Z ]*PRIVATE|password|secret|api[_-]?key|ghp_[A-Za-z0-9]|github_pat_|AKIA[0-9A-Z]{12}|xox[baprs]-|Bearer [A-Za-z0-9._-]{20,}'
 if grep -rIiEn "$LEAK_RE" dist; then
   echo "build-site: leak guard tripped" >&2; exit 1
 fi
