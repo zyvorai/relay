@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Wire lab Act/Verify to fasaljet-adapter and enable GATEWAY_AUTH_TOKEN.
 # Prerequisites: adapter on :18091 (lab-fasaljet-deploy.sh), Relay OIDC admin token.

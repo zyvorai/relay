@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Live proof of the edge spool with the real binaries: devices keep sending to relay-agent while
 # the central Relay is unreachable, the agent is killed and restarted mid-outage, and when the

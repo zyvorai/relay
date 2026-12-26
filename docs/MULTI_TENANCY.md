@@ -85,11 +85,11 @@ The generated demo password is returned **once**, in the `PUT` response body (`d
 
 ## Verified against real Postgres, not just memory store
 
-The full multi-tenancy path — tenant CRUD, per-tenant data + dispatch isolation, category-scoped purge, admin audit trail, token revocation, rate limiting — is exercised by `scripts/multi-tenancy-test.sh` (L14, see [VERIFICATION_SUITE.md](VERIFICATION_SUITE.md)) and has been run to completion against a real Postgres instance (all 10 steps passing), not only the memory store used by most local/CI testing and the current lab deployment.
+The full multi-tenancy path — tenant CRUD, per-tenant data + dispatch isolation, category-scoped purge, admin audit trail, token revocation, rate limiting — is exercised by `scripts/multi-tenancy-test.sh` (L14) and has been run to completion against a real Postgres instance (all 10 steps passing), not only the memory store used by most local/CI testing and the current lab deployment.
 
 ## Category-scoped deploy and purge (sensor kinds)
 
-A Category (see [UX.md](UX.md#categories)) already *is* the "sensor kind" template — Farm, Firewater, Remote Edge, and Fleet ship built-in, each bundling a Policy + action target + (where applicable) a relay-edge family. **Apply** (`POST /v1/categories/{id}/apply`) is the deploy step: upserts the Policy, wires the action target into Settings, and best-effort seeds/enables the relay-edge family.
+A Category already *is* the "sensor kind" template — Farm, Firewater, Remote Edge, and Fleet ship built-in, each bundling a Policy + action target + (where applicable) a relay-edge family. **Apply** (`POST /v1/categories/{id}/apply`) is the deploy step: upserts the Policy, wires the action target into Settings, and best-effort seeds/enables the relay-edge family.
 
 **Purge** (`POST /v1/categories/{id}/purge`, `{"confirm": "<id>"}`) reverses that for one category only, leaving every other category and the rest of the tenant untouched:
 
@@ -109,4 +109,4 @@ The write is **best-effort**: a failure is logged server-side but never fails th
 
 ## Frontend
 
-A superadmin session's nav collapses to a single **Tenants** screen (`frontend/src/screens/TenantsScreen.js`) — see [UX.md](UX.md#tenants). Each tenant card has **Edit** (rename/re-describe an existing tenant inline — the id is fixed once created, since `PUT /v1/tenants/{id}` treats a changed id as a different tenant), **Purge data**, and **Delete**. `LoginScreen` gained an optional Tenant field. `AppContext.refresh()` branches on `session.role === 'super_admin'`: it fetches only the tenant registry instead of the tenant-scoped dashboard/events/policies/etc, and skips the SSE event stream entirely (superadmin has no `events:read` permission and no tenant to scope it to).
+A superadmin session's nav collapses to a single **Tenants** screen (`frontend/src/screens/TenantsScreen.js`). Each tenant card has **Edit** (rename/re-describe an existing tenant inline — the id is fixed once created, since `PUT /v1/tenants/{id}` treats a changed id as a different tenant), **Purge data**, and **Delete**. `LoginScreen` gained an optional Tenant field. `AppContext.refresh()` branches on `session.role === 'super_admin'`: it fetches only the tenant registry instead of the tenant-scoped dashboard/events/policies/etc, and skips the SSE event stream entirely (superadmin has no `events:read` permission and no tenant to scope it to).

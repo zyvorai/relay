@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 //
 // Headless Chrome regression for the superadmin Tenants screen — not
 // covered by chrome-ui-test.mjs (that suite only drives the demo-user

@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // A minimal Node ESM loader hook that strips JSX from this project's own
 // source files so `node --test` (no bundler, no Jest) can import them

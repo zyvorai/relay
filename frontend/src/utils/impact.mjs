@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Pure formatting for the "Review impact" panel (the response of POST /v1/events/{id}/dry-run).
 // No React, no DOM — unit tested in tests/impact.test.mjs.

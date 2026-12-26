@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Live proof of the agent-safety story with the real binaries: an agent-role key drives relay-mcp,
 # proposes an action, and NOTHING runs until a person approves it. Also proves the agent key cannot

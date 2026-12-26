@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Pure helpers for the Insights panel. A rate that is null, or a distribution with n == 0, means
 // "no data" and must read as such, never as 0% or 0s.

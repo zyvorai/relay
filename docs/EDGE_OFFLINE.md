@@ -94,4 +94,4 @@ The agent exposes **only** event intake and these status endpoints. It is not a 
 - **Corrupt files** (a disk fault, a hand edit) are moved to `corrupt/`, never deleted, and counted in `corrupt`.
 - **One spool directory per agent.** Do not point two agents at the same directory.
 - The agent forwards over the same API as any client, so everything Relay checks on `POST /v1/events` (rate limits, payload schemas, the tenant of the key) applies. A rate-limited forward (`429`) is retried, honouring `Retry-After`.
-- This is store-and-forward for **events going up**. Notifying people, acknowledgements and actions still happen on the central Relay; for decisions that must keep working with no uplink at all, run a Relay on site (see [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md)).
+- This is store-and-forward for **events going up**. Notifying people, acknowledgements and actions still happen on the central Relay; for decisions that must keep working with no uplink at all, run a Relay on site.

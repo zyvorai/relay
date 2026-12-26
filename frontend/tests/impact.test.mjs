@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { approvalLine, impactSections, rollbackLine, verificationLine } from '../src/utils/impact.mjs';

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
-# Full verification orchestrator — see docs/VERIFICATION_SUITE.md
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
+# Full verification orchestrator
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -161,9 +161,8 @@ echo ""
     echo "Remote: \`${REMOTE_USER}@${REMOTE_HOST}:${RELAY_PORT}\`"
     echo ""
   fi
-  echo "Plan: [docs/VERIFICATION_SUITE.md](docs/VERIFICATION_SUITE.md)"
   echo ""
-  echo "Not a contractual 99.99% SLO — see [docs/RELIABILITY_TEST_PLAN.md](docs/RELIABILITY_TEST_PLAN.md)."
+  echo "Not a contractual 99.99% SLO."
 } > "$ROOT/TEST_RESULTS.md" 2>/dev/null || echo "(could not write TEST_RESULTS.md)"
 
 [[ "$FAIL" -eq 0 ]]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # Example Postgres PVC / volume backup drill for edge k3s (PoV → production hardening).
 # Does NOT claim HA. Run on the node that can reach the cluster.
 #
@@ -60,4 +60,3 @@ if [[ "$DO_ATLAS" -eq 1 ]]; then
   echo "PASS: Atlas backup requested — see docs/ATLAS_STORAGE.md"
 fi
 
-echo "See docs/RELIABILITY_TEST_PLAN.md (PVC backup / restore drill)."

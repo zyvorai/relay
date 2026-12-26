@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Deploy fasaljet-adapter stub on the lab (:18091) for Act + Verify probes.
 # Stub mode — no customer FasalJet credentials required.

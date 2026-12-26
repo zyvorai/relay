@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Provision Relay Postgres data volume (and optional backup bucket) via Atlas.
 # Relay app storage remains Postgres — Atlas only owns the PVC / backups.

@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 //
 // Browser e2e for the operator console. The relay (with the console embedded)
 // is started by scripts/e2e-ui.sh; this config only points at it.

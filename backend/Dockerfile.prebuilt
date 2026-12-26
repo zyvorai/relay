@@ -1,5 +1,5 @@
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 # Prebuilt linux binary image (built by deploy-edge-k8s.sh).
 FROM gcr.io/distroless/static-debian13:nonroot

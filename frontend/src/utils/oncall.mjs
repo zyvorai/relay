@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Pure helpers for the On-call screen. No React, no DOM; unit tested in tests/oncall.test.mjs.
 // The server validates everything again; these checks are to give a useful message early.

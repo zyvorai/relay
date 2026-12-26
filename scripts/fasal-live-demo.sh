@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Fasal live demo driver: publish irrigation + disease via Pub/Sub REST,
 # print console URL + event IDs, and emit SQL with live keys filled in.

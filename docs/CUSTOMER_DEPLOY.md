@@ -3,9 +3,8 @@
 **Posture:** PoV Ready **Yes** · Lab Production Posture **Yes** (Zyvor reference lab) · Customer Production Ready **No** until every **P0** below is green **on the customer site**.
 
 **Remote handoff:** Zyvor does not need an on-site visit for Relay configuration — admins use console **Settings**.  
-Guide: [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) · Full UX knobs: [UX_SETTINGS.md](UX_SETTINGS.md) · Honesty: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md)
+Guide: [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md)
 
-This is the actionable path from [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).  
 Do **not** tell a customer the product is production-deployed until P0 is complete and evidence is signed **on their edge**.
 
 ## Minimum pilot sequence
@@ -84,7 +83,6 @@ Token revocation (logout invalidates immediately) and rate limiting (login/event
 
 - [ ] Migration `006_settings.sql` applied
 - [ ] Admin can open **Settings** and save act/notify/verify without redeploy
-- [ ] Remaining gaps: [GAPS.md](GAPS.md)
 
 ---
 
@@ -103,7 +101,6 @@ Token revocation (logout invalidates immediately) and rate limiting (login/event
 
 ### Reliability evidence
 
-- [ ] Copy [RELIABILITY_EVIDENCE_TEMPLATE.md](RELIABILITY_EVIDENCE_TEMPLATE.md) → site evidence sheet
 - [ ] Run `RELAY_TLS_INSECURE=0 BASE=https://… ./scripts/chaos-evidence.sh` (or with valid CA)
 - [ ] E1–E7 marked Pass with correlation IDs
 - [ ] DLQ inspect / replay exercised
@@ -151,7 +148,6 @@ Pilot exit criteria:
 
 | Doc | Role |
 |-----|------|
-| [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) | PoV vs Production posture |
 | [config/customer.env.example](../config/customer.env.example) | Production env template |
 | [scripts/check-prod-config.sh](../scripts/check-prod-config.sh) | Fail-closed gate |
 | [scripts/customer-ready.sh](../scripts/customer-ready.sh) | Gate + remaining checklist printout |

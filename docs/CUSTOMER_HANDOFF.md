@@ -6,7 +6,7 @@
 
 | Capability | Where |
 |------------|--------|
-| Full config UX | Admin **Settings** — [UX_SETTINGS.md](UX_SETTINGS.md) |
+| Full config UX | Admin **Settings** |
 | Multi-tenant registry (add/modify/purge/delete) + isolated dispatch | Superadmin **Tenants** screen — [MULTI_TENANCY.md](MULTI_TENANCY.md) |
 | Policies + escalations | Policies screen |
 | Scenarios / DLQ / control loop | Console |
@@ -16,7 +16,6 @@
 | Lab live notify stack | `scripts/lab-notify-deploy.sh` (Mailpit + SMS/FCM catcher) |
 | FasalJet adapter | `examples/fasaljet-adapter` |
 | Atlas PVC/backup (optional) | [ATLAS_STORAGE.md](ATLAS_STORAGE.md) |
-| Evidence blank | [RELIABILITY_EVIDENCE_TEMPLATE.md](RELIABILITY_EVIDENCE_TEMPLATE.md) |
 | DLQ runbook | [runbooks/DLQ.md](runbooks/DLQ.md) |
 
 ## Remote sequence (customer performs)
