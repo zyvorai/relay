@@ -18,3 +18,9 @@
 | [LICENSE_HEADERS.md](LICENSE_HEADERS.md) | SPDX headers on source files |
 
 Product lines: never lose an accepted event; never double-execute critical actions; never mark verified without evidence.
+
+## Which policy applies
+
+A policy's `event_types` can be exact names, prefixes such as `pump.*`, or `*`. An exact name wins
+over a prefix, a longer prefix over a shorter one, and a prefix over `*`. Ties go to the policy
+whose name sorts first.

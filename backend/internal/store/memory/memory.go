@@ -375,13 +375,13 @@ func (s *Store) ListPolicies(_ context.Context, t string) ([]domain.Policy, erro
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
-func (s *Store) MatchPolicy(_ context.Context, t, eventType, severity string) (domain.Policy, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	for key, p := range s.policies {
-		if strings.HasPrefix(key, t+"/") && p.Enabled && contains(p.EventTypes, eventType) && contains(p.Severities, severity) {
-			return p, nil
-		}
+func (s *Store) MatchPolicy(ctx context.Context, t, eventType, severity string) (domain.Policy, error) {
+	ps, err := s.ListPolicies(ctx, t)
+	if err != nil {
+		return domain.Policy{}, err
+	}
+	if p, ok := domain.BestPolicy(ps, eventType, severity); ok {
+		return p, nil
 	}
 	return domain.Policy{}, store.ErrNotFound
 }

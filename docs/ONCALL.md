@@ -73,3 +73,24 @@ Revati never lets a gap mean nobody is told:
 - The console builds a single-layer rotation; layers, windows and fallbacks beyond that go through the API.
 - No import from PagerDuty/Opsgenie, no calendar (iCal) feed, no per-person quiet hours or "do not disturb".
 - Silences, grouping and reply-to-acknowledge are the next sub-phases (3b, 3c).
+
+## Quiet hours
+
+A contact can have a daily window, in their own time zone, when non-critical pages are held back:
+
+```json
+{"name": "Ann", "channels": {"sms": "+15550100"},
+ "quiet_hours": {"timezone": "Europe/Berlin", "from": "22:00", "to": "07:00", "days": [1,2,3,4,5]}}
+```
+
+`days` uses 0 for Sunday; leave it out for every day. A window that crosses midnight belongs to the
+day it starts on. Quiet hours never silence a page altogether: critical events go through, and so
+does any page that would otherwise reach nobody. The event timeline says who was not paged and why.
+
+## Calendar feed
+
+`GET /v1/schedules/{id}/calendar` returns an address to subscribe to from a calendar app. The feed
+covers the last 7 days and the next 60, and shows names only. Anyone who has the address can read
+that schedule, so treat it like a password. It stops working when the schedule is deleted or
+`REVATI_JWT_SECRET` changes. It needs a secret of at least 16 characters, and
+`REVATI_PUBLIC_BASE_URL` set to the address your calendar app can reach.

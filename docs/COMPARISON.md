@@ -43,10 +43,11 @@ OPA / Forge DR                       →  approve / freeze only
 | AWS IoT Events importer | Shipped (translates a documented subset) | [AWS_IOT_EVENTS_MIGRATION.md](AWS_IOT_EVENTS_MIGRATION.md) |
 | OTLP export of traces and metrics | **Planned** (propagation only today) | |
 | AI triage / summarisation of incidents | **Planned**, not started | |
-| PagerDuty import, iCal feeds, per-user quiet hours | **Planned** | |
+| Per-contact quiet hours; iCal feed of a schedule | Shipped (API; not in the console yet) | [ONCALL.md](ONCALL.md) |
+| PagerDuty import | **Planned** | |
 | Multi-layer schedule builder in the console | **Planned** (the API accepts layers; the console builds one) | |
-| Wildcard policy matching (policies match an exact event type) | **Planned** | |
-| Sampled review of auto-approved actions | **Planned** | [APPROVALS.md](APPROVALS.md) |
+| Policy matching by prefix (`pump.*`) | Shipped | [README.md](README.md) |
+| Sampled review of auto-approved actions | Shipped (API; not in the console yet) | [APPROVALS.md](APPROVALS.md) |
 
 ## Commercial incident and on-call products
 

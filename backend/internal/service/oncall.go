@@ -108,6 +108,14 @@ func (s *Service) PutContact(ctx context.Context, c domain.Contact) (domain.Cont
 		return c, invalid("a contact needs at least one channel address (for example sms or email)")
 	}
 	c.Channels = clean
+	if q := c.QuietHours; q != nil {
+		if _, err := time.LoadLocation(q.Timezone); err != nil || q.Timezone == "" {
+			return c, invalid("quiet_hours.timezone %q is not an IANA time zone name (for example Europe/Berlin)", q.Timezone)
+		}
+		if err := oncall.ValidateWindow(q.Window); err != nil {
+			return c, invalid("quiet_hours: %s", err.Error())
+		}
+	}
 	for i, p := range c.Preferred {
 		p = strings.ToLower(strings.TrimSpace(p))
 		if _, ok := clean[p]; !ok {

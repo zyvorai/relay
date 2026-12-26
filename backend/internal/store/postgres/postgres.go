@@ -375,26 +375,13 @@ func (s *Store) ListPolicies(ctx context.Context, t string) ([]domain.Policy, er
 	}
 	return out, rows.Err()
 }
-func strMatch(xs []string, v string) bool {
-	if len(xs) == 0 {
-		return true
-	}
-	for _, x := range xs {
-		if x == v || x == "*" {
-			return true
-		}
-	}
-	return false
-}
 func (s *Store) MatchPolicy(ctx context.Context, t, eventType, severity string) (domain.Policy, error) {
 	ps, err := s.ListPolicies(ctx, t)
 	if err != nil {
 		return domain.Policy{}, err
 	}
-	for _, p := range ps {
-		if p.Enabled && strMatch(p.EventTypes, eventType) && strMatch(p.Severities, severity) {
-			return p, nil
-		}
+	if p, ok := domain.BestPolicy(ps, eventType, severity); ok {
+		return p, nil
 	}
 	return domain.Policy{}, store.ErrNotFound
 }

@@ -162,6 +162,10 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/schedules/{id}/overrides", s.authn(auth.Require(http.HandlerFunc(s.listOverrides), auth.PermReadPolicies)))
 	mux.Handle("POST /v1/schedules/{id}/overrides", s.authn(auth.Require(http.HandlerFunc(s.addOverride), auth.PermAckEvents)))
 	mux.Handle("DELETE /v1/schedules/{id}/overrides/{oid}", s.authn(auth.Require(http.HandlerFunc(s.deleteOverride), auth.PermAckEvents)))
+	mux.Handle("GET /v1/schedules/{id}/calendar", s.authn(auth.Require(http.HandlerFunc(s.calendarLink), auth.PermReadPolicies)))
+	mux.Handle("GET /v1/calendar/{token}", rateLimited(http.HandlerFunc(s.calendarFeed), s.replyLimiter, clientIP))
+	mux.Handle("GET /v1/reviews", s.authn(auth.Require(http.HandlerFunc(s.listReviews), auth.PermReadEvents)))
+	mux.Handle("POST /v1/events/{id}/review", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.reviewEvent)), auth.PermAckEvents)))
 	mux.Handle("GET /v1/webhooks", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.listWebhooks)), auth.PermManageWebhooks)))
 	mux.Handle("POST /v1/webhooks", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.createWebhook)), auth.PermManageWebhooks)))
 	mux.Handle("PUT /v1/webhooks/{id}", s.authn(auth.Require(interactiveOnly(http.HandlerFunc(s.updateWebhook)), auth.PermManageWebhooks)))
@@ -738,6 +742,10 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request) {
 			jsonOut(w, 400, map[string]any{"error": "invalid compensation: command is required (max 200 characters); target is optional (max 200)"})
 			return
 		}
+	}
+	if err := domain.ValidateEventTypes(p.EventTypes); err != nil {
+		jsonOut(w, 400, map[string]any{"error": "invalid event_types: " + err.Error()})
+		return
 	}
 	mode, aerr := service.ValidateApproval(p)
 	if aerr != nil {
