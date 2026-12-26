@@ -181,6 +181,8 @@ export function EventsScreen() {
           style={{
             flexDirection: 'row',
             flexWrap: 'wrap',
+            justifyContent: 'center',
+            maxWidth: '100%',
             gap: 2,
             padding: 3,
             borderRadius: 12,
@@ -237,7 +239,7 @@ function ChipGroup({ label, options, value, onChange }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <Text style={{ color: C.muted, fontSize: 12, fontWeight: '600', fontFamily: FONT.body }}>{label}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 2, padding: 3, borderRadius: 12, backgroundColor: C.surface1, borderWidth: 1, borderColor: C.line }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', maxWidth: '100%', gap: 2, padding: 3, borderRadius: 12, backgroundColor: C.surface1, borderWidth: 1, borderColor: C.line }}>
         {options.map(([id, text]) => (
           <FilterChip key={id} id={id} active={value === id} label={text} onPress={() => onChange(id)} />
         ))}

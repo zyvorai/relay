@@ -278,7 +278,7 @@ button, input, select, textarea {
 .login-accent-orange .login-advanced-toggle { color: var(--tone-orange, #ff5a15); }
 
 .login-chapter-sign-in { background: #f5f5f7; justify-content: center; }
-.login-sign-in-inner { max-width: 26rem; }
+.login-sign-in-inner { max-width: 26rem; padding-inline: 1rem; box-sizing: border-box; }
 .login-form-heading { margin: 0 0 1rem; font-size: 1.375rem; font-weight: 600; color: #1d1d1f; text-align: center; }
 .login-card {
   width: 100%; background: #fff; border: 1px solid rgba(29,29,31,0.08);
