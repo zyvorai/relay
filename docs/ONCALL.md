@@ -71,10 +71,12 @@ Revati never lets a gap mean nobody is told:
 ## Not done yet
 
 - The console builds a single-layer rotation; layers, windows and fallbacks beyond that go through the API.
-- No import from PagerDuty/Opsgenie, no calendar (iCal) feed, no per-person quiet hours or "do not disturb".
+- No import from PagerDuty/Opsgenie, no "do not disturb" switch beyond quiet hours.
 - Silences, grouping and reply-to-acknowledge are the next sub-phases (3b, 3c).
 
 ## Quiet hours
+
+In the console: **On-call → People → Quiet hours** (admins). Days of the week can only be set through the API.
 
 A contact can have a daily window, in their own time zone, when non-critical pages are held back:
 
@@ -88,6 +90,8 @@ day it starts on. Quiet hours never silence a page altogether: critical events g
 does any page that would otherwise reach nobody. The event timeline says who was not paged and why.
 
 ## Calendar feed
+
+In the console: **Add to calendar** on a schedule shows the address.
 
 `GET /v1/schedules/{id}/calendar` returns an address to subscribe to from a calendar app. The feed
 covers the last 7 days and the next 60, and shows names only. Anyone who has the address can read

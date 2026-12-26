@@ -159,6 +159,7 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   const [maxAttempts, setMaxAttempts] = useState(String(policy?.max_attempts ?? 5));
   const [tier, setTier] = useState(tierOf(policy));
   const [tierError, setTierError] = useState('');
+  const [reviewPct, setReviewPct] = useState(policy?.labels?.review_sample_percent || '');
   const [verifyAction, setVerifyAction] = useState(policy?.verify_action ?? false);
   const [enabled, setEnabled] = useState(policy?.enabled ?? true);
   const [schemaText, setSchemaText] = useState(schemaToText(policy?.payload_schema));
@@ -186,6 +187,14 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       return;
     }
     setTierError('');
+    const pct = String(reviewPct).trim();
+    if (tier === 'auto' && pct && !(/^\d{1,3}$/.test(pct) && Number(pct) <= 100)) {
+      setTierError('The share to review is a whole number from 0 to 100, or blank for none.');
+      return;
+    }
+    const labels = { ...(policy?.labels || {}) };
+    if (pct && Number(pct) > 0) labels.review_sample_percent = pct;
+    else delete labels.review_sample_percent;
     const parsedSchema = parseSchemaText(schemaText);
     if (parsedSchema.error) {
       setSchemaError(parsedSchema.error);
@@ -237,6 +246,7 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
       group_window_seconds: parsedGroup.keys.length && gw ? gw : undefined,
       decision_backend: decisionBackend.trim() || 'native',
       approval: tier,
+      labels: Object.keys(labels).length ? labels : undefined,
       require_approval: tier === 'single' || tier === 'dual',
       verify_action: verifyAction,
       verification_ttl_seconds: parseInt(verifyTTL, 10) || 60,
@@ -306,6 +316,7 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
         ))}
       </View>
       <Text style={{ color: C.muted, fontSize: 12, marginTop: 6 }}>{APPROVAL_TIERS.find((t) => t.id === tier)?.help}</Text>
+      {tier === 'auto' ? <Field label="PERCENT OF AUTOMATIC APPROVALS TO REVIEW (BLANK FOR NONE)" value={String(reviewPct)} onChangeText={setReviewPct} placeholder="10" /> : null}
       {tierError ? (
         <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 6 }}>
           {tierError}

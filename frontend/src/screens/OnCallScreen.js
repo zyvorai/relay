@@ -5,10 +5,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Button, Card, Empty, Field } from '../components/UI';
-import { PageHeader, PanelLabel } from '../components/PageHeader';
+import { Button, Field } from '../components/UI';
+import { Hero, Nudge, Panel, PanelTitle, calmColumn } from '../components/Calm';
 import { Choice } from '../components/Choice';
-import { COMMON_ZONES, buildContact, buildOverride, buildRotation, buildTeam, formatShift } from '../utils/oncall.mjs';
+import { COMMON_ZONES, buildContact, buildOverride, buildQuietHours, buildRotation, buildTeam, contactBody, formatShift } from '../utils/oncall.mjs';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -54,28 +54,41 @@ export function OnCallScreen() {
   const pad = width > 1000 ? S[6] : S[4] + 2;
   if (!data) {
     return (
-      <ScrollView contentContainerStyle={{ padding: pad }}>
-        <PageHeader eyebrow="Who gets paged" title="On-call" sub="Loading…" />
+      <ScrollView contentContainerStyle={calmColumn(pad)}>
+        <Hero title="On-call" sub="Loading…" />
       </ScrollView>
     );
   }
   const nameOf = (id) => data.contacts.find((c) => c.id === id)?.name || id;
 
+  const uncovered = data.schedules.filter((sc) => !data.detail[sc.id]?.now);
+  const onCall = [...new Set(data.schedules.map((sc) => data.detail[sc.id]?.now?.name).filter(Boolean))];
+  const status = !data.schedules.length
+    ? 'No schedule yet'
+    : uncovered.length
+      ? 'Someone is missing'
+      : `${onCall.join(' and ')} on call`;
+
   return (
-    <ScrollView contentContainerStyle={{ padding: pad, paddingBottom: 100 }}>
-      <PageHeader
-        eyebrow="Who gets paged"
+    <ScrollView contentContainerStyle={calmColumn(pad)}>
+      <Hero
+        status={status}
+        tone={data.schedules.length && !uncovered.length ? 'green' : 'amber'}
         title="On-call"
         sub="Schedules decide who is paged when an escalation runs. Point a policy at a schedule, a team or a person."
       />
 
-      {data.schedules.length === 0 ? (
-        <Empty title="No schedules yet" body={isAdmin ? 'Add people, then create a rotation below.' : 'An admin has not set up an on-call schedule.'} icon="calendar" />
-      ) : (
-        data.schedules.map((sc) => (
-          <ScheduleCard key={sc.id} sc={sc} d={data.detail[sc.id]} contacts={data.contacts} nameOf={nameOf} canSwap={canSwap} isAdmin={isAdmin} act={act} api={api} confirm={confirm} C={C} />
-        ))
-      )}
+      {!isAdmin ? null : !data.contacts.length ? (
+        <Nudge title="Add your first person." body="Anyone Revati should be able to reach. They do not need a login." />
+      ) : !data.schedules.length ? (
+        <Nudge title="Create a rotation." body="Choose who takes turns, under New rotation below." />
+      ) : uncovered.length ? (
+        <Nudge title={`Nobody is on call for ${uncovered[0].name}.`} body="Arrange cover, or give the schedule a fallback person." />
+      ) : null}
+
+      {data.schedules.map((sc) => (
+        <ScheduleCard key={sc.id} sc={sc} d={data.detail[sc.id]} contacts={data.contacts} nameOf={nameOf} canSwap={canSwap} isAdmin={isAdmin} act={act} api={api} confirm={confirm} C={C} />
+      ))}
 
       <PeoplePanel data={data} isAdmin={isAdmin} act={act} api={api} confirm={confirm} C={C} />
       <TeamsPanel data={data} isAdmin={isAdmin} act={act} api={api} confirm={confirm} C={C} />
@@ -85,7 +98,7 @@ export function OnCallScreen() {
 }
 
 function ScheduleCard({ sc, d, contacts, nameOf, canSwap, isAdmin, act, api, confirm, C }) {
-  const { setError } = useApp();
+  const { setError, showToast } = useApp();
   const [open, setOpen] = useState(false);
   const [who, setWho] = useState('');
   const [fromDate, setFromDate] = useState(todayISO());
@@ -100,9 +113,20 @@ function ScheduleCard({ sc, d, contacts, nameOf, canSwap, isAdmin, act, api, con
     setOpen(false);
   };
   const now = d?.now;
+  const [feed, setFeed] = useState('');
+  const calendar = async () => {
+    if (feed) return setFeed('');
+    try {
+      setFeed((await api.calendarLink(sc.id)).url);
+    } catch (e) {
+      setError?.(String(e.message || e));
+    }
+  };
+  const copy = () => navigator.clipboard?.writeText(feed).then(() => showToast?.('Address copied', 'green'), () => setError?.('Select the address and copy it.'));
   return (
-    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }} accessibilityLabel={`Schedule ${sc.name}`}>
-      <PanelLabel>{sc.name} · {sc.timezone}</PanelLabel>
+    <Panel accessibilityLabel={`Schedule ${sc.name}`}>
+      <PanelTitle>{sc.name}</PanelTitle>
+      <Text style={{ color: C.muted, fontSize: 13, marginBottom: S[3] }}>{sc.timezone}</Text>
       <Text accessibilityLabel="On call now" style={{ color: C.text, fontSize: 20, fontWeight: '700', fontFamily: FONT.display }}>
         {now ? `${now.name} is on call` : 'Nobody is on call right now'}
       </Text>
@@ -128,6 +152,7 @@ function ScheduleCard({ sc, d, contacts, nameOf, canSwap, isAdmin, act, api, con
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8, marginTop: S[3], flexWrap: 'wrap' }}>
         {canSwap ? <Button title={open ? 'Close' : 'Arrange cover'} icon="repeat" compact kind="secondary" onPress={() => setOpen(!open)} /> : null}
+        <Button title={feed ? 'Hide calendar address' : 'Add to calendar'} icon="calendar" compact kind="secondary" onPress={calendar} />
         {isAdmin ? (
           <Button
             title="Delete schedule"
@@ -141,6 +166,15 @@ function ScheduleCard({ sc, d, contacts, nameOf, canSwap, isAdmin, act, api, con
           />
         ) : null}
       </View>
+      {feed ? (
+        <View accessibilityLabel="Calendar address" style={{ marginTop: S[3], gap: S[2] }}>
+          <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>Subscribe to this address in your calendar app. Anyone who has it can see the shifts.</Text>
+          <Text selectable style={{ color: C.text, fontSize: 12, fontFamily: FONT.mono }}>{feed}</Text>
+          <View style={{ flexDirection: 'row' }}>
+            <Button title="Copy address" compact kind="secondary" onPress={copy} />
+          </View>
+        </View>
+      ) : null}
       {open ? (
         <View accessibilityLabel="Arrange cover" style={{ marginTop: S[3] }}>
           <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>WHO COVERS (times are in {sc.timezone})</Text>
@@ -159,7 +193,7 @@ function ScheduleCard({ sc, d, contacts, nameOf, canSwap, isAdmin, act, api, con
           </View>
         </View>
       ) : null}
-    </Card>
+    </Panel>
   );
 }
 
@@ -175,34 +209,14 @@ function PeoplePanel({ data, isAdmin, act, api, confirm, C }) {
     setChannels('');
   };
   return (
-    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }} accessibilityLabel="People">
-      <PanelLabel>People</PanelLabel>
+    <Panel accessibilityLabel="People">
+      <PanelTitle>People</PanelTitle>
       <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[2] }}>
         Anyone Revati can notify. They do not need a login. Addresses are shown masked unless you are an admin.
       </Text>
       {data.contacts.length === 0 ? <Text style={{ color: C.muted, fontSize: 12 }}>No people yet.</Text> : null}
       {data.contacts.map((c) => (
-        <View key={c.id} accessibilityLabel={`Person ${c.name}${c.enabled ? '' : ', off'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: S[2], borderTopWidth: 1, borderTopColor: C.line, opacity: c.enabled ? 1 : 0.6 }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ color: C.text, fontSize: 14, fontWeight: '600', fontFamily: FONT.body }}>{c.name}{c.enabled ? '' : '  (off)'}</Text>
-            <Text style={{ color: C.muted, fontSize: 11, fontFamily: FONT.mono }}>{Object.entries(c.channels || {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}</Text>
-          </View>
-          {isAdmin ? (
-            <>
-              <Button title={c.enabled ? 'Turn off' : 'Turn on'} compact kind="secondary" onPress={() => act(() => api.putContact(c.id, { name: c.name, channels: c.channels, preferred: c.preferred, enabled: !c.enabled }))} />
-              <Button
-                title="Delete"
-                compact
-                kind="danger"
-                onPress={async () => {
-                  if (await confirm('Delete person?', `"${c.name}" is removed. A team, schedule or policy that uses them blocks this.`)) {
-                    act(() => api.deleteContact(c.id), 'Person deleted');
-                  }
-                }}
-              />
-            </>
-          ) : null}
-        </View>
+        <Person key={c.id} c={c} isAdmin={isAdmin} act={act} api={api} confirm={confirm} C={C} />
       ))}
       {isAdmin ? (
         <View style={{ marginTop: S[3] }}>
@@ -213,7 +227,70 @@ function PeoplePanel({ data, isAdmin, act, api, confirm, C }) {
           </View>
         </View>
       ) : null}
-    </Card>
+    </Panel>
+  );
+}
+
+function Person({ c, isAdmin, act, api, confirm, C }) {
+  const { setError } = useApp();
+  const q = c.quiet_hours;
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState(q?.from || '22:00');
+  const [to, setTo] = useState(q?.to || '07:00');
+  const [zone, setZone] = useState(q?.timezone || 'UTC');
+  const zones = COMMON_ZONES.includes(zone) ? COMMON_ZONES : [zone, ...COMMON_ZONES];
+  const save = async () => {
+    const built = buildQuietHours({ from, to, timezone: zone, days: q?.days });
+    if (built.error) return setError?.(built.error);
+    await act(() => api.putContact(c.id, contactBody(c, built)), 'Quiet hours saved');
+    setOpen(false);
+  };
+  const clear = async () => {
+    await act(() => api.putContact(c.id, contactBody(c, { quiet_hours: null })), 'Quiet hours removed');
+    setOpen(false);
+  };
+  return (
+    <View accessibilityLabel={`Person ${c.name}${c.enabled ? '' : ', off'}`} style={{ paddingVertical: S[3], borderTopWidth: 1, borderTopColor: C.line }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, opacity: c.enabled ? 1 : 0.6 }}>
+        <View style={{ flex: 1, minWidth: 220 }}>
+          <Text style={{ color: C.text, fontSize: 17, fontWeight: '600', fontFamily: FONT.body }}>{c.name}{c.enabled ? '' : '  (off)'}</Text>
+          <Text style={{ color: C.muted, fontSize: 12, fontFamily: FONT.mono }}>{Object.entries(c.channels || {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}</Text>
+          {q ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>Quiet {q.from} to {q.to}, {q.timezone}{q.days?.length ? ', some days' : ''}</Text> : null}
+        </View>
+        {isAdmin ? (
+          <>
+            <Button title={open ? 'Close' : 'Quiet hours'} compact kind="secondary" onPress={() => setOpen(!open)} />
+            <Button title={c.enabled ? 'Turn off' : 'Turn on'} compact kind="secondary" onPress={() => act(() => api.putContact(c.id, contactBody(c, { enabled: !c.enabled })))} />
+            <Button
+              title="Delete"
+              compact
+              kind="danger"
+              onPress={async () => {
+                if (await confirm('Delete person?', `"${c.name}" is removed. A team, schedule or policy that uses them blocks this.`)) {
+                  act(() => api.deleteContact(c.id), 'Person deleted');
+                }
+              }}
+            />
+          </>
+        ) : null}
+      </View>
+      {open ? (
+        <View accessibilityLabel="Quiet hours" style={{ marginTop: S[2] }}>
+          <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>Non-critical pages skip this person in these hours, unless nobody else would be reached. Critical pages always arrive.</Text>
+          <Field label="QUIET FROM" value={from} onChangeText={setFrom} placeholder="22:00" />
+          <Field label="QUIET TO" value={to} onChangeText={setTo} placeholder="07:00" />
+          <View accessibilityRole="radiogroup" accessibilityLabel="Quiet hours time zone" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: S[3] }}>
+            {zones.map((z) => (
+              <Choice key={z} label={z} checked={zone === z} onPress={() => setZone(z)} />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: S[3] }}>
+            <Button title="Save quiet hours" compact onPress={save} />
+            {q ? <Button title="Remove quiet hours" compact kind="secondary" onPress={clear} /> : null}
+          </View>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -230,8 +307,8 @@ function TeamsPanel({ data, isAdmin, act, api, confirm, C }) {
   };
   const toggle = (id) => setMembers((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
   return (
-    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }} accessibilityLabel="Teams">
-      <PanelLabel>Teams</PanelLabel>
+    <Panel accessibilityLabel="Teams">
+      <PanelTitle>Teams</PanelTitle>
       <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[2] }}>Paging a team pages every member who is switched on.</Text>
       {data.teams.length === 0 ? <Text style={{ color: C.muted, fontSize: 12 }}>No teams yet.</Text> : null}
       {data.teams.map((t) => (
@@ -266,7 +343,7 @@ function TeamsPanel({ data, isAdmin, act, api, confirm, C }) {
           </View>
         </View>
       ) : null}
-    </Card>
+    </Panel>
   );
 }
 
@@ -289,8 +366,8 @@ function RotationPanel({ data, act, api, C }) {
   };
   if (data.contacts.length === 0) return null;
   return (
-    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }} accessibilityLabel="New rotation">
-      <PanelLabel>New rotation</PanelLabel>
+    <Panel accessibilityLabel="New rotation">
+      <PanelTitle>New rotation</PanelTitle>
       <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[2] }}>
         People take turns in the order you pick them. With days, the handoff stays at the same local time across daylight saving. Layers, night windows and several rotations are available through the API.
       </Text>
@@ -323,6 +400,6 @@ function RotationPanel({ data, act, api, C }) {
       <View style={{ flexDirection: 'row', marginTop: S[3] }}>
         <Button title="Create rotation" icon="calendar" compact onPress={create} />
       </View>
-    </Card>
+    </Panel>
   );
 }

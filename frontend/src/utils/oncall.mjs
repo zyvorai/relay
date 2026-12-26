@@ -162,3 +162,19 @@ export function formatEscalations(steps = []) {
     .map((e) => `${e.channel}:${e.after_seconds}${e.targets?.length ? '>' + e.targets.map((t) => `${t.kind}/${t.id}`).join('+') : ''}`)
     .join(', ');
 }
+
+/** The body that re-saves a person, so changing one thing does not drop the others. */
+export function contactBody(c, patch = {}) {
+  const body = { name: c.name, channels: c.channels, preferred: c.preferred, enabled: c.enabled, quiet_hours: c.quiet_hours, ...patch };
+  if (!body.quiet_hours) delete body.quiet_hours;
+  return body;
+}
+
+/** Daily quiet hours in the person's zone; a window may run past midnight. Days already set are kept. */
+export function buildQuietHours({ from, to, timezone, days }) {
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!time.test(from || '') || !time.test(to || '')) return { error: 'Enter times like 22:00 and 07:00.' };
+  if (from === to) return { error: 'The start and end must differ.' };
+  if (!timezone) return { error: 'Choose a time zone.' };
+  return { quiet_hours: { timezone, from, to, ...(days?.length ? { days } : {}) } };
+}

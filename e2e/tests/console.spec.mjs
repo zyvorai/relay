@@ -510,6 +510,21 @@ test('on-call: build a rotation, see who is on call, arrange cover, and see it e
   await card.getByLabel('Overrides').getByRole('button', { name: 'Remove' }).click();
   await expect(card.getByLabel('On call now')).toHaveText('Ann Lee is on call');
 
+  // Quiet hours are saved, and survive switching the person off and on.
+  const ann = page.getByLabel('Person Ann Lee', { exact: true });
+  await ann.getByRole('button', { name: 'Quiet hours' }).click();
+  await ann.getByRole('button', { name: 'Save quiet hours' }).click();
+  await expect(ann.getByText('Quiet 22:00 to 07:00, UTC')).toBeVisible();
+  await ann.getByRole('button', { name: 'Turn off' }).click();
+  await page.getByLabel('Person Ann Lee, off', { exact: true }).getByRole('button', { name: 'Turn on' }).click();
+  await expect(ann.getByText('Quiet 22:00 to 07:00, UTC')).toBeVisible();
+
+  // The calendar address can be fetched and really serves a calendar.
+  await card.getByRole('button', { name: 'Add to calendar' }).click();
+  const address = (await card.getByLabel('Calendar address').getByText(/\/v1\/calendar\//).textContent()).trim();
+  const feed = await request.get(new URL(address).pathname);
+  expect(await feed.text()).toContain('BEGIN:VCALENDAR');
+
   // A policy cannot point at something that does not exist; once it points at the schedule, the
   // schedule cannot be deleted from under it.
   const policy = { name: 'E2E on-call', event_types: ['e2e.oncall.test'], severities: [], initial_channels: ['fcm'], ack_required: true, ack_timeout_seconds: 600, max_attempts: 3, enabled: true };
@@ -561,4 +576,26 @@ test('silences: preview what a silence covers, mute it, see the reason on the ev
   const after = await request.post('/v1/events', { headers: auth, data: { type, severity: 'high', idempotency_key: 'sil-after', tags: { site: 'e2e-quiet' }, data: {} } });
   const afterId = (await after.json()).event.id;
   await expect.poll(async () => (await (await request.get(`/v1/events/${afterId}`, { headers: auth })).json()).notifications.length, { timeout: 30_000 }).toBeGreaterThan(0);
+});
+
+test('an automatic approval picked for review can be checked in the console', async ({ page, request }) => {
+  const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
+  const auth = { Authorization: `Bearer ${(await login.json()).token}` };
+  const put = await request.put('/v1/policies/e2e-review', {
+    headers: auth,
+    data: { name: 'E2E review', event_types: ['e2e.review.test'], severities: ['info'], initial_channels: ['fcm'], approval: 'auto', labels: { review_sample_percent: '100' }, max_attempts: 3, enabled: true },
+  });
+  expect(put.ok()).toBeTruthy();
+  const sent = await request.post('/v1/events', {
+    headers: auth,
+    data: { idempotency_key: `e2e-review-${Date.now()}`, type: 'e2e.review.test', severity: 'info', source: 'e2e', data: { recommended_action: { command: 'fan.start', target: 'farm-controller' } } },
+  });
+  expect(sent.ok()).toBeTruthy();
+  await expect.poll(async () => ((await (await request.get('/v1/reviews?status=pending', { headers: auth })).json()).items || []).length).toBeGreaterThan(0);
+
+  await signIn(page);
+  await goTo(page, 'Actions');
+  await expect(page.getByText('Check 1 automatic approval.')).toBeVisible();
+  await page.getByRole('button', { name: 'Looks right' }).click();
+  await expect(page.getByText('Check 1 automatic approval.')).toBeHidden();
 });

@@ -8,6 +8,7 @@ import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, SkeletonCard } from '../components/UI';
 import { GlassChip } from '../components/GlassKit';
 import { PageHeader } from '../components/PageHeader';
+import { ReviewQueue } from '../components/ReviewQueue';
 import { ago } from '../utils/reliability.mjs';
 import { actionKindLabel, countByState, effectiveActionState, isVerifiableAction } from '../utils/events.mjs';
 
@@ -77,6 +78,7 @@ export function ActionsScreen() {
         sub="Every action intent across events. Outcomes are only final once verified."
         right={<Button title={loading ? '…' : 'Refresh'} kind="secondary" compact onPress={load} />}
       />
+      <ReviewQueue />
       {items.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: S[4] }}>
           <GlassChip label={`${items.length} actions`} tone="muted" />
