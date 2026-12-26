@@ -1,286 +1,86 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-import React, { useMemo } from 'react';
-import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S, bleed, theatreEnter } from '../theme';
+// Overview: is anything waiting for a person, how quickly it is being handled, what just happened.
+
+import React from 'react';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
-import { GlassPanel, IconTile } from '../components/GlassKit';
-import { ControlLoopRings, dashboardRingsFromData } from '../components/dashboard/ControlLoopRings';
-import { DashboardHero, PriorityActionCard, StatusRibbon } from '../components/dashboard/DashboardHero';
+import { Hero, Nudge, Panel, PanelTitle, calmColumn } from '../components/Calm';
 import { InsightsPanel } from '../components/dashboard/InsightsPanel';
-import { MetricTile, ProviderHealthRow, SignalBar } from '../components/dashboard/DashboardMetrics';
-import { PageHeader } from '../components/PageHeader';
-import { EventStoreCard, StoreCardSkeleton, StoreCarousel, StoreCategoryRail } from '../components/StoreCard';
-import { Button, Empty, SkeletonCard } from '../components/UI';
-import { integrityScore, pct } from '../utils/reliability.mjs';
+import { Button } from '../components/UI';
+import { ago } from '../utils/reliability.mjs';
+
+const plural = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
 export function DashboardScreen() {
   const { width } = useWindowDimensions();
-  const wide = width > 1050;
-  return (
-    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
-      <DashboardConsole />
-    </ScrollView>
-  );
-}
+  const { C, dashboard: d, openEvent, simulate, loading, goEvents, attention, scenarios, isAdmin, setScreen } = useApp();
+  const events = (d?.recent_events || []).slice(0, 6);
+  const providers = d?.providers || [];
+  const unhealthy = providers.filter((p) => p.state !== 'healthy');
+  const scenario = scenarios.find((s) => s.enabled);
 
-export function DashboardConsole() {
-  const { width } = useWindowDimensions();
-  const { C, dashboard: d, openEvent, simulate, loading, goEvents, attention, scenarios, isAdmin, setScreen, live, ready } = useApp();
-  const wide = width > 1050;
-  const events = d?.recent_events || [];
-  const score = d ? integrityScore(d) : null;
-  const rings = useMemo(() => (d ? dashboardRingsFromData(d, C) : []), [d, C]);
-  const enabledScenarios = scenarios.filter((s) => s.enabled);
-  const primaryScenario = enabledScenarios[0];
-  const secondaryScenario =
-    enabledScenarios.find((s) => s.tag === 'PROVIDER FAILURE') ||
-    enabledScenarios.find((s) => s.id !== primaryScenario?.id);
-
-  const ringFilterMap = {
-    accept: 'all',
-    notify: 'attention',
-    ack: 'awaiting_ack',
-    act: 'critical',
-    verify: 'verified',
-    queue: 'failed',
-  };
-
-
-  function openEventsFilter(filter) {
-    goEvents(filter);
-    setScreen('events');
-  }
-
-  const simulateActions = (
-    <>
-      {primaryScenario ? (
-        <Button
-          title={`simulate: ${primaryScenario.label}`}
-          onPress={() => simulate(primaryScenario.id)}
-          disabled={loading}
-          compact
-        />
-      ) : isAdmin ? (
-        <Button title="Set up first event type" onPress={() => setScreen('onboarding')} compact />
-      ) : null}
-      {secondaryScenario ? (
-        <Button
-          title={`simulate: ${secondaryScenario.label}`}
-          kind="secondary"
-          onPress={() => simulate(secondaryScenario.id)}
-          disabled={loading}
-          compact
-        />
-      ) : null}
-    </>
-  );
-
-  const categoryRail = [
-    { id: 'events', label: 'Events' },
-    { id: 'dlq', label: 'DLQ' },
-    { id: 'policies', label: 'Policies' },
-    { id: 'simulator', label: 'Simulator' },
-  ];
-
-  const pad = wide ? S[6] : S[4] + 2;
+  // Most urgent first; only one is shown.
+  const next = attention.dlq
+    ? { title: `${plural(attention.dlq, 'job has', 'jobs have')} stopped retrying.`, body: 'Replay or resolve them so their events can finish.', action: 'Open DLQ', go: () => setScreen('dlq') }
+    : attention.esc
+      ? { title: `${plural(attention.esc, 'event has', 'events have')} escalated.`, body: 'Nobody answered in time.', action: 'View escalated', go: () => goEvents('escalated') }
+      : attention.ack
+        ? { title: `${plural(attention.ack, 'event is', 'events are')} waiting for an answer.`, body: 'Acknowledge them before anything can act.', action: 'Open them', go: () => goEvents('awaiting_ack') }
+        : null;
 
   return (
-    <>
-      <PageHeader
-            eyebrow="Control plane"
-            title="Overview"
-            sub="Prove reliability across Accept → Notify → Ack → Act → Verify."
-            style={{ marginBottom: S[3] }}
-          />
+    <ScrollView contentContainerStyle={calmColumn(width > 1050 ? S[6] : S[4] + 2)}>
+      <Hero
+        status={d == null ? 'Loading' : next ? 'Someone is needed' : 'Nothing is waiting'}
+        tone={d == null || next ? 'amber' : 'green'}
+        title="Overview"
+        sub={d == null ? undefined : `${plural(d.accepted_events ?? 0, 'event', 'events')} accepted. ${plural(d.verified_actions ?? 0, 'action', 'actions')} proven to have worked.`}
+      />
 
-      <View style={[bleed(pad).outer, { marginBottom: S[4] + 2 }]}>
-        <DashboardHero score={score} attention={attention} wide={wide} style={bleed(pad).inner}>
-          <StatusRibbon
-            attention={attention}
-            live={live}
-            ready={ready}
-            integrityLine={
-              score != null
-                ? `Integrity ${Math.round(score)}% — control loop ${score >= 75 ? 'holding' : 'needs attention'}.`
-                : undefined
-            }
-            onChipPress={goEvents}
-            actions={simulateActions}
-          />
-        </DashboardHero>
-      </View>
-
-      <StoreCategoryRail items={categoryRail} />
-
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[3], marginBottom: S[2] }}>
-        {attention.esc > 0 ? (
-          <PriorityActionCard
-            C={C}
-            priority={2}
-            tone="escalated"
-            icon="alert-triangle"
-            title={`${attention.esc} escalated event${attention.esc > 1 ? 's' : ''}`}
-            body="Escalated events bypass normal ACK windows — review immediately."
-            actionLabel="View escalated"
-            onPress={() => goEvents('escalated')}
-          />
-        ) : null}
-        {attention.dlq > 0 ? (
-          <PriorityActionCard
-            C={C}
-            priority={1}
-            tone="critical"
-            icon="archive"
-            title={`${attention.dlq} job${attention.dlq > 1 ? 's' : ''} in DLQ`}
-            body="Dead-lettered jobs need replay or resolution before the loop can recover."
-            actionLabel="Open DLQ"
-            onPress={() => setScreen('dlq')}
-          />
-        ) : null}
-        {attention.ack > 0 && !attention.esc ? (
-          <PriorityActionCard
-            C={C}
-            priority={2}
-            tone="attention"
-            icon="check-circle"
-            title={`${attention.ack} event${attention.ack > 1 ? 's' : ''} awaiting ACK`}
-            body="Operators must acknowledge before the control loop can advance to action."
-            actionLabel="Open ACK queue"
-            onPress={() => goEvents('awaiting_ack')}
-          />
-        ) : null}
-      </View>
+      {next ? <Nudge title={next.title} body={next.body} action={next.action} onPress={next.go} /> : null}
 
       <InsightsPanel />
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[3], marginTop: S[4] }}>
-        {d == null ? (
-          [0, 1, 2, 3].map((i) => <SkeletonCard key={i} style={{ flex: 1, minWidth: 150 }} />)
-        ) : (
-          <>
-            <MetricTile label="Accepted" value={d.accepted_events ?? 0} sub="durably tracked" tone="green" index={0} />
-            <MetricTile
-              label="Awaiting ACK"
-              value={d.awaiting_ack ?? 0}
-              sub="operator attention"
-              tone={(d.awaiting_ack || 0) > 0 ? 'amber' : 'green'}
-              index={1}
-            />
-            <MetricTile label="Verified" value={d.verified_actions ?? 0} sub="closed loop" tone="blue" index={2} />
-            <MetricTile
-              label="DLQ"
-              value={d.dlq ?? 0}
-              sub={(d.dlq || 0) ? 'investigate' : 'clear'}
-              tone={(d.dlq || 0) ? 'red' : 'green'}
-              index={3}
-            />
-          </>
-        )}
-      </View>
-
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2, marginTop: S[5] + 2 }}>
-        <View style={{ flex: 1 }}>
-          <PageHeader eyebrow="Needs action" title="Attention" sub="Items that need operator action." style={{ marginBottom: S[3] }} />
-          <GlassPanel style={{ paddingVertical: S[2], ...theatreEnter(0) }}>
-            <SignalBar
-              C={C}
-              label="Notification provider acceptance"
-              value={pct(d?.notification_success || 0)}
-              numeric={(d?.notification_success || 0) * 100}
-              tone="blue"
-            />
-            <SignalBar
-              C={C}
-              label="Event acknowledgement rate"
-              value={pct(d?.ack_rate || 0)}
-              numeric={d?.ack_rate || 0}
-              tone={(d?.ack_rate || 0) > 70 ? 'green' : 'amber'}
-            />
-            <SignalBar
-              C={C}
-              label="Duplicate events suppressed"
-              value={String(d?.duplicate_suppressed || 0)}
-              numeric={Math.min(100, (d?.duplicate_suppressed || 0) * 5)}
-              tone="mistBlue"
-            />
-            <SignalBar
-              C={C}
-              label="Escalated events"
-              value={String(d?.escalated || 0)}
-              numeric={Math.min(100, (d?.escalated || 0) * 20)}
-              tone={(d?.escalated || 0) ? 'lavender' : 'green'}
-              last
-            />
-          </GlassPanel>
-        </View>
-
-        <GlassPanel elevated style={{ flex: 1, minHeight: 280, ...theatreEnter(1) }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: S[2] }}>
-            <View>
-              <Text style={{ color: C.muted, fontSize: 12, fontWeight: '500', fontFamily: FONT.body }}>Control loop</Text>
-              <Text style={{ color: C.text, fontSize: 20, fontWeight: '600', marginTop: 4, fontFamily: FONT.display }}>
-                Integrity {score != null ? `${Math.round(score)}%` : '—'}
-              </Text>
+      <Panel accessibilityLabel="Latest events">
+        <PanelTitle>Latest events</PanelTitle>
+        {d != null && !events.length ? (
+          <Text style={{ color: C.muted, fontSize: 16 }}>Nothing yet. Send an event and it will appear here.</Text>
+        ) : null}
+        {events.map((e) => (
+          <Pressable
+            key={e.id}
+            onPress={() => openEvent(e.id)}
+            accessibilityRole="button"
+            accessibilityLabel={`Open event ${e.type}`}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: S[4], paddingVertical: S[4], borderTopWidth: 1, borderTopColor: C.line }}
+          >
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={{ color: C.text, fontSize: 17, fontFamily: FONT.body }}>{e.type}</Text>
+              <Text numberOfLines={1} style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{[e.source, e.created_at ? ago(e.created_at) : ''].filter(Boolean).join(' · ')}</Text>
             </View>
-            <IconTile icon="activity" size={32} iconSize={16} tone="blue" />
-          </View>
-          {d ? (
-            <ControlLoopRings
-              C={C}
-              rings={rings.filter((r) => r.id !== 'queue')}
-              score={score}
-              onRingPress={(ring) => {
-                const filter = ringFilterMap[ring.id] || 'all';
-                openEventsFilter(filter);
-              }}
-            />
-          ) : (
-            <View style={{ height: 200, alignItems: 'center', justifyContent: 'center' }}>
-              <Text style={{ color: C.muted }}>Loading telemetry…</Text>
-            </View>
-          )}
-        </GlassPanel>
-      </View>
-
-      <View style={{ flexDirection: wide ? 'row' : 'column', gap: S[4] + 2, marginTop: S[5] + 2 }}>
-        <View style={{ flex: 1.45 }}>
-          <PageHeader eyebrow="Recent" title="Latest events" sub="What's happening right now." style={{ marginBottom: S[3] }} />
-          {d == null ? (
-            <StoreCarousel>
-              {[0, 1, 2].map((i) => (
-                <StoreCardSkeleton key={i} />
-              ))}
-            </StoreCarousel>
-          ) : events.length ? (
-            <StoreCarousel>
-              {events.map((e) => (
-                <EventStoreCard key={e.id} event={e} onPress={() => openEvent(e.id)} />
-              ))}
-            </StoreCarousel>
-          ) : (
-            <Empty icon="list" title="No events yet" body="Run a simulator scenario to exercise Accept → Notify → Ack → Act → Verify." />
-          )}
-          {events.length ? (
-            <View style={{ marginTop: S[3] }}>
-              <Button title="View all events" kind="secondary" compact onPress={() => setScreen('events')} />
-            </View>
+            <Text style={{ color: C.muted, fontSize: 15 }}>{(e.state || '').replaceAll('_', ' ')}</Text>
+          </Pressable>
+        ))}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[2], marginTop: S[3] }}>
+          {events.length ? <Button title="All events" kind="secondary" compact onPress={() => setScreen('events')} /> : null}
+          {scenario ? (
+            <Button title="Send a test event" kind="secondary" compact disabled={loading} onPress={() => simulate(scenario.id)} />
+          ) : isAdmin ? (
+            <Button title="Set up first event type" compact onPress={() => setScreen('onboarding')} />
           ) : null}
         </View>
-        <View style={{ flex: 1 }}>
-          <PageHeader eyebrow="Providers" title="Health" sub="Notification and delivery providers." style={{ marginBottom: S[3] }} />
-          <GlassPanel>
-            {(d?.providers || []).length ? (
-              d.providers.map((p, i) => (
-                <ProviderHealthRow key={`${p.id}-${i}`} C={C} provider={p} index={i} total={d.providers.length} />
-              ))
-            ) : (
-              <Text style={{ color: C.muted, fontSize: 12 }}>Providers load with the dashboard.</Text>
-            )}
-          </GlassPanel>
-        </View>
-      </View>
-    </>
+      </Panel>
+
+      {providers.length ? (
+        <Text style={{ color: unhealthy.length ? C.amber : C.muted, fontSize: 14, textAlign: 'center', marginTop: S[2] }}>
+          {unhealthy.length
+            ? `Delivery problem: ${unhealthy.map((p) => p.id).join(', ')}`
+            : `All ${providers.length} delivery providers are healthy.`}
+        </Text>
+      ) : null}
+    </ScrollView>
   );
 }
