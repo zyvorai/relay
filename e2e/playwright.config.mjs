@@ -1,7 +1,7 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 //
-// Browser e2e for the operator console. The relay (with the console embedded)
+// Browser e2e for the operator console. The revati (with the console embedded)
 // is started by scripts/e2e-ui.sh; this config only points at it.
 //
 // Browser: no download — uses an installed Chrome. CHROME_PATH wins (the CI
@@ -12,7 +12,7 @@ const port = process.env.E2E_UI_PORT || '18756';
 
 export default defineConfig({
   testDir: './tests',
-  // Tests share one seeded relay and read each other's data; keep them ordered.
+  // Tests share one seeded revati and read each other's data; keep them ordered.
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

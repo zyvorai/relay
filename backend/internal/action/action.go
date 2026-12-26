@@ -10,15 +10,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/zyvorai/relay/backend/internal/trace"
+	"github.com/zyvorai/zyvor-revati/backend/internal/trace"
 	"io"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/circuit"
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/circuit"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 type Result struct {
@@ -154,7 +154,7 @@ func (h *HTTPExecutor) Execute(ctx context.Context, a domain.ActionIntent) (Resu
 
 // Idempotent wraps an executor with process-local duplicate suppression. In production,
 // the downstream Action Gateway must also persist the Idempotency-Key so safety survives
-// Relay process restarts and ambiguous network timeouts.
+// Revati process restarts and ambiguous network timeouts.
 type Idempotent struct {
 	Next    Executor
 	mu      sync.Mutex

@@ -8,8 +8,8 @@
 # entirely. See docs/MULTI_TENANCY.md.
 #
 # Usage:
-#   RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=... \
-#   RELAY_TLS_INSECURE=1 BASE=https://<lab-host>:8443 ./scripts/chrome-tenants-test.sh
+#   REVATI_SUPERADMIN_USER=root REVATI_SUPERADMIN_PASSWORD=... \
+#   REVATI_TLS_INSECURE=1 BASE=https://<lab-host>:8443 ./scripts/chrome-tenants-test.sh
 #
 # Installs puppeteer-core into scripts/.chrome-ui-deps on first run (shared
 # with chrome-ui-test.sh — same dependency, not reinstalled twice).
@@ -17,15 +17,15 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEPS="$ROOT/scripts/.chrome-ui-deps"
 source "$ROOT/scripts/lib/ports.sh"
-BASE="${BASE:-https://127.0.0.1:${RELAY_PORT}}"
+BASE="${BASE:-https://127.0.0.1:${REVATI_PORT}}"
 
-if [[ -z "${RELAY_SUPERADMIN_USER:-}" || -z "${RELAY_SUPERADMIN_PASSWORD:-}" ]]; then
-  echo "RELAY_SUPERADMIN_USER and RELAY_SUPERADMIN_PASSWORD are required (the target must have been" >&2
+if [[ -z "${REVATI_SUPERADMIN_USER:-}" || -z "${REVATI_SUPERADMIN_PASSWORD:-}" ]]; then
+  echo "REVATI_SUPERADMIN_USER and REVATI_SUPERADMIN_PASSWORD are required (the target must have been" >&2
   echo "deployed/booted with these set — see docs/MULTI_TENANCY.md#roles)." >&2
   exit 2
 fi
 
-if [[ "${RELAY_TLS_INSECURE:-}" == "1" ]]; then
+if [[ "${REVATI_TLS_INSECURE:-}" == "1" ]]; then
   export NODE_TLS_REJECT_UNAUTHORIZED=0
 fi
 

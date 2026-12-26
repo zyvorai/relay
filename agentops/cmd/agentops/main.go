@@ -12,16 +12,16 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/zyvorai/relay/agentops/internal/agent"
-	"github.com/zyvorai/relay/agentops/internal/config"
-	"github.com/zyvorai/relay/agentops/internal/correlation"
-	"github.com/zyvorai/relay/agentops/internal/httpapi"
-	"github.com/zyvorai/relay/agentops/internal/llm"
-	"github.com/zyvorai/relay/agentops/internal/policy"
-	"github.com/zyvorai/relay/agentops/internal/scheduler"
-	"github.com/zyvorai/relay/agentops/internal/skills"
-	"github.com/zyvorai/relay/agentops/internal/state"
-	"github.com/zyvorai/relay/agentops/internal/tools"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/agent"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/config"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/correlation"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/httpapi"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/llm"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/policy"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/scheduler"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/skills"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/state"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/tools"
 )
 
 func main() {

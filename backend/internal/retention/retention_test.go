@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
 )
 
 var now = time.Date(2026, 11, 3, 0, 0, 0, 0, time.UTC)

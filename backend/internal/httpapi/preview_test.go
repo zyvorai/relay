@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 func previewFixture(t *testing.T) (*keyEnv, string) {

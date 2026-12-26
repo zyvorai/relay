@@ -1,7 +1,7 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-// Package webhook signs and sends Relay's outbound webhooks.
+// Package webhook signs and sends Revati's outbound webhooks.
 //
 // Signing follows the Standard Webhooks specification (standardwebhooks.com), so receivers can
 // verify with any of the published libraries instead of ours: three headers, webhook-id,
@@ -18,7 +18,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"github.com/zyvorai/relay/backend/internal/trace"
+	"github.com/zyvorai/zyvor-revati/backend/internal/trace"
 	"io"
 	"net"
 	"net/http"
@@ -161,7 +161,7 @@ func ValidateURL(raw string) error {
 		return errors.New("url scheme must be http or https")
 	}
 	if u.User != nil {
-		return errors.New("url must not contain credentials; Relay signs requests instead")
+		return errors.New("url must not contain credentials; Revati signs requests instead")
 	}
 	return nil
 }
@@ -214,7 +214,7 @@ func Send(ctx context.Context, c *http.Client, url, secret, id string, ts time.T
 		return Result{}, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", "zyvor-relay-webhooks/1")
+	req.Header.Set("User-Agent", "zyvor-revati-webhooks/1")
 	req.Header.Set("webhook-id", id)
 	req.Header.Set("webhook-timestamp", strconv.FormatInt(ts.Unix(), 10))
 	req.Header.Set("webhook-signature", sig)

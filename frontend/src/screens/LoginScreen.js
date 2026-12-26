@@ -8,8 +8,8 @@ import { Field } from '../components/UI';
 import { ZyvorLockup } from '../components/BrandMark';
 import { FONT, LIGHT, R, ZYVOR_ORANGE } from '../theme';
 
-const REMEMBER_USER_KEY = 'relay-login-remember-username';
-const REMEMBER_FLAG_KEY = 'relay-login-remember-me';
+const REMEMBER_USER_KEY = 'revati-login-remember-username';
+const REMEMBER_FLAG_KEY = 'revati-login-remember-me';
 
 // Always light + brand orange here, regardless of the app's dark/light
 // toggle — mirrors the web login, which is likewise pinned to light chrome.
@@ -64,7 +64,7 @@ export function LoginScreen() {
         <View style={{ padding: 24 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
             <ZyvorLockup size={36} wordmarkColor={C.text} />
-            <Text style={{ color: C.muted, fontFamily: FONT.display, fontSize: 15, fontWeight: '500' }}>Relay</Text>
+            <Text style={{ color: C.muted, fontFamily: FONT.display, fontSize: 15, fontWeight: '500' }}>Revati</Text>
           </View>
           <Text style={{ color: C.text, fontFamily: FONT.display, fontSize: 20, fontWeight: '600', letterSpacing: -0.4, marginBottom: 18 }}>
             Reliability you can prove.

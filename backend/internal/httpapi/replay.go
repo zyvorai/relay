@@ -7,8 +7,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/zyvorai/relay/backend/internal/service"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/service"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 // replayEvent re-drives an event from a stage: "notify" sends the notification again,

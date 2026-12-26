@@ -15,7 +15,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/gateway"
+	"github.com/zyvorai/zyvor-revati/backend/internal/gateway"
 )
 
 // version is set at release time: -ldflags "-X main.version=v1.2.3".

@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/agentops/internal/agent"
-	"github.com/zyvorai/relay/agentops/internal/correlation"
-	"github.com/zyvorai/relay/agentops/internal/state"
-	"github.com/zyvorai/relay/agentops/internal/tools"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/agent"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/correlation"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/state"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/tools"
 )
 
 type Server struct {

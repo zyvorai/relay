@@ -63,7 +63,7 @@ export function defaultRedirectUri(configured) {
   return 'http://localhost:8081/';
 }
 
-const PKCE_KEY = 'relay_oidc_pkce';
+const PKCE_KEY = 'revati_oidc_pkce';
 
 export function stashPkce(data) {
   try {

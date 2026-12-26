@@ -1,12 +1,12 @@
-# Example Ingress + cert-manager TLS for Zyvor Relay (k3s / private Kubernetes).
+# Example Ingress + cert-manager TLS for Zyvor Revati (k3s / private Kubernetes).
 # Copy and edit host / class / email. Not applied by default deploy scripts.
 #
 # Prerequisites: ingress controller + cert-manager ClusterIssuer (e.g. letsencrypt-prod).
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: zyvor-relay
-  namespace: zyvor-relay
+  name: zyvor-revati
+  namespace: zyvor-revati
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
     nginx.ingress.kubernetes.io/ssl-redirect: "true"
@@ -14,19 +14,19 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - relay.example.farm
-      secretName: zyvor-relay-tls
+        - revati.example.farm
+      secretName: zyvor-revati-tls
   rules:
-    - host: relay.example.farm
+    - host: revati.example.farm
       http:
         paths:
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: zyvor-relay
+                name: zyvor-revati
                 port:
                   number: 8080
 ---
 # Optional: expose Action Gateway only on the cluster network (no Ingress).
-# Point Relay: RELAY_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions
+# Point Revati: REVATI_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions

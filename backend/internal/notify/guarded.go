@@ -9,17 +9,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/circuit"
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/circuit"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // Guarded wraps a Router with per-channel circuit breakers.
 type Guarded struct {
-	Inner      *Router
-	Threshold  int
-	Cooldown   time.Duration
-	mu         sync.Mutex
-	breakers   map[string]*circuit.Breaker
+	Inner     *Router
+	Threshold int
+	Cooldown  time.Duration
+	mu        sync.Mutex
+	breakers  map[string]*circuit.Breaker
 }
 
 func NewGuarded(inner *Router, threshold int, cooldown time.Duration) *Guarded {

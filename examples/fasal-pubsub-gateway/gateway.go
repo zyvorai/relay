@@ -24,15 +24,15 @@ import (
 )
 
 // Gateway implements the Google Pub/Sub Publisher and Subscriber gRPC services
-// (cloud.google.com/go/pubsub/v2/apiv1/pubsubpb) on top of Relay's real API:
+// (cloud.google.com/go/pubsub/v2/apiv1/pubsubpb) on top of Revati's real API:
 // publish -> POST /v1/events, and an in-memory pull queue for the outbound
-// (Relay Action Gateway -> Fasal) direction. Topics/subscriptions are simple
-// in-memory bookkeeping since Relay has no such resources of its own.
+// (Revati Action Gateway -> Fasal) direction. Topics/subscriptions are simple
+// in-memory bookkeeping since Revati has no such resources of its own.
 type Gateway struct {
 	pubsubpb.UnimplementedPublisherServer
 	pubsubpb.UnimplementedSubscriberServer
 
-	relay *relayClient
+	revati *revatiClient
 	seq   uint64
 
 	mu            sync.Mutex
@@ -58,9 +58,9 @@ type subscriptionQueue struct {
 	pending     map[string]*pendingAck
 }
 
-func newGateway(relay *relayClient) *Gateway {
+func newGateway(revati *revatiClient) *Gateway {
 	return &Gateway{
-		relay:         relay,
+		revati:         revati,
 		topics:        map[string]bool{},
 		subscriptions: map[string]*subscriptionQueue{},
 	}
@@ -100,8 +100,8 @@ func (g *Gateway) registerSubscription(name, topic string, ackDeadline time.Dura
 }
 
 // enqueue places a message directly onto a subscription's backlog, used by the
-// Action Gateway HTTP handler (Relay -> Fasal direction) instead of Publish
-// (which is for the Fasal -> Relay direction).
+// Action Gateway HTTP handler (Revati -> Fasal direction) instead of Publish
+// (which is for the Fasal -> Revati direction).
 func (g *Gateway) enqueue(subFullName string, data []byte, attrs map[string]string) error {
 	g.mu.Lock()
 	q, ok := g.subscriptions[subFullName]
@@ -160,7 +160,7 @@ func (g *Gateway) Publish(ctx context.Context, req *pubsubpb.PublishRequest) (*p
 	for _, m := range req.GetMessages() {
 		id, err := g.publishOne(ctx, req.GetTopic(), m)
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "relay accept event: %v", err)
+			return nil, status.Errorf(codes.Internal, "revati accept event: %v", err)
 		}
 		ids = append(ids, id)
 	}
@@ -174,16 +174,16 @@ func (g *Gateway) publishOne(ctx context.Context, fullTopic string, m *pubsubpb.
 	g.mu.Lock()
 	g.topics[fullTopic] = true
 	g.mu.Unlock()
-	if err := g.relay.AcceptEvent(ctx, eventFromMessage(shortName(fullTopic), m)); err != nil {
+	if err := g.revati.AcceptEvent(ctx, eventFromMessage(shortName(fullTopic), m)); err != nil {
 		return "", err
 	}
 	return id, nil
 }
 
-// eventFromMessage maps a Pub/Sub message onto a Relay event using the wire
-// contract this gateway defines: topic name is the Relay event type, and
-// attributes/data map 1:1 onto Relay's event schema.
-func eventFromMessage(topic string, m *pubsubpb.PubsubMessage) RelayEvent {
+// eventFromMessage maps a Pub/Sub message onto a Revati event using the wire
+// contract this gateway defines: topic name is the Revati event type, and
+// attributes/data map 1:1 onto Revati's event schema.
+func eventFromMessage(topic string, m *pubsubpb.PubsubMessage) RevatiEvent {
 	data := map[string]any{}
 	if len(m.GetData()) > 0 {
 		if err := json.Unmarshal(m.GetData(), &data); err != nil {
@@ -195,12 +195,12 @@ func eventFromMessage(topic string, m *pubsubpb.PubsubMessage) RelayEvent {
 	if idempotencyKey == "" {
 		// No caller-supplied key: derive a stable one from the message content
 		// (not the Pub/Sub message ID, which is fresh on every retry) so a
-		// retried publish of the same logical message dedupes at Relay instead
+		// retried publish of the same logical message dedupes at Revati instead
 		// of silently creating a duplicate event.
 		h := sha256.Sum256([]byte(topic + "|" + attrs["source"] + "|" + attrs["severity"] + "|" + string(m.GetData())))
 		idempotencyKey = "auto/" + hex.EncodeToString(h[:16])
 	}
-	return RelayEvent{
+	return RevatiEvent{
 		Type:           topic,
 		Source:         attrs["source"],
 		Severity:       attrs["severity"],

@@ -1,10 +1,10 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-// Package trace carries W3C Trace Context (the traceparent header) through Relay so one trace id
+// Package trace carries W3C Trace Context (the traceparent header) through Revati so one trace id
 // follows an event from the request that created it to the action gateway call, the verification
 // probe and the webhook that announce it. It propagates; it does not export spans. A collector
-// or APM that understands traceparent can join Relay's outbound calls to the caller's trace.
+// or APM that understands traceparent can join Revati's outbound calls to the caller's trace.
 package trace
 
 import (

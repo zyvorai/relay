@@ -1,7 +1,7 @@
 variable "project_id" { type = string }
 variable "region" { type = string; default = "asia-south1" }
-variable "namespace" { type = string; default = "zyvor-relay" }
-variable "kubernetes_service_account" { type = string; default = "relay" }
+variable "namespace" { type = string; default = "zyvor-revati" }
+variable "kubernetes_service_account" { type = string; default = "revati" }
 variable "vpc_network" {
   type        = string
   description = "VPC self link or name for Cloud SQL private IP"
@@ -22,5 +22,5 @@ variable "cloud_sql_ha" {
 variable "jwt_secret" {
   type      = string
   sensitive = true
-  description = "Relay session signing secret stored in Secret Manager"
+  description = "Revati session signing secret stored in Secret Manager"
 }

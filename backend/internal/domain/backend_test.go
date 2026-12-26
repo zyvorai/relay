@@ -6,7 +6,7 @@ package domain_test
 import (
 	"testing"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 func TestNormalizeDecisionBackend(t *testing.T) {

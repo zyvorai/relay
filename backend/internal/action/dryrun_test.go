@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 type gw struct {
@@ -63,7 +63,7 @@ func TestDryRunAsksTheGatewayWithoutExecutingAnything(t *testing.T) {
 	if !res.DryRun || !res.WouldExecute || res.Summary != "would open valve A4" || len(res.Affected) != 1 || res.Affected[0].ID != "A4" || res.Warnings[0] != "pump P1 shares the line" {
 		t.Fatalf("result: %+v", res)
 	}
-	if g.lastHdr.Get("X-Relay-Dry-Run") != "true" || g.lastBody["dry_run"] != true || g.lastBody["command"] != "valve.open" {
+	if g.lastHdr.Get("X-Revati-Dry-Run") != "true" || g.lastBody["dry_run"] != true || g.lastBody["command"] != "valve.open" {
 		t.Fatalf("the request must say it is a dry run: hdr=%v body=%v", g.lastHdr, g.lastBody)
 	}
 	if g.lastHdr.Get("Idempotency-Key") != "" {

@@ -3,7 +3,7 @@
 
 // Package catalog ships the generic, non-customer-specific onboarding
 // categories every tenant starts with — unlike backend/internal/demo, which
-// is Fasal-branded sample data gated behind RELAY_DEMO. Categories seeded
+// is Fasal-branded sample data gated behind REVATI_DEMO. Categories seeded
 // here are always present so a fresh tenant can pick one and apply it
 // instead of building a Policy field-by-field.
 package catalog
@@ -12,12 +12,12 @@ import (
 	"context"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 // BuiltinCategories returns the generic onboarding templates shipped with
-// Relay. Each corresponds to a relay-edge simulator family except Farm,
+// Revati. Each corresponds to a relay-edge simulator family except Farm,
 // whose relay-edge routes mount unconditionally (no family gate to apply).
 func BuiltinCategories(tenant string, now time.Time) []domain.Category {
 	mk := func(id, name, description, icon, tone, actionTargetKey, actionTargetURL, family string, p domain.Policy) domain.Category {
@@ -27,7 +27,7 @@ func BuiltinCategories(tenant string, now time.Time) []domain.Category {
 		return domain.Category{
 			ID: id, TenantID: tenant, Name: name, Description: description, Icon: icon, Tone: tone,
 			PolicyTemplate: p, ActionTargetKey: actionTargetKey, ActionTargetURLPlaceholder: actionTargetURL,
-			RelayEdgeFamily: family, Builtin: true, CreatedAt: now, UpdatedAt: now,
+			RevatiEdgeFamily: family, Builtin: true, CreatedAt: now, UpdatedAt: now,
 		}
 	}
 
@@ -35,9 +35,9 @@ func BuiltinCategories(tenant string, now time.Time) []domain.Category {
 		mk("cat_farm", "Farm", "Irrigation, fertigation, crop and weather advisories, and device control for agricultural sites.", "leaf", "info",
 			"farm-controller", "mock://farm-controller", "",
 			domain.Policy{
-				Name:            "Critical farm action",
-				EventTypes:      []string{"irrigation.required", "disease.risk.critical", "fertigation.required", "soil.moisture.critical", "device.control.required"},
-				Severities:      []string{"critical", "high"}, InitialChannels: []string{"fcm"},
+				Name:       "Critical farm action",
+				EventTypes: []string{"irrigation.required", "disease.risk.critical", "fertigation.required", "soil.moisture.critical", "device.control.required"},
+				Severities: []string{"critical", "high"}, InitialChannels: []string{"fcm"},
 				AckRequired: true, AckTimeoutSeconds: 8,
 				Escalations: []domain.EscalationStep{
 					{AfterSeconds: 8, Channel: "sms", Template: "critical_escalation"},
@@ -48,9 +48,9 @@ func BuiltinCategories(tenant string, now time.Time) []domain.Category {
 		mk("cat_firewater", "Firewater", "Fire suppression and water-system reliability: tank levels, pump/valve health, leak and fire detection.", "flame", "critical",
 			"firewater-controller", "mock://firewater-controller", "firewater",
 			domain.Policy{
-				Name:            "Critical firewater action",
-				EventTypes:      []string{"firewater.tank.low", "firewater.pressure.low", "firewater.demand.active", "firewater.pump.fail", "firewater.leak.acoustic", "edge.vision.fire", "edge.gas.alarm"},
-				Severities:      []string{"critical", "high"}, InitialChannels: []string{"fcm"},
+				Name:       "Critical firewater action",
+				EventTypes: []string{"firewater.tank.low", "firewater.pressure.low", "firewater.demand.active", "firewater.pump.fail", "firewater.leak.acoustic", "edge.vision.fire", "edge.gas.alarm"},
+				Severities: []string{"critical", "high"}, InitialChannels: []string{"fcm"},
 				AckRequired: true, AckTimeoutSeconds: 8,
 				Escalations: []domain.EscalationStep{
 					{AfterSeconds: 8, Channel: "sms", Template: "critical_escalation"},
@@ -61,24 +61,24 @@ func BuiltinCategories(tenant string, now time.Time) []domain.Category {
 		mk("cat_remote_edge", "Remote Edge", "Distributed site connectivity, compute, and physical security — satellite links, edge compute, intrusion.", "radio", "warn",
 			"remote-edge-controller", "mock://remote-edge-controller", "remote-edge",
 			domain.Policy{
-				Name:            "Remote edge reliability",
-				EventTypes:      []string{"remote-edge.link.offline", "remote-edge.link.starlink.degraded", "remote-edge.galleon.thermal", "remote-edge.vision.intrusion", "remote-edge.iot.flood"},
-				Severities:      []string{"critical", "high"}, InitialChannels: []string{"fcm"},
+				Name:       "Remote edge reliability",
+				EventTypes: []string{"remote-edge.link.offline", "remote-edge.link.starlink.degraded", "remote-edge.galleon.thermal", "remote-edge.vision.intrusion", "remote-edge.iot.flood"},
+				Severities: []string{"critical", "high"}, InitialChannels: []string{"fcm"},
 				AckRequired: true, AckTimeoutSeconds: 10, MaxAttempts: 5, Enabled: true,
 			}),
 		mk("cat_fleet", "Fleet", "Mobile and distributed asset health: power, robotics, OT security, environmental exceedance.", "truck", "warn",
 			"fleet-controller", "mock://fleet-controller", "fleet",
 			domain.Policy{
-				Name:            "Fleet reliability",
-				EventTypes:      []string{"fleet.power.island", "fleet.robot.lost", "fleet.ot.ids", "fleet.env.exceedance", "fleet.dc.thermal", "fleet.access.fault"},
-				Severities:      []string{"critical", "high"}, InitialChannels: []string{"fcm"},
+				Name:       "Fleet reliability",
+				EventTypes: []string{"fleet.power.island", "fleet.robot.lost", "fleet.ot.ids", "fleet.env.exceedance", "fleet.dc.thermal", "fleet.access.fault"},
+				Severities: []string{"critical", "high"}, InitialChannels: []string{"fcm"},
 				AckRequired: true, AckTimeoutSeconds: 10, MaxAttempts: 5, Enabled: true,
 			}),
 	}
 }
 
 // SeedIfEmpty writes the built-in categories for tenant if it has none yet.
-// Unlike demo.Seed, this always runs — it is not gated behind RELAY_DEMO.
+// Unlike demo.Seed, this always runs — it is not gated behind REVATI_DEMO.
 func SeedIfEmpty(ctx context.Context, st store.Store, tenant string) error {
 	existing, err := st.ListCategories(ctx, tenant)
 	if err != nil {

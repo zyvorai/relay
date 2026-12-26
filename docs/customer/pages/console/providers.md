@@ -23,7 +23,7 @@ Notification / bus dependency health — replaceable providers separate from ACK
 4. **Empty / fail:** No providers reported → wait for dashboard refresh / check notify config in Settings.
 5. **Success:** Provider health matches Overview delivery strip.
 
-Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Relay → pubsub → edge (see website Relay stack onboarding).
+Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Revati → pubsub → edge (see website Revati stack onboarding).
 
 ## Related pages
 

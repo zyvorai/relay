@@ -4,7 +4,7 @@
 #
 # L13 — headless Chrome operator-console regression.
 # Usage:
-#   RELAY_TLS_INSECURE=1 BASE=https://<lab-host>:18080 ./scripts/chrome-ui-test.sh
+#   REVATI_TLS_INSECURE=1 BASE=https://<lab-host>:18080 ./scripts/chrome-ui-test.sh
 #
 # Installs puppeteer-core into scripts/.chrome-ui-deps on first run (local only).
 set -euo pipefail
@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DEPS="$ROOT/scripts/.chrome-ui-deps"
 source "$ROOT/scripts/lib/ports.sh"
 source "$ROOT/scripts/lib/auth.sh"
-BASE="${BASE:-https://127.0.0.1:${RELAY_PORT}}"
+BASE="${BASE:-https://127.0.0.1:${REVATI_PORT}}"
 
 if [[ ! -d "$DEPS/node_modules/puppeteer-core" ]]; then
   echo "== Installing puppeteer-core into scripts/.chrome-ui-deps =="
@@ -22,8 +22,8 @@ fi
 
 export NODE_PATH="$DEPS/node_modules${NODE_PATH:+:$NODE_PATH}"
 export BASE
-relay_auth_setup
-export RELAY_AUTH_TOKEN
+revati_auth_setup
+export REVATI_AUTH_TOKEN
 export CHROME_UI_OUT="${CHROME_UI_OUT:-$ROOT/.chrome-ui-out}"
 
 exec node "$ROOT/scripts/chrome-ui-test.mjs" "$@"

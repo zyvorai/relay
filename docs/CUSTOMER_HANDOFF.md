@@ -1,6 +1,6 @@
 # Customer handoff — remote-only (no Zyvor site visit)
 
-**Goal:** Customer / partner ops configures production Relay entirely over HTTPS console + their own IdP/certs/adapters. Zyvor does not need to travel for config.
+**Goal:** Customer / partner ops configures production Revati entirely over HTTPS console + their own IdP/certs/adapters. Zyvor does not need to travel for config.
 
 ## What ships complete in this repo
 
@@ -23,8 +23,8 @@
 ```text
 1. Edge/k3s/VM install (their IT) — postgres + TLS cert from their CA
 2. Apply migrations 001–010
-3. Boot Relay with bootstrap env (enough to open console once)
-   — set RELAY_SUPERADMIN_USER/PASSWORD if they'll manage more than one tenant on this process (optional)
+3. Boot Revati with bootstrap env (enough to open console once)
+   — set REVATI_SUPERADMIN_USER/PASSWORD if they'll manage more than one tenant on this process (optional)
 4. Admin logs in (demo once, then Settings → OIDC + demo=false → restart if needed)
 5. Settings: action targets, verify probe, notify (real SMTP/SMS/FCM), JWT
 6. Export: ./scripts/export-settings-env.sh → check-prod-config.sh
@@ -55,5 +55,5 @@ go test ./internal/...
 # Zyvor reference lab (OIDC + notify):
 ./scripts/lab-prod-all.sh
 # optional browser regression (Chrome required):
-RELAY_TLS_INSECURE=1 BASE=https://YOUR_HOST:18080 ./scripts/chrome-ui-test.sh
+REVATI_TLS_INSECURE=1 BASE=https://YOUR_HOST:18080 ./scripts/chrome-ui-test.sh
 ```

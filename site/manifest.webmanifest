@@ -1,6 +1,6 @@
 {
-  "name": "Zyvor Relay",
-  "short_name": "Relay",
+  "name": "Zyvor Revati",
+  "short_name": "Revati",
   "description": "Reliability control plane for durable events, acknowledged notifications, idempotent actions and verified outcomes.",
   "start_url": ".",
   "scope": ".",

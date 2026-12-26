@@ -7,7 +7,7 @@ web-build/
 .DS_Store
 backend/dist/
 
-backend/relay
+backend/revati
 backend/action-gateway
 bin/
 examples/fasal-pubsub-gateway/fasal-pubsub-gateway

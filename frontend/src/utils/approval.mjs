@@ -8,7 +8,7 @@ export const APPROVAL_TIERS = [
   { id: 'none', label: 'None', help: 'Acknowledging never runs the action.' },
   { id: 'single', label: 'Single', help: 'One operator approves, then the action runs.' },
   { id: 'dual', label: 'Dual', help: 'Two different operators must approve (four eyes). For critical actions.' },
-  { id: 'auto', label: 'Auto', help: 'No human approval: Relay runs the action after notifying. Low-risk events only, never critical.' },
+  { id: 'auto', label: 'Auto', help: 'No human approval: Revati runs the action after notifying. Low-risk events only, never critical.' },
 ];
 
 /** The tier a policy is in. A policy without one keeps the old meaning of require_approval. */

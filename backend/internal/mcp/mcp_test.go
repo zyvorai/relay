@@ -11,27 +11,27 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zyvorai/relay/backend/pkg/relay"
+	"github.com/zyvorai/zyvor-revati/backend/pkg/revati"
 )
 
 type fake struct {
-	accepted []relay.Event
-	acceptFn func(relay.Event) (relay.AcceptResult, error)
-	detail   relay.Detail
+	accepted []revati.Event
+	acceptFn func(revati.Event) (revati.AcceptResult, error)
+	detail   revati.Detail
 	detErr   error
-	events   []relay.Event
+	events   []revati.Event
 	lastN    int
 }
 
-func (f *fake) Accept(_ context.Context, ev relay.Event) (relay.AcceptResult, error) {
+func (f *fake) Accept(_ context.Context, ev revati.Event) (revati.AcceptResult, error) {
 	f.accepted = append(f.accepted, ev)
 	if f.acceptFn != nil {
 		return f.acceptFn(ev)
 	}
-	return relay.AcceptResult{Event: relay.Event{ID: "evt_1", State: "accepted"}, Created: true}, nil
+	return revati.AcceptResult{Event: revati.Event{ID: "evt_1", State: "accepted"}, Created: true}, nil
 }
-func (f *fake) Event(context.Context, string) (relay.Detail, error) { return f.detail, f.detErr }
-func (f *fake) Events(_ context.Context, n int) ([]relay.Event, error) {
+func (f *fake) Event(context.Context, string) (revati.Detail, error) { return f.detail, f.detErr }
+func (f *fake) Events(_ context.Context, n int) ([]revati.Event, error) {
 	f.lastN = n
 	return f.events, nil
 }
@@ -166,27 +166,27 @@ func TestAcceptEventValidationAndLimits(t *testing.T) {
 		}
 	}
 	if len(f.accepted) != 0 {
-		t.Fatalf("invalid proposals reached Relay: %d", len(f.accepted))
+		t.Fatalf("invalid proposals reached Revati: %d", len(f.accepted))
 	}
 }
 
-func TestRelayErrorsReachTheAgentWithViolations(t *testing.T) {
-	f := &fake{acceptFn: func(relay.Event) (relay.AcceptResult, error) {
-		return relay.AcceptResult{}, &relay.APIError{Status: 422, Message: "payload does not match", Body: map[string]any{"violations": []any{"zone is required"}}}
+func TestRevatiErrorsReachTheAgentWithViolations(t *testing.T) {
+	f := &fake{acceptFn: func(revati.Event) (revati.AcceptResult, error) {
+		return revati.AcceptResult{}, &revati.APIError{Status: 422, Message: "payload does not match", Body: map[string]any{"violations": []any{"zone is required"}}}
 	}}
 	txt, isErr := toolText(t, run(t, f, call(1, "accept_event", `{"type":"x"}`))[0])
 	if !isErr || !strings.Contains(txt, "zone is required") {
 		t.Fatalf("%v %s", isErr, txt)
 	}
-	f.acceptFn = func(relay.Event) (relay.AcceptResult, error) {
-		return relay.AcceptResult{Event: relay.Event{ID: "evt_9"}, Created: false, Duplicate: true}, nil
+	f.acceptFn = func(revati.Event) (revati.AcceptResult, error) {
+		return revati.AcceptResult{Event: revati.Event{ID: "evt_9"}, Created: false, Duplicate: true}, nil
 	}
 	txt, _ = toolText(t, run(t, f, call(1, "accept_event", `{"type":"x","idempotency_key":"k"}`))[0])
 	if !strings.Contains(txt, "already used") {
 		t.Fatalf("a duplicate must be reported as such: %s", txt)
 	}
-	f.acceptFn = func(relay.Event) (relay.AcceptResult, error) {
-		return relay.AcceptResult{}, errors.New("connection refused")
+	f.acceptFn = func(revati.Event) (revati.AcceptResult, error) {
+		return revati.AcceptResult{}, errors.New("connection refused")
 	}
 	if _, isErr := toolText(t, run(t, f, call(1, "accept_event", `{"type":"x"}`))[0]); !isErr {
 		t.Fatal("transport errors must be tool errors")
@@ -198,8 +198,8 @@ func TestEventStatusIsTrimmedAndLabelledUntrusted(t *testing.T) {
 	for i := 0; i < 15; i++ {
 		tl = append(tl, map[string]any{"kind": "workflow", "state": "n", "message": "step", "secret_internal": "x"})
 	}
-	f := &fake{detail: relay.Detail{
-		Event:         relay.Event{ID: "evt_1", Type: "t", Severity: "high", State: "verified"},
+	f := &fake{detail: revati.Detail{
+		Event:         revati.Event{ID: "evt_1", Type: "t", Severity: "high", State: "verified"},
 		Timeline:      tl,
 		Approvals:     []map[string]any{{"actor": "alice", "created_at": "t", "note": "private"}},
 		Actions:       []map[string]any{{"command": "irrigation.start", "state": "executed", "payload": map[string]any{"k": "v"}}},
@@ -223,7 +223,7 @@ func TestEventStatusIsTrimmedAndLabelledUntrusted(t *testing.T) {
 			t.Errorf("status leaked %q", leak)
 		}
 	}
-	f.detErr = &relay.APIError{Status: 404, Message: "event not found"}
+	f.detErr = &revati.APIError{Status: 404, Message: "event not found"}
 	if _, isErr := toolText(t, run(t, f, call(1, "get_event_status", `{"event_id":"nope"}`))[0]); !isErr {
 		t.Fatal("unknown event must be a tool error")
 	}
@@ -234,7 +234,7 @@ func TestEventStatusIsTrimmedAndLabelledUntrusted(t *testing.T) {
 
 func TestPendingApprovalsOnlyListsEventsWaitingForAPerson(t *testing.T) {
 	ra := map[string]any{"recommended_action": map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"secret": "x"}}}
-	f := &fake{events: []relay.Event{
+	f := &fake{events: []revati.Event{
 		{ID: "a", Type: "t", State: "awaiting_ack", Data: ra},
 		{ID: "b", Type: "t", State: "verified", Data: ra},      // finished
 		{ID: "c", Type: "t", State: "awaiting_ack", Data: nil}, // nothing to approve
@@ -261,11 +261,11 @@ func TestPendingApprovalsOnlyListsEventsWaitingForAPerson(t *testing.T) {
 }
 
 func TestResourceReadAndTemplates(t *testing.T) {
-	f := &fake{detail: relay.Detail{Event: relay.Event{ID: "evt_1", Type: "t"}}}
+	f := &fake{detail: revati.Detail{Event: revati.Event{ID: "evt_1", Type: "t"}}}
 	rs := run(t, f,
 		`{"jsonrpc":"2.0","id":1,"method":"resources/templates/list"}`,
-		`{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"relay://events/evt_1"}}`,
-		`{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"relay://events/../policies"}}`,
+		`{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"revati://events/evt_1"}}`,
+		`{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"revati://events/../policies"}}`,
 		`{"jsonrpc":"2.0","id":4,"method":"resources/read","params":{"uri":"http://evil/x"}}`)
 	if rs[0]["result"].(map[string]any)["resourceTemplates"] == nil {
 		t.Fatal("no templates")

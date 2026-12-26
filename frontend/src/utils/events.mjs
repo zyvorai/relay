@@ -54,7 +54,7 @@ export function eventsToJson(events = []) {
   return `${JSON.stringify(events, null, 2)}\n`;
 }
 
-/** e.g. relay-events-20261102-143005.csv (UTC). */
+/** e.g. revati-events-20261102-143005.csv (UTC). */
 export function exportFilename(prefix, ext, now = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   const d = `${now.getUTCFullYear()}${p(now.getUTCMonth() + 1)}${p(now.getUTCDate())}`;

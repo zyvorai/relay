@@ -25,7 +25,7 @@ Sign in to the embedded operator console — Terminal.app-style auth window with
 6. **Empty / fail:** Wrong API URL → health fails; 401 → check demo flags / JWT secret / IdP.
 7. **Success:** Black Terminal console shell with Overview · Events · … rail; Health / LIVE indicators populate.
 
-Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Relay → pubsub → edge (see website Relay stack onboarding).
+Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Revati → pubsub → edge (see website Revati stack onboarding).
 
 ## Related pages
 

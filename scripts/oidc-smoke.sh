@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
-# OIDC config smoke against a live Relay (no browser).
+# OIDC config smoke against a live Revati (no browser).
 # With OIDC env unset: expects enabled=false.
 # With issuer+client configured: expects enabled=true.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
-BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
+BASE=${BASE:-http://127.0.0.1:${REVATI_PORT}}
 echo "== oidc smoke @ $BASE =="
 CFG=$(curl -fsS "$BASE/v1/auth/oidc/config")
 echo "$CFG" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert "enabled" in d, d; print("oidc.enabled=", d["enabled"]); 

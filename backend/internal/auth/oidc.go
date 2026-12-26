@@ -88,12 +88,12 @@ func (o *OIDC) Config() map[string]any {
 		return map[string]any{"enabled": false}
 	}
 	out := map[string]any{
-		"enabled":     true,
-		"issuer":      o.cfg.Issuer,
-		"client_id":   o.cfg.ClientID,
-		"scopes":      o.cfg.Scopes,
+		"enabled":      true,
+		"issuer":       o.cfg.Issuer,
+		"client_id":    o.cfg.ClientID,
+		"scopes":       o.cfg.Scopes,
 		"redirect_uri": o.cfg.RedirectURI,
-		"browser":     o.cfg.RedirectURI != "",
+		"browser":      o.cfg.RedirectURI != "",
 	}
 	if meta, err := o.discovery(context.Background()); err == nil {
 		out["authorization_endpoint"] = meta.AuthorizationEndpoint

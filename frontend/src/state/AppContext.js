@@ -192,7 +192,7 @@ export function AppProvider({ children }) {
   const startOidcBrowser = useCallback(async () => {
     setError('');
     if (!oidc?.enabled || !oidc?.authorization_endpoint) {
-      setError('OIDC browser login requires IdP discovery (authorization_endpoint). Set RELAY_OIDC_* and redirect URI.');
+      setError('OIDC browser login requires IdP discovery (authorization_endpoint). Set REVATI_OIDC_* and redirect URI.');
       return false;
     }
     try {
@@ -308,10 +308,10 @@ export function AppProvider({ children }) {
         const n =
           note ||
           (decision === 'approve'
-            ? 'Approved from Relay console'
+            ? 'Approved from Revati console'
             : decision === 'reject'
-              ? 'Rejected from Relay console'
-              : 'Acknowledged from Relay console');
+              ? 'Rejected from Revati console'
+              : 'Acknowledged from Revati console');
         await api.ack(id, decision, n);
         await refresh();
         await openEvent(id);

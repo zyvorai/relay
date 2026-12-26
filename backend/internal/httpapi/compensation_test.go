@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 func (e *keyEnv) putPolicyBody(body map[string]any) (int, map[string]any) {

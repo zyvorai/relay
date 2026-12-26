@@ -11,9 +11,9 @@
 ## Critical event with Act (pubsub / edge)
 
 1. Publish a critical type via relay-pubsub or relay-edge (JWT aligned).
-2. Relay Accept → Notify → awaiting ack.
+2. Revati Accept → Notify → awaiting ack.
 3. Operator **Approve & execute** on Event detail.
-4. Relay POSTs Action Gateway → executed → Verify.
+4. Revati POSTs Action Gateway → executed → Verify.
 
 ## Advisory (notify-only)
 

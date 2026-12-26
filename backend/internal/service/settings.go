@@ -12,12 +12,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/config"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/forge"
-	"github.com/zyvorai/relay/backend/internal/notify"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/config"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/forge"
+	"github.com/zyvorai/zyvor-revati/backend/internal/notify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 // RuntimeHooks holds live pointers so admin Settings can hot-apply without restart.
@@ -327,11 +327,11 @@ func (c *SettingsController) Get(ctx context.Context, tenant string) (domain.Set
 	}
 	view, secrets := maskView(merged)
 	boot := map[string]any{
-		"process_demo":      c.Cfg.Demo,
-		"process_storage":   c.Cfg.Storage,
-		"process_tls":       c.Cfg.TLSCert != "" && c.Cfg.TLSKey != "",
-		"oidc_live":         merged.OIDCIssuer != "" && merged.OIDCClientID != "",
-		"note":              "All fields below are editable in UX. storage/database_url/tls/addr/workers/demo provider mode need a Relay restart to fully take effect after save.",
+		"process_demo":    c.Cfg.Demo,
+		"process_storage": c.Cfg.Storage,
+		"process_tls":     c.Cfg.TLSCert != "" && c.Cfg.TLSKey != "",
+		"oidc_live":       merged.OIDCIssuer != "" && merged.OIDCClientID != "",
+		"note":            "All fields below are editable in UX. storage/database_url/tls/addr/workers/demo provider mode need a Revati restart to fully take effect after save.",
 	}
 	_, restart := c.ApplyPreviewRestart()
 	return domain.SettingsResponse{
@@ -356,27 +356,27 @@ func (c *SettingsController) EnvFile(ctx context.Context, tenant string, include
 		fmt.Fprintf(b, "%s=%s\n", k, v)
 	}
 	if merged.Demo {
-		w("RELAY_DEMO", "true")
+		w("REVATI_DEMO", "true")
 	} else {
-		w("RELAY_DEMO", "false")
+		w("REVATI_DEMO", "false")
 	}
 	if includeSecrets {
-		w("RELAY_JWT_SECRET", merged.JWTSecret)
+		w("REVATI_JWT_SECRET", merged.JWTSecret)
 		w("DATABASE_URL", merged.DatabaseURL)
 		w("SMTP_PASSWORD", merged.SMTPPassword)
-		w("RELAY_FORGE_API_KEY", merged.ForgeAPIKey)
-		w("RELAY_OIDC_CLIENT_SECRET", merged.OIDCClientSecret)
+		w("REVATI_FORGE_API_KEY", merged.ForgeAPIKey)
+		w("REVATI_OIDC_CLIENT_SECRET", merged.OIDCClientSecret)
 	}
-	w("RELAY_STORAGE", merged.Storage)
-	w("RELAY_PUBLIC_BASE_URL", merged.PublicBaseURL)
-	w("RELAY_VERIFY_PROBE_URL", merged.VerifyProbeURL)
-	w("RELAY_OIDC_ISSUER", merged.OIDCIssuer)
-	w("RELAY_OIDC_CLIENT_ID", merged.OIDCClientID)
-	w("RELAY_OIDC_REDIRECT_URI", merged.OIDCRedirectURI)
-	w("RELAY_OIDC_ADMIN_GROUPS", merged.OIDCAdminGroups)
-	w("RELAY_OIDC_OPERATOR_GROUPS", merged.OIDCOperatorGroups)
-	w("RELAY_TLS_CERT", merged.TLSCert)
-	w("RELAY_TLS_KEY", merged.TLSKey)
+	w("REVATI_STORAGE", merged.Storage)
+	w("REVATI_PUBLIC_BASE_URL", merged.PublicBaseURL)
+	w("REVATI_VERIFY_PROBE_URL", merged.VerifyProbeURL)
+	w("REVATI_OIDC_ISSUER", merged.OIDCIssuer)
+	w("REVATI_OIDC_CLIENT_ID", merged.OIDCClientID)
+	w("REVATI_OIDC_REDIRECT_URI", merged.OIDCRedirectURI)
+	w("REVATI_OIDC_ADMIN_GROUPS", merged.OIDCAdminGroups)
+	w("REVATI_OIDC_OPERATOR_GROUPS", merged.OIDCOperatorGroups)
+	w("REVATI_TLS_CERT", merged.TLSCert)
+	w("REVATI_TLS_KEY", merged.TLSKey)
 	w("SMTP_ADDR", merged.SMTPAddr)
 	w("SMTP_FROM", merged.SMTPFrom)
 	if len(merged.ActionTargets) > 0 {
@@ -385,7 +385,7 @@ func (c *SettingsController) EnvFile(ctx context.Context, tenant string, include
 			parts = append(parts, k+"="+v)
 		}
 		sort.Strings(parts)
-		w("RELAY_ACTION_TARGETS", strings.Join(parts, ","))
+		w("REVATI_ACTION_TARGETS", strings.Join(parts, ","))
 	}
 	return b.String(), nil
 }

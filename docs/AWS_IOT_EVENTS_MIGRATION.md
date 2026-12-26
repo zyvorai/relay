@@ -1,10 +1,10 @@
 # Migrating from AWS IoT Events
 
-AWS IoT Events reached end of support on **20 May 2026** (no new customers since 20 May 2025; the console and resources are no longer accessible). `relayctl import aws-iot-events` reads a detector model or alarm model and produces the Relay policies that carry its notifications over, plus a plain account of what it could not.
+AWS IoT Events reached end of support on **20 May 2026** (no new customers since 20 May 2025; the console and resources are no longer accessible). `revatictl import aws-iot-events` reads a detector model or alarm model and produces the Revati policies that carry its notifications over, plus a plain account of what it could not.
 
 It is a translation, not a clone, because the two systems work differently:
 
-| AWS IoT Events | Relay |
+| AWS IoT Events | Revati |
 |---|---|
 | Evaluates conditions (`$input.Sensor.temp > 80`) inside the service | **Does not evaluate conditions.** Your sender emits an event when its own condition is true |
 | Keeps a state machine, variables and timers per device | Event-driven; no per-device state |
@@ -17,15 +17,15 @@ It is a translation, not a clone, because the two systems work differently:
 2. Run it. This only **reads** the file and prints a report; nothing is written or sent:
 
 ```bash
-relayctl import aws-iot-events tank-monitor.json
-relayctl import aws-iot-events tank-monitor.json --out ./migration     # policies.json, samples.ndjson, report.md
+revatictl import aws-iot-events tank-monitor.json
+revatictl import aws-iot-events tank-monitor.json --out ./migration     # policies.json, samples.ndjson, report.md
 ```
 
 3. Read the report. Then, when you are happy:
 
 ```bash
-RELAY_TOKEN=<an admin login token or admin API key> \
-  relayctl import aws-iot-events tank-monitor.json --apply --url https://relay.example
+REVATI_TOKEN=<an admin login token or admin API key> \
+  revatictl import aws-iot-events tank-monitor.json --apply --url https://revati.example
 ```
 
 Options: `--channel` (notification channel for what AWS sent through SNS/SQS/Lambda, default `webhook`), `--severities` (default `critical,high`), `--ack-timeout`, `--json`.
@@ -49,10 +49,10 @@ Anything AWS did **automatically** (a Lambda or an MQTT publish) becomes a polic
 ## What does not carry over (and the report says so)
 
 - **Conditions are not evaluated.** Every policy is listed with the condition your sender now owns.
-- **Variables and timers** (`setVariable`, `setTimer`, `clearTimer`, `resetTimer`, `$variable.x`, `timeout()`): Relay has none. Use the event's own data, and a policy's acknowledgement timeout and escalation steps for timing.
-- **Data sinks** (DynamoDB, Firehose, IoT SiteWise): Relay is not a data store. Keep those writes in your pipeline; events can be exported (`GET /v1/events/export`).
+- **Variables and timers** (`setVariable`, `setTimer`, `clearTimer`, `resetTimer`, `$variable.x`, `timeout()`): Revati has none. Use the event's own data, and a policy's acknowledgement timeout and escalation steps for timing.
+- **Data sinks** (DynamoDB, Firehose, IoT SiteWise): Revati is not a data store. Keep those writes in your pipeline; events can be exported (`GET /v1/events/export`).
 - Per-device state, `evaluationMethod` and `key` semantics, and alarm `alarmCapabilities`.
-- SNS topics and Lambda functions are **not called**: Relay notifies through its own providers. The targets are recorded in the policy description so you can see what each one did.
+- SNS topics and Lambda functions are **not called**: Revati notifies through its own providers. The targets are recorded in the policy description so you can see what each one did.
 
 ## How far to trust it
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
-# Static-export the Expo operator console and drop it where the relay
+# Static-export the Expo operator console and drop it where the revati
 # binary embeds it (backend/internal/webui/dist, see webui.go). Run before
-# any relay build (deploy-remote.sh does this automatically) — without it,
+# any revati build (deploy-remote.sh does this automatically) — without it,
 # the binary falls back to API-only, serving the committed .gitkeep only.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

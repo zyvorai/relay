@@ -80,7 +80,7 @@ export function OnboardingConsole() {
           <Card elevated>
             <Text style={{ color: C.accent, fontSize: 14, fontWeight: '900' }}>You're set up.</Text>
             <Text style={{ color: C.muted, fontSize: 12, marginTop: 6, lineHeight: 18 }}>
-              Next: open Settings to configure OIDC, action targets, verify probe, and notify channels remotely — no on-site visit required for Relay config.
+              Next: open Settings to configure OIDC, action targets, verify probe, and notify channels remotely — no on-site visit required for Revati config.
             </Text>
             <View style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               <PressableLink label="Go to Settings" onPress={() => setScreen('settings')} />

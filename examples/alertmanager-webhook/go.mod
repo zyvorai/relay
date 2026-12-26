@@ -1,3 +1,3 @@
-module github.com/zyvorai/relay/examples/alertmanager-webhook
+module github.com/zyvorai/zyvor-revati/examples/alertmanager-webhook
 
 go 1.27.0

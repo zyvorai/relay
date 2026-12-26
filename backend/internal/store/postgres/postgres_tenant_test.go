@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 func TestPostgresTenantRegistryAndPurge(t *testing.T) {

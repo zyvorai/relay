@@ -11,7 +11,7 @@ import (
 )
 
 func goodHook() map[string]any {
-	return map[string]any{"name": "ops", "url": "https://hooks.example.com/relay", "events": []string{"verification.*", "event.failed"}}
+	return map[string]any{"name": "ops", "url": "https://hooks.example.com/revati", "events": []string{"verification.*", "event.failed"}}
 }
 
 func TestWebhookLifecycleAndSecretVisibility(t *testing.T) {
@@ -231,7 +231,7 @@ func TestTraceContextIsStampedAndEchoed(t *testing.T) {
 }
 
 // A client must not be able to choose server-owned fields. In particular an event posted as
-// "verified" would be proof Relay never gathered.
+// "verified" would be proof Revati never gathered.
 func TestClientCannotSetServerOwnedEventFields(t *testing.T) {
 	e := newKeyEnv(t)
 	code, out := e.do("POST", "/v1/events", e.admin, map[string]any{

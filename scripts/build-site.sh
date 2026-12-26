@@ -13,7 +13,7 @@ cp -R index.html 404.html changelog.html robots.txt manifest.webmanifest css js 
 rm -f dist/assets/og.svg
 cat > dist/sitemap.xml <<X
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://zyvorai.github.io/relay/</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url><url><loc>https://zyvorai.github.io/relay/changelog.html</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://zyvorai.github.io/zyvor-revati/</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url><url><loc>https://zyvorai.github.io/zyvor-revati/changelog.html</loc><lastmod>$(date -u +%Y-%m-%d)</lastmod></url></urlset>
 X
 touch dist/.nojekyll
 

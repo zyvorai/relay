@@ -5,7 +5,7 @@
 // localStorage-guarded pattern as sessionStorage.js) — until the user picks
 // one, AppContext falls back to the hardcoded light default (see
 // initialThemeMode in state/AppContext.js).
-const KEY = 'relay_theme_v2';
+const KEY = 'revati_theme_v2';
 
 export function loadStoredTheme() {
   try {

@@ -107,7 +107,7 @@ export function CategoriesScreen() {
           ))}
         </View>
       ) : (
-        <Empty icon="layers" title="No categories yet" body="Categories appear after sign-in when the Relay API is reachable." />
+        <Empty icon="layers" title="No categories yet" body="Categories appear after sign-in when the Revati API is reachable." />
       )}
     </ScrollView>
   );
@@ -120,7 +120,7 @@ function CategoryForm({ putCategory, loading, onSaved }) {
   const [description, setDescription] = useState('');
   const [actionTargetKey, setActionTargetKey] = useState('');
   const [actionTargetURL, setActionTargetURL] = useState('mock://');
-  const [relayEdgeFamily, setRelayEdgeFamily] = useState('');
+  const [revatiEdgeFamily, setRevatiEdgeFamily] = useState('');
   const [eventTypes, setEventTypes] = useState('');
   const [severities, setSeverities] = useState('critical, high');
   const [channels, setChannels] = useState('fcm');
@@ -140,7 +140,7 @@ function CategoryForm({ putCategory, loading, onSaved }) {
       description: description.trim(),
       action_target_key: actionTargetKey.trim(),
       action_target_url_placeholder: actionTargetURL.trim(),
-      relay_edge_family: relayEdgeFamily.trim(),
+      relay_edge_family: revatiEdgeFamily.trim(),
       policy_template: {
         name: name.trim(),
         description: description.trim(),
@@ -169,9 +169,9 @@ function CategoryForm({ putCategory, loading, onSaved }) {
       <Field label="ACTION TARGET KEY" value={actionTargetKey} onChangeText={setActionTargetKey} placeholder="hvac-controller" mono />
       <Field label="ACTION TARGET URL (placeholder, edit later in Settings)" value={actionTargetURL} onChangeText={setActionTargetURL} mono />
       <Field
-        label="RELAY-EDGE FAMILY (optional — firewater|fleet|remote-edge)"
-        value={relayEdgeFamily}
-        onChangeText={setRelayEdgeFamily}
+        label="REVATI-EDGE FAMILY (optional — firewater|fleet|remote-edge)"
+        value={revatiEdgeFamily}
+        onChangeText={setRevatiEdgeFamily}
         placeholder="leave blank if this category has no relay-edge simulator"
         mono
       />

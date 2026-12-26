@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/trace"
-	"github.com/zyvorai/relay/backend/internal/verify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/trace"
+	"github.com/zyvorai/zyvor-revati/backend/internal/verify"
 )
 
 // MaxVerifyDeadline bounds a policy's verification deadline.
@@ -45,7 +45,7 @@ func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
 	}
 	if !ok {
 		// PoV / demo path: delay-based auto_verify with synthetic evidence (not production telemetry).
-		v := domain.Verification{TenantID: j.TenantID, EventID: j.EventID, ActionID: actionID, Verifier: "relay-demo-telemetry", State: "verified",
+		v := domain.Verification{TenantID: j.TenantID, EventID: j.EventID, ActionID: actionID, Verifier: "revati-demo-telemetry", State: "verified",
 			Evidence: map[string]any{"signal": "controller.state", "observed": "expected_state"}, ObservedAt: s.Now()}
 		_, err = s.Verify(ctx, v)
 		return err
@@ -56,7 +56,7 @@ func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
 	if !out.Met() {
 		if !since.IsZero() {
 			// The signals agreed once and then did not hold: the outcome did not stick.
-			return s.failVerification(ctx, e, actionID, "relay-http-probe", "Signals agreed, then stopped agreeing within the stability window",
+			return s.failVerification(ctx, e, actionID, "revati-http-probe", "Signals agreed, then stopped agreeing within the stability window",
 				mergeEvidence(out.Evidence(), map[string]any{"stable_since": since.UTC().Format(time.RFC3339), "stable_required_seconds": plan.Stable.Seconds()}),
 				"the outcome did not hold: "+out.Summary())
 		}
@@ -90,7 +90,7 @@ func (s *Service) processAutoVerify(ctx context.Context, j domain.Job) error {
 		evidence["stable_since"] = since.UTC().Format(time.RFC3339)
 		evidence["stable_for_seconds"] = int(s.Now().Sub(since).Seconds())
 	}
-	_, err = s.Verify(ctx, domain.Verification{TenantID: j.TenantID, EventID: j.EventID, ActionID: actionID, Verifier: "relay-http-probe",
+	_, err = s.Verify(ctx, domain.Verification{TenantID: j.TenantID, EventID: j.EventID, ActionID: actionID, Verifier: "revati-http-probe",
 		State: "verified", ObservedAt: s.Now(), Evidence: evidence})
 	return err
 }
@@ -157,7 +157,7 @@ func (s *Service) processVerifyDeadline(ctx context.Context, j domain.Job) error
 		return nil
 	}
 	secs := intValue(j.Payload["deadline_seconds"])
-	return s.failVerification(ctx, e, mapString(j.Payload, "action_id", ""), "relay-deadline",
+	return s.failVerification(ctx, e, mapString(j.Payload, "action_id", ""), "revati-deadline",
 		fmt.Sprintf("Outcome was not verified within %ds of the action executing", secs),
 		map[string]any{"deadline_seconds": secs, "state_at_deadline": e.State},
 		fmt.Sprintf("verification deadline of %ds exceeded", secs))

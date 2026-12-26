@@ -1,14 +1,14 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="Zyvor Relay: never lose an accepted event" width="100%">
+  <img src="docs/assets/banner.svg" alt="Zyvor Revati: never lose an accepted event" width="100%">
 </p>
 
 <p align="center">
   A reliability control plane for the alerts and actions that must not be dropped.<br>
-  Relay tracks each event until someone owns it and the outcome has been checked.
+  Revati tracks each event until someone owns it and the outcome has been checked.
 </p>
 
 <p align="center">
-  <a href="https://zyvorai.github.io/relay/"><b>Website</b></a> ·
+  <a href="https://zyvorai.github.io/zyvor-revati/"><b>Website</b></a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="docs/README.md">Documentation</a> ·
@@ -18,38 +18,38 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="site/assets/console-dark.webp">
-    <img src="site/assets/console-light.webp" alt="The Relay console listing events that are awaiting acknowledgement, notifying, acknowledged and verified" width="90%">
+    <img src="site/assets/console-light.webp" alt="The Revati console listing events that are awaiting acknowledgement, notifying, acknowledged and verified" width="90%">
   </picture>
 </p>
 
 ## Why
 
-Sent is not the same as done. A message can be delivered and still be ignored. A command can return success and still change nothing. Relay keeps the loop open past both.
+Sent is not the same as done. A message can be delivered and still be ignored. A command can return success and still change nothing. Revati keeps the loop open past both.
 
-| | What Relay does |
+| | What Revati does |
 |---|---|
 | **Durable** | Stores the event, its first job and an audit entry before it answers. Use PostgreSQL to keep them across restarts. |
 | **Acknowledged** | Follows the policy's escalation steps when nobody answers in time. |
 | **Idempotent** | Returns the original event for a repeated idempotency key, and sends a key with every action. |
 | **Verified** | Where a policy asks for verification, does not call an action successful until the probes agree. |
 
-Relay does not claim exactly-once delivery to people or radios.
+Revati does not claim exactly-once delivery to people or radios.
 
 ## Quickstart
 
 You need Git, Go 1.27, Node.js and `curl`. This starts a throwaway instance: demo sign-in is on and everything is held in memory.
 
 ```bash
-git clone https://github.com/zyvorai/relay
-cd relay
+git clone https://github.com/zyvorai/zyvor-revati
+cd revati
 
 # Build the web console into the binary (skip this to run the API only)
 (cd frontend && npm ci)
 ./scripts/build-webui.sh
 
-# Start Relay. The tenant name is required.
+# Start Revati. The tenant name is required.
 cd backend
-RELAY_TENANT=demo go run ./cmd/relay
+REVATI_TENANT=demo go run ./cmd/revati
 ```
 
 Open <http://localhost:8080> and sign in with `demo` / `demo`. To drive it from a second terminal, send a critical event that asks for an action:
@@ -83,9 +83,9 @@ flowchart LR
   subgraph sources [Sources]
     A[Your systems and SDKs]
     B[Alertmanager and Grafana]
-    C[relay-agent offline spool]
+    C[revati-agent offline spool]
   end
-  subgraph core [Relay]
+  subgraph core [Revati]
     API[HTTP API and console]
     DB[(Store: memory or PostgreSQL)]
     W[Worker pools: notify, escalate, act, outbox]
@@ -115,8 +115,8 @@ Accepting an event is synchronous. Everything after it is a durable job that is 
 - **[Reply to acknowledge](docs/REPLY_TO_ACK.md):** from a notification link or SMS. These cannot approve an action.
 - **[Alert receivers](docs/ALERT_RECEIVERS.md):** Alertmanager and Grafana.
 - **[Multi-tenancy](docs/MULTI_TENANCY.md) and [security](docs/SECURITY.md):** isolated tenants, OIDC sign-in, roles, revocable tokens, rate limits, native TLS.
-- **[Clients](docs/SDKS.md):** Go, TypeScript and Python, plus the `relayctl` command line.
-- **[Offline edge spool](docs/EDGE_OFFLINE.md):** `relay-agent` keeps events on disk while the server is unreachable.
+- **[Clients](docs/SDKS.md):** Go, TypeScript and Python, plus the `revatictl` command line.
+- **[Offline edge spool](docs/EDGE_OFFLINE.md):** `revati-agent` keeps events on disk while the server is unreachable.
 - **[AI agents](docs/AGENTS.md):** over MCP, agents can propose and never approve.
 
 ## Running it for real

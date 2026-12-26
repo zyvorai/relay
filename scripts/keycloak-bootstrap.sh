@@ -3,7 +3,7 @@
 # Copyright 2026 Zyvor AI Labs
 # ─────────────────────────────────────────────────────────────
 # Provision the lab Keycloak realm/client/groups/users/mapper for
-# Relay's enterprise OIDC login via the Admin REST API (idempotent —
+# Revati's enterprise OIDC login via the Admin REST API (idempotent —
 # safe to re-run). Avoids driving the admin console UI.
 #
 # Usage:
@@ -13,11 +13,11 @@
 #   KEYCLOAK_URL              required, no default
 #   KEYCLOAK_ADMIN_USER       default admin
 #   KEYCLOAK_ADMIN_PASSWORD   required, no default
-#   KEYCLOAK_REALM            default relay-chrome
-#   KEYCLOAK_CLIENT_ID        default zyvor-relay
+#   KEYCLOAK_REALM            default revati-chrome
+#   KEYCLOAK_CLIENT_ID        default zyvor-revati
 #   KEYCLOAK_OPERATOR_USER    default operator
 #   KEYCLOAK_OPERATOR_PASSWORD required, no default
-#   KEYCLOAK_ADMIN_APP_USER      default app-admin (Relay relay-admins group, distinct
+#   KEYCLOAK_ADMIN_APP_USER      default app-admin (Revati revati-admins group, distinct
 #                                 from KEYCLOAK_ADMIN_USER which logs into Keycloak itself)
 #   KEYCLOAK_ADMIN_APP_PASSWORD  required, no default
 #   KEYCLOAK_REDIRECT_URIS    default http://localhost:8081/*,http://127.0.0.1:8081/*
@@ -27,8 +27,8 @@ set -euo pipefail
 KEYCLOAK_URL="${KEYCLOAK_URL:?set KEYCLOAK_URL}"
 KEYCLOAK_ADMIN_USER="${KEYCLOAK_ADMIN_USER:-admin}"
 KEYCLOAK_ADMIN_PASSWORD="${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD}"
-KEYCLOAK_REALM="${KEYCLOAK_REALM:-relay-chrome}"
-KEYCLOAK_CLIENT_ID="${KEYCLOAK_CLIENT_ID:-zyvor-relay}"
+KEYCLOAK_REALM="${KEYCLOAK_REALM:-revati-chrome}"
+KEYCLOAK_CLIENT_ID="${KEYCLOAK_CLIENT_ID:-zyvor-revati}"
 KEYCLOAK_OPERATOR_USER="${KEYCLOAK_OPERATOR_USER:-operator}"
 KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:?set KEYCLOAK_OPERATOR_PASSWORD}"
 KEYCLOAK_ADMIN_APP_USER="${KEYCLOAK_ADMIN_APP_USER:-app-admin}"
@@ -80,8 +80,8 @@ print('groups claim OK:', groups)
 }
 
 if $VERIFY_ONLY; then
-  verify_login "${KEYCLOAK_OPERATOR_USER}" "${KEYCLOAK_OPERATOR_PASSWORD}" relay-operators
-  verify_login "${KEYCLOAK_ADMIN_APP_USER}" "${KEYCLOAK_ADMIN_APP_PASSWORD}" relay-admins
+  verify_login "${KEYCLOAK_OPERATOR_USER}" "${KEYCLOAK_OPERATOR_PASSWORD}" revati-operators
+  verify_login "${KEYCLOAK_ADMIN_APP_USER}" "${KEYCLOAK_ADMIN_APP_PASSWORD}" revati-admins
   exit 0
 fi
 
@@ -148,9 +148,9 @@ ensure_group() {
   ok "Group ${name} created"
   echo "${existing}"
 }
-info "Ensuring groups relay-admins, relay-operators"
-ADMIN_GROUP_ID=$(ensure_group relay-admins)
-OPERATOR_GROUP_ID=$(ensure_group relay-operators)
+info "Ensuring groups revati-admins, revati-operators"
+ADMIN_GROUP_ID=$(ensure_group revati-admins)
+OPERATOR_GROUP_ID=$(ensure_group revati-operators)
 
 # 4. Users — ensure_user <username> <password> <first> <last> <group-id> <group-name>
 ensure_user() {
@@ -164,7 +164,7 @@ ensure_user() {
 import json
 print(json.dumps({
   'username': '${user}',
-  'email': '${user}@relay.local',
+  'email': '${user}@revati.local',
   'emailVerified': True,
   'enabled': True,
   'firstName': '${first}',
@@ -199,8 +199,8 @@ print(json.dumps({'type': 'password', 'value': '${pass}', 'temporary': False}))
     ok "${user} joined ${group_name}"
   fi
 }
-ensure_user "${KEYCLOAK_OPERATOR_USER}" "${KEYCLOAK_OPERATOR_PASSWORD}" Relay Operator "${OPERATOR_GROUP_ID}" relay-operators
-ensure_user "${KEYCLOAK_ADMIN_APP_USER}" "${KEYCLOAK_ADMIN_APP_PASSWORD}" Relay Admin "${ADMIN_GROUP_ID}" relay-admins
+ensure_user "${KEYCLOAK_OPERATOR_USER}" "${KEYCLOAK_OPERATOR_PASSWORD}" Revati Operator "${OPERATOR_GROUP_ID}" revati-operators
+ensure_user "${KEYCLOAK_ADMIN_APP_USER}" "${KEYCLOAK_ADMIN_APP_PASSWORD}" Revati Admin "${ADMIN_GROUP_ID}" revati-admins
 
 # 5. Groups claim mapper on the client's dedicated scope
 info "Ensuring groups mapper on client scope"
@@ -230,10 +230,10 @@ fi
 echo ""
 echo "  realm:    ${KEYCLOAK_REALM}"
 echo "  client:   ${KEYCLOAK_CLIENT_ID}"
-echo "  groups:   relay-admins, relay-operators"
-echo "  users:    ${KEYCLOAK_OPERATOR_USER} (relay-operators), ${KEYCLOAK_ADMIN_APP_USER} (relay-admins)"
+echo "  groups:   revati-admins, revati-operators"
+echo "  users:    ${KEYCLOAK_OPERATOR_USER} (revati-operators), ${KEYCLOAK_ADMIN_APP_USER} (revati-admins)"
 echo ""
 ok "Keycloak bootstrap complete — re-run anytime, it's idempotent"
 echo ""
-verify_login "${KEYCLOAK_OPERATOR_USER}" "${KEYCLOAK_OPERATOR_PASSWORD}" relay-operators
-verify_login "${KEYCLOAK_ADMIN_APP_USER}" "${KEYCLOAK_ADMIN_APP_PASSWORD}" relay-admins
+verify_login "${KEYCLOAK_OPERATOR_USER}" "${KEYCLOAK_OPERATOR_PASSWORD}" revati-operators
+verify_login "${KEYCLOAK_ADMIN_APP_USER}" "${KEYCLOAK_ADMIN_APP_PASSWORD}" revati-admins

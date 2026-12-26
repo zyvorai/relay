@@ -22,8 +22,8 @@ contractual SLA report.
 
 ## Trace context
 
-Relay propagates the W3C `traceparent` header so one trace follows an event end to end. It does **not**
-export spans or speak OTLP; a collector or APM that understands `traceparent` joins Relay's calls to your
+Revati propagates the W3C `traceparent` header so one trace follows an event end to end. It does **not**
+export spans or speak OTLP; a collector or APM that understands `traceparent` joins Revati's calls to your
 trace.
 
 1. `POST /v1/events` and the Alertmanager/Grafana receivers read `traceparent`. A valid header is kept; a
@@ -32,9 +32,9 @@ trace.
 2. Every outbound HTTP call made for that event carries a **child** `traceparent` (same trace id, new span
    id): the action gateway call (and its dry run), verification probes, and outbound webhooks.
 
-So when a controller's gateway logs the trace id it received, you can find the Relay event that caused it,
+So when a controller's gateway logs the trace id it received, you can find the Revati event that caused it,
 and your own request that created the event shares the same id. The correlation id (`corr_…`) is still
-Relay's own and is unrelated.
+Revati's own and is unrelated.
 
-Not done: OTLP export of Relay's internal spans, and tracing of inbound webhooks you receive from Relay
+Not done: OTLP export of Revati's internal spans, and tracing of inbound webhooks you receive from Revati
 beyond the header above. Prometheus metrics at `/metrics` remain the metrics surface.

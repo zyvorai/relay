@@ -13,5 +13,5 @@
 
   var api = { effectiveTheme: effectiveTheme, nextTheme: nextTheme };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.RelayCore = api;
+  else root.RevatiCore = api;
 })(typeof window !== 'undefined' ? window : this);

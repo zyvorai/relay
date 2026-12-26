@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
-	"github.com/zyvorai/relay/backend/internal/webhook"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/webhook"
 )
 
 // redacted returns w without its secret, which is shown only when created or rotated.

@@ -1,8 +1,8 @@
 {
-  "name": "relay-console-e2e",
+  "name": "revati-console-e2e",
   "version": "1.0.0",
   "private": true,
-  "description": "Browser end-to-end tests for the Relay operator console (run by scripts/e2e-ui.sh)",
+  "description": "Browser end-to-end tests for the Revati operator console (run by scripts/e2e-ui.sh)",
   "scripts": {
     "test": "playwright test"
   },

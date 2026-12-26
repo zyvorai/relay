@@ -2,29 +2,29 @@
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
-# Live proof of alert noise control with the real relay binary: repeats are folded under the first
+# Live proof of alert noise control with the real revati binary: repeats are folded under the first
 # event, a silence mutes paging (and stops when expired), a related open event inhibits others, muted
 # events stay accepted and visible with the reason on their timeline, and "send again" pages by hand.
 #
-#   scripts/suppress-test.sh       # SUPPRESS_RELAY_PORT (default 18797)
+#   scripts/suppress-test.sh       # SUPPRESS_REVATI_PORT (default 18797)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PORT="${SUPPRESS_RELAY_PORT:-18797}"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/relay-suppress-test.XXXXXX")"
-RELAY_PID=""
-cleanup() { [[ -n "$RELAY_PID" ]] && kill "$RELAY_PID" 2>/dev/null || true; wait 2>/dev/null || true; rm -rf "$WORK"; }
+PORT="${SUPPRESS_REVATI_PORT:-18797}"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/revati-suppress-test.XXXXXX")"
+REVATI_PID=""
+cleanup() { [[ -n "$REVATI_PID" ]] && kill "$REVATI_PID" 2>/dev/null || true; wait 2>/dev/null || true; rm -rf "$WORK"; }
 trap cleanup EXIT
-fail() { echo "FAIL: $*" >&2; tail -n 20 "$WORK/relay.log" >&2 || true; exit 1; }
+fail() { echo "FAIL: $*" >&2; tail -n 20 "$WORK/revati.log" >&2 || true; exit 1; }
 
-if (ss -ltn 2>/dev/null || netstat -an 2>/dev/null) | grep -qE "[:.]${PORT}[[:space:]].*LISTEN"; then echo "port $PORT is in use; set SUPPRESS_RELAY_PORT" >&2; exit 1; fi
+if (ss -ltn 2>/dev/null || netstat -an 2>/dev/null) | grep -qE "[:.]${PORT}[[:space:]].*LISTEN"; then echo "port $PORT is in use; set SUPPRESS_REVATI_PORT" >&2; exit 1; fi
 
-echo "== build and start relay =="
-(cd "$ROOT/backend" && go build -o "$WORK/relay" ./cmd/relay)
-RELAY_TENANT=demo RELAY_DEMO=true RELAY_DEMO_USER=demo RELAY_DEMO_PASSWORD=demo RELAY_JWT_SECRET=suppress-test RELAY_STORAGE=memory \
-  RELAY_ADDR="127.0.0.1:$PORT" "$WORK/relay" >"$WORK/relay.log" 2>&1 &
-RELAY_PID=$!
+echo "== build and start revati =="
+(cd "$ROOT/backend" && go build -o "$WORK/revati" ./cmd/revati)
+REVATI_TENANT=demo REVATI_DEMO=true REVATI_DEMO_USER=demo REVATI_DEMO_PASSWORD=demo REVATI_JWT_SECRET=suppress-test REVATI_STORAGE=memory \
+  REVATI_ADDR="127.0.0.1:$PORT" "$WORK/revati" >"$WORK/revati.log" 2>&1 &
+REVATI_PID=$!
 for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$PORT/healthz" >/dev/null && break; sleep 0.25; done
-curl -sf "http://127.0.0.1:$PORT/healthz" >/dev/null || fail "relay did not start"
+curl -sf "http://127.0.0.1:$PORT/healthz" >/dev/null || fail "revati did not start"
 export BASE="http://127.0.0.1:$PORT"
 
 python3 -I - <<'PY' || fail "suppression scenario"

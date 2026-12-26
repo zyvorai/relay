@@ -1,54 +1,54 @@
-# PrometheusRule examples for Zyvor Relay (Prometheus Operator / kube-prometheus).
-# Metrics scraped from Relay /metrics (see internal/metrics).
+# PrometheusRule examples for Zyvor Revati (Prometheus Operator / kube-prometheus).
+# Metrics scraped from Revati /metrics (see internal/metrics).
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
-  name: zyvor-relay
-  namespace: zyvor-relay
+  name: zyvor-revati
+  namespace: zyvor-revati
   labels:
-    app: zyvor-relay
+    app: zyvor-revati
 spec:
   groups:
-    - name: zyvor-relay.reliability
+    - name: zyvor-revati.reliability
       rules:
-        - alert: RelayReadyzDown
-          expr: up{job="zyvor-relay"} == 0
+        - alert: RevatiReadyzDown
+          expr: up{job="zyvor-revati"} == 0
           for: 2m
           labels:
             severity: critical
           annotations:
-            summary: "Zyvor Relay scrape target down"
-            description: "Relay /metrics (or job) unreachable for 2m."
+            summary: "Zyvor Revati scrape target down"
+            description: "Revati /metrics (or job) unreachable for 2m."
 
-        - alert: RelayDLQGrowth
-          expr: relay_dlq_jobs > 0
+        - alert: RevatiDLQGrowth
+          expr: revati_dlq_jobs > 0
           for: 5m
           labels:
             severity: warning
           annotations:
-            summary: "Relay DLQ has jobs"
-            description: "relay_dlq_jobs={{ $value }} — inspect / replay DLQ before claiming success."
+            summary: "Revati DLQ has jobs"
+            description: "revati_dlq_jobs={{ $value }} — inspect / replay DLQ before claiming success."
 
-        - alert: RelayOutboxLag
-          expr: relay_outbox_pending > 20
+        - alert: RevatiOutboxLag
+          expr: revati_outbox_pending > 20
           for: 10m
           labels:
             severity: warning
           annotations:
-            summary: "Relay outbox backlog"
+            summary: "Revati outbox backlog"
             description: "Pending outbox messages={{ $value }}."
 
-        - alert: RelayJobFailures
-          expr: increase(relay_job_processed_total{result="error"}[15m]) > 5
+        - alert: RevatiJobFailures
+          expr: increase(revati_job_processed_total{result="error"}[15m]) > 5
           for: 5m
           labels:
             severity: warning
           annotations:
-            summary: "Elevated Relay job failures"
+            summary: "Elevated Revati job failures"
             description: "More than 5 job errors in 15m (kind={{ $labels.kind }})."
 
-        - alert: RelayNotifyFailures
-          expr: increase(relay_notify_failures_total[15m]) > 3
+        - alert: RevatiNotifyFailures
+          expr: increase(revati_notify_failures_total[15m]) > 3
           for: 5m
           labels:
             severity: warning
@@ -56,8 +56,8 @@ spec:
             summary: "Notification provider failures"
             description: "channel={{ $labels.channel }} failures in 15m."
 
-        - alert: RelayOutboxPublishFailures
-          expr: increase(relay_outbox_publish_failures_total[15m]) > 0
+        - alert: RevatiOutboxPublishFailures
+          expr: increase(revati_outbox_publish_failures_total[15m]) > 0
           for: 5m
           labels:
             severity: warning
@@ -66,18 +66,18 @@ spec:
             description: "Transactional outbox cannot publish — risk of delayed notify."
 
         # Circuit breaker: when open, action/notify fail closed. Surface via job errors + notify failures.
-        # If you export a breaker gauge in a later release, add: relay_circuit_breaker_open == 1
-        - alert: RelayNotifyJobBacklog
-          expr: sum(relay_jobs_pending{kind="notify_initial"}) > 100
+        # If you export a breaker gauge in a later release, add: revati_circuit_breaker_open == 1
+        - alert: RevatiNotifyJobBacklog
+          expr: sum(revati_jobs_pending{kind="notify_initial"}) > 100
           for: 5m
           labels:
             severity: warning
           annotations:
-            summary: "Relay notify job backlog"
-            description: "Pending notify_initial jobs={{ $value }} — scale RELAY_NOTIFY_WORKERS or check providers."
+            summary: "Revati notify job backlog"
+            description: "Pending notify_initial jobs={{ $value }} — scale REVATI_NOTIFY_WORKERS or check providers."
 
-        - alert: RelayActionPathUnhealthy
-          expr: increase(relay_job_processed_total{kind="execute_action",result="error"}[10m]) > 3
+        - alert: RevatiActionPathUnhealthy
+          expr: increase(revati_job_processed_total{kind="execute_action",result="error"}[10m]) > 3
           for: 5m
           labels:
             severity: critical
@@ -86,14 +86,14 @@ spec:
             description: "execute_action errors elevated — check Action Gateway and circuit breaker."
 
     # Operational SLI helpers — not contractual SLOs. See docs/OPERATIONAL_SLO.md
-    - name: zyvor-relay.sli
+    - name: zyvor-revati.sli
       interval: 60s
       rules:
-        - record: relay:accept_rate_5m
-          expr: sum(rate(relay_accept_total[5m]))
-        - record: relay:accept_dup_rate_5m
-          expr: sum(rate(relay_accept_duplicate_total[5m]))
-        - record: relay:notify_failure_rate_15m
-          expr: sum(rate(relay_notify_failures_total[15m]))
-        - record: relay:jobs_pending_notify
-          expr: sum(relay_jobs_pending{kind="notify_initial"}) or vector(0)
+        - record: revati:accept_rate_5m
+          expr: sum(rate(revati_accept_total[5m]))
+        - record: revati:accept_dup_rate_5m
+          expr: sum(rate(revati_accept_duplicate_total[5m]))
+        - record: revati:notify_failure_rate_15m
+          expr: sum(rate(revati_notify_failures_total[15m]))
+        - record: revati:jobs_pending_notify
+          expr: sum(revati_jobs_pending{kind="notify_initial"}) or vector(0)

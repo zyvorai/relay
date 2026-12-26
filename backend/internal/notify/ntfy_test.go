@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 func TestNtfyProvider(t *testing.T) {
@@ -49,7 +49,7 @@ func TestNtfyUnconfigured(t *testing.T) {
 }
 
 func TestAckLinksAppearAsEachChannelRendersThem(t *testing.T) {
-	const page, post = "https://relay.test/r/ack?t=abc.def", "https://relay.test/v1/reply/ack?t=abc.def"
+	const page, post = "https://revati.test/r/ack?t=abc.def", "https://revati.test/v1/reply/ack?t=abc.def"
 	vars := map[string]string{"title": "Pump", "body": "pump.fault at site-a", "ack_url": page, "ack_post_url": post}
 
 	var ntfyActions string

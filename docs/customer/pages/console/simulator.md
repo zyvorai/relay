@@ -24,7 +24,7 @@ Admin-editable scenario library and manual Accept — prove the loop without wai
 5. **Empty / fail:** No scenarios → Onboarding or admin add; Ask admin if non-admin.
 6. **Success:** New event in ledger with advancing stage rail.
 
-Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Relay → pubsub → edge (see website Relay stack onboarding).
+Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Revati → pubsub → edge (see website Revati stack onboarding).
 
 ## Related pages
 

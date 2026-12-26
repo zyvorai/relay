@@ -44,7 +44,7 @@ func TestHTTPMiddlewareRequiresToken(t *testing.T) {
 }
 
 func TestHTTPMiddlewareAcceptsBasicAuthPassword(t *testing.T) {
-	// Mirrors Relay's own Action Gateway caller: net/http sends Basic auth
+	// Mirrors Revati's own Action Gateway caller: net/http sends Basic auth
 	// automatically for URL userinfo, with no Authorization header set
 	// explicitly and no support for adding one — this is the only auth this
 	// specific caller can ever produce.

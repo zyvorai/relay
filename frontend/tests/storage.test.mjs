@@ -68,7 +68,7 @@ test('storage failures and corrupt data never throw', () => {
     assert.doesNotThrow(() => saveStoredTheme('light'));
   });
   const s = memory();
-  s.setItem('relay_session_v1', '{not json');
+  s.setItem('revati_session_v1', '{not json');
   withStorage(s, () => assert.equal(loadStoredSession(), null));
 });
 
@@ -80,7 +80,7 @@ test('theme only accepts light or dark', () => {
     assert.equal(loadStoredTheme(), 'dark');
     saveStoredTheme('light');
     assert.equal(loadStoredTheme(), 'light');
-    s.setItem('relay_theme_v2', 'sepia');
+    s.setItem('revati_theme_v2', 'sepia');
     assert.equal(loadStoredTheme(), null);
   });
 });

@@ -1,8 +1,8 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-/** Class that plays the spring page-in animation (see relayConsoleCss). */
-export const PAGE_IN_CLASS = 'relay-page-in';
+/** Class that plays the spring page-in animation (see revatiConsoleCss). */
+export const PAGE_IN_CLASS = 'revati-page-in';
 
 export function prefersReducedMotion(win = typeof window !== 'undefined' ? window : undefined) {
   try {

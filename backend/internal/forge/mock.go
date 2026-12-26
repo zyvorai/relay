@@ -11,10 +11,10 @@ import (
 
 // MockDecisions is an in-memory Decisions implementation for tests.
 type MockDecisions struct {
-	mu      sync.Mutex
-	ByID    map[string]Record
-	ByKey   map[string]string // clientRequestId → id
-	Creates []CreateRequest
+	mu         sync.Mutex
+	ByID       map[string]Record
+	ByKey      map[string]string // clientRequestId → id
+	Creates    []CreateRequest
 	FailCreate error
 	FailGet    error
 	NextID     int

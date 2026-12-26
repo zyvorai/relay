@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Package forge is a thin HTTP client for Forge Decision Records.
-// AI recommends; a human freezes/attests — Relay never auto-acts from an Open record.
+// AI recommends; a human freezes/attests — Revati never auto-acts from an Open record.
 package forge
 
 import (
@@ -19,14 +19,14 @@ import (
 
 // Record is the Decision Record shape returned by Forge Zeus (snake_case __dict__).
 type Record struct {
-	ID                  string `json:"id"`
-	Phase               string `json:"phase"`
-	Decision            string `json:"decision"`
-	Summary             string `json:"summary"`
-	RecommendationText  string `json:"recommendation_text"`
-	ActionType          string `json:"action_type"`
-	ClientRequestID     string `json:"client_request_id"`
-	Rationale           string `json:"rationale"`
+	ID                 string `json:"id"`
+	Phase              string `json:"phase"`
+	Decision           string `json:"decision"`
+	Summary            string `json:"summary"`
+	RecommendationText string `json:"recommendation_text"`
+	ActionType         string `json:"action_type"`
+	ClientRequestID    string `json:"client_request_id"`
+	Rationale          string `json:"rationale"`
 }
 
 // CreateRequest maps to POST /api/zeus/decisions (camelCase body).
@@ -40,7 +40,7 @@ type CreateRequest struct {
 	ClientRequestID    string           `json:"clientRequestId"`
 }
 
-// Decisions is the subset Relay needs from Forge.
+// Decisions is the subset Revati needs from Forge.
 type Decisions interface {
 	Create(ctx context.Context, req CreateRequest) (Record, error)
 	Get(ctx context.Context, id string) (Record, error)
@@ -62,7 +62,7 @@ func NewClient(baseURL, apiKey string) *Client {
 		HTTPClient: &http.Client{
 			Timeout: 30 * time.Second,
 		},
-		User: "zyvor-relay",
+		User: "zyvor-revati",
 	}
 }
 
@@ -73,16 +73,16 @@ func (c *Client) Configured() bool {
 
 func (c *Client) Create(ctx context.Context, req CreateRequest) (Record, error) {
 	if !c.Configured() {
-		return Record{}, fmt.Errorf("forge decisions: RELAY_FORGE_BASE_URL not configured")
+		return Record{}, fmt.Errorf("forge decisions: REVATI_FORGE_BASE_URL not configured")
 	}
 	if req.Agent == "" {
-		req.Agent = "zyvor-relay"
+		req.Agent = "zyvor-revati"
 	}
 	if req.Origin == "" {
 		req.Origin = "ApprovalGated"
 	}
 	if req.ActionType == "" {
-		req.ActionType = "relay.act"
+		req.ActionType = "revati.act"
 	}
 	body, err := json.Marshal(req)
 	if err != nil {
@@ -99,7 +99,7 @@ func (c *Client) Create(ctx context.Context, req CreateRequest) (Record, error) 
 
 func (c *Client) Get(ctx context.Context, id string) (Record, error) {
 	if !c.Configured() {
-		return Record{}, fmt.Errorf("forge decisions: RELAY_FORGE_BASE_URL not configured")
+		return Record{}, fmt.Errorf("forge decisions: REVATI_FORGE_BASE_URL not configured")
 	}
 	if id == "" {
 		return Record{}, fmt.Errorf("forge decisions: empty record id")
@@ -141,7 +141,7 @@ func (c *Client) doRecord(req *http.Request) (Record, error) {
 	return rec, nil
 }
 
-// Approved reports whether a frozen record authorizes Relay to act.
+// Approved reports whether a frozen record authorizes Revati to act.
 func (r Record) Approved() bool {
 	return strings.EqualFold(r.Phase, "Frozen") && strings.EqualFold(r.Decision, "Approved")
 }

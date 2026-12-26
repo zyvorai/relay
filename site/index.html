@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!--CSP-->
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Zyvor Relay: never lose an accepted event</title>
-<meta name="description" content="Zyvor Relay accepts events durably, notifies people until someone acknowledges, runs approved actions with idempotency keys and verifies the outcome. Zyvor Production Licence v2.0.">
-<link rel="canonical" href="https://zyvorai.github.io/relay/">
+<title>Zyvor Revati: never lose an accepted event</title>
+<meta name="description" content="Zyvor Revati accepts events durably, notifies people until someone acknowledges, runs approved actions with idempotency keys and verifies the outcome. Zyvor Production Licence v2.0.">
+<link rel="canonical" href="https://zyvorai.github.io/zyvor-revati/">
 <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161617" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Zyvor Relay">
-<meta property="og:title" content="Zyvor Relay: never lose an accepted event">
+<meta property="og:site_name" content="Zyvor Revati">
+<meta property="og:title" content="Zyvor Revati: never lose an accepted event">
 <meta property="og:description" content="Durable. Acknowledged. Idempotent. Verified.">
-<meta property="og:url" content="https://zyvorai.github.io/relay/">
-<meta property="og:image" content="https://zyvorai.github.io/relay/assets/og.png">
+<meta property="og:url" content="https://zyvorai.github.io/zyvor-revati/">
+<meta property="og:image" content="https://zyvorai.github.io/zyvor-revati/assets/og.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
-<meta property="og:image:alt" content="Zyvor Relay: never lose an accepted event.">
+<meta property="og:image:alt" content="Zyvor Revati: never lose an accepted event.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Zyvor Relay: never lose an accepted event">
+<meta name="twitter:title" content="Zyvor Revati: never lose an accepted event">
 <meta name="twitter:description" content="Durable. Acknowledged. Idempotent. Verified.">
-<meta name="twitter:image" content="https://zyvorai.github.io/relay/assets/og.png">
+<meta name="twitter:image" content="https://zyvorai.github.io/zyvor-revati/assets/og.png">
 <link rel="icon" type="image/svg+xml" href="assets/zyvor-mark.svg">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -34,14 +34,14 @@
 
 <header class="nav">
   <div class="nav-in">
-    <a class="brand" href="#main" aria-label="Zyvor Relay, top of page"><img src="assets/zyvor-mark.svg" alt="" width="22" height="22"><span>Relay</span></a>
+    <a class="brand" href="#main" aria-label="Zyvor Revati, top of page"><img src="assets/zyvor-mark.svg" alt="" width="22" height="22"><span>Revati</span></a>
     <nav aria-label="Primary">
       <a href="#overview">Overview</a>
       <a href="#how">How it works</a>
       <a href="#features">Features</a>
       <a href="#quickstart">Quickstart</a>
       <a href="#licence">Licence</a>
-      <a href="https://github.com/zyvorai/relay">GitHub</a>
+      <a href="https://github.com/zyvorai/zyvor-revati">GitHub</a>
     </nav>
     <button type="button" id="theme-btn" aria-label="Dark mode" aria-pressed="false" hidden><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
   </div>
@@ -49,7 +49,7 @@
 
 <main id="main">
 <section class="hero">
-  <p class="eyebrow">Zyvor Relay</p>
+  <p class="eyebrow">Zyvor Revati</p>
   <h1>Never lose<br><span class="grad">an accepted event.</span></h1>
   <p class="lede">A reliability control plane for the alerts and actions that must not be dropped. It tracks each one until someone owns it and the outcome is checked.</p>
   <p class="cta"><a class="btn" href="#quickstart">Get started</a><a class="more" href="#how">See how it works</a></p>
@@ -57,8 +57,8 @@
     <li>Accept</li><li>Notify</li><li>Acknowledge</li><li>Act</li><li>Verify</li>
   </ol>
   <figure class="shot">
-    <picture class="on-light"><source type="image/webp" srcset="assets/console-light-720.webp 720w, assets/console-light.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-light.webp" width="1440" height="810" loading="lazy" alt="Relay console event list: events shown as notifying, acknowledged, verifying and verified, each with a progress line."></picture>
-    <picture class="on-dark"><source type="image/webp" srcset="assets/console-dark-720.webp 720w, assets/console-dark.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-dark.webp" width="1440" height="810" loading="lazy" alt="Relay console event list in dark mode: events shown as escalated, acknowledged, rolled back and verified."></picture>
+    <picture class="on-light"><source type="image/webp" srcset="assets/console-light-720.webp 720w, assets/console-light.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-light.webp" width="1440" height="810" loading="lazy" alt="Revati console event list: events shown as notifying, acknowledged, verifying and verified, each with a progress line."></picture>
+    <picture class="on-dark"><source type="image/webp" srcset="assets/console-dark-720.webp 720w, assets/console-dark.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-dark.webp" width="1440" height="810" loading="lazy" alt="Revati console event list in dark mode: events shown as escalated, acknowledged, rolled back and verified."></picture>
   </figure>
   <p class="caption">The operator console, running locally with made-up data.</p>
 </section>
@@ -66,10 +66,10 @@
 <section class="alt" id="overview" aria-labelledby="overview-h">
   <div class="wrap">
     <h2 id="overview-h" class="reveal">Sent is not the same as done.</h2>
-    <p class="lede reveal">A message can be delivered and still be ignored. A command can return success and still change nothing. Relay keeps the loop open past both.</p>
+    <p class="lede reveal">A message can be delivered and still be ignored. A command can return success and still change nothing. Revati keeps the loop open past both.</p>
     <div class="grid">
-      <article class="card reveal"><h3>Durable</h3><p>An event is stored, with its first job and audit entry, before Relay answers. Build with PostgreSQL support to keep it across restarts.</p></article>
-      <article class="card reveal"><h3>Acknowledged</h3><p>If nobody acknowledges in time, Relay follows the policy's escalation steps and marks the event escalated when they run out.</p></article>
+      <article class="card reveal"><h3>Durable</h3><p>An event is stored, with its first job and audit entry, before Revati answers. Build with PostgreSQL support to keep it across restarts.</p></article>
+      <article class="card reveal"><h3>Acknowledged</h3><p>If nobody acknowledges in time, Revati follows the policy's escalation steps and marks the event escalated when they run out.</p></article>
       <article class="card reveal"><h3>Idempotent</h3><p>A repeated idempotency key returns the original event. Actions carry a key that the Action Gateway records, so a retry gets the first result back.</p></article>
       <article class="card reveal"><h3>Verified</h3><p>Where a policy asks for verification, an action is not called successful until the evidence says so.</p></article>
     </div>
@@ -81,11 +81,11 @@
     <h2 id="how-h" class="reveal">How it works.</h2>
     <p class="lede reveal">A policy, matched on event type and severity, decides who is told, how long to wait, who approves and what counts as proof.</p>
     <ol class="flow">
-      <li class="reveal"><h3>Accept</h3><p>Your systems, Alertmanager or Grafana send an event over HTTP. Relay writes the event, a job and an audit entry to the store, then replies.</p></li>
+      <li class="reveal"><h3>Accept</h3><p>Your systems, Alertmanager or Grafana send an event over HTTP. Revati writes the event, a job and an audit entry to the store, then replies.</p></li>
       <li class="reveal"><h3>Notify</h3><p>Worker pools lease durable jobs and send through each channel in the policy. Failed jobs retry with backoff.</p><span class="off">Retries exhausted: the job goes to the dead-letter queue, where you can replay or resolve it.</span></li>
       <li class="reveal"><h3>Acknowledge</h3><p>A person acknowledges, approves or rejects. Policies can require one approver, two different approvers, or none for low-risk events.</p><span class="off">No answer: escalate. Rejected: the event fails and nothing runs.</span></li>
-      <li class="reveal"><h3>Act</h3><p>Relay records the action intent, then calls your action target with an idempotency key. The bundled Action Gateway stores that key before it answers; reaching real equipment takes an adapter behind the same contract.</p></li>
-      <li class="reveal"><h3>Verify</h3><p>Relay consults up to five probes, with a quorum and an optional stability window. With no probe configured, demo mode simulates the check.</p><span class="off">Not proven: the event is not marked verified. A declared compensating action can roll the change back.</span></li>
+      <li class="reveal"><h3>Act</h3><p>Revati records the action intent, then calls your action target with an idempotency key. The bundled Action Gateway stores that key before it answers; reaching real equipment takes an adapter behind the same contract.</p></li>
+      <li class="reveal"><h3>Verify</h3><p>Revati consults up to five probes, with a quorum and an optional stability window. With no probe configured, demo mode simulates the check.</p><span class="off">Not proven: the event is not marked verified. A declared compensating action can roll the change back.</span></li>
     </ol>
     <p class="states reveal">States on the main path<br><code>accepted</code> <code>notifying</code> <code>awaiting_ack</code> <code>acknowledged</code> <code>action_pending</code> <code>action_executed</code> <code>verifying</code> <code>verified</code></p>
   </div>
@@ -103,8 +103,8 @@
       <div><dt>Audit and insights</dt><dd>A timeline per event, time to acknowledge and verify, Prometheus metrics.</dd></div>
       <div><dt>Security</dt><dd>Native TLS, OIDC sign-in, roles, revocable tokens, rate limits.</dd></div>
       <div><dt>Multi-tenant</dt><dd>One process serves many tenants, each with isolated data and dispatch.</dd></div>
-      <div><dt>Clients</dt><dd>Go, TypeScript and Python clients with safe retries, and the <code>relayctl</code> command line.</dd></div>
-      <div><dt>Edge spool</dt><dd><code>relay-agent</code> keeps events on disk while the server is unreachable.</dd></div>
+      <div><dt>Clients</dt><dd>Go, TypeScript and Python clients with safe retries, and the <code>revatictl</code> command line.</dd></div>
+      <div><dt>Edge spool</dt><dd><code>revati-agent</code> keeps events on disk while the server is unreachable.</dd></div>
       <div><dt>AI agents</dt><dd>Over MCP, agents can propose. They can never approve.</dd></div>
       <div><dt>Deployment</dt><dd>A single binary, Docker Compose, Kubernetes manifests and a Helm chart.</dd></div>
     </dl>
@@ -115,27 +115,27 @@
   <div class="narrow">
     <h2 id="quickstart-h" class="reveal">Quickstart.</h2>
     <p class="lede reveal">Run it on your own machine with an in-memory store. You need Git and Go.</p>
-    <div class="step reveal"><p>1. Clone and start Relay. The tenant name is required.</p>
-<pre tabindex="0"><code>git clone https://github.com/zyvorai/relay
-cd relay/backend
-RELAY_TENANT=demo go run ./cmd/relay</code></pre></div>
+    <div class="step reveal"><p>1. Clone and start Revati. The tenant name is required.</p>
+<pre tabindex="0"><code>git clone https://github.com/zyvorai/zyvor-revati
+cd revati/backend
+REVATI_TENANT=demo go run ./cmd/revati</code></pre></div>
     <div class="step reveal"><p>2. In a second terminal, check that it is ready.</p>
 <pre tabindex="0"><code>curl http://localhost:8080/readyz</code></pre></div>
-    <p class="note reveal">This is a trial setup with demo sign-in enabled and nothing kept after a restart. Read the <a href="https://github.com/zyvorai/relay/blob/main/docs/DEPLOYMENT.md">deployment guide</a> before real use, and the <a href="https://github.com/zyvorai/relay#readme">README</a> to sign in and build the console.</p>
+    <p class="note reveal">This is a trial setup with demo sign-in enabled and nothing kept after a restart. Read the <a href="https://github.com/zyvorai/zyvor-revati/blob/main/docs/DEPLOYMENT.md">deployment guide</a> before real use, and the <a href="https://github.com/zyvorai/zyvor-revati#readme">README</a> to sign in and build the console.</p>
   </div>
 </section>
 
 <section class="alt" id="licence" aria-labelledby="licence-h">
   <div class="narrow">
     <h2 id="licence-h" class="reveal">Zyvor Production Licence v2.0.</h2>
-    <p class="lede reveal">The source is licensed under the <a href="https://github.com/zyvorai/relay/blob/main/LICENSE">Zyvor Production Licence v2.0</a>. Production use needs a paid order. Releases published earlier under Apache-2.0 keep that licence.</p>
-    <p class="cta reveal"><a class="btn" href="https://github.com/zyvorai/relay">View on GitHub</a><a class="more" href="https://github.com/zyvorai/relay/blob/main/docs/SUBSCRIPTION-MODEL.md">Commercial support</a></p>
+    <p class="lede reveal">The source is licensed under the <a href="https://github.com/zyvorai/zyvor-revati/blob/main/LICENSE">Zyvor Production Licence v2.0</a>. Production use needs a paid order. Releases published earlier under Apache-2.0 keep that licence.</p>
+    <p class="cta reveal"><a class="btn" href="https://github.com/zyvorai/zyvor-revati">View on GitHub</a><a class="more" href="https://github.com/zyvorai/zyvor-revati/blob/main/docs/SUBSCRIPTION-MODEL.md">Commercial support</a></p>
   </div>
 </section>
 </main>
 
 <footer class="foot">
-  <p>Zyvor Relay does not claim exactly-once delivery to people or radios.</p>
+  <p>Zyvor Revati does not claim exactly-once delivery to people or radios.</p>
   <p>© 2026 Zyvor AI Labs · <a href="changelog.html">What’s new</a> · <a href="https://zyvor.dev">zyvor.dev</a></p>
 </footer>
 <script src="js/core.js" defer></script>

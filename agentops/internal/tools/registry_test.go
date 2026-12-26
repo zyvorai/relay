@@ -8,8 +8,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/zyvorai/relay/agentops/internal/policy"
-	"github.com/zyvorai/relay/agentops/internal/state"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/policy"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/state"
 )
 
 func TestExternalToolApprovalAndExecute(t *testing.T) {

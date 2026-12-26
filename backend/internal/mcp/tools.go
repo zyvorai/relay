@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/zyvorai/relay/backend/pkg/relay"
+	"github.com/zyvorai/zyvor-revati/backend/pkg/revati"
 )
 
 func toolDefs() []map[string]any {
@@ -24,14 +24,14 @@ func toolDefs() []map[string]any {
 	return []map[string]any{
 		{
 			"name":        "accept_event",
-			"description": "Propose an event to Relay, optionally with a recommended action. Relay accepts it durably and notifies the right people. An action is NEVER run on your say-so: a person must approve it first. Safe to retry with the same idempotency_key.",
+			"description": "Propose an event to Revati, optionally with a recommended action. Revati accepts it durably and notifies the right people. An action is NEVER run on your say-so: a person must approve it first. Safe to retry with the same idempotency_key.",
 			"inputSchema": obj(map[string]any{
 				"type":     str("Event type, e.g. irrigation.required. Must match a policy to be notified."),
 				"severity": map[string]any{"type": "string", "enum": []string{"info", "warning", "high", "critical"}, "description": "How urgent it is."},
 				"summary":  str("One sentence a person can read to decide."),
 				"data":     map[string]any{"type": "object", "description": "Structured facts about the event (max 64 KB). Must satisfy the policy's schema if it has one."},
 				"recommended_action": obj(map[string]any{
-					"target":  str("Action Gateway target name, as configured in Relay."),
+					"target":  str("Action Gateway target name, as configured in Revati."),
 					"command": str("Command the gateway should run, e.g. irrigation.start."),
 					"payload": map[string]any{"type": "object"},
 				}, "target", "command"),
@@ -143,11 +143,11 @@ func (s *Server) acceptEvent(ctx context.Context, a map[string]any) toolResult {
 	if s.Name != "" {
 		src = "agent:" + s.Name
 	}
-	res, err := s.B.Accept(ctx, relay.Event{Type: typ, Severity: sev, Source: src, IdempotencyKey: argString(a, "idempotency_key"), Data: data})
+	res, err := s.B.Accept(ctx, revati.Event{Type: typ, Severity: sev, Source: src, IdempotencyKey: argString(a, "idempotency_key"), Data: data})
 	if err != nil {
 		return problem(errText(err))
 	}
-	note := "Proposed. Relay will notify the people the policy names."
+	note := "Proposed. Revati will notify the people the policy names."
 	if _, has := data["recommended_action"]; has {
 		note += " The action will not run unless a person approves it."
 	}
@@ -194,7 +194,7 @@ func (s *Server) eventStatus(ctx context.Context, a map[string]any) toolResult {
 
 // waiting is true for an event that is still in front of a person: it has a recommended action
 // and has neither run it nor finished.
-func waiting(e relay.Event) bool {
+func waiting(e revati.Event) bool {
 	if _, has := e.Data["recommended_action"]; !has {
 		return false
 	}

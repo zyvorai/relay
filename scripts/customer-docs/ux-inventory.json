@@ -1,5 +1,5 @@
 {
-  "product": "Zyvor Relay",
+  "product": "Zyvor Revati",
   "surfaces": [
     {
       "id": "login",
@@ -11,7 +11,7 @@
       "operate": [
         "Open `https://<host>:<port>/` (commonly `:8443` or `:18080` with TLS). Accept self-signed cert once if needed.",
         "Set **API base URL** if the UI is reached through a different origin than the API.",
-        "Demo mode (`RELAY_DEMO=true`): **Demo sign in** → username `demo` → **Continue** → password `demo` → **Sign In**.",
+        "Demo mode (`REVATI_DEMO=true`): **Demo sign in** → username `demo` → **Continue** → password `demo` → **Sign In**.",
         "Or use **Continue with SSO** when OIDC browser flow is configured; **Advanced options** for API URL, tenant, or OIDC token paste.",
         "Optional tenant field when multi-tenant login is enabled.",
         "**Empty / fail:** Wrong API URL \u2192 health fails; 401 \u2192 check demo flags / JWT secret / IdP.",
@@ -157,7 +157,7 @@
         "Open **Settings** (admin only).",
         "Edit Act targets, notify, verify probe, OIDC, JWT, relay-edge base URL as needed.",
         "**Save changes** \u2014 toast notes if a process restart is required.",
-        "After Relay restart, re-login and re-sync JWT to pubsub/edge.",
+        "After Revati restart, re-login and re-sync JWT to pubsub/edge.",
         "**Empty / fail:** Admin only empty state \u2192 elevate role; save rejected \u2192 validation / auth.",
         "**Success:** Toast Saved; Act reaches pubsub `/v1/actions` on next Approve."
       ]

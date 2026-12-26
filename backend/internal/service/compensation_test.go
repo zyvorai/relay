@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/bus"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/notify"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/bus"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/notify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
 )
 
 // compEnv drives one critical event through accept → ack → forward action, with a
@@ -182,7 +182,7 @@ func TestAutomaticVerificationExhaustionRollsBack(t *testing.T) {
 		t.Fatalf("want compensated, got %s", e.state())
 	}
 	vs, _ := e.st.ListVerifications(e.ctx, "t1", e.event.ID)
-	if len(vs) != 1 || vs[0].State != "failed" || vs[0].Verifier != "relay-auto-verify" {
+	if len(vs) != 1 || vs[0].State != "failed" || vs[0].Verifier != "revati-auto-verify" {
 		t.Fatalf("a failed verification must be recorded as evidence: %+v", vs)
 	}
 	if _, comp := e.actions(); len(comp) != 1 || len(e.exec.Seen) != 2 {

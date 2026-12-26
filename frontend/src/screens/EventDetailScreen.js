@@ -296,7 +296,7 @@ export function EventDetailConsole() {
                 ))
               ) : (
                 <Text style={{ color: C.muted, fontSize: 12 }}>
-                  No verification yet — Relay will not mark success without evidence.
+                  No verification yet — Revati will not mark success without evidence.
                 </Text>
               )}
             </Card>

@@ -88,8 +88,8 @@ export function EventsScreen() {
       if (!shown.length) return;
       const ok =
         kind === 'csv'
-          ? downloadText(exportFilename('relay-events', 'csv'), eventsToCsv(shown), 'text/csv')
-          : downloadText(exportFilename('relay-events', 'json'), eventsToJson(shown), 'application/json');
+          ? downloadText(exportFilename('revati-events', 'csv'), eventsToCsv(shown), 'text/csv')
+          : downloadText(exportFilename('revati-events', 'json'), eventsToJson(shown), 'application/json');
       showToast?.(ok ? `Exported ${shown.length} events as ${kind.toUpperCase()}` : 'Export is only available in the browser', ok ? 'green' : 'amber');
     },
     [shown, showToast],

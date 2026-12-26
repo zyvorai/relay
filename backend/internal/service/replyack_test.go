@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/bus"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/notify"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/bus"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/notify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
 )
 
 // capture records what each provider was actually handed.
@@ -40,7 +40,7 @@ func replySvc(t *testing.T) (*Service, *memory.Store, *capture, *capture) {
 	fcm, sms := &capture{ch: "fcm"}, &capture{ch: "sms"}
 	s := New(st, notify.NewRouter(fcm, sms), bus.MockPublisher{}, action.NewMock(), "events")
 	s.AckLink = func(tenant, eventID, who string) (string, string) {
-		return "https://relay.test/r/ack?t=TOKEN-" + eventID, "https://relay.test/v1/reply/ack?t=TOKEN-" + eventID
+		return "https://revati.test/r/ack?t=TOKEN-" + eventID, "https://revati.test/v1/reply/ack?t=TOKEN-" + eventID
 	}
 	s.SMSReplies = true
 	return s, st, fcm, sms

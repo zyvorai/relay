@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "Zyvor Relay",
-    "slug": "zyvor-relay",
+    "name": "Zyvor Revati",
+    "slug": "zyvor-revati",
     "version": "1.0.0",
     "orientation": "default",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
-    "ios": {"supportsTablet": true, "bundleIdentifier": "dev.zyvor.relay"},
-    "android": {"package": "dev.zyvor.relay", "edgeToEdgeEnabled": true},
+    "ios": {"supportsTablet": true, "bundleIdentifier": "dev.zyvor.revati"},
+    "android": {"package": "dev.zyvor.revati", "edgeToEdgeEnabled": true},
     "web": {"bundler": "metro", "favicon": "./assets/zyvor-mark.png"}
   }
 }

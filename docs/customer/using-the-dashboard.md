@@ -1,6 +1,6 @@
 # Using the Dashboard
 
-The console is a reliability command center embedded in Relay (`https://<host>:<port>/`).
+The console is a reliability command center embedded in Revati (`https://<host>:<port>/`).
 
 ## Shell chrome
 
@@ -20,7 +20,7 @@ Accept → Notify → Ack → Act → Verify — every event card shows the five
 1. Start on **Overview** — attention chips jump to Events/DLQ.
 2. Prove the loop with **Simulator** before wiring production publishers.
 3. Admins: **Categories → Apply** or **Onboarding** before expecting matches.
-4. After every Relay restart, re-login and **re-sync** JWT to pubsub and edge.
+4. After every Revati restart, re-login and **re-sync** JWT to pubsub and edge.
 5. Never paste lab IPs into runbooks — use `<host>`.
 
 ## Related

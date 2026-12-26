@@ -10,11 +10,11 @@ import (
 	"time"
 )
 
-// actionGateway implements Relay's Action Gateway HTTP contract
-// (docs/ACTION_GATEWAY_CONTRACT.md): Relay POSTs an action here, we durably
+// actionGateway implements Revati's Action Gateway HTTP contract
+// (docs/ACTION_GATEWAY_CONTRACT.md): Revati POSTs an action here, we durably
 // enqueue it as a Pub/Sub message on the actions subscription and return 2xx
 // immediately. A 2xx means "accepted," not "physically executed" — per the
-// contract, verification is Relay's separate telemetry-probe step and is
+// contract, verification is Revati's separate telemetry-probe step and is
 // unaffected by this gateway.
 type actionGateway struct {
 	mu    sync.Mutex

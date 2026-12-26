@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Package webui embeds the operator console's static web build (see
-// scripts/build-webui.sh) directly into the relay binary — single-binary
+// scripts/build-webui.sh) directly into the revati binary — single-binary
 // edge deploy, no separate web server or reverse proxy.
 package webui
 

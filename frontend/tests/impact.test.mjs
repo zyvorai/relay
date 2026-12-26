@@ -30,7 +30,7 @@ test('missing rollback and an unpreviewable gateway are shown as warnings, not h
     impactSections({
       ...full,
       rollback: { available: false },
-      gateway: { supported: false, message: 'This action target has no dry-run endpoint, so Relay cannot show what it would change.' },
+      gateway: { supported: false, message: 'This action target has no dry-run endpoint, so Revati cannot show what it would change.' },
       warnings: ['No rollback is defined: if this action goes wrong, nothing will undo it automatically.'],
     }),
   );
@@ -59,9 +59,9 @@ test('gateway answers with nothing listed are not shown as an empty box', () => 
 });
 
 test('verificationLine covers every mode', () => {
-  assert.equal(verificationLine({ mode: 'probe', signals: 1 }), 'Relay checks one telemetry signal.');
+  assert.equal(verificationLine({ mode: 'probe', signals: 1 }), 'Revati checks one telemetry signal.');
   assert.equal(verificationLine({ mode: 'probe', signals: 3, quorum: 2, stable_seconds: 30, deadline_seconds: 120 }),
-    'Relay checks 3 signals; 2 must agree. They must still agree after 30s. Unverified after 120s counts as failed.');
+    'Revati checks 3 signals; 2 must agree. They must still agree after 30s. Unverified after 120s counts as failed.');
   assert.equal(verificationLine({ mode: 'demo' }), 'A synthetic check (demo only), not real telemetry.');
   assert.equal(verificationLine({ mode: 'operator' }), 'A person must verify the outcome.');
   assert.equal(verificationLine({ mode: 'operator', deadline_seconds: 60 }), 'A person must verify the outcome. Unverified after 60s counts as failed.');

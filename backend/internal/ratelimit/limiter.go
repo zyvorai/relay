@@ -5,7 +5,7 @@
 // rate limiter — abuse prevention (login brute-force, event-ingestion
 // flooding), not a precise rate contract. Per-process only: state resets
 // on restart and isn't shared across replicas. That's an acceptable
-// tradeoff for Relay's typical single/few-replica on-prem deployment; a
+// tradeoff for Revati's typical single/few-replica on-prem deployment; a
 // multi-replica production deployment wanting a hard, shared limit would
 // need a shared backend (e.g. Redis) instead.
 package ratelimit

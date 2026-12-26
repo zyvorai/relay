@@ -45,7 +45,7 @@ curl -fsS http://127.0.0.1:18025/api/v1/info >/dev/null && echo "mailpit UI ok o
 REMOTE
 
 echo "OK: SMTP=1025  Mailpit UI=18025  SMS/FCM catcher=18084"
-echo "Configure Relay:"
-echo "  SMTP_ADDR=127.0.0.1:1025 SMTP_FROM=relay@lab.local"
+echo "Configure Revati:"
+echo "  SMTP_ADDR=127.0.0.1:1025 SMTP_FROM=revati@lab.local"
 echo "  SMS_WEBHOOK_URL=http://127.0.0.1:18084/sms"
 echo "  FIREBASE_PROJECT_ID=lab-fasal FCM_BASE_URL=http://127.0.0.1:18084 GOOGLE_TOKEN_URL=http://127.0.0.1:18084/token"

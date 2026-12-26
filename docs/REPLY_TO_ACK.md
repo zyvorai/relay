@@ -9,8 +9,8 @@ link can at worst stop one page from escalating, and only until it expires.
 
 ## Links in notifications
 
-When `RELAY_JWT_SECRET` is set to a real secret (at least 16 characters, not the built-in default) and
-`RELAY_PUBLIC_BASE_URL` is the address people's phones can reach, every notification carries an
+When `REVATI_JWT_SECRET` is set to a real secret (at least 16 characters, not the built-in default) and
+`REVATI_PUBLIC_BASE_URL` is the address people's phones can reach, every notification carries an
 acknowledge link for that recipient.
 
 | Channel | What the person sees |
@@ -54,15 +54,15 @@ event back to "acknowledged". A second tap is a no-op.
 
 ## SMS reply
 
-Off unless `RELAY_SMS_AUTH_TOKEN` is set (your Twilio auth token). In Twilio, point the number's incoming
+Off unless `REVATI_SMS_AUTH_TOKEN` is set (your Twilio auth token). In Twilio, point the number's incoming
 message webhook (HTTP POST) at:
 
 ```
-https://<your relay>/v1/inbound/sms?tenant=<tenant id>
+https://<your revati>/v1/inbound/sms?tenant=<tenant id>
 ```
 
-`RELAY_PUBLIC_BASE_URL` must be exactly the scheme and host Twilio calls, because Twilio signs the full URL.
-Relay checks the `X-Twilio-Signature` header; unsigned or wrongly signed requests get 403, and a signature
+`REVATI_PUBLIC_BASE_URL` must be exactly the scheme and host Twilio calls, because Twilio signs the full URL.
+Revati checks the `X-Twilio-Signature` header; unsigned or wrongly signed requests get 403, and a signature
 for one tenant's URL does not work for another's.
 
 Texts back:
@@ -70,14 +70,14 @@ Texts back:
 * `ACK` (also `OK`, `YES`, `Y`, `GOT`) acknowledges the one open page this person was paged for.
 * `ACK 3f9a` names a page when several are open. The code is the last four characters of the event id and
   is added to SMS and WhatsApp pages as "Reply ACK 3f9a".
-* With several open and no code, nothing is acknowledged and Relay replies with the list. It never guesses.
+* With several open and no code, nothing is acknowledged and Revati replies with the list. It never guesses.
 
 An acknowledgement needs **both**: the sender's number must belong to an on-call contact (compared by
-digits, so `+1 (555) 010-0100` matches `15550100100`), **and** Relay must have paged that contact for that
+digits, so `+1 (555) 010-0100` matches `15550100100`), **and** Revati must have paged that contact for that
 event. Knowing an event's code is not enough, and a registered number cannot acknowledge a page it was never
 sent. The timeline records `sms:<contact>`.
 
-Relay does not send SMS itself; pages go out through your SMS webhook bridge as before. This only receives
+Revati does not send SMS itself; pages go out through your SMS webhook bridge as before. This only receives
 the reply.
 
 ## Limits

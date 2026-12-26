@@ -24,7 +24,7 @@ Admin-only first-run — define event types and reliability contract when a tena
 5. **Empty / fail:** Save blocked → fill required event types; non-admin cannot complete.
 6. **Success:** Policies + scenario exist; Overview simulate works.
 
-Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Relay → pubsub → edge (see website Relay stack onboarding).
+Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Revati → pubsub → edge (see website Revati stack onboarding).
 
 ## Related pages
 

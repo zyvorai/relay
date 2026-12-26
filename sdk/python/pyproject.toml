@@ -1,7 +1,7 @@
 [project]
-name = "zyvor-relay"
+name = "zyvor-revati"
 version = "0.1.0"
-description = "Client for Zyvor Relay: accept events with safe retries, ack, replay, verify webhooks"
+description = "Client for Zyvor Revati: accept events with safe retries, ack, replay, verify webhooks"
 requires-python = ">=3.10"
 license = { text = "LicenseRef-Zyvor-Production-2.0" }
 dependencies = []
@@ -11,4 +11,4 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["zyvor_relay"]
+packages = ["zyvor_revati"]

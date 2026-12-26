@@ -1,0 +1,61 @@
+# Edge-friendly defaults (1 replica). Use values-gke.yaml for multi-zone GKE.
+replicaCount: 1
+
+image:
+  repository: zyvor-revati
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: "revati"
+
+serviceAccount:
+  create: true
+  name: revati
+  annotations: {}
+
+service:
+  type: ClusterIP
+  port: 80
+  # For bare-metal/k3s NodePort demos:
+  # type: NodePort
+  # nodePort: 30808
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+env:
+  REVATI_STORAGE: postgres
+  REVATI_DEMO: "true"
+  REVATI_ADDR: ":8080"
+  # Multi-queue async workers (see docs/ARCHITECTURE.md)
+  REVATI_NOTIFY_WORKERS: "4"
+  REVATI_ESCALATE_WORKERS: "2"
+  REVATI_ACTION_WORKERS: "2"
+  REVATI_OUTBOX_WORKERS: "1"
+  REVATI_JOB_BATCH_SIZE: "20"
+  REVATI_WORKER_INTERVAL: "750ms"
+
+# Existing Secret with DATABASE_URL / JWT / demo credentials (see k8s/secret.yaml)
+existingSecret: revati-secrets
+existingConfigMap: revati-config
+
+# Optional Workload Identity (GKE only) — leave empty on edge
+workloadIdentity:
+  enabled: false
+  gcpServiceAccount: ""

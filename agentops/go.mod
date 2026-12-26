@@ -1,3 +1,3 @@
-module github.com/zyvorai/relay/agentops
+module github.com/zyvorai/zyvor-revati/agentops
 
 go 1.27.0

@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/auth"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/auth"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 const (

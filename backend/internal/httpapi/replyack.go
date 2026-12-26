@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/replylink"
+	"github.com/zyvorai/zyvor-revati/backend/internal/replylink"
 )
 
 // Reply-to-acknowledge, the unauthenticated half. Everything here can only acknowledge.
@@ -78,7 +78,7 @@ func (s *Server) ackPage(w http.ResponseWriter, r *http.Request) {
 	tok := r.URL.Query().Get("t")
 	c, err := replylink.Verify(s.Auth.Secret, tok, time.Now().UTC())
 	if err != nil {
-		replyPage(w, http.StatusBadRequest, "Link not valid", err.Error()+" Open Relay and acknowledge from there.", "")
+		replyPage(w, http.StatusBadRequest, "Link not valid", err.Error()+" Open Revati and acknowledge from there.", "")
 		return
 	}
 	e, err := s.Service.Store.GetEvent(r.Context(), c.Tenant, c.Event)
@@ -177,7 +177,7 @@ func (s *Server) inboundSMS(w http.ResponseWriter, r *http.Request) {
 		tenantID = s.Cfg.Tenant
 	}
 	if !s.tenantUsable(r.Context(), tenantID) || tenantID == "" {
-		twiml(w, "This number is not registered with Relay.")
+		twiml(w, "This number is not registered with Revati.")
 		return
 	}
 	twiml(w, s.Service.AckBySMS(r.Context(), tenantID, r.PostForm.Get("From"), r.PostForm.Get("Body")))

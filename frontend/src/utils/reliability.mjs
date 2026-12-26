@@ -72,8 +72,8 @@ export function filterEvents(events = [], filter = 'all', q = '') {
  */
 export function healthStatus(ready, live) {
   const status = ready?.status;
-  if (status === 'unready') return { tone: 'red', label: 'Unavailable', detail: ready?.error || 'The Relay API is not ready.' };
-  if (status !== 'ready') return { tone: 'amber', label: 'Checking', detail: 'Waiting for the Relay API.' };
+  if (status === 'unready') return { tone: 'red', label: 'Unavailable', detail: ready?.error || 'The Revati API is not ready.' };
+  if (status !== 'ready') return { tone: 'amber', label: 'Checking', detail: 'Waiting for the Revati API.' };
   if (live !== 'live') return { tone: 'amber', label: 'Polling', detail: 'API ready; live stream is not connected, polling instead.' };
   return { tone: 'green', label: 'Live', detail: 'API ready and live stream connected.' };
 }

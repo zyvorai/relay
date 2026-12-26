@@ -5,9 +5,9 @@
 # Usage: BASE=http://127.0.0.1:8080 COUNT=200 ./scripts/notify-flood.sh
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
-BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
-USER=${RELAY_DEMO_USER:-demo}
-PASS=${RELAY_DEMO_PASSWORD:-demo}
+BASE=${BASE:-http://127.0.0.1:${REVATI_PORT}}
+USER=${REVATI_DEMO_USER:-demo}
+PASS=${REVATI_DEMO_PASSWORD:-demo}
 COUNT=${COUNT:-200}
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -43,8 +43,8 @@ while (( SECONDS < deadline )); do
 import re
 text=open("/tmp/flood-metrics.txt").read()
 # sum notify_initial pending if present
-vals=re.findall(r'relay_jobs_pending\{kind="notify_initial"\}\s+([0-9.]+)', text)
-pub=re.findall(r'relay_jobs_pending\{kind="publish_event"\}\s+([0-9.]+)', text)
+vals=re.findall(r'revati_jobs_pending\{kind="notify_initial"\}\s+([0-9.]+)', text)
+pub=re.findall(r'revati_jobs_pending\{kind="publish_event"\}\s+([0-9.]+)', text)
 n=sum(float(v) for v in vals)+sum(float(v) for v in pub)
 print(int(n))
 PY

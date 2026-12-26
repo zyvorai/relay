@@ -2,9 +2,9 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: relay
-      POSTGRES_PASSWORD: relay
-      POSTGRES_DB: relay
+      POSTGRES_USER: revati
+      POSTGRES_PASSWORD: revati
+      POSTGRES_DB: revati
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -28,34 +28,34 @@ services:
       - ./backend/migrations/017_oncall.sql:/docker-entrypoint-initdb.d/017_oncall.sql:ro
       - ./backend/migrations/018_suppression.sql:/docker-entrypoint-initdb.d/018_suppression.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U relay -d relay"]
+      test: ["CMD-SHELL", "pg_isready -U revati -d revati"]
       interval: 3s
       timeout: 5s
       retries: 10
 
-  relay:
+  revati:
     build:
       context: ./backend
       args:
         BUILD_TAGS: ""
     environment:
-      RELAY_DEMO: "true"
-      RELAY_DEMO_USER: demo
-      RELAY_DEMO_PASSWORD: demo
-      RELAY_JWT_SECRET: local-demo-only
-      RELAY_STORAGE: memory
-      RELAY_ADDR: ":${RELAY_PORT:-8443}"
-      RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
-      RELAY_TENANT: fasal-edge
-      RELAY_NOTIFY_WORKERS: "4"
-      RELAY_ESCALATE_WORKERS: "2"
-      RELAY_ACTION_WORKERS: "2"
-      RELAY_OUTBOX_WORKERS: "1"
+      REVATI_DEMO: "true"
+      REVATI_DEMO_USER: demo
+      REVATI_DEMO_PASSWORD: demo
+      REVATI_JWT_SECRET: local-demo-only
+      REVATI_STORAGE: memory
+      REVATI_ADDR: ":${REVATI_PORT:-8443}"
+      REVATI_ACTION_TARGETS: farm-controller=mock://farm-controller
+      REVATI_TENANT: fasal-edge
+      REVATI_NOTIFY_WORKERS: "4"
+      REVATI_ESCALATE_WORKERS: "2"
+      REVATI_ACTION_WORKERS: "2"
+      REVATI_OUTBOX_WORKERS: "1"
     ports:
-      - "${RELAY_PORT:-8443}:${RELAY_PORT:-8443}"
+      - "${REVATI_PORT:-8443}:${REVATI_PORT:-8443}"
     restart: unless-stopped
 
-  relay-postgres:
+  revati-postgres:
     profiles: ["postgres"]
     build:
       context: ./backend
@@ -65,25 +65,25 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      RELAY_DEMO: "true"
-      RELAY_DEMO_USER: demo
-      RELAY_DEMO_PASSWORD: demo
-      RELAY_JWT_SECRET: local-demo-only
-      RELAY_STORAGE: postgres
-      DATABASE_URL: postgres://relay:relay@postgres:5432/relay?sslmode=disable
-      RELAY_ADDR: ":${RELAY_PORT:-8443}"
-      RELAY_ACTION_TARGETS: farm-controller=mock://farm-controller
-      RELAY_TENANT: fasal-edge
-      RELAY_NOTIFY_WORKERS: "4"
-      RELAY_ESCALATE_WORKERS: "2"
-      RELAY_ACTION_WORKERS: "2"
-      RELAY_OUTBOX_WORKERS: "1"
+      REVATI_DEMO: "true"
+      REVATI_DEMO_USER: demo
+      REVATI_DEMO_PASSWORD: demo
+      REVATI_JWT_SECRET: local-demo-only
+      REVATI_STORAGE: postgres
+      DATABASE_URL: postgres://revati:revati@postgres:5432/revati?sslmode=disable
+      REVATI_ADDR: ":${REVATI_PORT:-8443}"
+      REVATI_ACTION_TARGETS: farm-controller=mock://farm-controller
+      REVATI_TENANT: fasal-edge
+      REVATI_NOTIFY_WORKERS: "4"
+      REVATI_ESCALATE_WORKERS: "2"
+      REVATI_ACTION_WORKERS: "2"
+      REVATI_OUTBOX_WORKERS: "1"
     ports:
-      - "${RELAY_POSTGRES_COMPOSE_PORT:-8081}:${RELAY_PORT:-8443}"
+      - "${REVATI_POSTGRES_COMPOSE_PORT:-8081}:${REVATI_PORT:-8443}"
     restart: unless-stopped
 
-  # With gateway profile, point Relay at the gateway:
-  #   RELAY_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions
+  # With gateway profile, point Revati at the gateway:
+  #   REVATI_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions
   action-gateway:
     profiles: ["gateway"]
     build:
@@ -96,21 +96,21 @@ services:
       - "${ACTION_GATEWAY_PORT:-8090}:${ACTION_GATEWAY_PORT:-8090}"
     restart: unless-stopped
 
-  # With fasal-pubsub profile, point Relay at the gateway. The gateway's
-  # GATEWAY_AUTH_TOKEN below requires Basic auth on /v1/actions (Relay sends
+  # With fasal-pubsub profile, point Revati at the gateway. The gateway's
+  # GATEWAY_AUTH_TOKEN below requires Basic auth on /v1/actions (Revati sends
   # no Authorization header of its own; net/http supplies Basic auth
   # automatically for URL userinfo) — the username can be anything:
-  #   RELAY_ACTION_TARGETS=farm-controller=http://gateway:local-demo-only@fasal-pubsub-gateway:7080/v1/actions
+  #   REVATI_ACTION_TARGETS=farm-controller=http://gateway:local-demo-only@fasal-pubsub-gateway:7080/v1/actions
   # See examples/fasal-pubsub-gateway/README.md.
   fasal-pubsub-gateway:
     profiles: ["fasal-pubsub"]
     build:
       context: ./examples/fasal-pubsub-gateway
     depends_on:
-      - relay
+      - revati
     environment:
-      RELAY_BASE_URL: "http://relay:${RELAY_PORT:-8443}"
-      RELAY_AUTH_TOKEN: demo-token
+      REVATI_BASE_URL: "http://revati:${REVATI_PORT:-8443}"
+      REVATI_AUTH_TOKEN: demo-token
       GATEWAY_AUTH_TOKEN: local-demo-only
       GATEWAY_GRPC_ADDR: ":${FASAL_PUBSUB_GRPC_PORT:-7051}"
       GATEWAY_HTTP_ADDR: ":${FASAL_PUBSUB_HTTP_PORT:-7080}"

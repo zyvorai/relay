@@ -9,14 +9,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/zyvorai/relay/backend/internal/trace"
+	"github.com/zyvorai/zyvor-revati/backend/internal/trace"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // Affected is one thing a gateway says an action would change.
@@ -28,7 +28,7 @@ type Affected struct {
 
 // DryRunResult is what a gateway reports it WOULD do, without doing it.
 type DryRunResult struct {
-	// DryRun must be true in the gateway's response. It is how Relay knows the endpoint really
+	// DryRun must be true in the gateway's response. It is how Revati knows the endpoint really
 	// is a dry run and not an action endpoint that happened to answer: a response without it is
 	// discarded.
 	DryRun       bool       `json:"dry_run"`
@@ -44,7 +44,7 @@ type DryRunner interface {
 	DryRun(ctx context.Context, a domain.ActionIntent) (DryRunResult, error)
 }
 
-// ErrDryRunUnsupported means the target has no dry-run endpoint (or is not one Relay will
+// ErrDryRunUnsupported means the target has no dry-run endpoint (or is not one Revati will
 // preview). It is an expected answer, not a failure: older gateways simply do not have one.
 var ErrDryRunUnsupported = errors.New("this action target does not support dry-run")
 
@@ -92,7 +92,7 @@ func (h *HTTPExecutor) DryRun(ctx context.Context, a domain.ActionIntent) (DryRu
 		return DryRunResult{}, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Relay-Dry-Run", "true")
+	req.Header.Set("X-Revati-Dry-Run", "true")
 	trace.Inject(ctx, req.Header)
 	c := h.client()
 	resp, err := c.Do(req)

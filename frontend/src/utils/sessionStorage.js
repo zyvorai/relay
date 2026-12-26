@@ -7,7 +7,7 @@
 // use. A token is only restored if it's for the same API origin and not
 // already expired (checked client-side via the JWT's own `exp` claim —
 // this never substitutes for the server's signature verification).
-const KEY = 'relay_session_v1';
+const KEY = 'revati_session_v1';
 
 export function loadStoredSession() {
   try {

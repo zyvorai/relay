@@ -8,12 +8,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/bus"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/notify"
-	"github.com/zyvorai/relay/backend/internal/service"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/bus"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/notify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/service"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
 )
 
 func runDue(t *testing.T, ctx context.Context, s *service.Service, st *memory.Store, now time.Time) {
@@ -94,7 +94,7 @@ func TestVerificationFailureNeverVerified(t *testing.T) {
 	_ = st.PutPolicy(ctx, domain.Policy{ID: "p1", TenantID: "t1", Name: "critical", EventTypes: []string{"irrigation.required"}, Severities: []string{"critical"}, InitialChannels: []string{"fcm"}, AckRequired: true, RequireApproval: true, VerifyAction: true, VerificationTTLSeconds: 30, Enabled: true, CreatedAt: now, UpdatedAt: now})
 	e := domain.Event{TenantID: "t1", Type: "irrigation.required", Source: "matrix", Severity: "critical", IdempotencyKey: "vf1", Data: map[string]any{
 		"recommended_action": map[string]any{"target": "farm-controller", "command": "irrigation.start", "payload": map[string]any{"zone": "A4"}},
-		"verification_fail": true,
+		"verification_fail":  true,
 	}}
 	out, _, err := s.AcceptEvent(ctx, e)
 	if err != nil {

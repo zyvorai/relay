@@ -148,7 +148,7 @@ func Can(role string, perm Permission) bool {
 
 type ctxKey string
 
-const claimsCtxKey ctxKey = "relay_claims"
+const claimsCtxKey ctxKey = "revati_claims"
 
 func WithClaims(ctx context.Context, c Claims) context.Context {
 	return context.WithValue(ctx, claimsCtxKey, c)

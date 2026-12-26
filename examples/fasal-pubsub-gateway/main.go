@@ -2,18 +2,18 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Command fasal-pubsub-gateway is an on-prem Google Pub/Sub-protocol-compatible
-// gateway in front of Zyvor Relay, for customers (Fasal) whose tooling is
+// gateway in front of Zyvor Revati, for customers (Fasal) whose tooling is
 // already built against Pub/Sub semantics with no real Google Cloud project
 // involved. See README.md in this directory.
 //
-// Inbound (Fasal publishes -> Relay events): the topic name a message is
-// published to IS the Relay event type (e.g. "irrigation.required"); message
-// attributes/data map onto Relay's event
+// Inbound (Fasal publishes -> Revati events): the topic name a message is
+// published to IS the Revati event type (e.g. "irrigation.required"); message
+// attributes/data map onto Revati's event
 // schema, and each publish becomes a POST /v1/events call.
 //
-// Outbound (Relay actions -> Fasal pulls): this binary also implements
-// Relay's Action Gateway HTTP contract (docs/ACTION_GATEWAY_CONTRACT.md).
-// Each action POSTed by Relay is queued as a Pub/Sub message that Fasal's
+// Outbound (Revati actions -> Fasal pulls): this binary also implements
+// Revati's Action Gateway HTTP contract (docs/ACTION_GATEWAY_CONTRACT.md).
+// Each action POSTed by Revati is queued as a Pub/Sub message that Fasal's
 // on-prem consumer pulls and acks with the standard Pub/Sub client library.
 package main
 
@@ -31,7 +31,7 @@ import (
 )
 
 // fasalCatalog is the fixed set of inbound event types: critical
-// (action-gated) and advisory (notify-only). Topic name == Relay event type.
+// (action-gated) and advisory (notify-only). Topic name == Revati event type.
 var fasalCatalog = []string{
 	"irrigation.required",
 	"soil.moisture.critical",
@@ -54,8 +54,8 @@ func env(k, d string) string {
 
 func main() {
 	project := env("FASAL_GCP_PROJECT", "fasal-onprem")
-	relayBase := env("RELAY_BASE_URL", "http://127.0.0.1:8080")
-	relayToken := env("RELAY_AUTH_TOKEN", "demo-token")
+	revatiBase := env("REVATI_BASE_URL", "http://127.0.0.1:8080")
+	revatiToken := env("REVATI_AUTH_TOKEN", "demo-token")
 	grpcAddr := env("GATEWAY_GRPC_ADDR", ":7051")
 	httpAddr := env("GATEWAY_HTTP_ADDR", ":7080")
 	actionsTopic := env("FASAL_ACTIONS_TOPIC", "farm-actions")
@@ -65,7 +65,7 @@ func main() {
 		log.Print("GATEWAY_AUTH_TOKEN not set — gRPC/HTTP surfaces are unauthenticated; do not expose beyond a trusted network")
 	}
 
-	gw := newGateway(&relayClient{baseURL: relayBase, token: relayToken, http: relayHTTPClient()})
+	gw := newGateway(&revatiClient{baseURL: revatiBase, token: revatiToken, http: revatiHTTPClient()})
 
 	for _, t := range fasalCatalog {
 		gw.registerTopic(topicName(project, t))
@@ -89,7 +89,7 @@ func main() {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"status": "ok", "product": "fasal-pubsub-gateway",
-			"relay_base_url": relayBase, "actions_subscription": actionsSubName,
+			"revati_base_url": revatiBase, "actions_subscription": actionsSubName,
 		})
 	})
 	mux.HandleFunc("POST /v1/actions", ag.handle)
@@ -111,14 +111,14 @@ func main() {
 		log.Fatal(grpcServer.Serve(lis))
 	}()
 
-	log.Printf("fasal-pubsub-gateway http listening on %s (relay=%s)", httpAddr, relayBase)
+	log.Printf("fasal-pubsub-gateway http listening on %s (revati=%s)", httpAddr, revatiBase)
 	log.Fatal(http.ListenAndServe(httpAddr, auth.httpMiddleware(mux)))
 }
 
-func relayHTTPClient() *http.Client {
-	insecure := strings.EqualFold(os.Getenv("RELAY_TLS_INSECURE"), "1") ||
-		strings.EqualFold(os.Getenv("RELAY_TLS_INSECURE"), "true") ||
-		strings.EqualFold(os.Getenv("RELAY_TLS_INSECURE"), "yes")
+func revatiHTTPClient() *http.Client {
+	insecure := strings.EqualFold(os.Getenv("REVATI_TLS_INSECURE"), "1") ||
+		strings.EqualFold(os.Getenv("REVATI_TLS_INSECURE"), "true") ||
+		strings.EqualFold(os.Getenv("REVATI_TLS_INSECURE"), "yes")
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	if insecure {
 		tr.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} //nolint:gosec // PoV / self-signed lab only

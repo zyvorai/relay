@@ -1,9 +1,9 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: relay
-  namespace: zyvor-relay
-  labels: {app: relay}
+  name: revati
+  namespace: zyvor-revati
+  labels: {app: revati}
 spec:
   replicas: 3
   revisionHistoryLimit: 5
@@ -11,16 +11,16 @@ spec:
     type: RollingUpdate
     rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   selector:
-    matchLabels: {app: relay}
+    matchLabels: {app: revati}
   template:
     metadata:
-      labels: {app: relay}
+      labels: {app: revati}
       annotations:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8080"
         prometheus.io/path: "/metrics"
     spec:
-      serviceAccountName: relay
+      serviceAccountName: revati
       terminationGracePeriodSeconds: 30
       securityContext:
         seccompProfile: {type: RuntimeDefault}
@@ -29,20 +29,20 @@ spec:
         - maxSkew: 1
           topologyKey: topology.kubernetes.io/zone
           whenUnsatisfiable: ScheduleAnyway
-          labelSelector: {matchLabels: {app: relay}}
+          labelSelector: {matchLabels: {app: revati}}
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
           whenUnsatisfiable: ScheduleAnyway
-          labelSelector: {matchLabels: {app: relay}}
+          labelSelector: {matchLabels: {app: revati}}
       containers:
-        - name: relay
-          image: zyvor-relay:1.0.0
+        - name: revati
+          image: zyvor-revati:1.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - {name: http, containerPort: 8080}
           envFrom:
-            - configMapRef: {name: relay-config}
-            - secretRef: {name: relay-secrets}
+            - configMapRef: {name: revati-config}
+            - secretRef: {name: revati-secrets}
           resources:
             requests: {cpu: "250m", memory: "256Mi"}
             limits: {cpu: "2", memory: "1Gi"}

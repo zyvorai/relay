@@ -1,6 +1,6 @@
 # Payload schemas
 
-A policy can carry an optional **payload schema**. When an event matches the policy, its `data` must satisfy the schema or Relay rejects the event with `422` and a list of what is wrong. Nothing is stored, so there is nothing to retry or dead-letter; the sender fixes the payload and resends (the same `idempotency_key` is fine, because a rejected event is never recorded).
+A policy can carry an optional **payload schema**. When an event matches the policy, its `data` must satisfy the schema or Revati rejects the event with `422` and a list of what is wrong. Nothing is stored, so there is nothing to retry or dead-letter; the sender fixes the payload and resends (the same `idempotency_key` is fine, because a rejected event is never recorded).
 
 Use it to stop malformed sensor or webhook payloads at the door instead of discovering them in a notification template or an action gateway.
 

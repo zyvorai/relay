@@ -3,38 +3,38 @@
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Wire lab Act/Verify to fasaljet-adapter and enable GATEWAY_AUTH_TOKEN.
-# Prerequisites: adapter on :18091 (lab-fasaljet-deploy.sh), Relay OIDC admin token.
+# Prerequisites: adapter on :18091 (lab-fasaljet-deploy.sh), Revati OIDC admin token.
 #
 # Usage:
-#   source scripts/lib/auth.sh && relay_auth_setup
+#   source scripts/lib/auth.sh && revati_auth_setup
 #   ./scripts/lab-wire-act-verify.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HOST="${LAB_HOST:?set LAB_HOST}"
 USER="${LAB_USER:?set LAB_USER}"
-PORT="${LAB_RELAY_PORT:-18080}"
+PORT="${LAB_REVATI_PORT:-18080}"
 BASE="${BASE:-https://${HOST}:${PORT}}"
 GATEWAY="${GATEWAY:-http://${HOST}:18083}"
 ADAPTER="${ADAPTER:-http://127.0.0.1:18091}"
 TOKEN_FILE="${GATEWAY_TOKEN_FILE:-/tmp/lab-gateway.token}"
 
 CURL=(curl -fsS)
-if [[ "${RELAY_TLS_INSECURE:-1}" == "1" || "$BASE" == https://* ]]; then
+if [[ "${REVATI_TLS_INSECURE:-1}" == "1" || "$BASE" == https://* ]]; then
   CURL=(curl -kfsS)
 fi
 
-if [[ -z "${RELAY_AUTH_TOKEN:-}" ]]; then
+if [[ -z "${REVATI_AUTH_TOKEN:-}" ]]; then
   # shellcheck source=lib/auth.sh
   source "$ROOT/scripts/lib/auth.sh"
   export KEYCLOAK_SSH="${KEYCLOAK_SSH:-${USER}@${HOST}}"
-  export KEYCLOAK_ISSUER="${KEYCLOAK_ISSUER:-http://auth.${HOST}.nip.io:30591/realms/relay-chrome}"
+  export KEYCLOAK_ISSUER="${KEYCLOAK_ISSUER:-http://auth.${HOST}.nip.io:30591/realms/revati-chrome}"
   export KEYCLOAK_OPERATOR_USER="${KEYCLOAK_OPERATOR_USER:-app-admin}"
   export KEYCLOAK_OPERATOR_PASSWORD="${KEYCLOAK_OPERATOR_PASSWORD:?set KEYCLOAK_OPERATOR_PASSWORD}"
-  export BASE RELAY_TLS_INSECURE=1
-  relay_auth_setup
+  export BASE REVATI_TLS_INSECURE=1
+  revati_auth_setup
 fi
 
-AUTH=(-H "Authorization: Bearer ${RELAY_AUTH_TOKEN}" -H 'content-type: application/json')
+AUTH=(-H "Authorization: Bearer ${REVATI_AUTH_TOKEN}" -H 'content-type: application/json')
 
 echo "== wire Act/Verify + gateway auth @ $BASE =="
 
@@ -45,7 +45,7 @@ if ! curl -fsS --max-time 2 "http://${HOST}:18091/healthz" >/dev/null 2>&1; then
 fi
 
 # 2) Hot-apply Settings (admin) — merge into current editable so we do not wipe OIDC/SMTP
-python3 - "$BASE" "$RELAY_AUTH_TOKEN" "$ADAPTER" <<'PY'
+python3 - "$BASE" "$REVATI_AUTH_TOKEN" "$ADAPTER" <<'PY'
 import json, os, sys, urllib.request, ssl
 base, tok, adapter = sys.argv[1], sys.argv[2], sys.argv[3]
 ctx = ssl._create_unverified_context()
@@ -73,20 +73,20 @@ fi
 GW_TOKEN=$(tr -d '\n' <"$TOKEN_FILE")
 echo "$GW_TOKEN" | ssh -o BatchMode=yes "${USER}@${HOST}" 'cat >/tmp/lab-gateway.token'
 
-# Refresh Relay JWT for gateway→Relay
-printf '%s' "$RELAY_AUTH_TOKEN" | ssh -o BatchMode=yes "${USER}@${HOST}" 'cat >/tmp/lab-relay.jwt'
+# Refresh Revati JWT for gateway→Revati
+printf '%s' "$REVATI_AUTH_TOKEN" | ssh -o BatchMode=yes "${USER}@${HOST}" 'cat >/tmp/lab-revati.jwt'
 
 ssh -o BatchMode=yes "${USER}@${HOST}" bash -s <<REMOTE
 set -euo pipefail
 GW_TOKEN=\$(cat /tmp/lab-gateway.token)
-TOK=\$(cat /tmp/lab-relay.jwt)
+TOK=\$(cat /tmp/lab-revati.jwt)
 pkill -f fasal-pubsub-gateway || true
 fuser -k 18083/tcp 2>/dev/null || true
 fuser -k 17051/tcp 2>/dev/null || true
 sleep 2
 cd ~/.deployments/fasal-demo
 mkdir -p .run
-export RELAY_BASE_URL=https://127.0.0.1:${PORT} RELAY_TLS_INSECURE=1 RELAY_AUTH_TOKEN="\$TOK"
+export REVATI_BASE_URL=https://127.0.0.1:${PORT} REVATI_TLS_INSECURE=1 REVATI_AUTH_TOKEN="\$TOK"
 export GATEWAY_HTTP_ADDR=:18083 GATEWAY_GRPC_ADDR=:17051
 export GATEWAY_AUTH_TOKEN="\$GW_TOKEN"
 nohup ./bin/fasal-pubsub-gateway > .run/gateway.log 2>&1 &

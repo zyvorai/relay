@@ -13,17 +13,17 @@ resource "google_project_service" "apis" {
 }
 
 resource "google_pubsub_topic" "relay_events" {
-  name                       = "zyvor-relay-events"
+  name                       = "zyvor-revati-events"
   message_retention_duration = "604800s"
   depends_on                 = [google_project_service.apis]
 }
-resource "google_pubsub_topic" "relay_dlq" {
-  name                       = "zyvor-relay-dlq"
+resource "google_pubsub_topic" "revati_dlq" {
+  name                       = "zyvor-revati-dlq"
   message_retention_duration = "1209600s"
   depends_on                 = [google_project_service.apis]
 }
 
-resource "google_artifact_registry_repository" "relay" {
+resource "google_artifact_registry_repository" "revati" {
   location      = var.region
   repository_id = "zyvor"
   format        = "DOCKER"
@@ -32,7 +32,7 @@ resource "google_artifact_registry_repository" "relay" {
 
 resource "google_compute_global_address" "private_service_range" {
   count         = var.enable_cloud_sql ? 1 : 0
-  name          = "relay-sql-private-range"
+  name          = "revati-sql-private-range"
   purpose       = "VPC_PEERING"
   address_type  = "INTERNAL"
   prefix_length = 16
@@ -54,9 +54,9 @@ resource "random_password" "db_password" {
   special = false
 }
 
-resource "google_sql_database_instance" "relay" {
+resource "google_sql_database_instance" "revati" {
   count            = var.enable_cloud_sql ? 1 : 0
-  name             = "zyvor-relay"
+  name             = "zyvor-revati"
   database_version = "POSTGRES_16"
   region           = var.region
   depends_on       = [google_service_networking_connection.private_vpc]
@@ -77,22 +77,22 @@ resource "google_sql_database_instance" "relay" {
   deletion_protection = true
 }
 
-resource "google_sql_database" "relay" {
+resource "google_sql_database" "revati" {
   count    = var.enable_cloud_sql ? 1 : 0
-  name     = "relay"
-  instance = google_sql_database_instance.relay[0].name
+  name     = "revati"
+  instance = google_sql_database_instance.revati[0].name
 }
 
-resource "google_sql_user" "relay" {
+resource "google_sql_user" "revati" {
   count    = var.enable_cloud_sql ? 1 : 0
-  name     = "relay"
-  instance = google_sql_database_instance.relay[0].name
+  name     = "revati"
+  instance = google_sql_database_instance.revati[0].name
   password = random_password.db_password[0].result
 }
 
 resource "google_secret_manager_secret" "database_url" {
   count     = var.enable_cloud_sql ? 1 : 0
-  secret_id = "relay-database-url"
+  secret_id = "revati-database-url"
   replication {
     auto {}
   }
@@ -102,11 +102,11 @@ resource "google_secret_manager_secret" "database_url" {
 resource "google_secret_manager_secret_version" "database_url" {
   count       = var.enable_cloud_sql ? 1 : 0
   secret      = google_secret_manager_secret.database_url[0].id
-  secret_data = "postgres://relay:${random_password.db_password[0].result}@${google_sql_database_instance.relay[0].private_ip_address}:5432/relay?sslmode=require"
+  secret_data = "postgres://revati:${random_password.db_password[0].result}@${google_sql_database_instance.revati[0].private_ip_address}:5432/revati?sslmode=require"
 }
 
 resource "google_secret_manager_secret" "jwt_secret" {
-  secret_id = "relay-jwt-secret"
+  secret_id = "revati-jwt-secret"
   replication {
     auto {}
   }
@@ -118,34 +118,34 @@ resource "google_secret_manager_secret_version" "jwt_secret" {
   secret_data = var.jwt_secret
 }
 
-resource "google_service_account" "relay" {
-  account_id   = "relay-runtime"
-  display_name = "Zyvor Relay GKE runtime"
+resource "google_service_account" "revati" {
+  account_id   = "revati-runtime"
+  display_name = "Zyvor Revati GKE runtime"
 }
 
 resource "google_project_iam_member" "pubsub_publish" {
   project = var.project_id
   role    = "roles/pubsub.publisher"
-  member  = "serviceAccount:${google_service_account.relay.email}"
+  member  = "serviceAccount:${google_service_account.revati.email}"
 }
 resource "google_project_iam_member" "fcm_send" {
   project = var.project_id
   role    = "roles/firebasecloudmessaging.admin"
-  member  = "serviceAccount:${google_service_account.relay.email}"
+  member  = "serviceAccount:${google_service_account.revati.email}"
 }
 resource "google_project_iam_member" "secret_accessor" {
   project = var.project_id
   role    = "roles/secretmanager.secretAccessor"
-  member  = "serviceAccount:${google_service_account.relay.email}"
+  member  = "serviceAccount:${google_service_account.revati.email}"
 }
 resource "google_project_iam_member" "artifact_reader" {
   project = var.project_id
   role    = "roles/artifactregistry.reader"
-  member  = "serviceAccount:${google_service_account.relay.email}"
+  member  = "serviceAccount:${google_service_account.revati.email}"
 }
 
 resource "google_service_account_iam_member" "gke_workload_identity" {
-  service_account_id = google_service_account.relay.name
+  service_account_id = google_service_account.revati.name
   role               = "roles/iam.workloadIdentityUser"
   member             = "serviceAccount:${var.project_id}.svc.id.goog[${var.namespace}/${var.kubernetes_service_account}]"
 }

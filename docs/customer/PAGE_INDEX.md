@@ -1,4 +1,4 @@
-# Zyvor Relay — Complete page index
+# Zyvor Revati — Complete page index
 
 Every primary navigable dashboard route.
 

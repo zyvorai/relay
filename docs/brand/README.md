@@ -10,4 +10,4 @@ Downloadable Zyvor marks for decks, READMEs, and customer PoVs.
 
 Also mirrored on the marketing site under `hypersdk-web/static/img/`.
 
-**Operator console vs marketing:** the embedded Relay web UI matches **Fabric / zyvor.dev** — open orange Z (`#ff5a15`) + **zyvor** lockup, AirPods/`--zf-*` palette, link-blue actions. Default theme is dark.
+**Operator console vs marketing:** the embedded Revati web UI matches **Fabric / zyvor.dev** — open orange Z (`#ff5a15`) + **zyvor** lockup, AirPods/`--zf-*` palette, link-blue actions. Default theme is dark.

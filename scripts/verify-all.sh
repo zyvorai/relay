@@ -12,7 +12,7 @@ WITH_E2E="${WITH_E2E:-1}"
 WITH_REMOTE="${WITH_REMOTE:-0}"
 REMOTE_HOST="${REMOTE_HOST:-}"
 REMOTE_USER="${REMOTE_USER:-}"
-KEEP_RELAY="${KEEP_RELAY:-0}"
+KEEP_REVATI="${KEEP_REVATI:-0}"
 
 PASS=0
 FAIL=0
@@ -46,7 +46,7 @@ section "L0  Lint / build"
 (
   cd backend
   go vet ./...
-  go build -o /tmp/zyvor-relay-verify ./cmd/relay
+  go build -o /tmp/zyvor-revati-verify ./cmd/revati
   go build -o /tmp/zyvor-action-gateway-verify ./cmd/action-gateway
 ) && record "L0 go vet + build" PASS || record "L0 go vet + build" FAIL
 
@@ -77,37 +77,37 @@ for path in pathlib.Path("k8s").rglob("*.yaml"):
 print(f"parsed {len(list(pathlib.Path('k8s').rglob('*.yaml')))} files")
 PY
 
-RELAY_PID=""
-cleanup_relay() {
-  if [[ -n "${RELAY_PID}" ]] && [[ "$KEEP_RELAY" != "1" ]]; then
-    kill "$RELAY_PID" 2>/dev/null || true
-    wait "$RELAY_PID" 2>/dev/null || true
+REVATI_PID=""
+cleanup_revati() {
+  if [[ -n "${REVATI_PID}" ]] && [[ "$KEEP_REVATI" != "1" ]]; then
+    kill "$REVATI_PID" 2>/dev/null || true
+    wait "$REVATI_PID" 2>/dev/null || true
   fi
 }
-trap cleanup_relay EXIT
+trap cleanup_revati EXIT
 
 if [[ "$WITH_E2E" == "1" ]]; then
   section "L5–L7  Local E2E (smoke + matrix + UX API)"
-  pkill -f '/tmp/zyvor-relay-verify' 2>/dev/null || true
+  pkill -f '/tmp/zyvor-revati-verify' 2>/dev/null || true
   sleep 1
-  RELAY_DEMO=true RELAY_DEMO_USER=demo RELAY_DEMO_PASSWORD=demo \
-    RELAY_JWT_SECRET=verify-suite RELAY_STORAGE=memory \
-    RELAY_ADDR=":${RELAY_PORT}" RELAY_TENANT=fasal-demo \
-    RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller' \
-    /tmp/zyvor-relay-verify > /tmp/zyvor-relay-verify.log 2>&1 &
-  RELAY_PID=$!
+  REVATI_DEMO=true REVATI_DEMO_USER=demo REVATI_DEMO_PASSWORD=demo \
+    REVATI_JWT_SECRET=verify-suite REVATI_STORAGE=memory \
+    REVATI_ADDR=":${REVATI_PORT}" REVATI_TENANT=fasal-demo \
+    REVATI_ACTION_TARGETS='farm-controller=mock://farm-controller' \
+    /tmp/zyvor-revati-verify > /tmp/zyvor-revati-verify.log 2>&1 &
+  REVATI_PID=$!
   ok=0
   for _ in $(seq 1 40); do
-    if curl -sf --max-time 1 "http://127.0.0.1:${RELAY_PORT}/healthz" >/dev/null 2>&1; then ok=1; break; fi
+    if curl -sf --max-time 1 "http://127.0.0.1:${REVATI_PORT}/healthz" >/dev/null 2>&1; then ok=1; break; fi
     sleep 0.25
   done
   if [[ "$ok" -ne 1 ]]; then
-    echo "relay failed to start"; tail -40 /tmp/zyvor-relay-verify.log || true
+    echo "revati failed to start"; tail -40 /tmp/zyvor-revati-verify.log || true
     record "L5 smoke" FAIL
     record "L6 reliability matrix" FAIL
     record "L7 UX API matrix" FAIL
   else
-    export BASE="http://127.0.0.1:${RELAY_PORT}"
+    export BASE="http://127.0.0.1:${REVATI_PORT}"
     ./scripts/smoke.sh && record "L5 smoke" PASS || record "L5 smoke" FAIL
     ./scripts/reliability-matrix.sh && record "L6 reliability matrix" PASS || record "L6 reliability matrix" FAIL
     ./scripts/ux-api-matrix.sh && record "L7 UX API matrix" PASS || record "L7 UX API matrix" FAIL
@@ -158,7 +158,7 @@ echo ""
   echo "PASS=$PASS FAIL=$FAIL SKIP=$SKIP"
   echo ""
   if [[ -n "${REMOTE_HOST}" ]]; then
-    echo "Remote: \`${REMOTE_USER}@${REMOTE_HOST}:${RELAY_PORT}\`"
+    echo "Remote: \`${REMOTE_USER}@${REMOTE_HOST}:${REVATI_PORT}\`"
     echo ""
   fi
   echo ""

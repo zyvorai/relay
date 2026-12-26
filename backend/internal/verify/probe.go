@@ -1,7 +1,7 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-// Package verify provides telemetry-backed verification probes for Relay.
+// Package verify provides telemetry-backed verification probes for Revati.
 package verify
 
 import (
@@ -9,7 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"github.com/zyvorai/relay/backend/internal/trace"
+	"github.com/zyvorai/zyvor-revati/backend/internal/trace"
 	"io"
 	"net/http"
 	"strings"

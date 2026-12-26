@@ -1,13 +1,13 @@
 # Docs index
 
-**Product:** Zyvor Relay · **Repo:** [zyvorai/relay](https://github.com/zyvorai/relay)
+**Product:** Zyvor Revati · **Repo:** [zyvorai/zyvor-revati](https://github.com/zyvorai/zyvor-revati)
 
 | Document | Purpose |
 |----------|---------|
 | [CUSTOMER_HANDOFF.md](CUSTOMER_HANDOFF.md) | Remote-only customer config (no Zyvor site visit) |
 | [MULTI_TENANCY.md](MULTI_TENANCY.md) | Tenant registry, per-tenant dispatch isolation, superadmin, category-scoped deploy/purge |
 | [SECURITY.md](SECURITY.md) | Auth model, token revocation, rate limiting |
-| [COMPARISON.md](COMPARISON.md) | Relay vs OnCall / Temporal / IoT open-source neighbors |
+| [COMPARISON.md](COMPARISON.md) | Revati vs OnCall / Temporal / IoT open-source neighbors |
 | [brand/](brand/) | Downloadable Zyvor logos (PNG / WebP / SVG favicon) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | How to run local, SSH edge, Compose, k3s · lab prod + notify |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Control loop, topologies, async multi-queue workers |

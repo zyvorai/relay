@@ -13,8 +13,8 @@ Workflows live in `.github/workflows/`.
 
 ## Browser e2e (`e2e-ui`)
 
-`make e2e-ui` (or `scripts/e2e-ui.sh`) exports the console, builds the relay, starts an
-in-memory relay that serves it on `E2E_UI_PORT` (default 18756) and runs the Playwright
+`make e2e-ui` (or `scripts/e2e-ui.sh`) exports the console, builds the revati, starts an
+in-memory revati that serves it on `E2E_UI_PORT` (default 18756) and runs the Playwright
 suite in `e2e/` against Chrome. No browser is downloaded: `CHROME_PATH` is used if set, otherwise the installed stable Chrome.
 
 It covers sign-in, events search/detail/export, the Actions screen, the Settings

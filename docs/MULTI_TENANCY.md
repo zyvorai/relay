@@ -1,6 +1,6 @@
 # Multi-tenancy
 
-Relay is a genuinely multi-tenant server: one process can serve many tenants at once, with data and live dispatch (action targets, notify channels, verify probe, Forge decisions) fully isolated between them. This replaced the earlier single-tenant-per-process model, where the only way to switch tenants was to change `RELAY_TENANT` and restart.
+Revati is a genuinely multi-tenant server: one process can serve many tenants at once, with data and live dispatch (action targets, notify channels, verify probe, Forge decisions) fully isolated between them. This replaced the earlier single-tenant-per-process model, where the only way to switch tenants was to change `REVATI_TENANT` and restart.
 
 ## Tenant registry
 
@@ -18,7 +18,7 @@ type Tenant struct {
 
 Every tenant-scoped store table/map (`events`, `policies`, `categories`, `scenarios`, `settings`, `jobs`, `outbox`, `inbox`, `audits`, `acks`, `notifications`, `actions`, `verifications`, `counters`) was already keyed by `tenant_id` before this feature shipped — the registry adds bookkeeping and lifecycle (add/modify/purge/delete) on top, it did not require any data-model migration.
 
-On boot, `cmd/relay/main.go` auto-registers the process's own `RELAY_TENANT` if it isn't already in the registry, so existing single-tenant deployments keep working with zero manual migration step.
+On boot, `cmd/revati/main.go` auto-registers the process's own `REVATI_TENANT` if it isn't already in the registry, so existing single-tenant deployments keep working with zero manual migration step.
 
 ## Per-tenant live dispatch
 
@@ -43,7 +43,7 @@ Each is looked up by the record's own `TenantID` at send/execute time. This clos
 
 A new `RoleSuperAdmin` sits above `RoleAdmin`, with exactly one permission: `PermManageTenants`. It is a platform-level role, not scoped to any tenant — a superadmin JWT carries `tenant: ""`. Regular tenant admins (via demo login or that tenant's own OIDC admin group) cannot list, purge, or delete tenants.
 
-Superadmin is granted via `RELAY_SUPERADMIN_USER` / `RELAY_SUPERADMIN_PASSWORD` env vars, checked first in the `login` handler before any per-tenant credential check. Leave them unset to disable the superadmin account entirely.
+Superadmin is granted via `REVATI_SUPERADMIN_USER` / `REVATI_SUPERADMIN_PASSWORD` env vars, checked first in the `login` handler before any per-tenant credential check. Leave them unset to disable the superadmin account entirely.
 
 ## Login
 
@@ -53,7 +53,7 @@ Superadmin is granted via `RELAY_SUPERADMIN_USER` / `RELAY_SUPERADMIN_PASSWORD` 
 {"username": "demo", "password": "demo", "tenant": "acme"}
 ```
 
-Resolution order: superadmin credentials (if configured) → the named tenant's demo credentials → 401. Omitting `tenant` falls back to the process's own `RELAY_TENANT`, so existing API callers and older frontend builds keep working unchanged. `s.authn` additionally rejects any JWT (including cached ones) whose tenant claim no longer resolves to an active, non-purged tenant — so a stale token survives neither a purge-then-recreate nor a delete.
+Resolution order: superadmin credentials (if configured) → the named tenant's demo credentials → 401. Omitting `tenant` falls back to the process's own `REVATI_TENANT`, so existing API callers and older frontend builds keep working unchanged. `s.authn` additionally rejects any JWT (including cached ones) whose tenant claim no longer resolves to an active, non-purged tenant — so a stale token survives neither a purge-then-recreate nor a delete.
 
 ## Tenant CRUD API
 
@@ -79,7 +79,7 @@ The generated demo password is returned **once**, in the `PUT` response body (`d
 
 ## Purge does not touch the demo/simulator seed data package
 
-`internal/demo/seed.go` ships a fixed, hardcoded set of "Fasal" / "farm-controller" branded simulator scenarios and sample events (`irrigation.required`, `"Fasal Demo Farm / Zone A4"`, etc.), gated behind `RELAY_DEMO` and independent of which tenant is active. This is Go code, not per-tenant data — purging a tenant does not and cannot change it. Running that simulator content against a tenant whose Settings don't configure a `farm-controller` action target (e.g. a `sensors`-template tenant using `firewater-controller` instead) will correctly fail with `unknown action target "farm-controller"` — that failure is the action-target guard working as intended, not a purge leak.
+`internal/demo/seed.go` ships a fixed, hardcoded set of "Fasal" / "farm-controller" branded simulator scenarios and sample events (`irrigation.required`, `"Fasal Demo Farm / Zone A4"`, etc.), gated behind `REVATI_DEMO` and independent of which tenant is active. This is Go code, not per-tenant data — purging a tenant does not and cannot change it. Running that simulator content against a tenant whose Settings don't configure a `farm-controller` action target (e.g. a `sensors`-template tenant using `firewater-controller` instead) will correctly fail with `unknown action target "farm-controller"` — that failure is the action-target guard working as intended, not a purge leak.
 
 **Known gap:** the simulator/demo-seed package (`internal/demo/seed.go`) was written for the original single-tenant Fasal proof-of-value and still hardcodes Fasal-branded scenario content — it has not been generalized per sensor kind (fire/water/edge/fleet). That's separate from category deploy/purge below, which *is* sensor-kind-scoped and generic.
 

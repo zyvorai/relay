@@ -1,6 +1,6 @@
 # AgentOps — Generic Agentic Alert & Operations Manager (Go)
 
-> Lives in the Zyvor Relay monorepo as [`agentops/`](.) (`github.com/zyvorai/relay/agentops`). Prototype / v0.1 — do not expose external action tools on untrusted networks without `API_TOKEN` and further RBAC.
+> Lives in the Zyvor Revati monorepo as [`agentops/`](.) (`github.com/zyvorai/zyvor-revati/agentops`). Prototype / v0.1 — do not expose external action tools on untrusted networks without `API_TOKEN` and further RBAC.
 
 AgentOps is a Kubernetes-native Go service that turns heterogeneous events into correlated incidents and optionally uses an LLM to reason, delegate investigations, recommend actions, call tools, request approvals, and verify outcomes.
 

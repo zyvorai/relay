@@ -1,19 +1,19 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-// Zyvor Relay console — Fabric / zyvor.dev visual system (Apple AirPods palette).
+// Zyvor Revati console — Fabric / zyvor.dev visual system (Apple AirPods palette).
 
-import relayConsoleCss from './styles/relayConsoleCss';
+import revatiConsoleCss from './styles/revatiConsoleCss';
 
-if (typeof document !== 'undefined' && !document.getElementById('relay-console-styles')) {
+if (typeof document !== 'undefined' && !document.getElementById('revati-console-styles')) {
   const style = document.createElement('style');
-  style.id = 'relay-console-styles';
-  style.textContent = relayConsoleCss;
+  style.id = 'revati-console-styles';
+  style.textContent = revatiConsoleCss;
   document.head.appendChild(style);
-  document.body?.classList.add('relay-console-body');
-  if (!document.querySelector('.relay-ambient')) {
+  document.body?.classList.add('revati-console-body');
+  if (!document.querySelector('.revati-ambient')) {
     const ambient = document.createElement('div');
-    ambient.className = 'relay-ambient';
+    ambient.className = 'revati-ambient';
     ambient.setAttribute('aria-hidden', 'true');
     document.body.prepend(ambient);
   }
@@ -236,7 +236,7 @@ export function prefersReducedMotion() {
 export function staggerIn(index = 0) {
   if (prefersReducedMotion()) return {};
   return {
-    animationName: 'relay-fade-up',
+    animationName: 'revati-fade-up',
     animationDuration: '220ms',
     animationTimingFunction: 'ease',
     animationFillMode: 'backwards',
@@ -255,7 +255,7 @@ export function skeletonShimmer(C) {
     ...base,
     backgroundImage: `linear-gradient(90deg, ${C.panel2} 25%, ${C.line} 50%, ${C.panel2} 75%)`,
     backgroundSize: '200% 100%',
-    animationName: 'relay-shimmer',
+    animationName: 'revati-shimmer',
     animationDuration: '1.4s',
     animationTimingFunction: 'linear',
     animationIterationCount: 'infinite',

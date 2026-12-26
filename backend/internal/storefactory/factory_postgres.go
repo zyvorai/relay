@@ -7,10 +7,10 @@ package storefactory
 
 import (
 	"context"
-	"github.com/zyvorai/relay/backend/internal/config"
-	"github.com/zyvorai/relay/backend/internal/store"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
-	pg "github.com/zyvorai/relay/backend/internal/store/postgres"
+	"github.com/zyvorai/zyvor-revati/backend/internal/config"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
+	pg "github.com/zyvorai/zyvor-revati/backend/internal/store/postgres"
 )
 
 func Open(ctx context.Context, cfg config.Config) (store.Store, func(), error) {

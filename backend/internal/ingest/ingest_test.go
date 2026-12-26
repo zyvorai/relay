@@ -10,7 +10,7 @@ import (
 )
 
 const amBody = `{
- "version":"4","status":"firing","receiver":"relay",
+ "version":"4","status":"firing","receiver":"revati",
  "alerts":[
   {"status":"firing","labels":{"alertname":"HighTemp","severity":"critical","instance":"plc-7","site":"north"},
    "annotations":{"summary":"Cold room 3 above 8C"},"startsAt":"2026-11-04T10:00:00Z","endsAt":"0001-01-01T00:00:00Z",

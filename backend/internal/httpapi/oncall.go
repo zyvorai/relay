@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/auth"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/service"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/auth"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/service"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 // onCallErr maps service errors to HTTP answers.

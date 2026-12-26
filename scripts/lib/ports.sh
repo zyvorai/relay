@@ -36,8 +36,8 @@ load_ports() {
 load_ports "${1:-}"
 
 # Deploys with a self-signed cert (see scripts/deploy-remote.sh) set
-# RELAY_TLS_INSECURE=1 so every curl call a sourcing script makes trusts it,
+# REVATI_TLS_INSECURE=1 so every curl call a sourcing script makes trusts it,
 # without touching each call site.
-if [[ "${RELAY_TLS_INSECURE:-0}" == "1" ]]; then
+if [[ "${REVATI_TLS_INSECURE:-0}" == "1" ]]; then
   curl() { command curl -k "$@"; }
 fi

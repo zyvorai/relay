@@ -47,7 +47,7 @@ func Usable(secret []byte) bool {
 // confused with, anything else the secret signs.
 func key(secret []byte) []byte {
 	m := hmac.New(sha256.New, secret)
-	m.Write([]byte("relay/reply-link/v1"))
+	m.Write([]byte("revati/reply-link/v1"))
 	return m.Sum(nil)
 }
 

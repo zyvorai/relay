@@ -2,29 +2,29 @@
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
-# Live proof of the agent-safety story with the real binaries: an agent-role key drives relay-mcp,
+# Live proof of the agent-safety story with the real binaries: an agent-role key drives revati-mcp,
 # proposes an action, and NOTHING runs until a person approves it. Also proves the agent key cannot
 # approve or run actions itself, and that an auto-approving policy does not apply to the agent.
 #
-#   scripts/mcp-test.sh            # MCP_RELAY_PORT (default 18795)
+#   scripts/mcp-test.sh            # MCP_REVATI_PORT (default 18795)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PORT="${MCP_RELAY_PORT:-18795}"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/relay-mcp-test.XXXXXX")"
-RELAY_PID=""
-cleanup() { [[ -n "$RELAY_PID" ]] && kill "$RELAY_PID" 2>/dev/null || true; wait 2>/dev/null || true; rm -rf "$WORK"; }
+PORT="${MCP_REVATI_PORT:-18795}"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/revati-mcp-test.XXXXXX")"
+REVATI_PID=""
+cleanup() { [[ -n "$REVATI_PID" ]] && kill "$REVATI_PID" 2>/dev/null || true; wait 2>/dev/null || true; rm -rf "$WORK"; }
 trap cleanup EXIT
-fail() { echo "FAIL: $*" >&2; tail -n 20 "$WORK/relay.log" >&2 || true; exit 1; }
+fail() { echo "FAIL: $*" >&2; tail -n 20 "$WORK/revati.log" >&2 || true; exit 1; }
 
-if (ss -ltn 2>/dev/null || netstat -an 2>/dev/null) | grep -qE "[:.]${PORT}[[:space:]].*LISTEN"; then echo "port $PORT is in use; set MCP_RELAY_PORT" >&2; exit 1; fi
+if (ss -ltn 2>/dev/null || netstat -an 2>/dev/null) | grep -qE "[:.]${PORT}[[:space:]].*LISTEN"; then echo "port $PORT is in use; set MCP_REVATI_PORT" >&2; exit 1; fi
 
 echo "== build =="
-(cd "$ROOT/backend" && go build -o "$WORK/relay" ./cmd/relay && go build -o "$WORK/relay-mcp" ./cmd/relay-mcp)
-RELAY_TENANT=demo RELAY_DEMO=true RELAY_DEMO_USER=demo RELAY_DEMO_PASSWORD=demo RELAY_JWT_SECRET=mcp-test RELAY_STORAGE=memory \
-  RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller' RELAY_ADDR="127.0.0.1:$PORT" "$WORK/relay" >"$WORK/relay.log" 2>&1 &
-RELAY_PID=$!
+(cd "$ROOT/backend" && go build -o "$WORK/revati" ./cmd/revati && go build -o "$WORK/revati-mcp" ./cmd/revati-mcp)
+REVATI_TENANT=demo REVATI_DEMO=true REVATI_DEMO_USER=demo REVATI_DEMO_PASSWORD=demo REVATI_JWT_SECRET=mcp-test REVATI_STORAGE=memory \
+  REVATI_ACTION_TARGETS='farm-controller=mock://farm-controller' REVATI_ADDR="127.0.0.1:$PORT" "$WORK/revati" >"$WORK/revati.log" 2>&1 &
+REVATI_PID=$!
 for _ in $(seq 1 60); do curl -sf "http://127.0.0.1:$PORT/healthz" >/dev/null && break; sleep 0.25; done
-curl -sf "http://127.0.0.1:$PORT/healthz" >/dev/null || fail "relay did not start"
+curl -sf "http://127.0.0.1:$PORT/healthz" >/dev/null || fail "revati did not start"
 
 BASE="http://127.0.0.1:$PORT"
 jget() { python3 -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
@@ -35,7 +35,7 @@ put mcp-single '{"name":"MCP single","event_types":["mcp.single"],"severities":[
 put mcp-auto '{"name":"MCP auto","event_types":["mcp.auto"],"severities":["warning"],"initial_channels":["fcm"],"ack_required":false,"ack_timeout_seconds":600,"max_attempts":3,"enabled":true,"approval":"auto"}'
 
 export BASE ADMIN AGENT WORK
-echo "== drive relay-mcp as the agent =="
+echo "== drive revati-mcp as the agent =="
 python3 -I - <<'PY' || fail "mcp scenario"
 import json, os, subprocess, sys, time, urllib.request, urllib.error
 
@@ -50,8 +50,8 @@ def http(method, path, token, body=None):
     except urllib.error.HTTPError as e:
         return e.code, json.loads(e.read() or b"{}")
 
-env = dict(os.environ, RELAY_URL=base, RELAY_TOKEN=agent, RELAY_MCP_NAME="planner")
-p = subprocess.Popen([work + "/relay-mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, text=True, bufsize=1)
+env = dict(os.environ, REVATI_URL=base, REVATI_TOKEN=agent, REVATI_MCP_NAME="planner")
+p = subprocess.Popen([work + "/revati-mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, text=True, bufsize=1)
 n = 0
 def rpc(method, params=None):
     global n
@@ -64,7 +64,7 @@ def tool(name, args):
     res = r["result"]
     return json.loads(res["content"][0]["text"]), res.get("isError", False)
 
-assert rpc("initialize", {"protocolVersion": "2025-06-18"})["result"]["serverInfo"]["name"] == "zyvor-relay-mcp"
+assert rpc("initialize", {"protocolVersion": "2025-06-18"})["result"]["serverInfo"]["name"] == "zyvor-revati-mcp"
 names = [t["name"] for t in rpc("tools/list")["result"]["tools"]]
 assert sorted(names) == ["accept_event", "get_event_status", "list_events", "list_pending_approvals"], names
 

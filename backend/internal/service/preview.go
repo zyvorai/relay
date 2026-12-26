@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/trace"
-	"github.com/zyvorai/relay/backend/internal/verify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/trace"
+	"github.com/zyvorai/zyvor-revati/backend/internal/verify"
 )
 
 // ActionPreview is what an approver should see before approving: what would run, what
@@ -28,7 +28,7 @@ type ActionPreview struct {
 	Rollback     RollbackSummary     `json:"rollback"`
 	Verification VerificationSummary `json:"verification"`
 	Gateway      GatewaySummary      `json:"gateway"`
-	// Warnings are things Relay itself notices (no rollback, nothing forcing verification, ...).
+	// Warnings are things Revati itself notices (no rollback, nothing forcing verification, ...).
 	Warnings []string `json:"warnings"`
 }
 
@@ -56,7 +56,7 @@ type RollbackSummary struct {
 }
 
 type VerificationSummary struct {
-	// Mode is probe (Relay checks telemetry), operator (a person must verify) or demo (synthetic, PoV only).
+	// Mode is probe (Revati checks telemetry), operator (a person must verify) or demo (synthetic, PoV only).
 	Mode            string  `json:"mode"`
 	Signals         int     `json:"signals,omitempty"`
 	Quorum          int     `json:"quorum,omitempty"`
@@ -179,7 +179,7 @@ func (s *Service) previewGateway(ctx context.Context, a domain.ActionIntent) Gat
 	res, err := runner.DryRun(cctx, a)
 	switch {
 	case errors.Is(err, action.ErrDryRunUnsupported):
-		return GatewaySummary{Message: "This action target has no dry-run endpoint, so Relay cannot show what it would change."}
+		return GatewaySummary{Message: "This action target has no dry-run endpoint, so Revati cannot show what it would change."}
 	case err != nil:
 		return GatewaySummary{Supported: true, Message: fmt.Sprintf("The gateway could not preview this action: %v", err)}
 	}

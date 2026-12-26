@@ -1,14 +1,14 @@
-# Getting Started with Zyvor Relay
+# Getting Started with Zyvor Revati
 
-Full stack (Relay → pubsub → edge → first Accept/Act): use the public **Relay stack day-0 onboarding** guide (`/docs/relay-stack-onboarding`) when configuring companions together.
+Full stack (Revati → pubsub → edge → first Accept/Act): use the public **Revati stack day-0 onboarding** guide (`/docs/revati-stack-onboarding`) when configuring companions together.
 
 ## What you need
 
 | Requirement | Notes |
 |-------------|--------|
-| Relay process | TLS listen commonly **`:8443`** or **`:18080`** (`RELAY_ADDR` / `RELAY_PORT`) |
+| Revati process | TLS listen commonly **`:8443`** or **`:18080`** (`REVATI_ADDR` / `REVATI_PORT`) |
 | Console | Embedded at `https://<host>:<port>/` — same binary as the API |
-| Auth | Demo (`RELAY_DEMO=true`) or OIDC; share login JWT with pubsub/edge |
+| Auth | Demo (`REVATI_DEMO=true`) or OIDC; share login JWT with pubsub/edge |
 | Optional | relay-pubsub Action Gateway · relay-edge stamp/sims |
 
 ## 1. Open the console
@@ -35,9 +35,9 @@ Shell: sidebar nav · CONTROL LOOP · ATTENTION · TopBar ⌘K search · theme t
 
 ## 3. First Accept checklist
 
-1. JWT from login matches `RELAY_AUTH_TOKEN` on pubsub and edge.
-2. For Act: `RELAY_ACTION_TARGETS` points at a reachable pubsub `/v1/actions` (or Settings act targets).
-3. `RELAY_TLS_INSECURE=1` when calling self-signed HTTPS action targets.
+1. JWT from login matches `REVATI_AUTH_TOKEN` on pubsub and edge.
+2. For Act: `REVATI_ACTION_TARGETS` points at a reachable pubsub `/v1/actions` (or Settings act targets).
+3. `REVATI_TLS_INSECURE=1` when calling self-signed HTTPS action targets.
 4. From **Simulator**, **Run scenario** (or Accept custom event) and watch **Events**.
 
 ## 4. First Approve → Act → Verify

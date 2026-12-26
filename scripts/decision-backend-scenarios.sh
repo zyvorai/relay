@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
-# Decision backend matrix — native (Relay-only) and optional Forge Decision Records.
+# Decision backend matrix — native (Revati-only) and optional Forge Decision Records.
 # Usage:
 #   BASE=http://HOST:PORT ./scripts/decision-backend-scenarios.sh
 # Forge path (optional):
 #   FORGE_BASE=http://HOST:30631 FORGE_API_KEY=… ./scripts/decision-backend-scenarios.sh
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
-BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
-FORGE_BASE=${FORGE_BASE:-${RELAY_FORGE_BASE_URL:-}}
-FORGE_API_KEY=${FORGE_API_KEY:-${RELAY_FORGE_API_KEY:-}}
-USER=${RELAY_DEMO_USER:-demo}
-PASS=${RELAY_DEMO_PASSWORD:-demo}
+BASE=${BASE:-http://127.0.0.1:${REVATI_PORT}}
+FORGE_BASE=${FORGE_BASE:-${REVATI_FORGE_BASE_URL:-}}
+FORGE_API_KEY=${FORGE_API_KEY:-${REVATI_FORGE_API_KEY:-}}
+USER=${REVATI_DEMO_USER:-demo}
+PASS=${REVATI_DEMO_PASSWORD:-demo}
 FAILED=0
 SKIPPED=0
 
@@ -118,10 +118,10 @@ echo "[forge] approve → Decision Record → human freeze → act"
 if [[ -z "${FORGE_BASE}" || -z "${FORGE_API_KEY}" ]]; then
   skip "forge path skipped (set FORGE_BASE + FORGE_API_KEY)"
 else
-  # Probe Forge before mutating Relay policy
+  # Probe Forge before mutating Revati policy
   if ! curl -fsS -m 8 -X POST "$FORGE_BASE/api/zeus/decisions" \
       -H "Authorization: Bearer $FORGE_API_KEY" -H 'content-type: application/json' \
-      -d "{\"agent\":\"zyvor-relay\",\"origin\":\"Investigation\",\"summary\":\"probe\",\"recommendationText\":\"noop\",\"evidence\":[{\"kind\":\"probe\"}],\"clientRequestId\":\"relay/probe/$(date +%s)\"}" \
+      -d "{\"agent\":\"zyvor-revati\",\"origin\":\"Investigation\",\"summary\":\"probe\",\"recommendationText\":\"noop\",\"evidence\":[{\"kind\":\"probe\"}],\"clientRequestId\":\"revati/probe/$(date +%s)\"}" \
       >/tmp/forge-probe.json 2>/tmp/forge-probe.err; then
     skip "forge unreachable ($(head -c 120 /tmp/forge-probe.err))"
   else
@@ -135,7 +135,7 @@ else
       if [[ "$code" != "200" && "$code" != "201" ]]; then
         fail "forge approve HTTP $code $(head -c 200 /tmp/ack-forge.json)"
       elif ! st=$(wait_state "$EID" "awaiting_decision" 12); then
-        fail "expected awaiting_decision after approve (state=$st) — is RELAY_FORGE_BASE_URL set on Relay?"
+        fail "expected awaiting_decision after approve (state=$st) — is REVATI_FORGE_BASE_URL set on Revati?"
       else
         DR=$(curl -fsS "$BASE/v1/events/$EID" -H "Authorization: Bearer $TOKEN" \
           | python3 -c 'import json,sys; e=json.load(sys.stdin)["event"]; print(e.get("forge_decision_record_id") or (e.get("tags") or {}).get("forge_decision_record_id",""))')

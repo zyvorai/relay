@@ -35,7 +35,7 @@ const MARKED_CANDIDATES = [
 const MARKED = MARKED_CANDIDATES.find((p) => existsSync(p))
 
 const THEMES = {
-  'Zyvor Relay': { accent: '#00E5FF', grad: '#03040B,#0a1628,#1a0a2e', brandHtml: 'Zyvor <span>Relay</span>' },
+  'Zyvor Revati': { accent: '#00E5FF', grad: '#03040B,#0a1628,#1a0a2e', brandHtml: 'Zyvor <span>Revati</span>' },
   HyperCluster: { accent: '#34d399', grad: '#052e16,#14532d,#0d1b2a', brandHtml: 'Hyper<span>Cluster</span>' },
   Hyper2KVM: { accent: '#22d3ee', grad: '#083344,#155e75,#0d1b2a', brandHtml: 'Hyper<span>2KVM</span>' },
   GuestKit: { accent: '#fbbf24', grad: '#1c1917,#78350f,#0d1b2a', brandHtml: 'Guest<span>Kit</span>' },

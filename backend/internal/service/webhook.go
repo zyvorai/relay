@@ -11,10 +11,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
-	"github.com/zyvorai/relay/backend/internal/trace"
-	"github.com/zyvorai/relay/backend/internal/webhook"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/trace"
+	"github.com/zyvorai/zyvor-revati/backend/internal/webhook"
 )
 
 const (
@@ -165,7 +165,7 @@ func (s *Service) SendTestWebhook(ctx context.Context, tenant, id string) (strin
 	msgID := domain.NewID("msg")
 	body, _ := json.Marshal(map[string]any{
 		"id": msgID, "type": "webhook.test", "created_at": now.Format(time.RFC3339), "tenant_id": tenant,
-		"data": map[string]any{"message": "Test message from Zyvor Relay", "webhook_id": w.ID},
+		"data": map[string]any{"message": "Test message from Zyvor Revati", "webhook_id": w.ID},
 	})
 	j := domain.Job{
 		ID: domain.NewID("job"), TenantID: tenant, EventID: "-", Kind: jobWebhookDeliver, RunAt: now, Max: webhookAttempts, Status: "pending",

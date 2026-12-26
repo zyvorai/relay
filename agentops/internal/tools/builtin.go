@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/agentops/internal/skills"
-	"github.com/zyvorai/relay/agentops/internal/state"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/skills"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/state"
 )
 
 func objectProps(props map[string]interface{}, required ...string) map[string]interface{} {

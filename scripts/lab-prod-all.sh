@@ -23,9 +23,9 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-export BASE="${BASE:?set BASE to the relay URL}"
+export BASE="${BASE:?set BASE to the revati URL}"
 export GATEWAY="${GATEWAY:?set GATEWAY to the gateway URL}"
-export RELAY_TLS_INSECURE="${RELAY_TLS_INSECURE:-1}"
+export REVATI_TLS_INSECURE="${REVATI_TLS_INSECURE:-1}"
 export KEYCLOAK_SSH="${KEYCLOAK_SSH:?set KEYCLOAK_SSH to user@host}"
 export KEYCLOAK_ISSUER="${KEYCLOAK_ISSUER:?set KEYCLOAK_ISSUER}"
 export KEYCLOAK_OPERATOR_USER="${KEYCLOAK_OPERATOR_USER:-app-admin}"
@@ -92,14 +92,14 @@ fi
 
 run_step "export settings env + prod gate" bash -c "
   source '${ROOT}/scripts/lib/auth.sh'
-  relay_auth_setup
-  TOKEN=\"\$RELAY_AUTH_TOKEN\" ./scripts/export-settings-env.sh -o /tmp/lab-relay.env --secrets
-  RELAY_PROFILE=prod ./scripts/check-prod-config.sh --env-file /tmp/lab-relay.env
-  ./scripts/customer-ready.sh --env-file /tmp/lab-relay.env
+  revati_auth_setup
+  TOKEN=\"\$REVATI_AUTH_TOKEN\" ./scripts/export-settings-env.sh -o /tmp/lab-revati.env --secrets
+  REVATI_PROFILE=prod ./scripts/check-prod-config.sh --env-file /tmp/lab-revati.env
+  ./scripts/customer-ready.sh --env-file /tmp/lab-revati.env
 " || true
 
 run_step "postgres backup drill (lab)" bash -c '
-  ssh -o BatchMode=yes "$KEYCLOAK_SSH" "podman exec fasal-demo-pg pg_dump -U relay relay" | gzip -c | wc -c | python3 -c "
+  ssh -o BatchMode=yes "$KEYCLOAK_SSH" "podman exec fasal-demo-pg pg_dump -U revati revati" | gzip -c | wc -c | python3 -c "
 import sys
 n=int(sys.stdin.read().strip())
 assert n>500, f\"pg_dump too small: {n}\"

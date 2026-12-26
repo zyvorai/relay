@@ -21,7 +21,7 @@ function buildRingsSvg(rings, radii, animate) {
       const { dash, gap } = ringStroke(ring.value, radius);
       const empty = ring.value == null;
       const delay = i * 120;
-      const animClass = animate ? `class="relay-orbit-ring" style="animation-delay:${delay}ms"` : '';
+      const animClass = animate ? `class="revati-orbit-ring" style="animation-delay:${delay}ms"` : '';
       return `
         <g>
           <circle cx="100" cy="100" r="${radius}" fill="none" stroke="rgba(128,128,128,0.15)" stroke-width="5"/>
@@ -91,7 +91,7 @@ export function ControlLoopRings({ C, rings, centerLabel = 'Integrity', score, o
   const animatedScore = useAnimatedNumber(score ?? 0);
   const svgHtml = useMemo(() => buildRingsSvg(rings, radii, animate), [rings, animate]);
   const tone = scoreTone(score, C);
-  const storageKey = 'relay-orbit-expanded';
+  const storageKey = 'revati-orbit-expanded';
   const [expanded, setExpanded] = useState(() => {
     if (typeof sessionStorage === 'undefined') return true;
     const v = sessionStorage.getItem(storageKey);

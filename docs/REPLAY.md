@@ -13,7 +13,7 @@ new event. If the policy says `dual`, a restart waits for two approvers. A resta
 without the approval the policy demands.
 
 ```sh
-curl -X POST $RELAY/v1/events/evt_…/replay -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+curl -X POST $REVATI/v1/events/evt_…/replay -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"stage":"restart","reason":"controller firmware fixed; re-run the irrigation"}'
 ```
 

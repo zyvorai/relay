@@ -1,12 +1,12 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-// Package mcp is a Model Context Protocol server that lets an AI agent work with Relay safely.
+// Package mcp is a Model Context Protocol server that lets an AI agent work with Revati safely.
 //
 // The agent can propose events (including a recommended action), look at what happened to them
 // and see what is waiting for a person. It cannot acknowledge, approve, run an action, replay,
 // or change configuration: there is no tool for any of those, and the API key it should use
-// (role "agent") would be refused by Relay if it tried. A proposed action runs only after a
+// (role "agent") would be refused by Revati if it tried. A proposed action runs only after a
 // person approves it, exactly like any other event, with the same idempotency, approval tiers
 // and verification.
 //
@@ -26,17 +26,17 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/zyvorai/relay/backend/pkg/relay"
+	"github.com/zyvorai/zyvor-revati/backend/pkg/revati"
 )
 
-// Backend is the part of the Relay client the server needs. *relay.Client satisfies it.
+// Backend is the part of the Revati client the server needs. *revati.Client satisfies it.
 type Backend interface {
-	Accept(ctx context.Context, ev relay.Event) (relay.AcceptResult, error)
-	Event(ctx context.Context, id string) (relay.Detail, error)
-	Events(ctx context.Context, limit int) ([]relay.Event, error)
+	Accept(ctx context.Context, ev revati.Event) (revati.AcceptResult, error)
+	Event(ctx context.Context, id string) (revati.Detail, error)
+	Events(ctx context.Context, limit int) ([]revati.Event, error)
 }
 
-// Limits that keep an agent from flooding Relay or its own context window.
+// Limits that keep an agent from flooding Revati or its own context window.
 const (
 	maxDataBytes = 64 << 10
 	maxListLimit = 50
@@ -178,7 +178,7 @@ func (s *Server) handle(ctx context.Context, line []byte) {
 		ok(map[string]any{"resources": []any{}})
 	case "resources/templates/list":
 		ok(map[string]any{"resourceTemplates": []any{map[string]any{
-			"uriTemplate": "relay://events/{id}", "name": "event",
+			"uriTemplate": "revati://events/{id}", "name": "event",
 			"description": "An event with its timeline, notifications, actions, approvals and verifications. " + untrustedNote,
 			"mimeType":    "application/json",
 		}}})
@@ -187,9 +187,9 @@ func (s *Server) handle(ctx context.Context, line []byte) {
 			URI string `json:"uri"`
 		}
 		_ = json.Unmarshal(req.Params, &p)
-		id, found := strings.CutPrefix(p.URI, "relay://events/")
+		id, found := strings.CutPrefix(p.URI, "revati://events/")
 		if !found || id == "" || strings.ContainsAny(id, "/?#") {
-			s.fail(req.ID, -32602, "uri must look like relay://events/<event id>")
+			s.fail(req.ID, -32602, "uri must look like revati://events/<event id>")
 			return
 		}
 		d, err := s.B.Event(ctx, id)
@@ -217,7 +217,7 @@ func (s *Server) initialize(params json.RawMessage) map[string]any {
 	}
 	name, version := s.Name, s.Version
 	if name == "" {
-		name = "zyvor-relay"
+		name = "zyvor-revati"
 	}
 	if version == "" {
 		version = "dev"
@@ -225,15 +225,15 @@ func (s *Server) initialize(params json.RawMessage) map[string]any {
 	return map[string]any{
 		"protocolVersion": ver,
 		"capabilities":    map[string]any{"tools": map[string]any{}, "resources": map[string]any{}},
-		"serverInfo":      map[string]any{"name": "zyvor-relay-mcp", "version": version},
-		"instructions": "Use accept_event to propose an event, optionally with a recommended_action. Relay will not run any action " +
+		"serverInfo":      map[string]any{"name": "zyvor-revati-mcp", "version": version},
+		"instructions": "Use accept_event to propose an event, optionally with a recommended_action. Revati will not run any action " +
 			"proposed this way until a person approves it; there is no tool to approve or execute. Use get_event_status to see what happened, " +
 			"and list_pending_approvals to see what is waiting for a person. " + untrustedNote,
 	}
 }
 
 func errText(err error) string {
-	var ae *relay.APIError
+	var ae *revati.APIError
 	if errors.As(err, &ae) {
 		if v, ok := ae.Body["violations"]; ok {
 			b, _ := json.Marshal(v)

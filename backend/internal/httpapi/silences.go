@@ -6,8 +6,8 @@ package httpapi
 import (
 	"net/http"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/suppress"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/suppress"
 )
 
 // silenceView adds whether the silence is in force right now.

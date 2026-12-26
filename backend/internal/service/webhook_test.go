@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
-	"github.com/zyvorai/relay/backend/internal/webhook"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
+	"github.com/zyvorai/zyvor-revati/backend/internal/webhook"
 )
 
 type received struct {

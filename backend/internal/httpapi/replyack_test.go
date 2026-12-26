@@ -12,14 +12,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/bus"
-	"github.com/zyvorai/relay/backend/internal/config"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/notify"
-	"github.com/zyvorai/relay/backend/internal/replylink"
-	"github.com/zyvorai/relay/backend/internal/service"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/bus"
+	"github.com/zyvorai/zyvor-revati/backend/internal/config"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/notify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/replylink"
+	"github.com/zyvorai/zyvor-revati/backend/internal/service"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
 )
 
 type replyEnv struct {
@@ -36,7 +36,7 @@ func newReplyEnv(t *testing.T, smsToken string) *replyEnv {
 	t.Helper()
 	st := memory.New()
 	svc := service.New(st, notify.NewRouter(notify.NewMock("fcm")), bus.MockPublisher{}, action.NewMock(), "events")
-	srv := New(config.Config{JWTSecret: replySecret, Tenant: "t1", PublicBaseURL: "https://relay.test", SMSAuthToken: smsToken}, svc, nil)
+	srv := New(config.Config{JWTSecret: replySecret, Tenant: "t1", PublicBaseURL: "https://revati.test", SMSAuthToken: smsToken}, svc, nil)
 	ctx := context.Background()
 	_ = st.PutTenant(ctx, domain.Tenant{ID: "t1", Status: "active"})
 	e, _, err := svc.AcceptEvent(ctx, domain.Event{TenantID: "t1", Type: "pump.fault", Severity: "high", Source: "site-a", IdempotencyKey: "r-1"})
@@ -72,7 +72,7 @@ func (e *replyEnv) do(method, target, contentType, body string) *httptest.Respon
 func TestAckLinkIsOffWithADefaultOrShortSecret(t *testing.T) {
 	for _, secret := range []string{"change-me-in-production", "short"} {
 		svc := service.New(memory.New(), notify.NewRouter(), bus.MockPublisher{}, action.NewMock(), "events")
-		srv := New(config.Config{JWTSecret: secret, PublicBaseURL: "https://relay.test"}, svc, nil)
+		srv := New(config.Config{JWTSecret: secret, PublicBaseURL: "https://revati.test"}, svc, nil)
 		if page, post := srv.ackLink("t1", "evt_1", "ann"); page != "" || post != "" {
 			t.Errorf("secret %q produced links %q %q", secret, page, post)
 		}
@@ -198,7 +198,7 @@ func (e *replyEnv) sms(token, from, body, tenantQ string, sign bool) *httptest.R
 	req := httptest.NewRequest("POST", path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if sign {
-		req.Header.Set("X-Twilio-Signature", twilioSignature(token, "https://relay.test"+path, form))
+		req.Header.Set("X-Twilio-Signature", twilioSignature(token, "https://revati.test"+path, form))
 	}
 	rec := httptest.NewRecorder()
 	e.handler.ServeHTTP(rec, req)
@@ -229,7 +229,7 @@ func TestInboundSMS(t *testing.T) {
 	form := url.Values{"From": {"+15550100100"}, "Body": {"ACK"}}
 	req := httptest.NewRequest("POST", "/v1/inbound/sms?tenant=t2", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("X-Twilio-Signature", twilioSignature("twilio-token", "https://relay.test/v1/inbound/sms?tenant=t1", form))
+	req.Header.Set("X-Twilio-Signature", twilioSignature("twilio-token", "https://revati.test/v1/inbound/sms?tenant=t1", form))
 	rec := httptest.NewRecorder()
 	e.handler.ServeHTTP(rec, req)
 	if rec.Code != 403 {

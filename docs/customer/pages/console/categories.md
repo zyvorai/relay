@@ -24,7 +24,7 @@ Generic onboarding templates — Apply creates policy + action target (+ optiona
 5. **Empty / fail:** No categories → API not loaded; Apply disabled → need admin role.
 6. **Success:** Policy appears under Policies; Simulator scenarios may be seeded.
 
-Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Relay → pubsub → edge (see website Relay stack onboarding).
+Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Revati → pubsub → edge (see website Revati stack onboarding).
 
 ## Related pages
 

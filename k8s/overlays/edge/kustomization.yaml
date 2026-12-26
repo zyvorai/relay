@@ -4,7 +4,7 @@ resources:
   - ../../
 configMapGenerator:
   - name: postgres-init
-    namespace: zyvor-relay
+    namespace: zyvor-revati
     files:
       - 001_init.sql=../../../backend/migrations/001_init.sql
       - 002_outbox_inbox.sql=../../../backend/migrations/002_outbox_inbox.sql
@@ -13,27 +13,27 @@ configMapGenerator:
 patches:
   - target:
       kind: Deployment
-      name: relay
+      name: revati
     patch: |-
       - op: replace
         path: /spec/replicas
         value: 1
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: zyvor-relay:1.0.0
+        value: zyvor-revati:1.0.0
       - op: replace
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
   - target:
       kind: PodDisruptionBudget
-      name: relay
+      name: revati
     patch: |-
       - op: replace
         path: /spec/minAvailable
         value: 0
   - target:
       kind: Service
-      name: relay
+      name: revati
     patch: |-
       - op: replace
         path: /spec/type
