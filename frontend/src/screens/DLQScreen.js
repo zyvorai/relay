@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT, MOTION, S, gridCols, staggerIn } from '../theme';
+import { FONT, MOTION, S, gridCols, staggerIn, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Empty, SkeletonCard } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
@@ -103,7 +103,7 @@ export function DLQScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: wide ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
         eyebrow="Recovery queue"
         title="DLQ"

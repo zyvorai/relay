@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S } from '../theme';
+import { FONT, S, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Field } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
@@ -49,7 +49,7 @@ export function SilencesScreen() {
   const past = shown.filter((s) => silenceStatus(s, now) === 'expired');
 
   return (
-    <ScrollView contentContainerStyle={{ padding: pad, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: pad, paddingBottom: 100 }}>
       <PageHeader
         eyebrow="Quiet on purpose"
         title="Silences"

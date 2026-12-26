@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S, gridCols } from '../theme';
+import { FONT, S, gridCols, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Field } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
@@ -20,7 +20,7 @@ export function SimulatorScreen() {
   const [showNew, setShowNew] = useState(false);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
         eyebrow="Testing"
         title="Simulator"
@@ -85,7 +85,7 @@ export function SimulatorScreen() {
       )}
 
       <View style={{ marginTop: 32 }}>
-        <PageHeader
+        <PageHeader section
           eyebrow="Intake"
           title="Custom event"
           sub="Posts through the same durable accept path as Pub/Sub push — including idempotency suppression."

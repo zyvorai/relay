@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S } from '../theme';
+import { FONT, S, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
@@ -15,7 +15,7 @@ import { NewScenarioForm } from './SimulatorScreen';
 export function OnboardingScreen() {
   const { width } = useWindowDimensions();
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <OnboardingConsole />
     </ScrollView>
   );

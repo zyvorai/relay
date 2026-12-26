@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S, gridCols, staggerIn } from '../theme';
+import { FONT, S, gridCols, staggerIn, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, SkeletonCard } from '../components/UI';
 import { GlassChip } from '../components/GlassKit';
@@ -71,7 +71,7 @@ export function ActionsScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
         eyebrow="Safe execution"
         title="Actions"

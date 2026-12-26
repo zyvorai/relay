@@ -128,13 +128,11 @@ export function Card({ children, style, onPress, elevated = false, accessibility
       style={[
         {
           borderWidth: 1,
-          borderColor: interactive && hover ? C.accent + '55' : hairline(C),
-          borderRadius: R.lg,
-          padding: S[5] - 2,
-          ...(elevated ? glassSection(C) : { backgroundColor: C.glassBg }),
-          ...(interactive && hover ? SHADOW.e2 : elevated ? (mode === 'dark' ? SHADOW.cardDark : SHADOW.card) : SHADOW.e1),
-          transform: interactive && hover ? [{ translateY: -1 }] : [{ translateY: 0 }],
-          ...MOTION.theatre,
+          borderColor: interactive && hover ? C.accent + '55' : 'transparent',
+          borderRadius: 24,
+          padding: S[6] - 4,
+          backgroundColor: C.panel,
+          ...MOTION.fast,
         },
         style,
       ]}
@@ -226,7 +224,7 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
       radius: R.md,
     };
   }
-  const radius = cfg.radius ?? R.md;
+  const radius = R.pill;
   return (
     <Pressable
       disabled={disabled}
@@ -241,16 +239,16 @@ export function Button({ title, onPress, kind = 'primary', tone, disabled = fals
         borderColor: hover && !disabled ? cfg.hoverBorder : cfg.border,
         borderWidth: kind === 'ghost' ? 0 : 1,
         borderRadius: radius,
-        paddingHorizontal: compact ? S[3] : S[4],
+        paddingHorizontal: compact ? S[4] : S[5],
         paddingVertical: compact ? S[2] : 9,
-        minHeight: compact ? undefined : 36,
+        minHeight: compact ? 34 : 44,
         opacity: disabled ? 0.45 : pressed ? 0.88 : 1,
         transform: [{ translateY: hover && !disabled && kind !== 'ghost' ? -1 : 0 }],
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'center',
         gap: S[1] + 3,
-        ...(kind === 'primary' && !disabled ? { boxShadow: `0 6px 18px ${C.accentGlow}` } : {}),
+        
         ...MOTION.fast,
       })}
     >
@@ -300,7 +298,7 @@ export function Field({ label, value, onChangeText, placeholder, multiline = fal
   const [focused, setFocused] = useState(false);
   return (
     <View style={{ marginTop: S[3] }}>
-      <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1, marginBottom: S[1] + 2 }}>
+      <Text style={{ color: C.muted, fontSize: 11, fontWeight: '600', letterSpacing: 0.4, marginBottom: S[1] + 2 }}>
         {label}
       </Text>
       <TextInput

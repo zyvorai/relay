@@ -3,7 +3,7 @@
 
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { FONT, MOTION, R, S, SHADOW } from '../theme';
+import { FONT, MOTION, R, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { ago, humanState } from '../utils/reliability.mjs';
 
@@ -50,11 +50,8 @@ export function StoreCard({ eyebrow, eyebrowColor, title, tagline, meta, onPress
         {
           ...(width != null ? { width } : { alignSelf: 'stretch' }),
           backgroundColor: C.panel,
-          borderRadius: R.card,
-          padding: S[4] + 4,
-          borderWidth: 1,
-          borderColor: C.hairline,
-          ...SHADOW.card,
+          borderRadius: 24,
+          padding: S[6] - 4,
         },
         style,
       ]}
@@ -63,11 +60,10 @@ export function StoreCard({ eyebrow, eyebrowColor, title, tagline, meta, onPress
         <Text
           style={{
             color: eyebrowColor || C.accent,
-            fontSize: 11,
+            fontSize: 14,
             fontWeight: '600',
-            letterSpacing: 0.5,
-            textTransform: 'uppercase',
-            marginBottom: 4,
+            textTransform: 'capitalize',
+            marginBottom: 6,
           }}
         >
           {eyebrow}

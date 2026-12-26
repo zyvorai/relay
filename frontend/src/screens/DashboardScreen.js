@@ -4,13 +4,13 @@
 // Overview: is anything waiting for a person, how quickly it is being handled, what just happened.
 
 import React from 'react';
-import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Hero, Nudge, Panel, PanelTitle, calmColumn } from '../components/Calm';
 import { InsightsPanel } from '../components/dashboard/InsightsPanel';
 import { Button } from '../components/UI';
-import { ago } from '../utils/reliability.mjs';
+import { EventRow } from '../components/EventRow';
 
 const plural = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
@@ -50,19 +50,7 @@ export function DashboardScreen() {
           <Text style={{ color: C.muted, fontSize: 16 }}>Nothing yet. Send an event and it will appear here.</Text>
         ) : null}
         {events.map((e) => (
-          <Pressable
-            key={e.id}
-            onPress={() => openEvent(e.id)}
-            accessibilityRole="button"
-            accessibilityLabel={`Open event ${e.type}`}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: S[4], paddingVertical: S[4], borderTopWidth: 1, borderTopColor: C.line }}
-          >
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ color: C.text, fontSize: 17, fontFamily: FONT.body }}>{e.type}</Text>
-              <Text numberOfLines={1} style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{[e.source, e.created_at ? ago(e.created_at) : ''].filter(Boolean).join(' · ')}</Text>
-            </View>
-            <Text style={{ color: C.muted, fontSize: 15 }}>{(e.state || '').replaceAll('_', ' ')}</Text>
-          </Pressable>
+          <EventRow key={e.id} event={e} label={`Open event ${e.type}`} onPress={() => openEvent(e.id)} />
         ))}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[2], marginTop: S[3] }}>
           {events.length ? <Button title="All events" kind="secondary" compact onPress={() => setScreen('events')} /> : null}

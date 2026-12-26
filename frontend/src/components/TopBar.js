@@ -2,29 +2,35 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { FONT, MOTION, NAV_H, glassNav } from '../theme';
 import { BrandLink } from './BrandMark';
 import { getSubnavItems } from '../lib/nav';
 
 /**
- * Top navigation: brand, screens and account actions in one bar. Below `wide`
- * the screens move to a second, horizontally scrolling row.
+ * Top navigation: brand, screens and account actions in one bar. The screens sit on
+ * their own row under it.
  */
 export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, health, active, onNavigate, badges = {}, isAdmin, isSuperAdmin, wide }) {
   const username = session?.username || session?.email || '';
   const links = getSubnavItems(isAdmin, isSuperAdmin).map((item) => (
     <NavLink key={item.id} C={C} label={item.label} active={active === item.id} badge={badges[item.id]} onPress={() => onNavigate(item.id)} />
   ));
-  const nav = (
+  // A centred row that wraps; on phones it scrolls sideways instead.
+  const phone = useWindowDimensions().width < 760;
+  const nav = !phone ? (
+    <View accessibilityRole="navigation" accessibilityLabel="Primary" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 6 }}>
+      {links}
+    </View>
+  ) : (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityRole="navigation"
       accessibilityLabel="Primary"
-      style={wide ? { flex: 1, minWidth: 0 } : { flexGrow: 0, maxHeight: 44 }}
-      contentContainerStyle={{ flexGrow: 1, justifyContent: wide ? 'center' : 'flex-start', alignItems: 'center', gap: 2, paddingHorizontal: wide ? 0 : 12, paddingVertical: wide ? 0 : 6 }}
+      style={{ flexGrow: 0, maxHeight: 44 }}
+      contentContainerStyle={{ alignItems: 'center', gap: 2, paddingHorizontal: 12, paddingVertical: 6 }}
     >
       {links}
     </ScrollView>
@@ -34,7 +40,7 @@ export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, h
     <View style={{ borderBottomWidth: 1, borderColor: C.navBorder, zIndex: 30, ...glassNav(C) }}>
       <View style={{ height: NAV_H, paddingHorizontal: wide ? 20 : 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <BrandLink C={C} size={24} product="Revati" />
-        {wide ? nav : <View style={{ flex: 1 }} />}
+        <View style={{ flex: 1 }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <IconBtn C={C} onPress={onSearchClick} title="Open search">
             <Feather name="search" size={15} color={C.muted} />
@@ -62,7 +68,7 @@ export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, h
           </IconBtn>
         </View>
       </View>
-      {wide ? null : nav}
+      {nav}
     </View>
   );
 }

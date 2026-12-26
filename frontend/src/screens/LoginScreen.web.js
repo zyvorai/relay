@@ -16,12 +16,6 @@ import {
 const REMEMBER_USER_KEY = 'revati-login-remember-username';
 const REMEMBER_FLAG_KEY = 'revati-login-remember-me';
 
-const PILLS = [
-  { label: 'Zyvor', tone: 'orange' },
-  { label: 'Events', tone: 'emerald' },
-  { label: 'Verify', tone: 'violet' },
-  { label: 'Idempotent', tone: 'sky' },
-];
 
 function formatLoginError(message) {
   const lower = String(message || '').toLowerCase();
@@ -178,8 +172,7 @@ export function LoginScreen() {
       productWordmark=""
       heroTitle="Reliability you can prove."
       heroSubheadline="Every event tracked from acceptance through verification — durable, idempotent, verified."
-      accent="orange"
-      pills={PILLS}
+      accent="blue"
       heroCta={heroCta}
       chapterNote={chapterNote}
       panelSubtitle={panelSubtitle}

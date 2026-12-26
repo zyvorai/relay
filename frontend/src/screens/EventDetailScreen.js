@@ -3,7 +3,7 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S } from '../theme';
+import { FONT, S, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Badge, Button, Card, Empty, Field, SkeletonCard } from '../components/UI';
 import { copyText } from '../utils/download';
@@ -21,7 +21,7 @@ export function EventDetailScreen() {
   if (!x && loading) {
     // Deep link or open in flight: show structure instead of a misleading empty state.
     return (
-      <ScrollView contentContainerStyle={{ padding: width > 980 ? S[6] : S[4] + 2 }} accessibilityLabel="Loading event">
+      <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: width > 980 ? S[6] : S[4] + 2 }} accessibilityLabel="Loading event">
         <SkeletonCard style={{ marginBottom: S[4] }} />
         <SkeletonCard />
       </ScrollView>
@@ -29,14 +29,14 @@ export function EventDetailScreen() {
   }
   if (!x) {
     return (
-      <ScrollView contentContainerStyle={{ padding: 28 }}>
+      <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: 28 }}>
         <Empty icon="inbox" title="No event selected" body="Open an event from the ledger or run a simulator scenario." />
       </ScrollView>
     );
   }
   const wide = width > 980;
   return (
-    <ScrollView contentContainerStyle={{ padding: wide ? S[6] : S[4] + 2, paddingBottom: 110 }}>
+    <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: wide ? S[6] : S[4] + 2, paddingBottom: 110 }}>
       <EventDetailConsole />
     </ScrollView>
   );
@@ -199,7 +199,7 @@ export function EventDetailConsole() {
           </Card>
 
           <View style={{ marginTop: 22 }}>
-            <PageHeader eyebrow="Audit" title="Timeline" sub="Immutable audit trail for this event." style={{ marginBottom: S[3] }} />
+            <PageHeader section eyebrow="Audit" title="Timeline" sub="Immutable audit trail for this event." style={{ marginBottom: S[3] }} />
             <Card>
               {(x.timeline || []).length ? (
                 <Timeline items={x.timeline || []} />
@@ -212,7 +212,7 @@ export function EventDetailConsole() {
 
         <View style={{ flex: 1 }}>
           <ProofCard detail={x} tier={tier} user={session?.username} />
-          <PageHeader eyebrow="Contract" title="Evidence" sub="Event fields and delivery." style={{ marginTop: 22, marginBottom: S[3] }} />
+          <PageHeader section eyebrow="Contract" title="Evidence" sub="Event fields and delivery." style={{ marginTop: 22, marginBottom: S[3] }} />
           <Card>
             <KV k="Severity" v={e.severity} />
             <KV k="Policy" v={e.policy_id || 'unmatched'} />
@@ -355,7 +355,7 @@ function ProofCard({ detail, tier, user }) {
   const headColor = chain.verdict === 'verified' ? C.green : chain.verdict === 'failed' ? C.red : chain.verdict === 'in_progress' ? C.muted : C.amber;
   return (
     <View accessibilityLabel="Proof of effect">
-      <PageHeader eyebrow="Proof" title="Proof of effect" sub="From approval to evidence." style={{ marginBottom: S[3] }} />
+      <PageHeader section eyebrow="Proof" title="Proof of effect" sub="From approval to evidence." style={{ marginBottom: S[3] }} />
       <Card elevated>
         <Text style={{ color: headColor, fontSize: 13, fontWeight: '700', lineHeight: 19, fontFamily: FONT.body }}>{chain.headline}</Text>
         {chain.steps.map((st) => (

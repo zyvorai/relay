@@ -62,15 +62,13 @@ export function GlassPanel({ children, style, tone, elevated = false, onPress })
     <View
       style={[
         {
-          borderRadius: R.lg,
+          borderRadius: 24,
           borderWidth: 1,
-          borderColor: hover && onPress ? C.accent + '55' : border,
-          padding: S[5] - 2,
+          borderColor: hover && onPress ? C.accent + '55' : t ? border : 'transparent',
+          padding: S[6] - 4,
           overflow: 'hidden',
-          ...glassSection(C),
-          ...(elevated ? (mode === 'dark' ? SHADOW.cardDark : SHADOW.card) : SHADOW.e1),
-          transform: hover && onPress ? [{ translateY: -1 }] : [{ translateY: 0 }],
-          ...MOTION.theatre,
+          backgroundColor: C.panel,
+          ...MOTION.fast,
         },
         style,
       ]}
