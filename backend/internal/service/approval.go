@@ -53,6 +53,9 @@ func ValidateApproval(p domain.Policy) (mode string, err error) {
 		return "", fmt.Errorf("approval must be none, single, dual or auto (got %q)", p.Approval)
 	}
 	mode = approvalMode(p)
+	if _, err := reviewPercent(p); err != nil {
+		return "", err
+	}
 	if mode != ApprovalAuto {
 		return mode, nil
 	}
@@ -156,6 +159,7 @@ func (s *Service) autoApprove(ctx context.Context, e domain.Event, p domain.Poli
 	_, _ = s.Store.AddApproval(ctx, domain.Approval{TenantID: e.TenantID, EventID: e.ID, Actor: "policy:auto", Note: "approved automatically by policy", CreatedAt: s.Now()})
 	s.audit(ctx, e.TenantID, e.ID, "approval", "auto", "policy:auto", "Approved automatically by policy: this risk tier needs no human approval",
 		map[string]any{"action_id": act.ID, "severity": cur.Severity})
+	s.sampleForReview(ctx, cur, p, act.ID)
 }
 
 // ApprovalsIncompleteError means an action was requested by hand before the policy's

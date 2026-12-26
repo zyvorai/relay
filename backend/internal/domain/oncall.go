@@ -16,10 +16,18 @@ type Contact struct {
 	Channels map[string]string `json:"channels"`
 	// Preferred orders the channels to fall back to when the channel an escalation step asks for
 	// has no address for this contact.
-	Preferred []string  `json:"preferred,omitempty"`
-	Enabled   bool      `json:"enabled"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Preferred []string `json:"preferred,omitempty"`
+	// QuietHours, when set, holds back non-critical pages to this contact.
+	QuietHours *QuietHours `json:"quiet_hours,omitempty"`
+	Enabled    bool        `json:"enabled"`
+	CreatedAt  time.Time   `json:"created_at"`
+	UpdatedAt  time.Time   `json:"updated_at"`
+}
+
+// QuietHours is a daily window, in the contact's own time zone.
+type QuietHours struct {
+	Timezone string `json:"timezone"`
+	Window
 }
 
 // Team is a named group; paging a team pages every enabled member.

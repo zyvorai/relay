@@ -380,6 +380,28 @@ paths:
       summary: Preview who is on call across a range (default the next 14 days, at most 90)
       parameters: [{in: path, name: id, required: true, schema: {type: string}}, {in: query, name: from, schema: {type: string}}, {in: query, name: to, schema: {type: string}}]
       responses: {'200': {description: 'shifts[] with contact, name, source, from, to'}, '400': {description: Bad range}}
+  /v1/schedules/{id}/calendar:
+    get:
+      summary: Get a signed address a calendar app can subscribe to for this schedule
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      responses: {'200': {description: 'url of the iCalendar feed'}, '404': {description: Not found}, '409': {description: No signing secret configured}}
+  /v1/calendar/{token}:
+    get:
+      summary: The iCalendar feed of one schedule (no sign-in; the signed token is the credential)
+      security: []
+      parameters: [{in: path, name: token, required: true, schema: {type: string}}]
+      responses: {'200': {description: text/calendar, 7 days back and 60 ahead}, '404': {description: Not found}}
+  /v1/reviews:
+    get:
+      summary: List automatic approvals sampled for review
+      parameters: [{in: query, name: status, schema: {type: string, enum: [pending, ok, problem]}}]
+      responses: {'200': {description: 'items[]'}}
+  /v1/events/{id}/review:
+    post:
+      summary: Record a verdict on a sampled automatic approval (people only, not API keys)
+      parameters: [{in: path, name: id, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [verdict], properties: {verdict: {type: string, enum: [ok, problem]}, note: {type: string}}}}}}
+      responses: {'200': {description: The review}, '400': {description: Bad verdict}, '404': {description: Not waiting for review}}
   /v1/schedules/{id}/overrides:
     get:
       summary: List a schedule's overrides

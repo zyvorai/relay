@@ -40,3 +40,16 @@ Rollback ([ROLLBACK.md](ROLLBACK.md)) and verification ([VERIFICATION.md](VERIFI
 ## Not built yet
 
 *Sampled review* of auto-approved actions (a fraction flagged for a person to look at afterwards, to catch a tier that is quietly too permissive) is a sensible next step and is not implemented. Storage: migration `015_approvals.sql`.
+
+## Sampled review
+
+To spot-check automatic approvals, give the policy the label `review_sample_percent` (1 to 100):
+
+```json
+{"approval": "auto", "severities": ["info"], "labels": {"review_sample_percent": "10"}}
+```
+
+That share of automatically approved actions is queued. `GET /v1/reviews?status=pending` lists
+them, and a person records the result with `POST /v1/events/{id}/review` and
+`{"verdict": "ok"}` or `{"verdict": "problem", "note": "..."}`. API keys cannot review. A review
+is a record only: the action has already run.
