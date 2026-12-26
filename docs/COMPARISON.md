@@ -6,7 +6,7 @@ Revati is an **edge reliability control plane**: Accept → Notify → Ack → A
 
 Neighbors cover **slices**. None we know of fills Revati's whole loop, in particular the last step: checking that the real-world effect happened. This page says where each neighbor stops and what Revati does about it. It also says where Revati does **not** compete.
 
-**How to read the status columns.** *Shipped* means it is in the repository, covered by tests, and exercised by a script in CI. *Planned* means not built. Statements about other products are taken from their own documentation or from the sources linked below; vendor-written sources are marked, and a claim we could not confirm is left out rather than softened. Check a vendor's current docs before relying on a row. Last reviewed 4 November 2026.
+**How to read the status columns.** *Shipped* means it is in the repository, covered by tests, and exercised by a script in CI. *Planned* means not built. Statements about other products are taken from their own documentation or from the sources linked below; vendor-written sources are marked, and a claim we could not confirm is left out rather than softened. Check a vendor's current docs before relying on a row. Last reviewed 26 December 2026; rows not marked with a 2026 source were carried over from the earlier review.
 
 ```text
 PagerDuty / incident.io / Rootly     →  page, coordinate and resolve people (cloud)
@@ -53,11 +53,11 @@ OPA / Forge DR                       →  approve / freeze only
 
 | Product | What it is built for | Where it stops, relative to Revati | Revati's position |
 |---------|---------------------|-----------------------------------|------------------|
-| [PagerDuty](https://www.pagerduty.com/) | Paging, schedules, alert grouping, and an AI "SRE Agent" announced for Spring 2026 (vendor source) | Cloud service centred on people responding to alerts; we found nothing in its documentation about verifying a physical or real-world outcome | Revati does not have an AI responder. It adds approval-gated action and verified outcome, and runs on-prem |
+| [PagerDuty](https://www.pagerduty.com/) | Paging, schedules, alert grouping, and Paige, an SRE agent announced on 3 November 2026 that can act with or without a person approving ([PagerDuty announcement](https://www.pagerduty.com/newsroom/pagerduty-2026-fall-launch/)) | Cloud service. The sources we read describe approval of remediation, not checking afterwards that it worked or rolling it back | Revati has no AI responder. It adds approval-gated action and verified outcome, and runs on your hardware |
 | [incident.io](https://incident.io/) and [Rootly](https://rootly.com/) | Slack-native incident response, AI-assisted (vendor-written comparisons) | Same shape: coordinating people in chat | Revati has no Slack-native incident workflow; its Slack support is notification with a link button |
 | [GoAlert](https://github.com/target/goalert) | Self-hosted on-call; open source | Needs your own SMS/voice provider; no runbook execution or verification (per a third-party comparison) | Revati has comparable schedules and escalation, and adds the Act and Verify steps |
-| Grafana OnCall OSS | Self-hosted on-call | Archived by Grafana on 24 March 2026 and its cloud SMS/push connection ended ([Grafana docs](https://grafana.com/docs/oncall/latest/set-up/open-source/)) | If you ran it, Revati is a self-hosted option, though there is no importer for its data |
-| Opsgenie | Atlassian paging product | One vendor source reports it is being sunset; we could not confirm a date and give none | Not compared |
+| Grafana OnCall OSS | Self-hosted on-call | Archived on 24 March 2026; its cloud-based push, SMS and phone notifications ended that day ([Grafana docs](https://grafana.com/docs/oncall/latest/set-up/open-source/)) | If you ran it, Revati is a self-hosted option, though there is no importer for its data |
+| Opsgenie | Atlassian paging product | New sales ended on 4 June 2025 and access ends on 5 April 2027 ([Atlassian](https://www.atlassian.com/software/opsgenie/migration)) | If you are moving, note that Revati has no Opsgenie importer |
 
 Revati does **not** match these products on: phone-call paging out of the box (SMS and voice need your own provider), mobile apps with rich push, status pages, post-incident reviews, SSO breadth, or integrations catalogue size.
 
@@ -71,7 +71,7 @@ Revati does **not** match these products on: phone-call paging out of the box (S
 
 | Product | Strength | Gap relative to Revati | Revati's position |
 |---------|----------|-----------------------|------------------|
-| [Temporal](https://temporal.io/), [Inngest](https://www.inngest.com/), [Restate](https://restate.dev/) | Durable code, with human-in-the-loop primitives being added | A framework you program; notify, acknowledge, act and verify are yours to build | Revati is the packaged loop with a console. If you need arbitrary workflows, use one of these; Revati does not run user code |
+| [Temporal](https://temporal.io/), [Inngest](https://www.inngest.com/), [Restate](https://restate.dev/) | Durable code, including waiting for a person's approval ([Temporal](https://docs.temporal.io/ai-cookbook/human-in-the-loop-python), [Restate](https://docs.restate.dev/ai/patterns/human-in-the-loop)) | A framework you program; notification, escalation and proof of effect are yours to build | Revati is the packaged loop with a console. If you need arbitrary workflows, use one of these; Revati does not run user code |
 
 ## AWS IoT Events
 
@@ -79,7 +79,7 @@ AWS ended support for AWS IoT Events on 20 May 2026 and stopped taking new custo
 
 ## Agent approval gates
 
-Practitioner guidance on approving agent actions agrees on a few points: gate before the side effect, make the action idempotent, show the impact, and avoid rubber-stamping (these are blog posts, not standards). Revati's version: an agent key can only propose; approval tiers (`auto`, `single`, `dual`) per policy; a dry-run preview of affected targets and whether rollback exists. Sampled review of auto-approved actions is **planned, not built** ([APPROVALS.md](APPROVALS.md)). Revati does not rate the risk of an agent's request for you; the tier is whatever the policy says.
+Practitioner guidance on approving agent actions agrees on a few points: gate before the side effect, make the action idempotent, show the impact, and avoid rubber-stamping (these are blog posts, not standards). Revati's version: an agent key can only propose; approval tiers (`auto`, `single`, `dual`) per policy; a dry-run preview of affected targets and whether rollback exists. A share of automatic approvals can be queued for a person to review ([APPROVALS.md](APPROVALS.md)). Revati does not rate the risk of an agent's request for you; the tier is whatever the policy says.
 
 ## Open-source neighbors
 
@@ -88,9 +88,9 @@ Practitioner guidance on approving agent actions agrees on a few points: gate be
 
 | Neighbor | Gap they leave | Revati fills with | Status |
 |----------|----------------|------------------|--------|
-| [Grafana OnCall](https://github.com/grafana/oncall) | No Act→Verify / controller idempotency | Action Gateway + Idempotency-Key + verify probe | Shipped |
+| [Grafana OnCall](https://github.com/grafana/oncall) (archived) | No Act→Verify / controller idempotency | Action Gateway + Idempotency-Key + verify probe | Shipped |
 | [Alertmanager](https://github.com/prometheus/alertmanager) | No approve→physical act→telemetry verify | Ack + Act + `verification_probe`; **Alertmanager → Accept webhook** | Shipped + [examples/alertmanager-webhook](../examples/alertmanager-webhook) |
-| [Keep](https://github.com/keephq/keep) | Not an edge Action Gateway loop | Edge deploy + [fasaljet-adapter](../examples/fasaljet-adapter); Keep = upstream only | Shipped |
+| [Keep](https://github.com/keephq/keep) | Alert correlation and workflows; [Elastic announced it would acquire Keep](https://www.elastic.co/blog/elastic-and-keep-join-forces) and keep it open source. Not an edge Action Gateway loop | Edge deploy + [fasaljet-adapter](../examples/fasaljet-adapter); Keep = upstream only | Shipped |
 | [ntfy](https://github.com/binwiederhier/ntfy) / [Apprise](https://github.com/caronc/apprise) | Delivery only | Multi-channel notify + escalate + multi-queue; optional **ntfy provider** (`NTFY_URL`) | Shipped |
 
 ### Durable workflow

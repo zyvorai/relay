@@ -38,9 +38,9 @@
     <nav aria-label="Primary">
       <a href="#overview">Overview</a>
       <a href="#how">How it works</a>
+      <a href="#use-cases">Use cases</a>
       <a href="#features">Features</a>
-      <a href="#quickstart">Quickstart</a>
-      <a href="#licence">Licence</a>
+      <a href="#install">Install</a>
       <a href="https://github.com/zyvorai/zyvor-revati">GitHub</a>
     </nav>
     <button type="button" id="theme-btn" aria-label="Dark mode" aria-pressed="false" hidden><svg width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
@@ -51,14 +51,12 @@
 <section class="hero">
   <p class="eyebrow">Zyvor Revati</p>
   <h1>Never lose<br><span class="grad">an accepted event.</span></h1>
-  <p class="lede">A reliability control plane for the alerts and actions that must not be dropped. It tracks each one until someone owns it and the outcome is checked.</p>
-  <p class="cta"><a class="btn" href="#quickstart">Get started</a><a class="more" href="#how">See how it works</a></p>
-  <ol class="loop">
-    <li>Accept</li><li>Notify</li><li>Acknowledge</li><li>Act</li><li>Verify</li>
-  </ol>
+  <p class="lede">For the alerts and actions that must not be dropped. Revati follows each one until someone owns it and the result is proven.</p>
+  <p class="cta"><a class="btn" href="#install">Install it</a><a class="more" href="#use-cases">See what it is for</a></p>
+  <div class="scroller"><svg class="loopart" viewBox="0 0 1000 230" role="img" aria-label="The Revati loop: accept, notify, acknowledge, act, verify."><defs><linearGradient id="lg" x1="0" x2="1000" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0a84ff"/><stop offset=".55" stop-color="#8e5bea"/><stop offset="1" stop-color="#e2487a"/></linearGradient></defs><path class="rail" d="M90 80H910"/><path class="beam" d="M90 80H910" pathLength="100"/><g class="n n1"><circle cx="90" cy="80" r="30"/><text class="num" x="90" y="87">1</text><text class="lbl" x="90" y="138">Accept</text><text class="sub" x="90" y="160">stored first</text></g><g class="n n2"><circle cx="295" cy="80" r="30"/><text class="num" x="295" y="87">2</text><text class="lbl" x="295" y="138">Notify</text><text class="sub" x="295" y="160">retried</text></g><g class="n n3"><circle cx="500" cy="80" r="30"/><text class="num" x="500" y="87">3</text><text class="lbl" x="500" y="138">Acknowledge</text><text class="sub" x="500" y="160">escalates</text></g><g class="n n4"><circle cx="705" cy="80" r="30"/><text class="num" x="705" y="87">4</text><text class="lbl" x="705" y="138">Act</text><text class="sub" x="705" y="160">one key</text></g><g class="n n5"><circle cx="910" cy="80" r="30"/><text class="num" x="910" y="87">5</text><text class="lbl" x="910" y="138">Verify</text><text class="sub" x="910" y="160">proven</text></g></svg></div>
   <figure class="shot">
-    <picture class="on-light"><source type="image/webp" srcset="assets/console-light-720.webp 720w, assets/console-light.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-light.webp" width="1440" height="810" loading="lazy" alt="Revati console event list: events shown as notifying, acknowledged, verifying and verified, each with a progress line."></picture>
-    <picture class="on-dark"><source type="image/webp" srcset="assets/console-dark-720.webp 720w, assets/console-dark.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-dark.webp" width="1440" height="810" loading="lazy" alt="Revati console event list in dark mode: events shown as escalated, acknowledged, rolled back and verified."></picture>
+    <picture class="on-light"><source type="image/webp" srcset="assets/console-light-720.webp 720w, assets/console-light.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-light.webp" width="1440" height="810" loading="lazy" alt="Revati console event list: events shown as acknowledged, verified, notifying and escalated, each with a progress line."></picture>
+    <picture class="on-dark"><source type="image/webp" srcset="assets/console-dark-720.webp 720w, assets/console-dark.webp 1440w" sizes="(min-width: 1064px) 1024px, 94vw"><img src="assets/console-dark.webp" width="1440" height="810" loading="lazy" alt="Revati console event list in dark mode: the same list on a dark background."></picture>
   </figure>
   <p class="caption">The operator console, running locally with made-up data.</p>
 </section>
@@ -66,20 +64,25 @@
 <section class="alt" id="overview" aria-labelledby="overview-h">
   <div class="wrap">
     <h2 id="overview-h" class="reveal">Sent is not the same as done.</h2>
-    <p class="lede reveal">A message can be delivered and still be ignored. A command can return success and still change nothing. Revati keeps the loop open past both.</p>
+    <p class="lede reveal">A message can be delivered and ignored. A command can return success and change nothing. Revati is a server you run that keeps the loop open past both.</p>
     <div class="grid">
-      <article class="card reveal"><h3>Durable</h3><p>An event is stored, with its first job and audit entry, before Revati answers. Build with PostgreSQL support to keep it across restarts.</p></article>
-      <article class="card reveal"><h3>Acknowledged</h3><p>If nobody acknowledges in time, Revati follows the policy's escalation steps and marks the event escalated when they run out.</p></article>
-      <article class="card reveal"><h3>Idempotent</h3><p>A repeated idempotency key returns the original event. Actions carry a key that the Action Gateway records, so a retry gets the first result back.</p></article>
-      <article class="card reveal"><h3>Verified</h3><p>Where a policy asks for verification, an action is not called successful until the evidence says so.</p></article>
+      <article class="card big reveal"><h3>Durable</h3><p>The event, its first job and an audit entry are stored before Revati answers. Use PostgreSQL to keep them across restarts.</p></article>
+      <article class="card big reveal"><h3>Acknowledged</h3><p>No answer in time? Revati follows the policy’s escalation steps and records when they run out.</p></article>
+      <article class="card big reveal"><h3>Idempotent</h3><p>The same key returns the same event. Actions carry a key, so a retry does not run twice.</p></article>
+      <article class="card big reveal"><h3>Verified</h3><p>Where a policy asks for proof, an action is not called successful until the evidence agrees.</p></article>
+    </div>
+    <div class="grid fit">
+      <article class="card reveal"><h3>Use it when</h3><ul><li>A missed alert costs money or safety.</li><li>Someone must approve before equipment moves.</li><li>You need proof of what happened, and by whom.</li><li>It has to run on your own hardware.</li></ul></article>
+      <article class="card reveal"><h3>Look elsewhere when</h3><ul><li>You only need to send notifications.</li><li>You want a hosted paging service with phone calls built in.</li><li>You want general workflow code.</li><li>You need exactly-once delivery to people or radios. No one can promise that.</li></ul></article>
     </div>
   </div>
 </section>
 
 <section id="how" aria-labelledby="how-h">
-  <div class="narrow">
+  <div class="narrow how">
     <h2 id="how-h" class="reveal">How it works.</h2>
     <p class="lede reveal">A policy, matched on event type and severity, decides who is told, how long to wait, who approves and what counts as proof.</p>
+    <div class="scroller"><svg class="arch reveal" viewBox="0 0 1000 420" role="img" aria-label="Architecture: your systems, alert tools, AI agents and edge sites send events to Revati, which stores them, pages people and calls your action target, then checks telemetry."><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="head" d="M0 0L8 4L0 8z"/></marker></defs><rect class="box" x="10" y="20" width="220" height="70" rx="16"/><text class="lbl" x="120" y="52">Your systems</text><text class="sub" x="120" y="75">HTTP and SDKs</text><rect class="box" x="10" y="120" width="220" height="70" rx="16"/><text class="lbl" x="120" y="152">Alert tools</text><text class="sub" x="120" y="175">Alertmanager, Grafana</text><rect class="box" x="10" y="220" width="220" height="70" rx="16"/><text class="lbl" x="120" y="252">AI agents</text><text class="sub" x="120" y="275">propose only</text><rect class="box" x="10" y="320" width="220" height="70" rx="16"/><text class="lbl" x="120" y="352">Edge sites</text><text class="sub" x="120" y="375">offline spool</text><path class="wire" d="M230 55C300 55 300 205 368 205" marker-end="url(#ah)"/><path class="wire" d="M230 155C300 155 300 205 368 205" marker-end="url(#ah)"/><path class="wire" d="M230 255C300 255 300 205 368 205" marker-end="url(#ah)"/><path class="wire" d="M230 355C300 355 300 205 368 205" marker-end="url(#ah)"/><rect class="core" x="370" y="110" width="260" height="190" rx="16"/><text class="lbl" x="500" y="202">Revati</text><text class="sub" x="500" y="225">API, console, workers</text><rect class="box" x="770" y="20" width="220" height="80" rx="16"/><text class="lbl" x="880" y="57">People</text><text class="sub" x="880" y="80">page, approve</text><rect class="box" x="770" y="170" width="220" height="80" rx="16"/><text class="lbl" x="880" y="207">Action target</text><text class="sub" x="880" y="230">your adapter</text><rect class="box" x="770" y="320" width="220" height="80" rx="16"/><text class="lbl" x="880" y="357">Telemetry</text><text class="sub" x="880" y="380">proof</text><path class="wire" d="M630 150C700 150 700 60 768 60" marker-end="url(#ah)"/><path class="wire" d="M630 210H768" marker-end="url(#ah)"/><path class="wire" d="M630 270C700 270 700 360 768 360" marker-end="url(#ah)"/></svg></div>
     <ol class="flow">
       <li class="reveal"><h3>Accept</h3><p>Your systems, Alertmanager or Grafana send an event over HTTP. Revati writes the event, a job and an audit entry to the store, then replies.</p></li>
       <li class="reveal"><h3>Notify</h3><p>Worker pools lease durable jobs and send through each channel in the policy. Failed jobs retry with backoff.</p><span class="off">Retries exhausted: the job goes to the dead-letter queue, where you can replay or resolve it.</span></li>
@@ -91,12 +94,20 @@
   </div>
 </section>
 
-<section class="alt" id="features" aria-labelledby="features-h">
+<section class="alt" id="use-cases" aria-labelledby="cases-h">
+  <div class="wrap">
+    <h2 id="cases-h" class="reveal">What people use it for.</h2>
+    <p class="lede reveal">Each one is a script you can run against the quickstart.</p>
+    <div class="grid three"><article class="card reveal"><h3>Pumps and irrigation</h3><p>A critical reading asks for an action. A person approves, it runs once, and it counts only when the effect is checked.</p><p class="run"><a class="more" href="https://github.com/zyvorai/zyvor-revati/blob/main/examples/use-cases/01-pump.sh"><code>01-pump.sh</code></a></p></article><article class="card reveal"><h3>Remote sites</h3><p>The link drops. A small agent keeps events on disk and forwards each one once when it returns.</p><p class="run"><a class="more" href="https://github.com/zyvorai/zyvor-revati/blob/main/examples/use-cases/02-offline-site.sh"><code>02-offline-site.sh</code></a></p></article><article class="card reveal"><h3>Server alerts</h3><p>Point Alertmanager or Grafana at Revati. It keeps paging until someone owns the alert.</p><p class="run"><a class="more" href="https://github.com/zyvorai/zyvor-revati/blob/main/examples/use-cases/03-alertmanager.sh"><code>03-alertmanager.sh</code></a></p></article><article class="card reveal"><h3>AI agents</h3><p>Let an assistant propose an action. It can never approve one, including its own.</p><p class="run"><a class="more" href="https://github.com/zyvorai/zyvor-revati/blob/main/examples/use-cases/04-ai-agent.sh"><code>04-ai-agent.sh</code></a></p></article><article class="card reveal"><h3>Leaving AWS IoT Events</h3><p>Translate detector models into policies, with a report of what needs your review.</p><p class="run"><a class="more" href="https://github.com/zyvorai/zyvor-revati/blob/main/examples/use-cases/05-aws-iot-events.sh"><code>05-aws-iot-events.sh</code></a></p></article></div>
+  </div>
+</section>
+
+<section id="features" aria-labelledby="features-h">
   <div class="wrap">
     <h2 id="features-h" class="reveal">What is in the box.</h2>
     <dl class="parts reveal">
       <div><dt>Channels</dt><dd>Push, SMS, email, WhatsApp, Slack, Teams, ntfy and webhooks. The demo mode uses mocks.</dd></div>
-      <div><dt>On call</dt><dd>Contacts, teams, rotation schedules and overrides.</dd></div>
+      <div><dt>On call</dt><dd>Contacts, teams, rotations, overrides, quiet hours and a calendar feed.</dd></div><div><dt>Policies</dt><dd>Match a type, a prefix such as <code>pump.*</code>, or everything.</dd></div><div><dt>Review</dt><dd>Queue a share of automatic approvals for a person to check.</dd></div>
       <div><dt>Noise control</dt><dd>Silences, maintenance windows, grouping and inhibition rules.</dd></div>
       <div><dt>Reply to acknowledge</dt><dd>From a notification link or an SMS reply. These cannot approve an action.</dd></div>
       <div><dt>Operator console</dt><dd>A web console that builds into the Go binary.</dd></div>
@@ -111,21 +122,29 @@
   </div>
 </section>
 
-<section id="quickstart" aria-labelledby="quickstart-h">
+<section class="alt" id="install" aria-labelledby="install-h">
   <div class="narrow">
-    <h2 id="quickstart-h" class="reveal">Quickstart.</h2>
-    <p class="lede reveal">Run it on your own machine with an in-memory store. You need Git and Go.</p>
-    <div class="step reveal"><p>1. Clone and start Revati. The tenant name is required.</p>
+    <h2 id="install-h" class="reveal">Install it.</h2>
+    <p class="lede reveal">Try it on your machine first, then put it on Kubernetes.</p>
+    <div class="step reveal" id="quickstart"><h3>Try it</h3><p>You need Git and Go. Nothing is kept after a restart.</p>
 <pre tabindex="0"><code>git clone https://github.com/zyvorai/zyvor-revati
-cd revati/backend
-REVATI_TENANT=demo go run ./cmd/revati</code></pre></div>
-    <div class="step reveal"><p>2. In a second terminal, check that it is ready.</p>
-<pre tabindex="0"><code>curl http://localhost:8080/readyz</code></pre></div>
-    <p class="note reveal">This is a trial setup with demo sign-in enabled and nothing kept after a restart. Read the <a href="https://github.com/zyvorai/zyvor-revati/blob/main/docs/DEPLOYMENT.md">deployment guide</a> before real use, and the <a href="https://github.com/zyvorai/zyvor-revati#readme">README</a> to sign in and build the console.</p>
+cd zyvor-revati/backend
+REVATI_TENANT=demo go run ./cmd/revati</code></pre>
+<p>In a second terminal, run every use case. It ends with “all use cases passed”.</p>
+<pre tabindex="0"><code>cd zyvor-revati
+./examples/use-cases/run-all.sh</code></pre></div>
+    <div class="step reveal"><h3>Kubernetes</h3><p>You need kubectl, Docker and a cluster. This builds two images; push them to your registry or import them into the node.</p>
+<p>First set the signing key, as the <a href="https://github.com/zyvorai/zyvor-revati/blob/main/docs/DEPLOYMENT.md">deployment guide</a> shows. Then:</p>
+<pre tabindex="0"><code>./scripts/deploy-k8s.sh build
+docker build -f backend/Dockerfile.gateway -t zyvor-action-gateway:1.0.0 backend
+OVERLAY=edge ./scripts/deploy-k8s.sh apply</code></pre>
+<p>Check it. This also ends with PASS.</p>
+<pre tabindex="0"><code>BASE=http://NODE:30808 ./scripts/smoke.sh</code></pre></div>
+    <p class="note reveal">The quickstart and these settings use demo sign-in. Read the <a href="https://github.com/zyvorai/zyvor-revati/blob/main/docs/DEPLOYMENT.md">deployment guide</a> before real use; it also covers Docker Compose, a single VM and Helm.</p>
   </div>
 </section>
 
-<section class="alt" id="licence" aria-labelledby="licence-h">
+<section id="licence" aria-labelledby="licence-h">
   <div class="narrow">
     <h2 id="licence-h" class="reveal">Zyvor Production Licence v2.0.</h2>
     <p class="lede reveal">The source is licensed under the <a href="https://github.com/zyvorai/zyvor-revati/blob/main/LICENSE">Zyvor Production Licence v2.0</a>. Production use needs a paid order. Releases published earlier under Apache-2.0 keep that licence.</p>
