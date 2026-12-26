@@ -137,7 +137,6 @@ Practitioner guidance on approving agent actions agrees on a few points: gate be
 | Paging tools don’t feed Relay | [examples/alertmanager-webhook](../examples/alertmanager-webhook) |
 | Ops blind after PoV | Prometheus rules + `relay_jobs_pending` |
 | Staging controller | [examples/fasaljet-adapter](../examples/fasaljet-adapter) |
-| Honest release posture | [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) |
 
 ## Still open (not claimed)
 
@@ -149,9 +148,9 @@ See also the **Planned** rows above.
 | HA Postgres / Patroni | Optional [k8s/ha/](../k8s/ha/); default edge = single PVC |
 | Per-process rate limiting is not shared across replicas | Fix before advertising multi-replica HA |
 | Contractual 99.99% SLO | Explicitly out — ops targets only: [OPERATIONAL_SLO.md](OPERATIONAL_SLO.md) |
-| Chaos E8–E10 multi-node k3s | [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) follow-up |
+| Chaos E8–E10 multi-node k3s | Follow-up |
 
-OIDC browser redirect (Expo web) — PKCE + `/v1/auth/oidc/callback` when `RELAY_OIDC_REDIRECT_URI` is set (native still uses paste-token) — **shipped**, not open; see [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).
+OIDC browser redirect (Expo web) — PKCE + `/v1/auth/oidc/callback` when `RELAY_OIDC_REDIRECT_URI` is set (native still uses paste-token) — **shipped**, not open.
 
 ## When to use Relay vs glue
 
@@ -159,4 +158,4 @@ OIDC browser redirect (Expo web) — PKCE + `/v1/auth/oidc/callback` when `RELAY
 - **Use neighbors** when you only need paging, generic workflows, or device twins without the full three-never loop.
 - **Compose**: Alertmanager/OnCall → webhook → Relay Accept → … → Action Gateway → telemetry probe.
 
-Related: [ARCHITECTURE.md](ARCHITECTURE.md) · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · [brand/](brand/)
+Related: [ARCHITECTURE.md](ARCHITECTURE.md) · [brand/](brand/)

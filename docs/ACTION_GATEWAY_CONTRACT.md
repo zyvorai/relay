@@ -2,7 +2,7 @@
 
 Relay executes critical actions by HTTP POST to a configured Action Gateway / controller adapter.
 
-**Product:** Zyvor Relay · [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · Stub: [examples/fasaljet-adapter](../examples/fasaljet-adapter)
+**Product:** Zyvor Relay · Stub: [examples/fasaljet-adapter](../examples/fasaljet-adapter)
 
 ## Request
 

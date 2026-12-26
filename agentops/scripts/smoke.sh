@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # Smoke test for a running AgentOps instance.
 # Usage: API_TOKEN=... BASE=http://host:port ./scripts/smoke.sh
 set -euo pipefail

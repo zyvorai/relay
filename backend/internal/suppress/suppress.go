@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Package suppress decides whether an event should page anyone: whether a silence or maintenance
 // window covers it, whether it is a repeat of an event that already paged, or whether a related

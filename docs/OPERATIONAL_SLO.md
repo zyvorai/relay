@@ -41,4 +41,3 @@ These are **ops goals** for capacity and alerting — not contractual SLOs.
 - 99.99% availability in customer contracts  
 
 HA Postgres example (site-level): [k8s/ha/](../k8s/ha/).  
-Release honesty: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md).

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Live proof of alert noise control with the real relay binary: repeats are folded under the first
 # event, a silence mutes paging (and stops when expired), a related open event inhibits others, muted

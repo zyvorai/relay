@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Fabric-style Apple Store chapter login: white hero → parchment credentials.
 // Web-only — imported only by LoginScreen.web.js.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Browser e2e for the operator console: builds the console + relay, starts an
 # in-memory relay that serves the console, and drives it with Playwright.

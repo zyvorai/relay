@@ -12,7 +12,7 @@
   <a href="#quickstart">Quickstart</a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="docs/README.md">Documentation</a> ·
-  <a href="LICENSE">Apache-2.0</a>
+  <a href="LICENSE">Zyvor Production Licence v2.0</a>
 </p>
 
 <p align="center">
@@ -134,4 +134,4 @@ make site-test && make site      # website
 
 ## Licence
 
-[Apache License 2.0](LICENSE). Copyright 2026 Zyvor AI Labs. Commercial support is described in [docs/SUBSCRIPTION-MODEL.md](docs/SUBSCRIPTION-MODEL.md).
+[Zyvor Production Licence v2.0](LICENSE). Copyright 2026 Zyvor AI Labs Private Limited. Production use needs a paid order. Releases published earlier under Apache-2.0 keep that licence. Commercial support is described in [docs/SUBSCRIPTION-MODEL.md](docs/SUBSCRIPTION-MODEL.md).

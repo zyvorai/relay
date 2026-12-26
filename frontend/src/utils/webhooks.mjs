@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Pure helpers for Settings → Webhooks. No React, no DOM; unit tested in tests/webhooks.test.mjs.
 // The checks mirror the server's (the server is the authority and re-validates everything).

@@ -1,11 +1,10 @@
 # Deployment guide — Zyvor Relay (on-prem & edge)
 
-**Product:** Zyvor Relay · **Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · [NAMING.md](NAMING.md)
+**Product:** Zyvor Relay · **Repo:** [zyvorai/relay](https://github.com/zyvorai/relay)
 
 Primary paths: **local**, **edge VM (SSH)**, **Docker Compose**, **k3s full stack (Postgres + gateway + Relay)**.  
 GCP/GKE is optional only — [../infra/gcp/README.md](../infra/gcp/README.md).
 
-Strategy: [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md).
 
 Every port below (`8443`, `30808`, `8090`, `5432`, `8081`) is a default, not a
 fixed value — the canonical list lives in
@@ -44,7 +43,7 @@ make deploy-remote H=192.168.1.50 U=operator
 ./scripts/deploy-remote.sh 192.168.1.50 operator --verify-only
 ```
 
-- Installs under `~/.deployments/zyvor-relay-enterprise` (legacy path name; see [NAMING.md](NAMING.md)), or `$DEPLOY_DIR` if set. **Each deploy is single-instance per directory**: every run kills any relay process already using that directory's `bin/relay` path before starting the new one, regardless of port. Two configs meant to run concurrently on the same host (e.g. a memory-store demo and an OIDC/Postgres posture) need distinct `DEPLOY_DIR`s — otherwise redeploying one silently kills the other:
+- Installs under `~/.deployments/zyvor-relay-enterprise` (legacy path name), or `$DEPLOY_DIR` if set. **Each deploy is single-instance per directory**: every run kills any relay process already using that directory's `bin/relay` path before starting the new one, regardless of port. Two configs meant to run concurrently on the same host (e.g. a memory-store demo and an OIDC/Postgres posture) need distinct `DEPLOY_DIR`s — otherwise redeploying one silently kills the other:
   ```bash
   DEPLOY_DIR=/home/operator/.deployments/zyvor-relay-demo \
     RELAY_PORT=8443 ./scripts/deploy-remote.sh <host> operator --quick --build-local
@@ -52,7 +51,7 @@ make deploy-remote H=192.168.1.50 U=operator
 - **Builds and embeds the operator console first** — `deploy-remote.sh` runs `scripts/build-webui.sh`
   (Expo web export into `backend/internal/webui/dist/`) before syncing, so the deployed binary serves
   the full web console at `/`, not just the JSON API. Run `scripts/build-webui.sh` manually if you need
-  to refresh the embedded console without a full redeploy. Visual tokens: [UX.md](UX.md).
+  to refresh the embedded console without a full redeploy.
 - Starts Relay on `:8443` (memory store by default)
 - **HTTPS only** — remote deploy always terminates TLS with a self-signed cert
   (`RELAY_TLS_CERT`/`RELAY_TLS_KEY`, see `backend/cmd/relay/main.go`), no reverse proxy.
@@ -123,7 +122,7 @@ RELAY_PROFILE=prod \
 
 TLS Ingress example: [k8s/ingress-tls.example.yaml](../k8s/ingress-tls.example.yaml).  
 Alerts: [k8s/prometheus-rules.yaml](../k8s/prometheus-rules.yaml).  
-Release posture: [CUSTOMER_RELEASE.md](CUSTOMER_RELEASE.md) · full P0/P1 checklist: [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) · template: [config/customer.env.example](../config/customer.env.example).
+full P0/P1 checklist: [CUSTOMER_DEPLOY.md](CUSTOMER_DEPLOY.md) · template: [config/customer.env.example](../config/customer.env.example).
 
 ### OIDC (production IdP — required by prod gate)
 

@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // relay-agent is the edge spool: it sits next to devices and PLCs, stores every event on local
 // disk before acknowledging it, and forwards it to the central Relay whenever the link is up,

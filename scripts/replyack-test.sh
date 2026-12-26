@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Live proof of reply-to-acknowledge with the real relay binary. Tokens and Twilio signatures are
 # produced here in Python from the documented algorithms, not by Go code, so this also shows the

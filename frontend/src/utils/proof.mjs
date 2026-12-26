@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Pure builder for the event page's "Proof of effect" card: one chain from approval to
 // action to verification evidence to rollback. No React, no DOM — unit tested in tests/proof.test.mjs.

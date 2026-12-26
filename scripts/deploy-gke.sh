@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # Deprecated alias — use scripts/deploy-k8s.sh for on-prem Kubernetes.
 # GCP Artifact Registry push remains available as: $0 build-push (optional cloud only).
 set -euo pipefail
@@ -36,7 +36,6 @@ Optional GCP only:
 
   GCP_PROJECT_ID=… $0 build-push
 
-See docs/ON_PREM_EDGE_PLAN.md
 EOF
     exit 1
     ;;

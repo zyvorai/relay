@@ -51,6 +51,6 @@ Use after manual confirmation that the farm state is correct and no further Rela
 
 ## Evidence
 
-Note correlation IDs on the site [RELIABILITY_EVIDENCE_TEMPLATE.md](../RELIABILITY_EVIDENCE_TEMPLATE.md) when drilling Week-3 pilot.
+Note correlation IDs when drilling Week-3 pilot.
 
 Related: [CUSTOMER_DEPLOY.md](../CUSTOMER_DEPLOY.md) · [OPERATIONAL_SLO.md](../OPERATIONAL_SLO.md)

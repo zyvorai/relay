@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // relay-mcp is a Model Context Protocol server that lets an AI agent propose events to Zyvor
 // Relay and watch what happens to them, without any way to approve or run an action.

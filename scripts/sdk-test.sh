@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Proves the Go, TypeScript and Python SDKs against a real Relay: accept (and the duplicate on a
 # repeated key), read, ack, a refused replay, a rejected token, and a webhook message that the server

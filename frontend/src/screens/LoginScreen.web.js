@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';

@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Pure helpers for the Events / DLQ / Actions screens: filtering, sorting,
 // export and selection. No React, no DOM — unit tested in tests/events.test.mjs.

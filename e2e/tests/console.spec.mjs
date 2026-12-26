@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import { createHmac } from 'node:crypto';

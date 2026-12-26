@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Package ingest translates the webhook payloads of other alerting systems into Relay events,
 // so Prometheus Alertmanager and Grafana can point straight at Relay with no adapter process.

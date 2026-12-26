@@ -1,5 +1,5 @@
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 """Zyvor Relay client. Standard library only (Python 3.10+).
 
     from zyvor_relay import Relay

@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Package insights turns a window of events into the numbers an operator reports on: how fast
 // people respond, how often the outcome is proven, and where it goes wrong. It is a pure

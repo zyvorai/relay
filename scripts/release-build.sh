@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Build release artifacts into dist-release/:
 #   relay-<version>-linux-{amd64,arm64}.tar.gz   (relay + action-gateway + relay-agent + relayctl + relay-mcp + migrations + openapi.yaml)

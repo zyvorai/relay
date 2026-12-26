@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Web-only: hand a string to the browser as a file download. Returns false
 // (and does nothing) on native or when the DOM APIs are missing.

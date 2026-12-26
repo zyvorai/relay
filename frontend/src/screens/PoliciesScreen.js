@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 import { parseGroupBy } from '../utils/silences.mjs';
 import { formatEscalations, formatTargets, parseEscalations, parseTargets } from '../utils/oncall.mjs';

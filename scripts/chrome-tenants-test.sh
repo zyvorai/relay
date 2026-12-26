@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # L15 — headless Chrome superadmin Tenants-screen regression.
 # Not covered by chrome-ui-test.sh (L13), which only drives demo-user

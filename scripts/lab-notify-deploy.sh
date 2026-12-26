@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Deploy lab notify stack on a remote host: Mailpit (SMTP) + notify catcher (SMS + FCM stub).
 # Usage:

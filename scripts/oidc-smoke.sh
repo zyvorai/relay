@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # OIDC config smoke against a live Relay (no browser).
 # With OIDC env unset: expects enabled=false.
 # With issuer+client configured: expects enabled=true.

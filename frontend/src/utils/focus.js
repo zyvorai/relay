@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Focus helpers for modal surfaces (web only; every function is a safe no-op
 // off-DOM so it can also be unit tested with plain objects).

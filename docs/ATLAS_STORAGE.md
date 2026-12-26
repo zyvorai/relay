@@ -83,7 +83,7 @@ ATLAS_VOLUME_ID=vol_… ATLAS_BUCKET_ID=bkt_… \
   ./scripts/postgres-pvc-backup-example.sh --atlas
 ```
 
-Record RPO/RTO on [RELIABILITY_EVIDENCE_TEMPLATE.md](RELIABILITY_EVIDENCE_TEMPLATE.md).
+Record RPO/RTO in your site records.
 
 ## Ownership / ops
 

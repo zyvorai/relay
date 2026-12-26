@@ -2,7 +2,7 @@
 
 > **Zyvor Relay defaults to on-prem and edge** (SSH binary, Docker Compose, or k3s with a Postgres pod).  
 > Use this directory only if a customer explicitly requires GCP Pub/Sub, FCM, or GKE.  
-> Primary docs: [docs/ON_PREM_EDGE_PLAN.md](../../docs/ON_PREM_EDGE_PLAN.md) · [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
+[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
 
 This Terraform can create Pub/Sub topics, Artifact Registry, optional Cloud SQL, Secret Manager secrets, and a GKE runtime SA with Workload Identity — for optional cloud deployments only.
 

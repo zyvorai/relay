@@ -11,7 +11,7 @@ e2e-ui:
 test-postgres: postgres-up
 	cd backend && go test -tags postgres ./...
 
-# Full local verification suite (L0–L7). See docs/VERIFICATION_SUITE.md
+# Full local verification suite (L0–L7).
 verify:
 	chmod +x scripts/verify-all.sh scripts/smoke.sh scripts/reliability-matrix.sh scripts/ux-api-matrix.sh scripts/fasal-scenarios.sh
 	./scripts/verify-all.sh

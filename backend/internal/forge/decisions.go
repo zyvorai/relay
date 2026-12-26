@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Package forge is a thin HTTP client for Forge Decision Records.
 // AI recommends; a human freezes/attests — Relay never auto-acts from an Open record.

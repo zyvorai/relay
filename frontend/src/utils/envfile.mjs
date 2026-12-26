@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Pure helper for the Settings "effective environment" panel: turn the
 // relay's KEY=value text (GET /v1/settings/env) into rows. No React, no DOM.

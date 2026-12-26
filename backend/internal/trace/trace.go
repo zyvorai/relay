@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Package trace carries W3C Trace Context (the traceparent header) through Relay so one trace id
 // follows an event from the request that created it to the action gateway call, the verification

@@ -1,5 +1,5 @@
 // Copyright 2026 Zyvor AI Labs
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Package retention deletes old, finished events so the store does not grow
 // without bound. It is off unless RELAY_EVENT_RETENTION_DAYS is set.

@@ -8,5 +8,5 @@
 <g stroke="#38383a" stroke-width="3"><path d="M240 454H1040"/></g>
 <g fill="#30d158"><circle cx="240" cy="454" r="10"/><circle cx="440" cy="454" r="10"/><circle cx="640" cy="454" r="10"/><circle cx="840" cy="454" r="10"/><circle cx="1040" cy="454" r="10"/></g>
 <g font-size="24" fill="#a1a1a6"><text x="240" y="500">Accept</text><text x="440" y="500">Notify</text><text x="640" y="500">Acknowledge</text><text x="840" y="500">Act</text><text x="1040" y="500">Verify</text></g>
-<text x="640" y="586" font-size="23" fill="#86868b">Reliability control plane  ·  Apache-2.0  ·  github.com/zyvorai/relay</text>
+<text x="640" y="586" font-size="23" fill="#86868b">Reliability control plane  ·  Zyvor Production Licence v2.0  ·  github.com/zyvorai/relay</text>
 </svg>

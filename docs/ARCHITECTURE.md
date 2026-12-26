@@ -1,6 +1,6 @@
 # Zyvor Relay architecture
 
-**Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · **Module:** `github.com/zyvorai/relay/backend` · [NAMING.md](NAMING.md)
+**Repo:** [zyvorai/relay](https://github.com/zyvorai/relay) · **Module:** `github.com/zyvorai/relay/backend`
 
 ## Reliability contract
 
@@ -91,11 +91,10 @@ Custom JWT auth with per-token revocation (logout invalidates immediately, not a
 
 ## Operator console
 
-React Native / Expo command center — [UX.md](UX.md) (macOS Terminal–style black console, ANSI colors, default dark). Live `/readyz`; SSE `/v1/stream` with poll fallback. The compiled web build is embedded into the Relay binary itself (`backend/internal/webui/`, `go:embed dist/`) and served at `/` — there is no separately hosted frontend to deploy or keep in sync.
+React Native / Expo command center (macOS Terminal–style black console, ANSI colors, default dark). Live `/readyz`; SSE `/v1/stream` with poll fallback. The compiled web build is embedded into the Relay binary itself (`backend/internal/webui/`, `go:embed dist/`) and served at `/` — there is no separately hosted frontend to deploy or keep in sync.
 
 ## Verification
 
-[VERIFICATION_SUITE.md](VERIFICATION_SUITE.md) · [RELIABILITY_EVIDENCE.md](RELIABILITY_EVIDENCE.md) · [ON_PREM_EDGE_PLAN.md](ON_PREM_EDGE_PLAN.md)
 
 | Layer | Proof |
 |-------|--------|
