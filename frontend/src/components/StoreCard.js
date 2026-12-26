@@ -136,25 +136,6 @@ export function EventStoreCard({ event, onPress, width = 280 }) {
   return <StoreCard {...props} onPress={onPress} width={width} />;
 }
 
-export function policyStoreCardProps(policy) {
-  const match = [...(policy.event_types || []), ...(policy.severities || [])].slice(0, 4);
-  return {
-    eyebrow: policy.enabled ? 'ENABLED' : 'DISABLED',
-    eyebrowColor: policy.enabled ? undefined : '#c43c3c',
-    title: policy.name || policy.id,
-    tagline: policy.description || 'Reliability contract',
-    meta: match.length ? match.join(' · ') : 'No match rules',
-  };
-}
-
-export function PolicyStoreCard({ policy, children, style }) {
-  return (
-    <StoreCard {...policyStoreCardProps(policy)} style={[{ minHeight: 200 }, style]}>
-      {children}
-    </StoreCard>
-  );
-}
-
 export function dlqStoreCardProps(job) {
   return {
     eyebrow: 'FAILED',

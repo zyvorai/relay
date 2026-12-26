@@ -104,6 +104,7 @@ test('actions: the executed action is listed and links to its event', async ({ p
 test('settings: the effective environment is shown and never includes secrets', async ({ page }) => {
   await signIn(page);
   await goTo(page, 'Settings');
+  await page.getByRole('button', { name: 'Effective environment', exact: true }).click();
   await page.getByRole('button', { name: 'Show environment' }).click();
   const env = page.getByLabel('Effective environment variables');
   await expect(env).toContainText('REVATI_STORAGE=memory');
@@ -116,6 +117,7 @@ test('settings: the effective environment is shown and never includes secrets', 
 test('settings: create an API key, use it, then revoke it', async ({ page, request }) => {
   await signIn(page);
   await goTo(page, 'Settings');
+  await page.getByRole('button', { name: 'API keys', exact: true }).click();
   await page.getByLabel('KEY NAME', { exact: true }).fill('e2e-gateway');
   await page.getByRole('radio', { name: 'Viewer' }).click();
   await page.getByRole('button', { name: 'Create API key' }).click();
@@ -148,6 +150,7 @@ test('policies: a payload schema rejects bad events and accepts good ones', asyn
   await page.getByRole('button', { name: '+ New policy' }).click();
   await page.getByLabel('NAME', { exact: true }).fill('E2E schema policy');
   await page.getByLabel('EVENT TYPES (comma-separated)', { exact: true }).fill('e2e.schema.test');
+  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
   const schema = page.getByLabel(/PAYLOAD SCHEMA/);
 
   // Broken JSON is caught in the form and nothing is saved.
@@ -157,6 +160,7 @@ test('policies: a payload schema rejects bad events and accepts good ones', asyn
 
   await schema.fill('{"type":"object","required":["zone"],"properties":{"zone":{"type":"string"}}}');
   await page.getByRole('button', { name: 'Save policy' }).click();
+  await page.getByRole('button', { name: 'E2E schema policy', exact: true }).click();
   await expect(page.getByText('payload schema', { exact: true })).toBeVisible();
 
   // The revati now enforces it.
@@ -210,6 +214,7 @@ test('policies: a rollback can be set in the form and shows on the card', async 
   await page.getByRole('button', { name: '+ New policy' }).click();
   await page.getByLabel('NAME', { exact: true }).fill('E2E rollback policy');
   await page.getByLabel('EVENT TYPES (comma-separated)', { exact: true }).fill('e2e.rollback.test');
+  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
   // A target without a command is refused with an explanation, nothing is saved.
   await page.getByLabel(/ROLLBACK TARGET/).fill('farm-controller');
   await page.getByRole('button', { name: 'Save policy' }).click();
@@ -226,6 +231,7 @@ test('policies: a rollback can be set in the form and shows on the card', async 
 
   await deadline.fill('90');
   await page.getByRole('button', { name: 'Save policy' }).click();
+  await page.getByRole('button', { name: 'E2E rollback policy', exact: true }).click();
   await expect(page.getByText('rollback: irrigation.stop')).toBeVisible();
   await expect(page.getByText('verify within 1m 30s')).toBeVisible();
 });
@@ -278,6 +284,7 @@ test('approval tiers: auto is refused for critical events and a dual approval ne
   await expect(page.getByRole('alert').filter({ hasText: 'not allowed for critical' })).toBeVisible();
   await page.getByLabel('SEVERITIES (comma-separated)', { exact: true }).fill('info, medium');
   await page.getByRole('button', { name: 'Save policy' }).click();
+  await page.getByRole('button', { name: 'E2E auto policy', exact: true }).click();
   await expect(page.getByText('approval: auto')).toBeVisible();
 
   // --- dual approval: two different people ---
@@ -377,6 +384,7 @@ test('settings: create a webhook, send a test, and see the signed delivery', asy
   try {
     await signIn(page);
     await goTo(page, 'Settings');
+    await page.getByRole('button', { name: 'Webhooks', exact: true }).click();
     await page.getByLabel('NAME', { exact: true }).fill('e2e-receiver');
     await page.getByLabel('URL', { exact: true }).fill('not a url');
     await page.getByRole('button', { name: 'Create webhook' }).click();
