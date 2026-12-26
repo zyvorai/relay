@@ -41,7 +41,7 @@ You need Git, Go 1.27, Node.js and `curl`. This starts a throwaway instance: dem
 
 ```bash
 git clone https://github.com/zyvorai/zyvor-revati
-cd revati
+cd zyvor-revati
 
 # Build the web console into the binary (skip this to run the API only)
 (cd frontend && npm ci)

@@ -195,7 +195,7 @@ docker compose --profile postgres up -d --build postgres revati-postgres
 docker compose --profile gateway up -d --build action-gateway
 ```
 
-Compose mounts migrations `001`–`004` into Postgres init.  
+Compose mounts the files in `backend/migrations/` into Postgres init, which runs them on an empty database only.  
 Point Revati at the gateway with:
 
 `REVATI_ACTION_TARGETS=farm-controller=http://action-gateway:8090/v1/actions`
@@ -222,8 +222,34 @@ make deploy-edge-k8s H=<ephemeral-ip> U=operator
 Manual / overlay apply (advanced):
 
 ```bash
-kubectl apply -k k8s/overlays/edge
-# or scripts/deploy-k8s.sh validate|build|apply for image-based clusters
+export REVATI_JWT_SECRET=$(openssl rand -hex 32)
+./scripts/deploy-k8s.sh build                 # zyvor-revati:1.0.0
+docker build -f backend/Dockerfile.gateway -t zyvor-action-gateway:1.0.0 backend
+# Push both to your registry, or import them into each node, for example on k3s:
+docker save zyvor-revati:1.0.0 zyvor-action-gateway:1.0.0 | sudo k3s ctr -n k8s.io images import -
+OVERLAY=edge ./scripts/deploy-k8s.sh apply    # one replica, NodePort 30808
+```
+
+Check it works:
+
+```bash
+kubectl -n zyvor-revati rollout status deploy/revati
+BASE=http://NODE_IP:30808 ./scripts/smoke.sh     # ends with PASS
+```
+
+The `revati` pod may restart a few times while Postgres starts for the first time.
+
+### Helm
+
+The chart installs the Revati server only. It expects Postgres, the Secret
+`revati-secrets` and the ConfigMap `revati-config` to exist in the namespace
+(start from `k8s/secret.yaml`, `k8s/configmap.yaml` and `k8s/postgres.yaml`,
+with your own values).
+
+```bash
+helm upgrade --install revati deploy/helm/zyvor-revati -n zyvor-revati \
+  --set image.repository=REGISTRY/zyvor-revati --set image.tag=1.0.0
+kubectl -n zyvor-revati rollout status deploy/revati
 ```
 
 Manifests of note:
@@ -232,7 +258,7 @@ Manifests of note:
 - `k8s/action-gateway.yaml` — gateway Deployment + Service  
 - `k8s/secret.yaml` — `DATABASE_URL`, JWT (demo values; replace for production)  
 - `k8s/configmap.yaml` — on-prem defaults, no cloud IDs  
-- `k8s/overlays/edge/` — 1 replica, NodePort 30808, migration ConfigMap  
+- `deploy/k8s-edge/` — 1 replica, NodePort 30808, migration ConfigMap  
 - `k8s/ingress-tls.example.yaml` — Ingress + cert-manager TLS (production)  
 - `k8s/prometheus-rules.yaml` — DLQ / outbox / job / **notify backlog** / action alerts  
 

@@ -3,6 +3,7 @@
 
 FROM gcr.io/distroless/static-debian13:nonroot
 COPY action-gateway /action-gateway
-USER nonroot:nonroot
+# Numeric so Kubernetes can verify runAsNonRoot.
+USER 65532:65532
 EXPOSE 8090
 ENTRYPOINT ["/action-gateway"]

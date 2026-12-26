@@ -7,6 +7,7 @@ COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/fasal-pubsub-gateway .
 FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=build /out/fasal-pubsub-gateway /fasal-pubsub-gateway
-USER nonroot:nonroot
+# Numeric so Kubernetes can verify runAsNonRoot.
+USER 65532:65532
 EXPOSE 7051 7080
 ENTRYPOINT ["/fasal-pubsub-gateway"]
