@@ -1,16 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Zyvor Revati: never lose an accepted event. Accept, notify, acknowledge, act, verify." font-family="-apple-system,'SF Pro Display','Segoe UI','Helvetica Neue',Arial,sans-serif" text-anchor="middle">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-label="Zyvor Revati: never lose an accepted event. Accept, notify, acknowledge, act, verify." font-family="-apple-system,'SF Pro Display','Segoe UI','Helvetica Neue',Arial,sans-serif" text-anchor="middle">
 <style>
-.bg{fill:#f5f5f7}.fg{fill:#1d1d1f}.mut{fill:#6e6e73}.ln{stroke:#d2d2d7;stroke-width:3}.d{fill:#d2d2d7;animation:p 7.5s infinite;transform-box:fill-box;transform-origin:center}
-.d2{animation-delay:1.5s}.d3{animation-delay:3s}.d4{animation-delay:4.5s}.d5{animation-delay:6s}
-@keyframes p{0%,30%,100%{fill:#d2d2d7;transform:scale(1)}6%,18%{fill:#30d158;transform:scale(1.45)}}
-@media(prefers-color-scheme:dark){.bg{fill:#000}.fg{fill:#f5f5f7}.mut{fill:#a1a1a6}.ln{stroke:#38383a}}
-@media(prefers-reduced-motion:reduce){.d{animation:none;fill:#30d158}}
+.bg{fill:#f5f5f7}.fg{fill:#1d1d1f}.mut{fill:#6e6e73}.rail{stroke:#d2d2d7;stroke-width:4}.beam{stroke:url(#g);stroke-width:4;fill:none;stroke-dasharray:720;animation:b 6s cubic-bezier(.4,0,.2,1) infinite}
+.n{fill:#fff;stroke:#d2d2d7;stroke-width:2}
+@keyframes b{0%{stroke-dashoffset:720}70%,100%{stroke-dashoffset:0}}
+@media(prefers-color-scheme:dark){.bg{fill:#000}.fg{fill:#f5f5f7}.mut{fill:#a1a1a6}.rail{stroke:#38383a}.n{fill:#1c1c1e;stroke:#38383a}}
+@media(prefers-reduced-motion:reduce){.beam{animation:none}}
 </style>
 <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="330" x2="870" y1="0" y2="0"><stop offset="0" stop-color="#0a84ff"/><stop offset=".55" stop-color="#8e5bea"/><stop offset="1" stop-color="#e2487a"/></linearGradient></defs>
-<rect class="bg" width="1200" height="320" rx="28"/>
+<rect class="bg" width="1200" height="380" rx="28"/>
 <text class="fg" x="600" y="80" font-size="30" font-weight="600">Zyvor Revati</text>
-<text x="600" y="152" font-size="56" font-weight="700" letter-spacing="-1.5"><tspan class="fg">Never lose </tspan><tspan fill="url(#g)">an accepted event.</tspan></text>
-<path class="ln" d="M240 228H960"/>
-<g><circle class="d" cx="240" cy="228" r="10"/><circle class="d d2" cx="420" cy="228" r="10"/><circle class="d d3" cx="600" cy="228" r="10"/><circle class="d d4" cx="780" cy="228" r="10"/><circle class="d d5" cx="960" cy="228" r="10"/></g>
-<g class="mut" font-size="20"><text x="240" y="272">Accept</text><text x="420" y="272">Notify</text><text x="600" y="272">Acknowledge</text><text x="780" y="272">Act</text><text x="960" y="272">Verify</text></g>
+<text x="600" y="152" font-size="56" font-weight="700" letter-spacing="-1.5"><tspan class="fg">Never lose&#160;</tspan><tspan fill="url(#g)">an accepted event.</tspan></text>
+<path class="rail" d="M240 250H960"/><path class="beam" d="M240 250H960"/>
+<g><circle class="n" cx="240" cy="250" r="30"/><text class="fg" x="240" y="257" font-size="20" font-weight="600">1</text><circle class="n" cx="420" cy="250" r="30"/><text class="fg" x="420" y="257" font-size="20" font-weight="600">2</text><circle class="n" cx="600" cy="250" r="30"/><text class="fg" x="600" y="257" font-size="20" font-weight="600">3</text><circle class="n" cx="780" cy="250" r="30"/><text class="fg" x="780" y="257" font-size="20" font-weight="600">4</text><circle class="n" cx="960" cy="250" r="30"/><text class="fg" x="960" y="257" font-size="20" font-weight="600">5</text></g>
+<g class="fg" font-size="20" font-weight="600"><text x="240" y="320">Accept</text><text x="420" y="320">Notify</text><text x="600" y="320">Acknowledge</text><text x="780" y="320">Act</text><text x="960" y="320">Verify</text></g>
+<g class="mut" font-size="16"><text x="240" y="345">stored first</text><text x="420" y="345">retried</text><text x="600" y="345">escalates</text><text x="780" y="345">one key</text><text x="960" y="345">proven</text></g>
 </svg>

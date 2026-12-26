@@ -35,6 +35,22 @@ Sent is not the same as done. A message can be delivered and still be ignored. A
 
 Revati does not claim exactly-once delivery to people or radios.
 
+## What it is for
+
+Revati is a server you run. Your systems send it events; it pages people, waits for a decision, runs the approved action and checks that it worked.
+
+| Use case | Try it |
+|---|---|
+| Pumps and irrigation: approve, run once, check the effect | [`01-pump.sh`](examples/use-cases/01-pump.sh) |
+| Remote sites with poor links | [`02-offline-site.sh`](examples/use-cases/02-offline-site.sh) |
+| Alertmanager or Grafana alerts that must be owned | [`03-alertmanager.sh`](examples/use-cases/03-alertmanager.sh) |
+| AI agents that may propose but never approve | [`04-ai-agent.sh`](examples/use-cases/04-ai-agent.sh) |
+| Moving off AWS IoT Events | [`05-aws-iot-events.sh`](examples/use-cases/05-aws-iot-events.sh) |
+
+With the quickstart running, `./examples/use-cases/run-all.sh` runs them all.
+
+**Look elsewhere** if you only need to send notifications, want a hosted paging service with phone calls built in, or want general workflow code.
+
 ## Quickstart
 
 You need Git, Go 1.27, Node.js and `curl`. This starts a throwaway instance: demo sign-in is on and everything is held in memory.
