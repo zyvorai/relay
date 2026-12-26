@@ -7,8 +7,10 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"time"
 
 	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/oncall"
 )
 
 // notifyKey is the idempotency key of one notification attempt. It is the original format when
@@ -57,19 +59,38 @@ func (s *Service) notifyTargets(ctx context.Context, e domain.Event, p domain.Po
 	contacts, notes := s.ResolveTargets(ctx, e.TenantID, targets, s.Now())
 	reached := 0
 	var firstErr error
-	for _, c := range contacts {
+	var quiet []domain.Contact
+	send := func(c domain.Contact) {
 		useCh, addr, ok := addressFor(c, ch)
 		if !ok {
 			notes = append(notes, fmt.Sprintf("%s has no address to reach", c.Name))
-			continue
+			return
 		}
 		if err := s.sendTo(ctx, e, p, useCh, phase, step, attempt, addr, c.ID); err != nil {
 			if firstErr == nil {
 				firstErr = fmt.Errorf("%s: %w", c.Name, err)
 			}
-			continue
+			return
 		}
 		reached++
+	}
+	for _, c := range contacts {
+		if e.Severity != "critical" && inQuietHours(c, s.Now()) {
+			quiet = append(quiet, c)
+			continue
+		}
+		send(c)
+	}
+	// Quiet hours never silence a page altogether: with nobody else reached, send it anyway.
+	if reached == 0 && firstErr == nil {
+		for _, c := range quiet {
+			notes = append(notes, fmt.Sprintf("%s is in quiet hours but nobody else could be reached", c.Name))
+			send(c)
+		}
+	} else {
+		for _, c := range quiet {
+			notes = append(notes, fmt.Sprintf("%s not paged: quiet hours", c.Name))
+		}
 	}
 	if len(notes) > 0 {
 		s.audit(ctx, e.TenantID, e.ID, "oncall", "resolved", "system", "Who to notify: "+joinNotes(notes), map[string]any{"channel": ch, "notes": notes, "reached": reached})
@@ -82,6 +103,14 @@ func (s *Service) notifyTargets(ctx context.Context, e domain.Event, p domain.Po
 		return s.sendNotification(ctx, e, p, ch, phase, step, attempt)
 	}
 	return nil
+}
+
+func inQuietHours(c domain.Contact, at time.Time) bool {
+	if c.QuietHours == nil {
+		return false
+	}
+	loc, err := time.LoadLocation(c.QuietHours.Timezone)
+	return err == nil && oncall.WindowActive(c.QuietHours.Window, loc, at)
 }
 
 func joinNotes(n []string) string {
