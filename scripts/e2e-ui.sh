@@ -39,7 +39,7 @@ fi
 
 # Every test signs in from 127.0.0.1; the default 10 logins/min would trip the limiter mid-suite.
 REVATI_LOGIN_RATE_LIMIT=1000 REVATI_TENANT=demo REVATI_DEMO=true REVATI_DEMO_USER=demo REVATI_DEMO_PASSWORD=demo \
-  REVATI_JWT_SECRET=e2e REVATI_STORAGE=memory REVATI_ADDR="127.0.0.1:${E2E_UI_PORT}" \
+  REVATI_JWT_SECRET=e2e-signing-key-for-tests REVATI_STORAGE=memory REVATI_ADDR="127.0.0.1:${E2E_UI_PORT}" \
   REVATI_ACTION_TARGETS='farm-controller=mock://farm-controller' \
   "$WORK/revati" >"$WORK/revati.log" 2>&1 &
 PID=$!

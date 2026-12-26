@@ -37,11 +37,11 @@ Rollback ([ROLLBACK.md](ROLLBACK.md)) and verification ([VERIFICATION.md](VERIFI
 
 **Review impact** on the event page (or `POST /v1/events/{id}/dry-run`) shows what the action would do, what it would touch, whether it can be undone, how success will be verified, and who must approve, before anyone signs off. See [ACTION_GATEWAY_CONTRACT.md](ACTION_GATEWAY_CONTRACT.md#dry-run-preview-before-approval).
 
-## Not built yet
-
-*Sampled review* of auto-approved actions (a fraction flagged for a person to look at afterwards, to catch a tier that is quietly too permissive) is a sensible next step and is not implemented. Storage: migration `015_approvals.sql`.
+Approval tiers are stored by migration `015_approvals.sql`.
 
 ## Sampled review
+
+In the console: set the percentage in the policy form when the tier is automatic, and answer queued reviews at the top of **Actions**.
 
 To spot-check automatic approvals, give the policy the label `review_sample_percent` (1 to 100):
 

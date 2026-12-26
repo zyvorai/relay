@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { zoneOffsetMinutes, zonedToUtc, parseChannels, slug, buildContact, buildTeam, buildRotation, buildOverride, formatWhen } from '../src/utils/oncall.mjs';
+import { zoneOffsetMinutes, zonedToUtc, parseChannels, slug, buildContact, buildTeam, buildRotation, buildOverride, formatWhen, buildQuietHours, contactBody } from '../src/utils/oncall.mjs';
 
 test('zone offsets follow daylight saving', () => {
   assert.equal(zoneOffsetMinutes(Date.parse('2026-10-26T13:00:00Z'), 'America/New_York'), -240); // EDT
@@ -122,4 +122,16 @@ test('the old channel:seconds form still works', () => {
   assert.deepEqual(parseEscalations('sms:300, email:900').steps, [{ channel: 'sms', after_seconds: 300 }, { channel: 'email', after_seconds: 900 }]);
   assert.deepEqual(parseEscalations('').steps, []);
   assert.match(parseEscalations('sms:300>nope/x').error, /should look like/);
+});
+
+test('saving one thing about a person keeps the rest', () => {
+  const c = { name: 'Ann', channels: { sms: '+1' }, enabled: true, quiet_hours: { timezone: 'UTC', from: '22:00', to: '07:00' } };
+  assert.deepEqual(contactBody(c, { enabled: false }).quiet_hours, c.quiet_hours);
+  assert.equal('quiet_hours' in contactBody(c, { quiet_hours: null }), false);
+});
+
+test('quiet hours are checked before saving', () => {
+  assert.ok(buildQuietHours({ from: '25:00', to: '07:00', timezone: 'UTC' }).error);
+  assert.ok(buildQuietHours({ from: '07:00', to: '07:00', timezone: 'UTC' }).error);
+  assert.deepEqual(buildQuietHours({ from: '22:00', to: '07:00', timezone: 'UTC', days: [1] }).quiet_hours, { timezone: 'UTC', from: '22:00', to: '07:00', days: [1] });
 });

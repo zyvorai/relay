@@ -225,6 +225,18 @@ export class RevatiAPI {
   deleteTeam(id) {
     return this.request(`/v1/teams/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
+  calendarLink(id) {
+    return this.request(`/v1/schedules/${encodeURIComponent(id)}/calendar`);
+  }
+
+  reviews(status = '') {
+    return this.request(`/v1/reviews${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+  }
+
+  reviewEvent(id, verdict, note) {
+    return this.request(`/v1/events/${encodeURIComponent(id)}/review`, { method: 'POST', body: JSON.stringify({ verdict, note }) });
+  }
+
   schedules() {
     return this.request('/v1/schedules');
   }
