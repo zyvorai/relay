@@ -5,7 +5,7 @@ import { parseGroupBy } from '../utils/silences.mjs';
 import { formatEscalations, formatTargets, parseEscalations, parseTargets } from '../utils/oncall.mjs';
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S, gridCols, staggerIn } from '../theme';
+import { FONT, S, gridCols, staggerIn, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Empty, Field, Toggle, tagColor } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
@@ -23,7 +23,7 @@ export function PoliciesScreen() {
   const [editing, setEditing] = useState(null);
 
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
         eyebrow="Reliability contracts"
         title="Policies"

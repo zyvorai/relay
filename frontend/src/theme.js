@@ -176,9 +176,13 @@ export const GRID_COLS_DEFAULT = [
   [1700, 3],
   [1000, 2],
 ];
+/** The centred column every page sits in. */
+export const CALM_COLUMN = { width: '100%', maxWidth: 1040, alignSelf: 'center' };
+
+/** At most two across: the column is narrow and cards need room. */
 export function gridCols(width, tiers = GRID_COLS_DEFAULT) {
   for (const [minWidth, cols] of tiers) {
-    if (width > minWidth) return cols;
+    if (width > minWidth) return Math.min(cols, 2);
   }
   return 1;
 }

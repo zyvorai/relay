@@ -4,9 +4,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { FONT, MOTION, S, gridCols, staggerIn } from '../theme';
+import { FONT, MOTION, S, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
-import { EventCard } from '../components/EventCard';
+import { EventRow } from '../components/EventRow';
+import { Panel } from '../components/Calm';
 import { Button, Empty, SkeletonCard } from '../components/UI';
 import { PageHeader } from '../components/PageHeader';
 import { filterEvents } from '../utils/reliability.mjs';
@@ -112,18 +113,12 @@ export function EventsScreen() {
   useEffect(() => {
     setHi(-1);
   }, [eventFilter, q, severity, sort]);
-  const cols = gridCols(width, [
-    [1800, 4],
-    [1200, 3],
-    [760, 2],
-  ]);
-
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
+    <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 100 }}>
       <PageHeader
         eyebrow="Event ledger"
         title="Events"
-        sub={`${shown.length} shown · ${live === 'live' ? 'live stream' : 'polling'} · press / to search, j/k to move`}
+        sub={`${shown.length} shown · ${live === 'live' ? 'live stream' : 'polling'} · press / to search, j or k to move`}
         right={
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Button title={exportingAll ? 'Exporting…' : 'Export all'} icon="download" kind="secondary" compact disabled={exportingAll} onPress={exportAll} />
@@ -137,6 +132,7 @@ export function EventsScreen() {
           flexDirection: 'row',
           flexWrap: 'wrap',
           alignItems: 'center',
+          justifyContent: 'center',
           gap: 10,
           marginBottom: S[4],
         }}
@@ -198,7 +194,7 @@ export function EventsScreen() {
           ))}
         </View>
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginBottom: S[4] }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 14, marginBottom: S[5] }}>
         <ChipGroup
           label="Severity"
           options={[['all', 'Any'], ...SEVERITIES.map((s) => [s, s[0].toUpperCase() + s.slice(1)])]}
@@ -208,30 +204,13 @@ export function EventsScreen() {
         <ChipGroup label="Sort" options={SORTS} value={sort} onChange={setSort} />
       </View>
       {loading && !shown.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <View key={i} style={{ width: `${100 / cols}%`, padding: 6 }}>
-              <SkeletonCard />
-            </View>
-          ))}
-        </View>
+        <SkeletonCard />
       ) : shown.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6 }}>
+        <Panel accessibilityLabel="Event list" style={{ paddingVertical: S[3], paddingHorizontal: S[4] }}>
           {shown.map((e, i) => (
-            <View
-              key={e.id}
-              style={{
-                width: `${100 / cols}%`,
-                padding: 6,
-                ...staggerIn(i),
-              }}
-            >
-              <View style={{ borderRadius: 20, borderWidth: 2, borderColor: i === hi ? C.accent : 'transparent' }}>
-                <EventCard event={e} onPress={() => openEvent(e.id)} />
-              </View>
-            </View>
+            <EventRow key={e.id} event={e} first={i === 0} highlighted={i === hi} onPress={() => openEvent(e.id)} />
           ))}
-        </View>
+        </Panel>
       ) : (
         <Empty
           icon={q ? 'search' : 'list'}

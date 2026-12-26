@@ -3,7 +3,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S } from '../theme';
+import { FONT, S, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Empty, Field, Toggle } from '../components/UI';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
@@ -471,7 +471,7 @@ export function SettingsScreen() {
 
   if (!isAdmin) {
     return (
-      <ScrollView contentContainerStyle={{ padding: S[5] + 2 }}>
+      <ScrollView contentContainerStyle={{ ...CALM_COLUMN, padding: S[5] + 2 }}>
         <Empty icon="lock" title="Admin only" body="All configuration requires an admin role." />
       </ScrollView>
     );
@@ -518,7 +518,7 @@ export function SettingsScreen() {
   // The save bar sits below the scroll area, not over it, so it never covers a field.
   return (
     <View style={{ flex: 1, minHeight: 0 }}>
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ ...CALM_COLUMN, padding: pad }}>
       <PageHeader
         eyebrow="Configuration"
         title="Settings"
@@ -757,6 +757,7 @@ function SaveBar({ unsaved, saving, onSave, pad }) {
         borderTopColor: C.line,
         paddingHorizontal: pad,
         paddingVertical: S[3],
+        justifyContent: 'center',
         flexDirection: 'row',
         alignItems: 'center',
         gap: S[3],
