@@ -80,24 +80,7 @@ mkdir -p "${OVERLAY}/out"
 # Build postgres-init configmap
 $KUBECTL create namespace zyvor-revati --dry-run=client -o yaml | $KUBECTL apply -f -
 $KUBECTL -n zyvor-revati create configmap postgres-init \
-  --from-file=001_init.sql=backend/migrations/001_init.sql \
-  --from-file=002_outbox_inbox.sql=backend/migrations/002_outbox_inbox.sql \
-  --from-file=003_outbox_retry.sql=backend/migrations/003_outbox_retry.sql \
-  --from-file=004_decision_backend.sql=backend/migrations/004_decision_backend.sql \
-  --from-file=005_scenarios.sql=backend/migrations/005_scenarios.sql \
-  --from-file=006_settings.sql=backend/migrations/006_settings.sql \
-  --from-file=007_categories.sql=backend/migrations/007_categories.sql \
-  --from-file=008_tenants.sql=backend/migrations/008_tenants.sql \
-  --from-file=009_admin_audit.sql=backend/migrations/009_admin_audit.sql \
-  --from-file=010_revoked_tokens.sql=backend/migrations/010_revoked_tokens.sql \
-  --from-file=011_api_keys.sql=backend/migrations/011_api_keys.sql \
-  --from-file=012_policy_payload_schema.sql=backend/migrations/012_policy_payload_schema.sql \
-  --from-file=013_compensation.sql=backend/migrations/013_compensation.sql \
-  --from-file=014_verify_deadline.sql=backend/migrations/014_verify_deadline.sql \
-  --from-file=015_approvals.sql=backend/migrations/015_approvals.sql \
-  --from-file=016_webhooks.sql=backend/migrations/016_webhooks.sql \
-  --from-file=017_oncall.sql=backend/migrations/017_oncall.sql \
-  --from-file=018_suppression.sql=backend/migrations/018_suppression.sql \
+  --from-file=backend/migrations/ \
   --dry-run=client -o yaml | $KUBECTL apply -f -
 
 # Apply core manifests with sed-patched hostPath deployments

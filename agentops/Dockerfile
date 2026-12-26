@@ -15,5 +15,6 @@ COPY skills /app/skills
 COPY configs /app/configs
 VOLUME ["/data"]
 EXPOSE 8080
-USER nonroot:nonroot
+# Numeric so Kubernetes can verify runAsNonRoot.
+USER 65532:65532
 ENTRYPOINT ["/app/agentops"]

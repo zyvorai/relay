@@ -4,6 +4,7 @@
 # Prebuilt linux binary image (built by deploy-edge-k8s.sh).
 FROM gcr.io/distroless/static-debian13:nonroot
 COPY revati /revati
-USER nonroot:nonroot
+# Numeric so Kubernetes can verify runAsNonRoot.
+USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/revati"]
