@@ -5,8 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { FONT, S } from '../../theme';
 import { useApp } from '../../state/AppContext';
-import { Card } from '../UI';
-import { PanelLabel } from '../PageHeader';
+import { Panel, PanelTitle } from '../Calm';
 import { dailyMax, insightCards } from '../../utils/insights.mjs';
 
 // How fast people respond and how often the outcome is proven, for the last 7 days.
@@ -30,10 +29,10 @@ export function InsightsPanel() {
   if (failed) {
     // Never vanish silently: say what happened. The rest of the dashboard works without it.
     return (
-      <Card elevated style={{ marginTop: S[4], padding: S[4] + 2 }} accessibilityLabel="Insights, last 7 days">
-        <PanelLabel>Last 7 days</PanelLabel>
+      <Panel accessibilityLabel="Insights, last 7 days">
+        <PanelTitle>Last 7 days</PanelTitle>
         <Text style={{ color: C.muted, fontSize: 12 }}>Insights are unavailable right now. Reload the page to try again.</Text>
-      </Card>
+      </Panel>
     );
   }
   const cards = insightCards(report);
@@ -41,8 +40,8 @@ export function InsightsPanel() {
   const max = dailyMax(daily);
 
   return (
-    <Card elevated style={{ marginTop: S[4], padding: S[4] + 2 }} accessibilityLabel="Insights, last 7 days">
-      <PanelLabel>Last 7 days</PanelLabel>
+    <Panel accessibilityLabel="Insights, last 7 days">
+      <PanelTitle>Last 7 days</PanelTitle>
       {report === null ? (
         <Text style={{ color: C.muted, fontSize: 12 }}>Loading…</Text>
       ) : (
@@ -50,9 +49,9 @@ export function InsightsPanel() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[4] }}>
             {cards.map((c) => (
               <View key={c.id} style={{ flex: 1, minWidth: 150 }} accessibilityLabel={`${c.label}: ${c.value}`}>
-                <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1 }}>{c.label.toUpperCase()}</Text>
-                <Text style={{ color: C.text, fontSize: 24, fontWeight: '700', fontFamily: FONT.display, marginTop: 4 }}>{c.value}</Text>
-                <Text style={{ color: C.muted, fontSize: 11, lineHeight: 16, marginTop: 2 }}>{c.hint}</Text>
+                <Text style={{ color: C.muted, fontSize: 15, fontWeight: '600', marginTop: S[3] }}>{c.label}</Text>
+                <Text style={{ color: C.text, fontSize: 44, fontWeight: '600', letterSpacing: -1.2, fontFamily: FONT.display, marginTop: 6 }}>{c.value}</Text>
+                <Text style={{ color: C.muted, fontSize: 13, lineHeight: 18, marginTop: 4 }}>{c.hint}</Text>
               </View>
             ))}
           </View>
@@ -72,6 +71,6 @@ export function InsightsPanel() {
           ) : null}
         </>
       )}
-    </Card>
+    </Panel>
   );
 }
