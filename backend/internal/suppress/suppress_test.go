@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 func ev(id, typ, sev string, tags map[string]string, data map[string]any) domain.Event {

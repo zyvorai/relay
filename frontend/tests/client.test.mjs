@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RelayAPI } from '../src/api/client.js';
+import { RevatiAPI } from '../src/api/client.js';
 
 // fakeFetch replaces global.fetch for the duration of one test, recording
 // every call and returning a canned response. Restored in `finally` so
@@ -29,7 +29,7 @@ test('request() sends Authorization only once a token is set', () =>
   withFetch(
     () => ({ status: 200, body: { ok: true } }),
     async (calls) => {
-      const api = new RelayAPI('http://test.local');
+      const api = new RevatiAPI('http://test.local');
       await api.healthz();
       assert.equal(calls[0].options.headers.Authorization, undefined);
 
@@ -43,7 +43,7 @@ test('request() parses a JSON body and returns it', () =>
   withFetch(
     () => ({ status: 200, body: { items: [1, 2, 3] } }),
     async () => {
-      const api = new RelayAPI('http://test.local');
+      const api = new RevatiAPI('http://test.local');
       const out = await api.healthz();
       assert.deepEqual(out, { items: [1, 2, 3] });
     },
@@ -53,7 +53,7 @@ test('request() throws with .status and the server error message on non-2xx', ()
   withFetch(
     () => ({ status: 401, body: { error: 'invalid credentials' } }),
     async () => {
-      const api = new RelayAPI('http://test.local');
+      const api = new RevatiAPI('http://test.local');
       await assert.rejects(
         () => api.login('demo', 'wrong'),
         (err) => {
@@ -69,7 +69,7 @@ test('request() falls back to {raw: text} for a non-JSON body', () =>
   withFetch(
     () => ({ status: 200, body: 'not json' }),
     async () => {
-      const api = new RelayAPI('http://test.local');
+      const api = new RevatiAPI('http://test.local');
       const out = await api.healthz();
       assert.deepEqual(out, { raw: 'not json' });
     },
@@ -79,7 +79,7 @@ test('login() omits tenant from the body when not given, includes it when given'
   withFetch(
     () => ({ status: 200, body: { token: 't' } }),
     async (calls) => {
-      const api = new RelayAPI('http://test.local');
+      const api = new RevatiAPI('http://test.local');
       await api.login('demo', 'demo');
       assert.deepEqual(JSON.parse(calls[0].options.body), { username: 'demo', password: 'demo' });
 
@@ -92,7 +92,7 @@ test('logout() POSTs to /v1/auth/logout', () =>
   withFetch(
     () => ({ status: 200, body: { ok: true } }),
     async (calls) => {
-      const api = new RelayAPI('http://test.local');
+      const api = new RevatiAPI('http://test.local');
       await api.logout();
       assert.equal(calls[0].url, 'http://test.local/v1/auth/logout');
       assert.equal(calls[0].options.method, 'POST');
@@ -103,7 +103,7 @@ test('purgeTenant() and deleteTenant() send {confirm: id} matching the path id',
   withFetch(
     () => ({ status: 200, body: {} }),
     async (calls) => {
-      const api = new RelayAPI('http://test.local');
+      const api = new RevatiAPI('http://test.local');
       await api.purgeTenant('acme');
       assert.equal(calls[0].url, 'http://test.local/v1/tenants/acme/purge');
       assert.deepEqual(JSON.parse(calls[0].options.body), { confirm: 'acme' });
@@ -119,7 +119,7 @@ test('putTenant() PUTs to /v1/tenants/{id} with the tenant body', () =>
   withFetch(
     () => ({ status: 200, body: {} }),
     async (calls) => {
-      const api = new RelayAPI('http://test.local');
+      const api = new RevatiAPI('http://test.local');
       await api.putTenant({ id: 'acme', name: 'Acme', template_id: 'sensors' });
       assert.equal(calls[0].url, 'http://test.local/v1/tenants/acme');
       assert.equal(calls[0].options.method, 'PUT');
@@ -131,7 +131,7 @@ test('applyCategory() and purgeCategory() hit the right category sub-routes', ()
   withFetch(
     () => ({ status: 200, body: {} }),
     async (calls) => {
-      const api = new RelayAPI('http://test.local');
+      const api = new RevatiAPI('http://test.local');
       await api.applyCategory('cat_farm');
       assert.equal(calls[0].url, 'http://test.local/v1/categories/cat_farm/apply');
       assert.equal(calls[0].options.method, 'POST');
@@ -143,7 +143,7 @@ test('applyCategory() and purgeCategory() hit the right category sub-routes', ()
   ));
 
 test('setBaseURL() strips a trailing slash and ignores an empty value', () => {
-  const api = new RelayAPI('http://test.local');
+  const api = new RevatiAPI('http://test.local');
   api.setBaseURL('http://other.local/');
   assert.equal(api.baseURL, 'http://other.local');
   api.setBaseURL('');
@@ -159,14 +159,14 @@ test('exportEvents() builds the query, skips empty filters and reads the filenam
       ok: true,
       status: 200,
       text: async () => 'id,type\ne1,x\n',
-      headers: { get: (h) => ({ 'Content-Disposition': 'attachment; filename="relay-events-demo-20261103.csv"', 'X-Export-Count': '7' })[h] },
+      headers: { get: (h) => ({ 'Content-Disposition': 'attachment; filename="revati-events-demo-20261103.csv"', 'X-Export-Count': '7' })[h] },
     };
   };
   try {
-    const api = new RelayAPI('http://test.local');
+    const api = new RevatiAPI('http://test.local');
     api.setToken('tok');
     const out = await api.exportEvents({ format: 'csv', severity: 'high', type: '', state: undefined, limit: 500 });
-    assert.deepEqual(out, { text: 'id,type\ne1,x\n', filename: 'relay-events-demo-20261103.csv', count: 7 });
+    assert.deepEqual(out, { text: 'id,type\ne1,x\n', filename: 'revati-events-demo-20261103.csv', count: 7 });
     const url = new URL(calls[0].url);
     assert.equal(url.pathname, '/v1/events/export');
     assert.equal(url.searchParams.get('format'), 'csv');
@@ -188,15 +188,15 @@ test('exportEvents() falls back to a default filename and surfaces server errors
   await withFetch(
     () => ({ status: 200, body: 'id\n' }),
     async () => {
-      const out = await new RelayAPI('http://test.local').exportEvents({ format: 'ndjson' });
-      assert.equal(out.filename, 'relay-events.ndjson');
+      const out = await new RevatiAPI('http://test.local').exportEvents({ format: 'ndjson' });
+      assert.equal(out.filename, 'revati-events.ndjson');
       assert.equal(out.count, 0);
     },
   );
   await withFetch(
     () => ({ status: 429, body: { error: 'rate limit exceeded, try again shortly' } }),
     async () => {
-      await assert.rejects(new RelayAPI('http://test.local').exportEvents(), (e) => e.status === 429 && /rate limit/.test(e.message));
+      await assert.rejects(new RevatiAPI('http://test.local').exportEvents(), (e) => e.status === 429 && /rate limit/.test(e.message));
     },
   );
 });

@@ -1,7 +1,7 @@
 # Runbook — Dead Letter Queue (DLQ)
 
-**Audience:** on-call / farm operators · **Product:** Zyvor Relay  
-**When:** jobs exhausted max attempts; Prometheus `RelayDLQGrowth`; console DLQ screen non-empty.
+**Audience:** on-call / farm operators · **Product:** Zyvor Revati  
+**When:** jobs exhausted max attempts; Prometheus `RevatiDLQGrowth`; console DLQ screen non-empty.
 
 ## Safety
 
@@ -38,7 +38,7 @@ curl -fsS -X POST -H "Authorization: Bearer $TOKEN" \
   "$BASE/v1/dlq/$JOB_ID/resolve"
 ```
 
-Use after manual confirmation that the farm state is correct and no further Relay work is needed.
+Use after manual confirmation that the farm state is correct and no further Revati work is needed.
 
 ## Escalation
 
@@ -46,7 +46,7 @@ Use after manual confirmation that the farm state is correct and no further Rela
 |---------|--------|
 | Many notify DLQ | Check SMTP/SMS/FCM providers; circuit metrics |
 | Act DLQ | Check Action Gateway / FasalJet; staging vs live mode |
-| Verify stuck | Check `RELAY_VERIFY_PROBE_URL` / telemetry |
+| Verify stuck | Check `REVATI_VERIFY_PROBE_URL` / telemetry |
 | `/readyz` fail | Postgres / process — do not claim verified |
 
 ## Evidence

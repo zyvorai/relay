@@ -1,4 +1,4 @@
-module github.com/zyvorai/relay/examples/fasal-pubsub-gateway
+module github.com/zyvorai/zyvor-revati/examples/fasal-pubsub-gateway
 
 go 1.27.0
 

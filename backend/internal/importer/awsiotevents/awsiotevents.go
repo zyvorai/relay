@@ -1,17 +1,17 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-// Package awsiotevents converts AWS IoT Events detector models and alarm models into Relay
+// Package awsiotevents converts AWS IoT Events detector models and alarm models into Revati
 // policies. AWS IoT Events reached end of support on 20 May 2026.
 //
 // The two systems differ in kind, so this is a translation with an honest ledger, not a clone:
 //
-//   - AWS evaluates conditions (`$input.Sensor.temp > 80`) inside the service. Relay does not
+//   - AWS evaluates conditions (`$input.Sensor.temp > 80`) inside the service. Revati does not
 //     evaluate conditions: the sender emits an event when its own condition is true. The
 //     condition text is preserved on each policy and in the report, and the attributes it
 //     reads become a payload schema, so events that lack them are refused.
-//   - AWS keeps per-device state (variables, timers). Relay is event-driven and keeps none.
-//   - AWS runs actions automatically. Relay asks a person by default (approval "single"), with
+//   - AWS keeps per-device state (variables, timers). Revati is event-driven and keeps none.
+//   - AWS runs actions automatically. Revati asks a person by default (approval "single"), with
 //     a verification deadline so an unconfirmed outcome fails loudly. Both are reported.
 //
 // Every element of the source ends up in the Report as translated, needs review, or not
@@ -25,12 +25,12 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // Options tune the translation.
 type Options struct {
-	// Channel is the Relay notification channel used where AWS notified through SNS, SQS,
+	// Channel is the Revati notification channel used where AWS notified through SNS, SQS,
 	// Lambda and the like. Default "webhook".
 	Channel string
 	// Severities applies to policies whose state name gives no hint. Default critical, high.
@@ -413,7 +413,7 @@ func (l *ledger) add(level Level, where, format string, args ...any) {
 }
 
 // Import converts raw JSON (a detector model, an alarm model, or either inside a
-// CloudFormation template exported as JSON) into Relay policies.
+// CloudFormation template exported as JSON) into Revati policies.
 func Import(raw []byte, opt Options) (Result, error) {
 	opt.defaults()
 	var parsed any
@@ -492,7 +492,7 @@ func importDetector(def map[string]any, modelName string, opt Options, l *ledger
 		l.add(NotTranslated, "detectorModelDefinition.states", "the model has no states")
 		return
 	}
-	l.add(NeedsReview, "evaluationMethod / key", "AWS keeps a separate state machine per %q and evaluates inputs itself. Relay is event-driven and keeps no per-device state: the sender decides when to emit an event.", "key")
+	l.add(NeedsReview, "evaluationMethod / key", "AWS keeps a separate state machine per %q and evaluates inputs itself. Revati is event-driven and keeps no per-device state: the sender decides when to emit an event.", "key")
 	var sites []eventSite
 	for _, s := range states {
 		sname := str(s, "statename")
@@ -526,18 +526,18 @@ func importDetector(def map[string]any, modelName string, opt Options, l *ledger
 			case classDataSink:
 				sinks = append(sinks, desc)
 			default:
-				l.add(NotTranslated, where, "%s: Relay keeps no per-device variables or timers. Use an event's own data, and ack_timeout / escalation steps in a policy for timing.", desc)
+				l.add(NotTranslated, where, "%s: Revati keeps no per-device variables or timers. Use an event's own data, and ack_timeout / escalation steps in a policy for timing.", desc)
 			}
 		}
 		for _, s := range sinks {
-			l.add(NotTranslated, where, "%s: Relay is not a data store. Keep this write in your own pipeline; Relay events can be exported (GET /v1/events/export).", s)
+			l.add(NotTranslated, where, "%s: Revati is not a data store. Keep this write in your own pipeline; Revati events can be exported (GET /v1/events/export).", s)
 		}
 		if st.condition != "" {
 			for _, v := range variableRef.FindAllString(st.condition, -1) {
-				l.add(NotTranslated, where, "the condition reads %s; Relay has no variables, so the sender must fold that into its own decision to emit the event.", v)
+				l.add(NotTranslated, where, "the condition reads %s; Revati has no variables, so the sender must fold that into its own decision to emit the event.", v)
 			}
 			if timeoutRef.MatchString(st.condition) {
-				l.add(NotTranslated, where, "the condition uses timeout(): a timer. Relay has no timers; emit an event when the time is up, or use a policy's ack timeout.")
+				l.add(NotTranslated, where, "the condition uses timeout(): a timer. Revati has no timers; emit an event when the time is up, or use a policy's ack timeout.")
 			}
 		}
 		if len(notify) == 0 {
@@ -545,7 +545,7 @@ func importDetector(def map[string]any, modelName string, opt Options, l *ledger
 				continue // nothing happens here
 			}
 			if len(sinks) == 0 && len(targets) == 0 {
-				continue // pure bookkeeping or an unconditional transition: nothing for Relay to do
+				continue // pure bookkeeping or an unconditional transition: nothing for Revati to do
 			}
 			continue
 		}
@@ -594,7 +594,7 @@ func importDetector(def map[string]any, modelName string, opt Options, l *ledger
 			p.AckTimeoutSeconds = opt.AckTimeoutSeconds
 			d := sample["data"].(map[string]any)
 			d["recommended_action"] = map[string]any{"target": "REPLACE-WITH-ACTION-TARGET", "command": dotName(st.name, "run")}
-			l.add(NeedsReview, where, "ran %s automatically in AWS. In Relay a person must approve first (approval: single), the outcome must be confirmed within 10 minutes or it counts as failed, and the sample event carries a placeholder recommended_action: set its target and command, and add verification and a rollback.", strings.Join(targets, ", "))
+			l.add(NeedsReview, where, "ran %s automatically in AWS. In Revati a person must approve first (approval: single), the outcome must be confirmed within 10 minutes or it counts as failed, and the sample event carries a placeholder recommended_action: set its target and command, and add verification and a rollback.", strings.Join(targets, ", "))
 		} else {
 			l.add(Translated, where, "notification through %s becomes policy %q on channel %q", strings.Join(targets, ", "), p.ID, opt.Channel)
 		}
@@ -603,7 +603,7 @@ func importDetector(def map[string]any, modelName string, opt Options, l *ledger
 			l.add(Translated, where, "the condition %q reads %d input attribute(s); events must now carry them (payload schema).", clip(st.condition, 120), len(attrs))
 		}
 		if !trivial(st.condition) {
-			l.add(NeedsReview, where, "Relay does not evaluate the condition %q: the sender must emit event type %q when it is true.", clip(st.condition, 120), eventType)
+			l.add(NeedsReview, where, "Revati does not evaluate the condition %q: the sender must emit event type %q when it is true.", clip(st.condition, 120), eventType)
 		} else {
 			l.add(NeedsReview, where, "the sender must emit event type %q when the detector would have entered this step.", eventType)
 		}
@@ -685,7 +685,7 @@ func importAlarm(m map[string]any, opt Options, l *ledger, res *Result) {
 		channels = []string{opt.Channel}
 		l.add(NeedsReview, where+" notification", "no SMS or email recipients were found; the policy uses channel %q.", opt.Channel)
 	} else {
-		l.add(NeedsReview, where+" notification", "AWS sent SMS/email to specific recipients through its own notification lambda; Relay uses %v and needs the recipients configured in its providers.", channels)
+		l.add(NeedsReview, where+" notification", "AWS sent SMS/email to specific recipients through its own notification lambda; Revati uses %v and needs the recipients configured in its providers.", channels)
 	}
 
 	var actionKinds []string
@@ -700,15 +700,15 @@ func importAlarm(m map[string]any, opt Options, l *ledger, res *Result) {
 		case classNotify:
 			actionKinds = append(actionKinds, desc)
 		case classDataSink:
-			l.add(NotTranslated, where+" alarmActions", "%s: Relay is not a data store; keep this write in your pipeline.", desc)
+			l.add(NotTranslated, where+" alarmActions", "%s: Revati is not a data store; keep this write in your pipeline.", desc)
 		default:
-			l.add(NotTranslated, where+" alarmActions", "%s has no Relay equivalent.", desc)
+			l.add(NotTranslated, where+" alarmActions", "%s has no Revati equivalent.", desc)
 		}
 	}
 
 	sev := opt.Severities
 	if s := str(m, "severity"); s != "" {
-		l.add(NeedsReview, where+" severity", "AWS severity %s is a number you defined; Relay uses names. The policy matches %v: the sender must set the severity.", s, sev)
+		l.add(NeedsReview, where+" severity", "AWS severity %s is a number you defined; Revati uses names. The policy matches %v: the sender must set the severity.", s, sev)
 	}
 	p := domain.Policy{
 		ID: "aws-" + slug(name), Name: name,
@@ -730,15 +730,15 @@ func importAlarm(m map[string]any, opt Options, l *ledger, res *Result) {
 			p.AckTimeoutSeconds = opt.AckTimeoutSeconds
 		}
 		sample["data"].(map[string]any)["recommended_action"] = map[string]any{"target": "REPLACE-WITH-ACTION-TARGET", "command": dotName(name, "run")}
-		l.add(NeedsReview, where+" alarmActions", "ran %s automatically in AWS. In Relay a person approves first (approval: single) and the outcome must be confirmed within 10 minutes: set the sample's action target and command, and add verification and a rollback.", strings.Join(actionKinds, ", "))
+		l.add(NeedsReview, where+" alarmActions", "ran %s automatically in AWS. In Revati a person approves first (approval: single) and the outcome must be confirmed within 10 minutes: set the sample's action target and command, and add verification and a rollback.", strings.Join(actionKinds, ", "))
 	}
 	l.add(Translated, where, "alarm becomes policy %q (acknowledgement %s)", p.ID, map[bool]string{true: "required, as in AWS acknowledgeFlow", false: "not required"}[ack])
-	l.add(NeedsReview, where+" alarmRule", "Relay does not evaluate %q: the sender must emit event type %q when it is true.", cond, p.EventTypes[0])
+	l.add(NeedsReview, where+" alarmRule", "Revati does not evaluate %q: the sender must emit event type %q when it is true.", cond, p.EventTypes[0])
 	if len(attrs) > 0 {
 		l.add(Translated, where+" alarmRule", "events must carry %q (payload schema).", attrs[0].name)
 	}
 	if caps := obj(m, "alarmcapabilities"); caps != nil {
-		l.add(NotTranslated, where+" alarmCapabilities", "initialization and activation settings do not apply: Relay has no alarm instances to initialise.")
+		l.add(NotTranslated, where+" alarmCapabilities", "initialization and activation settings do not apply: Revati has no alarm instances to initialise.")
 	}
 	res.Policies = append(res.Policies, p)
 	res.Samples = append(res.Samples, sample)
@@ -758,9 +758,9 @@ func (r Result) Markdown() string {
 	var b strings.Builder
 	title := map[string]string{"detector_model": "detector model", "alarm_model": "alarm model"}[r.Source]
 	fmt.Fprintf(&b, "# AWS IoT Events migration: %s %q\n\n", title, r.Name)
-	fmt.Fprintf(&b, "%d Relay policies generated. %d translated, %d need your review, %d could not be translated.\n\n",
+	fmt.Fprintf(&b, "%d Revati policies generated. %d translated, %d need your review, %d could not be translated.\n\n",
 		len(r.Policies), r.Counts[Translated], r.Counts[NeedsReview], r.Counts[NotTranslated])
-	b.WriteString("Relay does not evaluate AWS conditions: whatever sends events must emit one when the condition is true. Review every item below before relying on the result.\n\n")
+	b.WriteString("Revati does not evaluate AWS conditions: whatever sends events must emit one when the condition is true. Review every item below before relying on the result.\n\n")
 	for _, sec := range []struct {
 		level Level
 		title string

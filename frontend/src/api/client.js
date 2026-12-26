@@ -2,10 +2,10 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 function computeDefaultURL() {
-  if (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_RELAY_API_URL) {
-    return process.env.EXPO_PUBLIC_RELAY_API_URL;
+  if (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_REVATI_API_URL) {
+    return process.env.EXPO_PUBLIC_REVATI_API_URL;
   }
-  // Embedded build served by the relay binary itself (scripts/build-webui.sh):
+  // Embedded build served by the revati binary itself (scripts/build-webui.sh):
   // same-origin, so it works regardless of deploy host/port. Local Expo dev
   // server (localhost) keeps the old editable-field default instead.
   if (typeof window !== 'undefined' && window.location && window.location.hostname !== 'localhost') {
@@ -15,7 +15,7 @@ function computeDefaultURL() {
 }
 const DEFAULT_URL = computeDefaultURL();
 
-export class RelayAPI {
+export class RevatiAPI {
   constructor(baseURL = DEFAULT_URL) {
     this.baseURL = baseURL.replace(/\/$/, '');
     this.token = '';
@@ -175,7 +175,7 @@ export class RelayAPI {
     }
     const disposition = res.headers?.get?.('Content-Disposition') || '';
     const name = /filename="([^"]+)"/.exec(disposition);
-    return { text, filename: name ? name[1] : `relay-events.${format}`, count: Number(res.headers?.get?.('X-Export-Count')) || 0 };
+    return { text, filename: name ? name[1] : `revati-events.${format}`, count: Number(res.headers?.get?.('X-Export-Count')) || 0 };
   }
   apiKeys() {
     return this.request('/v1/api-keys');
@@ -367,4 +367,4 @@ export class RelayAPI {
   }
 }
 
-export const api = new RelayAPI();
+export const api = new RevatiAPI();

@@ -1,6 +1,6 @@
 # GCP bootstrap (optional — not default)
 
-> **Zyvor Relay defaults to on-prem and edge** (SSH binary, Docker Compose, or k3s with a Postgres pod).  
+> **Zyvor Revati defaults to on-prem and edge** (SSH binary, Docker Compose, or k3s with a Postgres pod).  
 > Use this directory only if a customer explicitly requires GCP Pub/Sub, FCM, or GKE.  
 [docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).
 
@@ -9,7 +9,7 @@ This Terraform can create Pub/Sub topics, Artifact Registry, optional Cloud SQL,
 ## Prefer instead
 
 ```bash
-make deploy-edge-k8s H=<host> U=<user>   # Postgres + gateway + Relay on k3s
+make deploy-edge-k8s H=<host> U=<user>   # Postgres + gateway + Revati on k3s
 make deploy-remote H=<host> U=<user>     # single binary on a VM
 docker compose --profile postgres up -d
 ```

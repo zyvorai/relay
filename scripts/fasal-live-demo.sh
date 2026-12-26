@@ -8,18 +8,18 @@
 # Usage:
 #   BASE=https://<lab-host>:18080 \
 #   GATEWAY=http://<lab-host>:18083 \
-#   RELAY_TLS_INSECURE=1 \
+#   REVATI_TLS_INSECURE=1 \
 #   ./scripts/fasal-live-demo.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/ports.sh
 source "$ROOT/scripts/lib/ports.sh"
 
-BASE="${BASE:-http://127.0.0.1:${RELAY_PORT}}"
+BASE="${BASE:-http://127.0.0.1:${REVATI_PORT}}"
 GATEWAY="${GATEWAY:-http://127.0.0.1:18083}"
 PROJECT="${PROJECT:-fasal-onprem}"
-USER="${RELAY_DEMO_USER:-demo}"
-PASS="${RELAY_DEMO_PASSWORD:-demo}"
+USER="${REVATI_DEMO_USER:-demo}"
+PASS="${REVATI_DEMO_PASSWORD:-demo}"
 CONSOLE_URL="${CONSOLE_URL:-$BASE}"
 # When lab gateway auth is on: export GATEWAY_AUTH_TOKEN=$(cat /tmp/lab-gateway.token)
 GW_AUTH=()
@@ -30,12 +30,12 @@ elif [[ -f /tmp/lab-gateway.token ]]; then
 fi
 
 CURL=(curl -fsS)
-if [[ "${RELAY_TLS_INSECURE:-}" == "1" || "$BASE" == https://* ]]; then
+if [[ "${REVATI_TLS_INSECURE:-}" == "1" || "$BASE" == https://* ]]; then
   CURL=(curl -kfsS)
 fi
 
 echo "== Fasal live demo =="
-echo "  relay:    $BASE"
+echo "  revati:    $BASE"
 echo "  gateway:  $GATEWAY"
 echo "  console:  $CONSOLE_URL"
 echo
@@ -107,7 +107,7 @@ publish irrigation.required "$IRR_KEY" critical \
 echo "  re-published same idempotency_key=$IRR_KEY (should suppress)"
 echo
 
-echo "== SQL (paste into: podman exec -it fasal-demo-pg psql -U relay -d relay) =="
+echo "== SQL (paste into: podman exec -it fasal-demo-pg psql -U revati -d revati) =="
 cat <<SQL
 
 -- Irrigation lifecycle
@@ -133,5 +133,5 @@ SQL
 echo "== Next =="
 echo "  1. Approve irrigation in the console (or POST /v1/events/$IRR_ID/ack)"
 echo "  2. Pull farm-actions-sub on the gateway"
-echo "  3. CTA: https://zyvor.dev/zyvor-relay"
+echo "  3. CTA: https://zyvor.dev/zyvor-revati"
 echo "DEMO_READY"

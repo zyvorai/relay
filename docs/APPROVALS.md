@@ -7,7 +7,7 @@ How much human sign-off an action needs should depend on how much it can hurt. A
 | `none` | Nobody. Acknowledging never runs the action (an operator can still run it by hand) | Notify-only events |
 | `single` | One operator | Everyday physical actions |
 | `dual` | **Two different operators** (four eyes) | Critical or irreversible actions |
-| `auto` | **Nobody**: Relay runs the action after the notification went out | Low-risk, high-volume events |
+| `auto` | **Nobody**: Revati runs the action after the notification went out | Low-risk, high-volume events |
 
 A policy that sets no tier keeps its old meaning: `require_approval: true` is `single`, otherwise `none`. Saving a tier keeps `require_approval` in step with it.
 

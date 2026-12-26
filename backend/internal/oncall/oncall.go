@@ -14,7 +14,7 @@ import (
 	"time"
 	_ "time/tzdata" // IANA zones without depending on the host's /usr/share/zoneinfo
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // Shift is one stretch with one person on call.

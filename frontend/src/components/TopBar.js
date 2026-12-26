@@ -33,7 +33,7 @@ export function TopBar({ C, mode, toggleTheme, onSearchClick, session, logout, h
   return (
     <View style={{ borderBottomWidth: 1, borderColor: C.navBorder, zIndex: 30, ...glassNav(C) }}>
       <View style={{ height: NAV_H, paddingHorizontal: wide ? 20 : 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <BrandLink C={C} size={24} product="Relay" />
+        <BrandLink C={C} size={24} product="Revati" />
         {wide ? nav : <View style={{ flex: 1 }} />}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <IconBtn C={C} onPress={onSearchClick} title="Open search">

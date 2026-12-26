@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // Approval tiers. A policy picks how much human sign-off an action needs, by risk.
@@ -16,7 +16,7 @@ const (
 	ApprovalNone   = "none"   // acknowledging never runs the action
 	ApprovalSingle = "single" // one operator approves
 	ApprovalDual   = "dual"   // two different operators approve (four eyes)
-	ApprovalAuto   = "auto"   // no human approval; Relay runs it after notifying. Never for critical events
+	ApprovalAuto   = "auto"   // no human approval; Revati runs it after notifying. Never for critical events
 )
 
 // approvalMode is the tier in force under policy p. A policy that does not set one keeps the

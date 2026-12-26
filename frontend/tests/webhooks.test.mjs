@@ -11,7 +11,7 @@ test('groupTopics keeps order and groups by prefix', () => {
 });
 
 test('buildWebhookBody validates like the server', () => {
-  const ok = { name: ' ops ', url: 'https://hooks.example.com/relay', events: ['event.failed', 'event.failed', 'verification.*'] };
+  const ok = { name: ' ops ', url: 'https://hooks.example.com/revati', events: ['event.failed', 'event.failed', 'verification.*'] };
   const r = buildWebhookBody(ok);
   assert.equal(r.error, undefined);
   assert.deepEqual(r.body.events, ['event.failed', 'verification.*']);

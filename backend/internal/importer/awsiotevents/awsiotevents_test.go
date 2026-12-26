@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/jsonschema"
-	"github.com/zyvorai/relay/backend/internal/service"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/jsonschema"
+	"github.com/zyvorai/zyvor-revati/backend/internal/service"
 )
 
 func load(t *testing.T, name string) []byte {
@@ -125,10 +125,10 @@ func TestConditionAttributesBecomeAPayloadSchemaAndAConsistentSample(t *testing.
 	if len(req) != 2 {
 		t.Fatalf("required: %v", req)
 	}
-	// The schema must be one Relay accepts, and the sample must satisfy it.
+	// The schema must be one Revati accepts, and the sample must satisfy it.
 	v, err := jsonschema.Compile(schema)
 	if err != nil {
-		t.Fatalf("generated schema is not accepted by Relay: %v", err)
+		t.Fatalf("generated schema is not accepted by Revati: %v", err)
 	}
 	if viol := v.Validate(sample["data"]); len(viol) != 0 {
 		t.Fatalf("the sample event violates its own policy's schema: %v", viol)
@@ -139,7 +139,7 @@ func TestConditionAttributesBecomeAPayloadSchemaAndAConsistentSample(t *testing.
 	}
 }
 
-func TestEveryGeneratedPolicyIsAcceptedByRelay(t *testing.T) {
+func TestEveryGeneratedPolicyIsAcceptedByRevati(t *testing.T) {
 	for _, f := range []string{"detector.json", "detector.cfn.json", "alarm.json"} {
 		r := importFile(t, f, Options{})
 		if len(r.Policies) == 0 {
@@ -377,7 +377,7 @@ func TestImportIsDeterministicAndMarkdownIsUseful(t *testing.T) {
 		t.Fatal("the same input must give byte-identical output (so the result can be reviewed in a diff)")
 	}
 	md := importFile(t, "detector.json", Options{}).Markdown()
-	for _, want := range []string{"# AWS IoT Events migration: detector model \"TankMonitor\"", "3 Relay policies generated", "## Needs your review", "## Not translated", "## Translated", "| aws-tankmonitor-alarm-startpump |", "does not evaluate AWS conditions"} {
+	for _, want := range []string{"# AWS IoT Events migration: detector model \"TankMonitor\"", "3 Revati policies generated", "## Needs your review", "## Not translated", "## Translated", "| aws-tankmonitor-alarm-startpump |", "does not evaluate AWS conditions"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("markdown is missing %q", want)
 		}

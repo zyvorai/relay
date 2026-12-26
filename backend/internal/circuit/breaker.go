@@ -13,15 +13,15 @@ var ErrOpen = errors.New("circuit breaker open")
 
 // Breaker is a simple consecutive-failure circuit with half-open probe after cooldown.
 type Breaker struct {
-	name      string
-	threshold int
-	cooldown  time.Duration
-	mu        sync.Mutex
-	failures  int
-	openUntil time.Time
-	halfOpen  bool
+	name       string
+	threshold  int
+	cooldown   time.Duration
+	mu         sync.Mutex
+	failures   int
+	openUntil  time.Time
+	halfOpen   bool
 	probeUntil time.Time // while set and in the future, a half-open probe is in flight
-	now       func() time.Time
+	now        func() time.Time
 }
 
 func New(name string, threshold int, cooldown time.Duration) *Breaker {

@@ -1,6 +1,6 @@
 # FasalJet Action Gateway adapter
 
-Honors the Relay **Action Gateway contract**. Two modes:
+Honors the Revati **Action Gateway contract**. Two modes:
 
 | Mode | Env | Use |
 |------|-----|-----|
@@ -14,8 +14,8 @@ cd examples/fasaljet-adapter && go run .
 # Live
 FASALJET_MODE=live FASALJET_API_BASE_URL=https://api.example FASALJET_API_KEY=… go run .
 
-export RELAY_ACTION_TARGETS=farm-controller=http://127.0.0.1:8091/v1/actions
-export RELAY_VERIFY_PROBE_URL=http://127.0.0.1:8091/v1/telemetry/A4
+export REVATI_ACTION_TARGETS=farm-controller=http://127.0.0.1:8091/v1/actions
+export REVATI_VERIFY_PROBE_URL=http://127.0.0.1:8091/v1/telemetry/A4
 ```
 
 ## Contract

@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/bus"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/notify"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/bus"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/notify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
 )
 
 // A notification that completes after the operator has already approved (and the action

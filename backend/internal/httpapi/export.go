@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 const (
@@ -94,7 +94,7 @@ func (s *Server) exportEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	name := fmt.Sprintf("relay-events-%s-%s.%s", safeFilePart(t), time.Now().UTC().Format("20060102"), format)
+	name := fmt.Sprintf("revati-events-%s-%s.%s", safeFilePart(t), time.Now().UTC().Format("20060102"), format)
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")

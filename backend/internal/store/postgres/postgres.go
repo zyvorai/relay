@@ -13,10 +13,10 @@ import (
 	"sort"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 type Store struct{ pool *pgxpool.Pool }
@@ -79,7 +79,7 @@ func (s *Store) CreateEvent(ctx context.Context, e domain.Event, j domain.Job, a
 	outboxID := domain.NewID("obx")
 	body, _ := json.Marshal(e)
 	_, err = tx.Exec(ctx, `INSERT INTO relay_outbox(tenant_id,id,event_id,topic,payload,attributes,status,created_at) VALUES($1,$2,$3,$4,$5,$6,'pending',$7)`,
-		e.TenantID, outboxID, e.ID, "zyvor-relay-events", body, js(map[string]string{
+		e.TenantID, outboxID, e.ID, "zyvor-revati-events", body, js(map[string]string{
 			"tenant": e.TenantID, "event_type": e.Type, "idempotency_key": e.IdempotencyKey,
 			"correlation_id": e.CorrelationID, "event_id": e.ID,
 		}), e.AcceptedAt)
@@ -403,13 +403,13 @@ func (s *Store) DeletePolicy(ctx context.Context, t, id string) error {
 	return err
 }
 func (s *Store) PutCategory(ctx context.Context, c domain.Category) error {
-	_, err := s.pool.Exec(ctx, `INSERT INTO relay_categories(tenant_id,id,name,description,icon,tone,policy_template,action_target_key,action_target_url_placeholder,relay_edge_family,builtin,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,icon=excluded.icon,tone=excluded.tone,policy_template=excluded.policy_template,action_target_key=excluded.action_target_key,action_target_url_placeholder=excluded.action_target_url_placeholder,relay_edge_family=excluded.relay_edge_family,builtin=excluded.builtin,updated_at=excluded.updated_at`, c.TenantID, c.ID, c.Name, c.Description, c.Icon, c.Tone, js(c.PolicyTemplate), c.ActionTargetKey, c.ActionTargetURLPlaceholder, c.RelayEdgeFamily, c.Builtin, c.CreatedAt, c.UpdatedAt)
+	_, err := s.pool.Exec(ctx, `INSERT INTO relay_categories(tenant_id,id,name,description,icon,tone,policy_template,action_target_key,action_target_url_placeholder,relay_edge_family,builtin,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT(tenant_id,id) DO UPDATE SET name=excluded.name,description=excluded.description,icon=excluded.icon,tone=excluded.tone,policy_template=excluded.policy_template,action_target_key=excluded.action_target_key,action_target_url_placeholder=excluded.action_target_url_placeholder,relay_edge_family=excluded.relay_edge_family,builtin=excluded.builtin,updated_at=excluded.updated_at`, c.TenantID, c.ID, c.Name, c.Description, c.Icon, c.Tone, js(c.PolicyTemplate), c.ActionTargetKey, c.ActionTargetURLPlaceholder, c.RevatiEdgeFamily, c.Builtin, c.CreatedAt, c.UpdatedAt)
 	return err
 }
 func scanCategory(row pgx.Row) (domain.Category, error) {
 	var c domain.Category
 	var tmpl []byte
-	err := row.Scan(&c.ID, &c.TenantID, &c.Name, &c.Description, &c.Icon, &c.Tone, &tmpl, &c.ActionTargetKey, &c.ActionTargetURLPlaceholder, &c.RelayEdgeFamily, &c.Builtin, &c.CreatedAt, &c.UpdatedAt)
+	err := row.Scan(&c.ID, &c.TenantID, &c.Name, &c.Description, &c.Icon, &c.Tone, &tmpl, &c.ActionTargetKey, &c.ActionTargetURLPlaceholder, &c.RevatiEdgeFamily, &c.Builtin, &c.CreatedAt, &c.UpdatedAt)
 	_ = json.Unmarshal(tmpl, &c.PolicyTemplate)
 	return c, err
 }

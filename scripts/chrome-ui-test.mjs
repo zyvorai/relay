@@ -133,13 +133,13 @@ async function login(page) {
   );
   if (already) return 'restored';
 
-  const preset = process.env.RELAY_AUTH_TOKEN;
+  const preset = process.env.REVATI_AUTH_TOKEN;
   if (preset) {
     const apiBase = BASE.replace(/\/$/, '');
     await page.evaluate(
       (tok, apiURL) => {
         localStorage.setItem(
-          'relay_session_v1',
+          'revati_session_v1',
           JSON.stringify({
             token: tok,
             user: { name: 'operator', role: 'admin', username: 'operator' },
@@ -281,7 +281,7 @@ if (!CHROME || !fs.existsSync(CHROME)) {
   await sleep(3000);
 
   const token =
-    process.env.RELAY_AUTH_TOKEN ||
+    process.env.REVATI_AUTH_TOKEN ||
     (await page.evaluate(async (base) => {
       const r = await fetch(base + '/v1/auth/login', {
         method: 'POST',

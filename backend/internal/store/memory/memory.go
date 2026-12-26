@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 type Store struct {
@@ -93,7 +93,7 @@ func (s *Store) CreateEvent(_ context.Context, e domain.Event, initial domain.Jo
 	s.audits[k(a.TenantID, a.EventID)] = append(s.audits[k(a.TenantID, a.EventID)], a)
 	body, _ := json.Marshal(e)
 	ob := domain.OutboxMessage{
-		TenantID: e.TenantID, ID: domain.NewID("obx"), EventID: e.ID, Topic: "zyvor-relay-events",
+		TenantID: e.TenantID, ID: domain.NewID("obx"), EventID: e.ID, Topic: "zyvor-revati-events",
 		Payload: body, Attributes: map[string]string{
 			"tenant": e.TenantID, "event_type": e.Type, "idempotency_key": e.IdempotencyKey,
 			"correlation_id": e.CorrelationID, "event_id": e.ID,

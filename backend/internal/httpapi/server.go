@@ -16,16 +16,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/auth"
-	"github.com/zyvorai/relay/backend/internal/config"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/ingest"
-	"github.com/zyvorai/relay/backend/internal/jsonschema"
-	"github.com/zyvorai/relay/backend/internal/metrics"
-	"github.com/zyvorai/relay/backend/internal/ratelimit"
-	"github.com/zyvorai/relay/backend/internal/service"
-	"github.com/zyvorai/relay/backend/internal/store"
-	"github.com/zyvorai/relay/backend/internal/suppress"
+	"github.com/zyvorai/zyvor-revati/backend/internal/auth"
+	"github.com/zyvorai/zyvor-revati/backend/internal/config"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/ingest"
+	"github.com/zyvorai/zyvor-revati/backend/internal/jsonschema"
+	"github.com/zyvorai/zyvor-revati/backend/internal/metrics"
+	"github.com/zyvorai/zyvor-revati/backend/internal/ratelimit"
+	"github.com/zyvorai/zyvor-revati/backend/internal/service"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/suppress"
 )
 
 type Server struct {
@@ -199,10 +199,10 @@ func (s *Server) recoverer(next http.Handler) http.Handler {
 	})
 }
 
-// clientIP takes the first hop of X-Forwarded-For when present (Relay is
+// clientIP takes the first hop of X-Forwarded-For when present (Revati is
 // typically deployed behind a trusted reverse proxy/ingress terminating
 // TLS), falling back to the raw connection address. An untrusted client can
-// spoof X-Forwarded-For when there is no proxy in front of Relay — this is
+// spoof X-Forwarded-For when there is no proxy in front of Revati — this is
 // abuse-prevention rate limiting, not an identity/authorization boundary.
 func clientIP(r *http.Request) string {
 	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
@@ -351,7 +351,7 @@ func intQ(r *http.Request, k string, d int) int {
 }
 
 func (s *Server) liveness(w http.ResponseWriter, r *http.Request) {
-	jsonOut(w, 200, map[string]any{"status": "ok", "product": "zyvor-relay", "time": time.Now().UTC()})
+	jsonOut(w, 200, map[string]any{"status": "ok", "product": "zyvor-revati", "time": time.Now().UTC()})
 }
 
 func (s *Server) readiness(w http.ResponseWriter, r *http.Request) {
@@ -359,7 +359,7 @@ func (s *Server) readiness(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 503, map[string]any{"status": "unready", "error": err.Error()})
 		return
 	}
-	jsonOut(w, 200, map[string]any{"status": "ready", "product": "zyvor-relay", "time": time.Now().UTC(), "demo": s.Cfg.Demo})
+	jsonOut(w, 200, map[string]any{"status": "ready", "product": "zyvor-revati", "time": time.Now().UTC(), "demo": s.Cfg.Demo})
 }
 
 func (s *Server) metrics() http.Handler {
@@ -435,7 +435,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Superadmin: a platform-level account, checked first and not scoped to
-	// any one tenant. Only usable when RELAY_SUPERADMIN_USER is configured.
+	// any one tenant. Only usable when REVATI_SUPERADMIN_USER is configured.
 	if s.Cfg.SuperAdminUser != "" && in.Username == s.Cfg.SuperAdminUser && in.Password == s.Cfg.SuperAdminPassword {
 		tok, _ := s.Auth.Issue(in.Username, "", auth.RoleSuperAdmin, 12*time.Hour)
 		jsonOut(w, 200, map[string]any{"token": tok, "user": map[string]any{"name": "Super Admin", "username": in.Username, "role": auth.RoleSuperAdmin, "tenant": ""}})
@@ -1021,7 +1021,7 @@ func (s *Server) stream(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			b, _ := json.Marshal(v)
-			fmt.Fprintf(w, "event: relay\ndata: %s\n\n", b)
+			fmt.Fprintf(w, "event: revati\ndata: %s\n\n", b)
 			fl.Flush()
 		case <-keep.C:
 			fmt.Fprint(w, ": keepalive\n\n")

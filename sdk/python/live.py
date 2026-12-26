@@ -1,16 +1,16 @@
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
-"""Live contract check against a running Relay; run by scripts/sdk-test.sh."""
+"""Live contract check against a running Revati; run by scripts/sdk-test.sh."""
 import json
 import os
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from zyvor_relay import Relay, RelayError, verify_webhook  # noqa: E402
+from zyvor_revati import Revati, RevatiError, verify_webhook  # noqa: E402
 
-url, token, cap = os.environ["RELAY_URL"], os.environ["RELAY_TOKEN"], os.environ["RELAY_CAPTURE_DIR"]
-r = Relay(url, token)
+url, token, cap = os.environ["REVATI_URL"], os.environ["REVATI_TOKEN"], os.environ["REVATI_CAPTURE_DIR"]
+r = Revati(url, token)
 key = f"py-live-{time.time_ns()}"
 
 first = r.accept({"type": "sdk.live", "severity": "info", "idempotency_key": key, "data": {"from": "py"}})
@@ -25,12 +25,12 @@ r.ack(first["event"]["id"], "acknowledge", "py live")
 try:
     r.replay(first["event"]["id"], "notify", "")
     raise SystemExit("replay without a reason should have been refused")
-except RelayError as e:
+except RevatiError as e:
     assert e.status == 409, e
 try:
-    Relay(url, "bad").accept({"type": "x"})
+    Revati(url, "bad").accept({"type": "x"})
     raise SystemExit("a bad token should have been refused")
-except RelayError as e:
+except RevatiError as e:
     assert e.status == 401, e
 
 secret = open(f"{cap}/secret").read()

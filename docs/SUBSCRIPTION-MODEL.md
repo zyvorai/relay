@@ -1,6 +1,6 @@
-# Zyvor Relay: enterprise subscription
+# Zyvor Revati: enterprise subscription
 
-Zyvor Relay is available under an annual **enterprise subscription** for production use. One subscription covers product access, updates and upgrades, and the stated support level. There is no separate support surcharge.
+Zyvor Revati is available under an annual **enterprise subscription** for production use. One subscription covers product access, updates and upgrades, and the stated support level. There is no separate support surcharge.
 
 | Plan | What you get | Coverage |
 |------|--------------|----------|

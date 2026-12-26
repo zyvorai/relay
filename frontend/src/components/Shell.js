@@ -113,7 +113,7 @@ export function Shell({ children }) {
               fontFamily: FONT.body,
             }}
           >
-            Relay ·{' '}
+            Revati ·{' '}
             <Text
               accessibilityRole="link"
               onPress={() => typeof window !== 'undefined' && window.open('https://zyvor.dev', '_blank', 'noopener')}

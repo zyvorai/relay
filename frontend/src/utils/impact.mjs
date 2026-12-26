@@ -22,7 +22,7 @@ export function verificationLine(v) {
   let line;
   if (v.mode === 'probe') {
     const n = v.signals || 1;
-    line = n > 1 ? `Relay checks ${plural(n, 'signal', 'signals')}; ${v.quorum} must agree.` : 'Relay checks one telemetry signal.';
+    line = n > 1 ? `Revati checks ${plural(n, 'signal', 'signals')}; ${v.quorum} must agree.` : 'Revati checks one telemetry signal.';
     if (v.stable_seconds > 0) line += ` They must still agree after ${v.stable_seconds}s.`;
   } else if (v.mode === 'demo') {
     line = 'A synthetic check (demo only), not real telemetry.';

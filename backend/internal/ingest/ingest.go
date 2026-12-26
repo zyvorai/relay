@@ -1,8 +1,8 @@
 // Copyright 2026 Zyvor AI Labs
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
-// Package ingest translates the webhook payloads of other alerting systems into Relay events,
-// so Prometheus Alertmanager and Grafana can point straight at Relay with no adapter process.
+// Package ingest translates the webhook payloads of other alerting systems into Revati events,
+// so Prometheus Alertmanager and Grafana can point straight at Revati with no adapter process.
 //
 // The mapping is pure (no I/O) so it can be tested exhaustively. Every alert becomes one event
 // with a deterministic idempotency key, so a sender that retries a whole batch after a partial
@@ -18,7 +18,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // Sources the package understands.
@@ -56,7 +56,7 @@ type Alert struct {
 	Values       map[string]float64 `json:"values"`
 }
 
-// Events maps a payload to Relay events. source must be Alertmanager or Grafana.
+// Events maps a payload to Revati events. source must be Alertmanager or Grafana.
 func Events(source string, p Payload) []domain.Event {
 	out := make([]domain.Event, 0, len(p.Alerts))
 	for _, a := range p.Alerts {

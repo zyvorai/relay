@@ -4,16 +4,16 @@
 #
 # Export admin Settings as an env file for scripts/check-prod-config.sh.
 # Usage:
-#   TOKEN=… BASE=https://relay.example ./scripts/export-settings-env.sh [-o out.env] [--secrets]
+#   TOKEN=… BASE=https://revati.example ./scripts/export-settings-env.sh [-o out.env] [--secrets]
 set -euo pipefail
-BASE="${BASE:?set BASE to Relay URL}"
+BASE="${BASE:?set BASE to Revati URL}"
 TOKEN="${TOKEN:?set TOKEN to admin JWT}"
 OUT=""
 SECRETS=0
 CURL_OPTS=(-fsS)
-if [[ "${RELAY_TLS_INSECURE:-}" == "1" ]] || [[ "$BASE" == https://* ]]; then
-  # Lab self-signed certs — set RELAY_TLS_INSECURE=0 with a real CA in production.
-  if [[ "${RELAY_TLS_INSECURE:-1}" != "0" ]]; then
+if [[ "${REVATI_TLS_INSECURE:-}" == "1" ]] || [[ "$BASE" == https://* ]]; then
+  # Lab self-signed certs — set REVATI_TLS_INSECURE=0 with a real CA in production.
+  if [[ "${REVATI_TLS_INSECURE:-1}" != "0" ]]; then
     CURL_OPTS+=(-k)
   fi
 fi

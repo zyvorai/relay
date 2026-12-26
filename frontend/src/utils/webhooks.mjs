@@ -27,7 +27,7 @@ export function buildWebhookBody({ name, url, events, enabled = true }) {
     return { error: 'Enter the full URL, starting with https:// (or http:// for a receiver on your own network).' };
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') return { error: 'The URL must start with https:// or http://.' };
-  if (u.username || u.password) return { error: 'Do not put a username or password in the URL. Relay signs every request instead.' };
+  if (u.username || u.password) return { error: 'Do not put a username or password in the URL. Revati signs every request instead.' };
   const ev = [...new Set(events || [])];
   if (ev.length === 0) return { error: 'Choose at least one thing to be told about.' };
   return { body: { name: n, url: u.toString(), events: ev, enabled: !!enabled } };

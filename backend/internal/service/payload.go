@@ -8,8 +8,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/jsonschema"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/jsonschema"
 )
 
 // InvalidPayloadError is returned by AcceptEvent when the event's data does not

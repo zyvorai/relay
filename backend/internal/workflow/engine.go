@@ -7,11 +7,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/service"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/service"
 )
 
-// Engine is the Relay Flow surface. The default implementation is the in-process
+// Engine is the Revati Flow surface. The default implementation is the in-process
 // leased-job engine in package service. A Temporal-backed Engine can be swapped
 // in without changing the product API (see TemporalAdapter).
 type Engine interface {
@@ -38,11 +38,11 @@ func (e LocalEngine) Verify(ctx context.Context, v domain.Verification) (domain.
 }
 
 // TemporalAdapter documents the production Temporal swap-in. It is intentionally
-// a thin façade: Relay owns the product API; Temporal owns durable workflow history.
-// Build with a Temporal worker process separately when RELAY_WORKFLOW_BACKEND=temporal.
+// a thin façade: Revati owns the product API; Temporal owns durable workflow history.
+// Build with a Temporal worker process separately when REVATI_WORKFLOW_BACKEND=temporal.
 type TemporalAdapter struct {
-	Fallback Engine
-	Enabled  bool
+	Fallback  Engine
+	Enabled   bool
 	TaskQueue string
 }
 

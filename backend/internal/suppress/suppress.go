@@ -15,8 +15,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/oncall"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/oncall"
 )
 
 // MaxSilence bounds how long a silence can run, so a forgotten one cannot mute alerts for good.

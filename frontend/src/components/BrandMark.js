@@ -42,7 +42,7 @@ export function ZyvorLockup({ size = 24, showWordmark = true, wordmarkColor, sty
 }
 
 /** Console brand: zyvor lockup + muted product name (Fabric pattern). */
-export function BrandLink({ C, collapsed = false, product = 'Relay', size = 24, onProductPress }) {
+export function BrandLink({ C, collapsed = false, product = 'Revati', size = 24, onProductPress }) {
   const openZyvor = () => {
     if (typeof window !== 'undefined') window.open('https://zyvor.dev', '_blank', 'noopener,noreferrer');
     else Linking.openURL('https://zyvor.dev');

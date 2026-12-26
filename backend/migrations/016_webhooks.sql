@@ -1,5 +1,5 @@
 BEGIN;
--- Outbound webhook subscriptions. The signing secret is stored as given because Relay must
+-- Outbound webhook subscriptions. The signing secret is stored as given because Revati must
 -- compute an HMAC with it on every delivery; it is never returned after creation or rotation.
 CREATE TABLE IF NOT EXISTS relay_webhooks (
   tenant_id text NOT NULL,

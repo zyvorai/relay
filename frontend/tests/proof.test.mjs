@@ -14,7 +14,7 @@ test('a verified event reads as a complete chain', () => {
       event: { state: 'verified' },
       approvals: [{ actor: 'alice' }, { actor: 'bob' }],
       actions: [fwd],
-      verifications: [{ id: 'v1', verifier: 'relay-http-probe', state: 'verified', observed_at: at(30), evidence: { probe_url: 'http://valve/state', matched_value: 'open', status_code: 200 } }],
+      verifications: [{ id: 'v1', verifier: 'revati-http-probe', state: 'verified', observed_at: at(30), evidence: { probe_url: 'http://valve/state', matched_value: 'open', status_code: 200 } }],
     },
     { tier: 'dual', now: NOW },
   );
@@ -22,7 +22,7 @@ test('a verified event reads as a complete chain', () => {
   assert.deepEqual(chain.steps.map((s) => [s.title, s.status]), [['Approval (two people)', 'ok'], ['Action', 'ok'], ['Verification', 'ok']]);
   assert.match(chain.steps[0].lines[0], /Approved by alice and bob/);
   assert.match(chain.steps[1].lines.join(' '), /executed \(ctrl_1\)/);
-  assert.match(chain.steps[2].lines.join(' '), /relay-http-probe · verified · 30s ago/);
+  assert.match(chain.steps[2].lines.join(' '), /revati-http-probe · verified · 30s ago/);
   assert.match(chain.steps[2].lines.join(' '), /probe http:\/\/valve\/state → matched open/);
 });
 
@@ -40,7 +40,7 @@ test('a rollback shows the failed verification, then the undo, and the verdict s
       event: { state: 'compensated' },
       approvals: [{ actor: 'alice' }],
       actions: [fwd, { id: 'act_c', kind: 'compensation', command: 'irrigation.stop', target: 'farm', state: 'executed', compensates_action_id: 'act_f' }],
-      verifications: [{ id: 'v1', verifier: 'relay-deadline', state: 'failed', observed_at: at(5), evidence: { deadline_seconds: 60, state_at_deadline: 'action_executed' } }],
+      verifications: [{ id: 'v1', verifier: 'revati-deadline', state: 'failed', observed_at: at(5), evidence: { deadline_seconds: 60, state_at_deadline: 'action_executed' } }],
     },
     { tier: 'single', now: NOW },
   );

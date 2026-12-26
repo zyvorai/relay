@@ -5,7 +5,7 @@ package domain
 
 import "time"
 
-// Contact is a person (or a shared mailbox) that Relay can notify. It is separate from a login:
+// Contact is a person (or a shared mailbox) that Revati can notify. It is separate from a login:
 // a contact does not need to use the console to be paged.
 type Contact struct {
 	ID       string `json:"id"`

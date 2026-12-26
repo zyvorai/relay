@@ -15,18 +15,18 @@ import (
 	pubsubpb "cloud.google.com/go/pubsub/v2/apiv1/pubsubpb"
 )
 
-func TestPublishMapsToRelayEvent(t *testing.T) {
-	var captured RelayEvent
-	relaySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func TestPublishMapsToRevatiEvent(t *testing.T) {
+	var captured RevatiEvent
+	revatiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/events" {
 			t.Fatalf("unexpected path %s", r.URL.Path)
 		}
 		_ = json.NewDecoder(r.Body).Decode(&captured)
 		w.WriteHeader(http.StatusAccepted)
 	}))
-	t.Cleanup(relaySrv.Close)
+	t.Cleanup(revatiSrv.Close)
 
-	gw := newGateway(&relayClient{baseURL: relaySrv.URL, http: relaySrv.Client()})
+	gw := newGateway(&revatiClient{baseURL: revatiSrv.URL, http: revatiSrv.Client()})
 	topic := topicName("fasal-onprem", "irrigation.required")
 	gw.registerTopic(topic)
 
@@ -63,14 +63,14 @@ func TestPublishMapsToRelayEvent(t *testing.T) {
 func TestPublishAllCatalogEventTypes(t *testing.T) {
 	for _, eventType := range fasalCatalog {
 		t.Run(eventType, func(t *testing.T) {
-			var captured RelayEvent
-			relaySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			var captured RevatiEvent
+			revatiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				_ = json.NewDecoder(r.Body).Decode(&captured)
 				w.WriteHeader(http.StatusAccepted)
 			}))
-			t.Cleanup(relaySrv.Close)
+			t.Cleanup(revatiSrv.Close)
 
-			gw := newGateway(&relayClient{baseURL: relaySrv.URL, http: relaySrv.Client()})
+			gw := newGateway(&revatiClient{baseURL: revatiSrv.URL, http: revatiSrv.Client()})
 			topic := topicName("fasal-onprem", eventType)
 			gw.registerTopic(topic)
 
@@ -104,15 +104,15 @@ func TestPublishAllCatalogEventTypes(t *testing.T) {
 
 func TestPublishRetryWithoutIdempotencyKeyDedupes(t *testing.T) {
 	var keys []string
-	relaySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var e RelayEvent
+	revatiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var e RevatiEvent
 		_ = json.NewDecoder(r.Body).Decode(&e)
 		keys = append(keys, e.IdempotencyKey)
 		w.WriteHeader(http.StatusAccepted)
 	}))
-	t.Cleanup(relaySrv.Close)
+	t.Cleanup(revatiSrv.Close)
 
-	gw := newGateway(&relayClient{baseURL: relaySrv.URL, http: relaySrv.Client()})
+	gw := newGateway(&revatiClient{baseURL: revatiSrv.URL, http: revatiSrv.Client()})
 	topic := topicName("fasal-onprem", "irrigation.required")
 	gw.registerTopic(topic)
 
@@ -132,7 +132,7 @@ func TestPublishRetryWithoutIdempotencyKeyDedupes(t *testing.T) {
 	publish() // simulates a client retry of the identical logical message
 
 	if len(keys) != 2 {
-		t.Fatalf("want 2 relay calls, got %d", len(keys))
+		t.Fatalf("want 2 revati calls, got %d", len(keys))
 	}
 	if keys[0] != keys[1] {
 		t.Fatalf("retried publish of identical content got different idempotency keys: %q vs %q — dedup broken", keys[0], keys[1])
@@ -154,13 +154,13 @@ func TestPublishRetryWithoutIdempotencyKeyDedupes(t *testing.T) {
 	}
 }
 
-func TestPublishSurfacesRelayError(t *testing.T) {
-	relaySrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func TestPublishSurfacesRevatiError(t *testing.T) {
+	revatiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"boom"}`, http.StatusUnauthorized)
 	}))
-	t.Cleanup(relaySrv.Close)
+	t.Cleanup(revatiSrv.Close)
 
-	gw := newGateway(&relayClient{baseURL: relaySrv.URL, http: relaySrv.Client()})
+	gw := newGateway(&revatiClient{baseURL: revatiSrv.URL, http: revatiSrv.Client()})
 	topic := topicName("fasal-onprem", "irrigation.required")
 	gw.registerTopic(topic)
 
@@ -169,12 +169,12 @@ func TestPublishSurfacesRelayError(t *testing.T) {
 		Messages: []*pubsubpb.PubsubMessage{{Data: []byte(`{}`)}},
 	})
 	if err == nil {
-		t.Fatal("expected error when Relay rejects the event")
+		t.Fatal("expected error when Revati rejects the event")
 	}
 }
 
 func TestActionGatewayIdempotencyAndPull(t *testing.T) {
-	gw := newGateway(&relayClient{})
+	gw := newGateway(&revatiClient{})
 	topic := topicName("fasal-onprem", "farm-actions")
 	sub := subscriptionName("fasal-onprem", "farm-actions-sub")
 	gw.registerTopic(topic)
@@ -232,7 +232,7 @@ func TestActionGatewayIdempotencyAndPull(t *testing.T) {
 }
 
 func TestActionGatewayMissingIdempotencyKey(t *testing.T) {
-	gw := newGateway(&relayClient{})
+	gw := newGateway(&revatiClient{})
 	sub := subscriptionName("fasal-onprem", "farm-actions-sub")
 	gw.registerSubscription(sub, topicName("fasal-onprem", "farm-actions"), time.Minute)
 	ag := newActionGateway(gw, sub)
@@ -246,7 +246,7 @@ func TestActionGatewayMissingIdempotencyKey(t *testing.T) {
 }
 
 func TestRedeliveryAfterAckDeadline(t *testing.T) {
-	gw := newGateway(&relayClient{})
+	gw := newGateway(&revatiClient{})
 	topic := topicName("fasal-onprem", "farm-actions")
 	sub := subscriptionName("fasal-onprem", "farm-actions-sub")
 	gw.registerTopic(topic)

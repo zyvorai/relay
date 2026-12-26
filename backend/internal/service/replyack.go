@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 // Reply-to-acknowledge. Two inbound paths let a person who was paged answer without signing in:
@@ -103,11 +103,11 @@ func (s *Service) AckBySMS(ctx context.Context, tenant, from, body string) strin
 	}
 	fd := digits(from)
 	if len(fd) < 7 {
-		return "This number is not registered with Relay."
+		return "This number is not registered with Revati."
 	}
 	contacts, err := s.ListContacts(ctx, tenant)
 	if err != nil {
-		return "Could not look that up right now. Acknowledge in the Relay console instead."
+		return "Could not look that up right now. Acknowledge in the Revati console instead."
 	}
 	var me *domain.Contact
 	for i := range contacts {
@@ -118,7 +118,7 @@ func (s *Service) AckBySMS(ctx context.Context, tenant, from, body string) strin
 		}
 	}
 	if me == nil {
-		return "This number is not registered with Relay."
+		return "This number is not registered with Revati."
 	}
 	type open struct {
 		ev domain.Event
@@ -128,7 +128,7 @@ func (s *Service) AckBySMS(ctx context.Context, tenant, from, body string) strin
 	for _, st := range []string{domain.StateAwaitingAck, domain.StateNotifying, domain.StateEscalated} {
 		evs, err := s.Store.ListEventsFiltered(ctx, tenant, store.EventFilter{State: st}, 100)
 		if err != nil {
-			return "Could not look that up right now. Acknowledge in the Relay console instead."
+			return "Could not look that up right now. Acknowledge in the Revati console instead."
 		}
 		for _, e := range evs {
 			if seen[e.ID] {
@@ -152,7 +152,7 @@ func (s *Service) AckBySMS(ctx context.Context, tenant, from, body string) strin
 	case 1:
 		e := found[0].ev
 		if _, _, err := s.Ack(ctx, tenant, e.ID, "sms:"+me.ID, "acknowledge", "acknowledged by SMS reply"); err != nil {
-			return "Could not record that. Acknowledge in the Relay console instead."
+			return "Could not record that. Acknowledge in the Revati console instead."
 		}
 		return fmt.Sprintf("Acknowledged: %s.", e.Type)
 	}

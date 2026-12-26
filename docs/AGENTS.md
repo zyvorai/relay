@@ -1,18 +1,18 @@
-# AI agents and Relay (MCP)
+# AI agents and Revati (MCP)
 
-Relay can sit between an AI agent and the physical world. The agent proposes; Relay notifies a person,
+Revati can sit between an AI agent and the physical world. The agent proposes; Revati notifies a person,
 waits for approval, runs the action through the Action Gateway with an idempotency key, and verifies
 the outcome with evidence. The agent can watch all of it. It can never approve or run anything itself.
 
 ## Set it up
 
 1. Create an API key with the **Agent** role (Settings → API keys).
-2. Register `relay-mcp` (in the release tarball) with your agent as a stdio MCP server:
+2. Register `revati-mcp` (in the release tarball) with your agent as a stdio MCP server:
 
 ```json
-{ "mcpServers": { "relay": {
-    "command": "relay-mcp",
-    "env": { "RELAY_URL": "https://relay.example", "RELAY_TOKEN": "zrk_…", "RELAY_MCP_NAME": "planner" } } } }
+{ "mcpServers": { "revati": {
+    "command": "revati-mcp",
+    "env": { "REVATI_URL": "https://revati.example", "REVATI_TOKEN": "zrk_…", "REVATI_MCP_NAME": "planner" } } } }
 ```
 
 ## What the agent can do
@@ -23,14 +23,14 @@ the outcome with evidence. The agent can watch all of it. It can never approve o
 | `get_event_status` | State, who approved, actions and whether they were verified, the latest timeline. |
 | `list_pending_approvals` | Events with a recommended action still waiting for a person. Read-only. |
 | `list_events` | Recent events, optionally one state. |
-| resource `relay://events/{id}` | One event with its full history. |
+| resource `revati://events/{id}` | One event with its full history. |
 
 There is no tool to acknowledge, approve, execute, replay, verify or change configuration. A test asserts
 the tool list so one cannot be added by accident.
 
 ## Why an agent cannot talk its way past the gate
 
-The limits are enforced by Relay, not by the MCP server, so an agent that bypasses `relay-mcp` and calls
+The limits are enforced by Revati, not by the MCP server, so an agent that bypasses `revati-mcp` and calls
 the API with its key hits the same walls:
 
 - The **agent** role has only `read events`, `read policies` and `propose events`. Acknowledging,
@@ -44,7 +44,7 @@ the API with its key hits the same walls:
   person always decides; the timeline records `auto_skipped`.
 - A caller cannot choose an event's `state`, `id`, `policy_id` or Forge link; the server resets them
   (previously a client could post an event already `verified`; that is fixed).
-- Dual-approval, the target allow-list (`RELAY_ACTION_TARGETS`), payload schemas, idempotency and
+- Dual-approval, the target allow-list (`REVATI_ACTION_TARGETS`), payload schemas, idempotency and
   verification all apply unchanged.
 
 ## Prompt injection
@@ -58,9 +58,9 @@ Keep the approval tier at `single` or `dual` for anything that matters.
 ## Not done
 
 - No HTTP/SSE transport yet; it is stdio only (how local agents start MCP servers).
-- No AI triage inside Relay (summaries or suggested policy changes). The `agentops/` prototype is still unwired.
+- No AI triage inside Revati (summaries or suggested policy changes). The `agentops/` prototype is still unwired.
 - An agent can still fill the event list: it is rate limited like any client, but there is no per-key quota.
 
-Proof: `scripts/mcp-test.sh` runs the real binaries (agent key → `relay-mcp` → Relay) and asserts that a
+Proof: `scripts/mcp-test.sh` runs the real binaries (agent key → `revati-mcp` → Revati) and asserts that a
 proposal does not run, that the agent key gets `403` on approve/acknowledge/run/replay, that it runs only
 after a person approves, and that an auto-approval policy runs a person's event but not the agent's.

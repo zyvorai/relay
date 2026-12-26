@@ -62,7 +62,7 @@ test('eventsToJson round-trips', () => {
 });
 
 test('exportFilename is UTC and zero padded', () => {
-  assert.equal(exportFilename('relay-events', 'csv', new Date(Date.UTC(2026, 10, 2, 4, 5, 6))), 'relay-events-20261102-040506.csv');
+  assert.equal(exportFilename('revati-events', 'csv', new Date(Date.UTC(2026, 10, 2, 4, 5, 6))), 'revati-events-20261102-040506.csv');
 });
 
 test('moveIndex clamps and handles empty lists', () => {

@@ -1,13 +1,13 @@
 # Operational SLIs / SLO (non-contractual)
 
-**Zyvor Relay does not offer a contractual availability SLO** (including 99.99%).  
+**Zyvor Revati does not offer a contractual availability SLO** (including 99.99%).  
 This document defines **operational objectives** for operators: what we measure, target burn rates, and how to react. Not a warranty, MSA attachment, or sales guarantee.
 
 ## SLIs (service level indicators)
 
 | SLI | Signal | Good event |
 |-----|--------|------------|
-| Accept availability | `relay_accept_total` vs HTTP 5xx on Accept | Accept returns 2xx for valid events |
+| Accept availability | `revati_accept_total` vs HTTP 5xx on Accept | Accept returns 2xx for valid events |
 | Notify success | `1 - rate(notify_failures) / rate(job notify ok)` | Provider accepts notification |
 | Control-loop completion | events reaching `verified` or terminal `failed`/`escalated` without stuck `notifying` > N min | Terminal state reached |
 | Action safety | duplicate Action Gateway executions | Exactly-once side effect per Idempotency-Key |
@@ -31,7 +31,7 @@ These are **ops goals** for capacity and alerting — not contractual SLOs.
 ## Error budget (ops practice)
 
 1. Pick Accept + Notify objectives above.  
-2. Page on burn: `RelayNotifyJobBacklog`, `RelayDLQGrowth`, `RelayReadyzDown`.  
+2. Page on burn: `RevatiNotifyJobBacklog`, `RevatiDLQGrowth`, `RevatiReadyzDown`.  
 3. Freeze risky changes when budget exhausted (site policy).  
 
 ## What we still do not claim

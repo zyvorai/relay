@@ -13,15 +13,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 func testURL(t *testing.T) string {
 	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
-		url = "postgres://relay:relay@127.0.0.1:5432/relay?sslmode=disable"
+		url = "postgres://revati:revati@127.0.0.1:5432/revati?sslmode=disable"
 	}
 	return url
 }

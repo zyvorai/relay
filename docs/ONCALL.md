@@ -1,6 +1,6 @@
 # On-call: people, teams, schedules
 
-Escalation steps can name **who** to page instead of one fixed recipient in the event. Relay resolves
+Escalation steps can name **who** to page instead of one fixed recipient in the event. Revati resolves
 the names **at the moment the page goes out**, so the person on call then is the one paged, not whoever
 was on call when the policy was written.
 
@@ -8,7 +8,7 @@ was on call when the policy was written.
 
 | | What it is |
 |---|---|
-| **Person** (`/v1/contacts`) | Someone Relay can notify: a name and an address per channel (`sms`, `email`, `fcm`, `ntfy`). They do not need a console login. A person can be switched off. |
+| **Person** (`/v1/contacts`) | Someone Revati can notify: a name and an address per channel (`sms`, `email`, `fcm`, `ntfy`). They do not need a console login. A person can be switched off. |
 | **Team** (`/v1/teams`) | A named group. Paging a team pages every member who is switched on, once each. |
 | **Schedule** (`/v1/schedules`) | Who is on call over time: one or more **layers**, optional **cover** (overrides), and an optional **fallback** person. |
 | **Target** | `{kind: contact\|team\|schedule, id}`. A policy's `initial_targets`, and each escalation step's `targets`, are lists of these. |
@@ -53,7 +53,7 @@ their `preferred` channels in order; otherwise any channel they have.
 
 ## What happens when it goes wrong
 
-Relay never lets a gap mean nobody is told:
+Revati never lets a gap mean nobody is told:
 
 - Nobody on call, or every target switched off or unreachable → the event's own recipient (the old
   behaviour) is paged, and the timeline says why (`oncall · fallback`, and which person or schedule was empty).

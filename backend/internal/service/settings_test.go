@@ -7,12 +7,12 @@ import (
 	"context"
 	"testing"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/bus"
-	"github.com/zyvorai/relay/backend/internal/config"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/notify"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/bus"
+	"github.com/zyvorai/zyvor-revati/backend/internal/config"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/notify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
 )
 
 func TestSettingsPutAndApply(t *testing.T) {
@@ -33,7 +33,7 @@ func TestSettingsPutAndApply(t *testing.T) {
 		VerifyProbeURL: "http://probe/health",
 		SMSWebhookURL:  "http://sms.example/hook",
 		SMTPAddr:       "smtp.example:587",
-		SMTPFrom:       "relay@example",
+		SMTPFrom:       "revati@example",
 		SMTPPassword:   "secret",
 	}, "admin")
 	if err != nil {
@@ -63,7 +63,7 @@ func TestSettingsPutAndApply(t *testing.T) {
 	_, err = ctl.Put(ctx, "t", domain.TenantSettings{
 		ActionTargets: map[string]string{"farm-controller": "http://127.0.0.1:8090/v1/actions"},
 		SMTPAddr:      "smtp.example:587",
-		SMTPFrom:      "relay@example",
+		SMTPFrom:      "revati@example",
 	}, "admin")
 	if err != nil {
 		t.Fatal(err)

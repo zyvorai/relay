@@ -34,7 +34,7 @@ const (
 	// ActionKindCompensation marks the rollback ActionIntent created after a failed verification.
 	ActionKindCompensation = "compensation"
 
-	// DecisionBackendNative is Relay's built-in approve→act path (default).
+	// DecisionBackendNative is Revati's built-in approve→act path (default).
 	DecisionBackendNative = "native"
 	// DecisionBackendForge delegates approval to Forge Decision Records (human freeze/attest).
 	DecisionBackendForge = "forge"
@@ -46,9 +46,9 @@ const (
 	// TagSuppressedBy says why it did not page ("silence:<id>", "group:<leader id>", "inhibit:<rule>:<event>").
 	TagGroupKey     = "group_key"
 	TagSuppressedBy = "suppressed_by"
-	TagOrigin     = "origin"
-	TagProposedBy = "proposed_by"
-	OriginAgent   = "agent"
+	TagOrigin       = "origin"
+	TagProposedBy   = "proposed_by"
+	OriginAgent     = "agent"
 )
 
 // IsTerminalState reports whether an event in state can no longer change course.
@@ -236,31 +236,31 @@ type EscalationStep struct {
 }
 
 type Policy struct {
-	ID                string           `json:"id"`
-	TenantID          string           `json:"tenant_id"`
-	Name              string           `json:"name"`
-	Description       string           `json:"description,omitempty"`
-	EventTypes        []string         `json:"event_types"`
-	Severities        []string         `json:"severities"`
-	InitialChannels   []string         `json:"initial_channels"`
+	ID              string   `json:"id"`
+	TenantID        string   `json:"tenant_id"`
+	Name            string   `json:"name"`
+	Description     string   `json:"description,omitempty"`
+	EventTypes      []string `json:"event_types"`
+	Severities      []string `json:"severities"`
+	InitialChannels []string `json:"initial_channels"`
 	// InitialTargets, when set, are who the first notification goes to; see EscalationStep.Targets.
-	InitialTargets    []Target         `json:"initial_targets,omitempty"`
+	InitialTargets []Target `json:"initial_targets,omitempty"`
 	// GroupBy folds repeats: events of this policy with the same values for these keys (type,
 	// severity, source, tag.<n>, data.<n>) within GroupWindowSeconds of the first one are accepted
 	// but not paged again. Empty means no grouping.
-	GroupBy            []string `json:"group_by,omitempty"`
-	GroupWindowSeconds int      `json:"group_window_seconds,omitempty"`
-	AckRequired       bool             `json:"ack_required"`
-	AckTimeoutSeconds int              `json:"ack_timeout_seconds"`
-	Escalations       []EscalationStep `json:"escalations"`
-	RequireApproval   bool             `json:"require_approval"`
+	GroupBy            []string         `json:"group_by,omitempty"`
+	GroupWindowSeconds int              `json:"group_window_seconds,omitempty"`
+	AckRequired        bool             `json:"ack_required"`
+	AckTimeoutSeconds  int              `json:"ack_timeout_seconds"`
+	Escalations        []EscalationStep `json:"escalations"`
+	RequireApproval    bool             `json:"require_approval"`
 	// Approval is the policy's approval tier: "" (legacy: RequireApproval decides), "none",
 	// "single" (one operator approves), "dual" (two different operators must approve before the
-	// action runs) or "auto" (no human approval; Relay runs the action after notifying, and is
+	// action runs) or "auto" (no human approval; Revati runs the action after notifying, and is
 	// refused for critical events). See service.approvalMode.
 	Approval string `json:"approval,omitempty"`
 	// DecisionBackend is "native" (default) or "forge". Forge creates a Decision Record
-	// for human research/freeze; native approves and acts inside Relay.
+	// for human research/freeze; native approves and acts inside Revati.
 	DecisionBackend        string `json:"decision_backend,omitempty"`
 	VerifyAction           bool   `json:"verify_action"`
 	VerificationTTLSeconds int    `json:"verification_ttl_seconds"`
@@ -274,7 +274,7 @@ type Policy struct {
 	// PayloadSchema, when set, is a JSON-schema subset (see internal/jsonschema) that the
 	// event's data must satisfy; non-conforming events are rejected before they are accepted.
 	PayloadSchema map[string]any `json:"payload_schema,omitempty"`
-	// Compensation, when set, is the rollback Relay runs automatically if an executed action
+	// Compensation, when set, is the rollback Revati runs automatically if an executed action
 	// fails verification (manual "failed" verification, or automatic verification that
 	// exhausts its attempts). It is sent through the same Action Gateway with the
 	// Idempotency-Key "comp/<action id>".
@@ -316,8 +316,8 @@ type Tenant struct {
 }
 
 // Category is a reusable onboarding template: applying it upserts a Policy
-// (from PolicyTemplate), wires an action target, and — when RelayEdgeFamily
-// is set and the tenant has a RelayEdgeBaseURL configured — best-effort
+// (from PolicyTemplate), wires an action target, and — when RevatiEdgeFamily
+// is set and the tenant has a RevatiEdgeBaseURL configured — best-effort
 // seeds/enables that family on relay-edge. Builtin categories (the shipped
 // generic templates) cannot be edited or deleted; only their resulting
 // Policy can be customized after Apply.
@@ -331,7 +331,7 @@ type Category struct {
 	PolicyTemplate             Policy    `json:"policy_template"`
 	ActionTargetKey            string    `json:"action_target_key,omitempty"`
 	ActionTargetURLPlaceholder string    `json:"action_target_url_placeholder,omitempty"`
-	RelayEdgeFamily            string    `json:"relay_edge_family,omitempty"` // "firewater" | "fleet" | "remote-edge" | ""
+	RevatiEdgeFamily           string    `json:"relay_edge_family,omitempty"` // "firewater" | "fleet" | "remote-edge" | ""
 	Builtin                    bool      `json:"builtin"`
 	CreatedAt                  time.Time `json:"created_at"`
 	UpdatedAt                  time.Time `json:"updated_at"`
@@ -405,7 +405,7 @@ type TenantSettings struct {
 	PubSubTopic  string `json:"pubsub_topic,omitempty"`
 
 	ActionTargets      map[string]string `json:"action_targets,omitempty"`
-	RelayEdgeBaseURL   string            `json:"relay_edge_base_url,omitempty"`
+	RevatiEdgeBaseURL  string            `json:"relay_edge_base_url,omitempty"`
 	VerifyProbeURL     string            `json:"verify_probe_url,omitempty"`
 	SMTPAddr           string            `json:"smtp_addr,omitempty"`
 	SMTPFrom           string            `json:"smtp_from,omitempty"`
@@ -488,7 +488,7 @@ func (k APIKey) Usable(now time.Time) bool {
 	return k.ExpiresAt == nil || now.Before(*k.ExpiresAt)
 }
 
-// Webhook is an outbound subscription: Relay posts signed JSON to URL for every topic in Events.
+// Webhook is an outbound subscription: Revati posts signed JSON to URL for every topic in Events.
 type Webhook struct {
 	ID        string    `json:"id"`
 	TenantID  string    `json:"tenant_id"`

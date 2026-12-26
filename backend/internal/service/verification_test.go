@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // signalServer answers {"state": <current>} and lets a test flip the value.
@@ -79,7 +79,7 @@ func TestSignalsThatNeverAgreeEndInARollbackWithEverySignalOnRecord(t *testing.T
 		t.Fatalf("disagreeing signals must end in a rollback, got %s", e.state())
 	}
 	vs := verificationsOf(e)
-	if len(vs) != 1 || vs[0].State != "failed" || vs[0].Verifier != "relay-auto-verify" {
+	if len(vs) != 1 || vs[0].State != "failed" || vs[0].Verifier != "revati-auto-verify" {
 		t.Fatalf("verifications: %+v", vs)
 	}
 	if errText, _ := vs[0].Evidence["error"].(string); !strings.Contains(errText, "1 of 2 signals agree, 2 needed") || !strings.Contains(errText, b.URL) {
@@ -186,7 +186,7 @@ func TestOutcomeStillUnverifiedPastTheDeadlineRollsBack(t *testing.T) {
 		t.Fatalf("an outcome unverified past its deadline must roll back, got %s", e.state())
 	}
 	vs := verificationsOf(e)
-	if len(vs) != 1 || vs[0].State != "failed" || vs[0].Verifier != "relay-deadline" || vs[0].Evidence["deadline_seconds"] != 60 {
+	if len(vs) != 1 || vs[0].State != "failed" || vs[0].Verifier != "revati-deadline" || vs[0].Evidence["deadline_seconds"] != 60 {
 		t.Fatalf("deadline failure should be on record: %+v", vs)
 	}
 }

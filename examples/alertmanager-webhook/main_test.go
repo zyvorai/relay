@@ -38,9 +38,9 @@ func TestMapAlertResolvedInfo(t *testing.T) {
 	}
 }
 
-func TestWebhookPostsToRelay(t *testing.T) {
-	var got relayEvent
-	relay := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+func TestWebhookPostsToRevati(t *testing.T) {
+	var got revatiEvent
+	revati := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/events" {
 			t.Fatalf("path %s", r.URL.Path)
 		}
@@ -48,9 +48,9 @@ func TestWebhookPostsToRelay(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte(`{"duplicate":false}`))
 	}))
-	t.Cleanup(relay.Close)
-	t.Setenv("RELAY_BASE_URL", relay.URL)
-	t.Setenv("RELAY_TOKEN", "tok")
+	t.Cleanup(revati.Close)
+	t.Setenv("REVATI_BASE_URL", revati.URL)
+	t.Setenv("REVATI_TOKEN", "tok")
 
 	body := amPayload{
 		Status: "firing",

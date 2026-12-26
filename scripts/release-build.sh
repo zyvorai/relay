@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
 # Build release artifacts into dist-release/:
-#   relay-<version>-linux-{amd64,arm64}.tar.gz   (relay + action-gateway + relay-agent + relayctl + relay-mcp + migrations + openapi.yaml)
+#   revati-<version>-linux-{amd64,arm64}.tar.gz   (revati + action-gateway + revati-agent + revatictl + revati-mcp + migrations + openapi.yaml)
 #   SHA256SUMS
-#   image/{relay,action-gateway}                 (linux/amd64 binaries for the container images)
+#   image/{revati,action-gateway}                 (linux/amd64 binaries for the container images)
 #
-# The relay binary is built with the postgres tag and embeds the web console, so
+# The revati binary is built with the postgres tag and embeds the web console, so
 # the console is exported first (SKIP_CONSOLE=1 reuses the last export).
 #
 #   scripts/release-build.sh v1.2.3
@@ -36,22 +36,22 @@ fi
 LDFLAGS="-s -w -X main.version=${VERSION}"
 for plat in $PLATFORMS; do
   os="${plat%/*}"; arch="${plat#*/}"
-  stage="$OUT/stage/relay-${VERSION}-${os}-${arch}"
+  stage="$OUT/stage/revati-${VERSION}-${os}-${arch}"
   mkdir -p "$stage"
   echo "== $plat =="
   (cd "$ROOT/backend" &&
-    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -tags postgres -ldflags "$LDFLAGS" -o "$stage/relay" ./cmd/relay &&
+    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -tags postgres -ldflags "$LDFLAGS" -o "$stage/revati" ./cmd/revati &&
     CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/action-gateway" ./cmd/action-gateway &&
-    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/relay-agent" ./cmd/relay-agent &&
-    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/relayctl" ./cmd/relayctl &&
-    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/relay-mcp" ./cmd/relay-mcp)
+    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/revati-agent" ./cmd/revati-agent &&
+    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/revatictl" ./cmd/revatictl &&
+    CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags "$LDFLAGS" -o "$stage/revati-mcp" ./cmd/revati-mcp)
   cp -R "$ROOT/backend/migrations" "$stage/migrations"
   cp "$ROOT/backend/openapi.yaml" "$stage/"
   for f in LICENSE NOTICE README.md; do [[ -f "$ROOT/$f" ]] && cp "$ROOT/$f" "$stage/"; done
   if [[ "$plat" == "linux/amd64" ]]; then
-    cp "$stage/relay" "$stage/action-gateway" "$stage/relay-agent" "$stage/relayctl" "$stage/relay-mcp" "$OUT/image/"
+    cp "$stage/revati" "$stage/action-gateway" "$stage/revati-agent" "$stage/revatictl" "$stage/revati-mcp" "$OUT/image/"
   fi
-  tar -C "$OUT/stage" -czf "$OUT/relay-${VERSION}-${os}-${arch}.tar.gz" "relay-${VERSION}-${os}-${arch}"
+  tar -C "$OUT/stage" -czf "$OUT/revati-${VERSION}-${os}-${arch}.tar.gz" "revati-${VERSION}-${os}-${arch}"
 done
 rm -rf "$OUT/stage"
 

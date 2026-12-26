@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/agentops/internal/state"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/state"
 )
 
 type Match struct {

@@ -2,7 +2,7 @@
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 # Drives the full Fasal event catalog
-# through examples/fasal-pubsub-gateway's REST publish endpoint and Relay's
+# through examples/fasal-pubsub-gateway's REST publish endpoint and Revati's
 # real API, proving every catalog entry — not just irrigation.required, the
 # only one any prior manual/live check exercised — routes to the correct
 # policy, and that the 5 critical types produce an action that reaches the
@@ -12,17 +12,17 @@
 #   BASE=http://127.0.0.1:8080 GATEWAY=http://127.0.0.1:7080 \
 #     ./scripts/fasal-pubsub-catalog-smoke.sh
 #
-# Requires: Relay at BASE; fasal-pubsub-gateway at GATEWAY (set GATEWAY_AUTH_TOKEN
-# when lab auth is enabled); RELAY_ACTION_TARGETS → fasaljet-adapter (:18091) or
+# Requires: Revati at BASE; fasal-pubsub-gateway at GATEWAY (set GATEWAY_AUTH_TOKEN
+# when lab auth is enabled); REVATI_ACTION_TARGETS → fasaljet-adapter (:18091) or
 # gateway /v1/actions. Provider IDs: fjstub_* (adapter) or fpg_* (gateway).
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
 source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
-BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
+BASE=${BASE:-http://127.0.0.1:${REVATI_PORT}}
 GATEWAY=${GATEWAY:-http://127.0.0.1:7080}
 PROJECT=${PROJECT:-fasal-onprem}
-USER=${RELAY_DEMO_USER:-demo}
-PASS=${RELAY_DEMO_PASSWORD:-demo}
+USER=${REVATI_DEMO_USER:-demo}
+PASS=${REVATI_DEMO_PASSWORD:-demo}
 FAILED=0
 
 GW_AUTH=()
@@ -35,10 +35,10 @@ fi
 pass() { echo "  ✅ $1"; }
 fail_soft() { echo "  ❌ $1" >&2; FAILED=$((FAILED + 1)); }
 
-echo "== Fasal Pub/Sub gateway catalog smoke — gateway=$GATEWAY relay=$BASE =="
+echo "== Fasal Pub/Sub gateway catalog smoke — gateway=$GATEWAY revati=$BASE =="
 curl -fsS "$BASE/healthz" >/dev/null
 curl -fsS "$GATEWAY/healthz" >/dev/null
-relay_auth_setup
+revati_auth_setup
 
 # event_type:command (command empty => advisory, notify-only, no action expected)
 CATALOG=(
@@ -97,7 +97,7 @@ for entry in "${CATALOG[@]}"; do
     [[ -n "$found" ]] && break
   done
   if [[ -z "$found" ]]; then
-    fail_soft "event never appeared in Relay for $event_type"
+    fail_soft "event never appeared in Revati for $event_type"
     continue
   fi
   event_id="${found%% *}"

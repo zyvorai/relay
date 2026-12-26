@@ -178,7 +178,7 @@ function PeoplePanel({ data, isAdmin, act, api, confirm, C }) {
     <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }} accessibilityLabel="People">
       <PanelLabel>People</PanelLabel>
       <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[2] }}>
-        Anyone Relay can notify. They do not need a login. Addresses are shown masked unless you are an admin.
+        Anyone Revati can notify. They do not need a login. Addresses are shown masked unless you are an admin.
       </Text>
       {data.contacts.length === 0 ? <Text style={{ color: C.muted, fontSize: 12 }}>No people yet.</Text> : null}
       {data.contacts.map((c) => (

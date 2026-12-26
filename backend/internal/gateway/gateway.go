@@ -211,7 +211,7 @@ func (s *Server) dryRun(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("X-Relay-Dry-Run", "true")
+	w.Header().Set("X-Revati-Dry-Run", "true")
 	_ = json.NewEncoder(w).Encode(out)
 }
 

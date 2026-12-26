@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
-# UX / API contract matrix — covers console surfaces against a live Relay.
+# UX / API contract matrix — covers console surfaces against a live Revati.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
 source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
-BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
-USER=${RELAY_DEMO_USER:-demo}
-PASS=${RELAY_DEMO_PASSWORD:-demo}
+BASE=${BASE:-http://127.0.0.1:${REVATI_PORT}}
+USER=${REVATI_DEMO_USER:-demo}
+PASS=${REVATI_DEMO_PASSWORD:-demo}
 
 echo "== UX API matrix =="
 echo "[healthz]"
@@ -20,7 +20,7 @@ echo "[oidc config shape]"
 curl -fsS "$BASE/v1/auth/oidc/config" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert "enabled" in d, d'
 
 echo "[login]"
-relay_auth_setup
+revati_auth_setup
 
 echo "[dashboard fields]"
 curl -fsS "$BASE/v1/dashboard" "${AUTH[@]}" | python3 -c '

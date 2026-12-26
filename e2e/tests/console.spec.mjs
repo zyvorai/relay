@@ -4,8 +4,8 @@ import { test, expect } from '@playwright/test';
 import http from 'node:http';
 import { createHmac } from 'node:crypto';
 
-const USER = process.env.RELAY_DEMO_USER || 'demo';
-const PASS = process.env.RELAY_DEMO_PASSWORD || 'demo';
+const USER = process.env.REVATI_DEMO_USER || 'demo';
+const PASS = process.env.REVATI_DEMO_PASSWORD || 'demo';
 
 let eventType = '';
 
@@ -106,8 +106,8 @@ test('settings: the effective environment is shown and never includes secrets', 
   await goTo(page, 'Settings');
   await page.getByRole('button', { name: 'Show environment' }).click();
   const env = page.getByLabel('Effective environment variables');
-  await expect(env).toContainText('RELAY_STORAGE=memory');
-  await expect(env).not.toContainText('RELAY_JWT_SECRET');
+  await expect(env).toContainText('REVATI_STORAGE=memory');
+  await expect(env).not.toContainText('REVATI_JWT_SECRET');
   await expect(env).not.toContainText('SMTP_PASSWORD');
   await page.getByRole('button', { name: 'Hide environment' }).click();
   await expect(env).toHaveCount(0);
@@ -159,7 +159,7 @@ test('policies: a payload schema rejects bad events and accepts good ones', asyn
   await page.getByRole('button', { name: 'Save policy' }).click();
   await expect(page.getByText('payload schema', { exact: true })).toBeVisible();
 
-  // The relay now enforces it.
+  // The revati now enforces it.
   const login = await request.post('/v1/auth/login', { data: { username: USER, password: PASS } });
   const auth = { Authorization: `Bearer ${(await login.json()).token}` };
   const post = (key, data) => request.post('/v1/events', { headers: auth, data: { type: 'e2e.schema.test', severity: 'high', idempotency_key: key, data } });
@@ -199,7 +199,7 @@ test('rollback: a failed verification rolls the action back and the console show
   const proof = page.getByLabel('Proof of effect', { exact: true });
   await expect(proof).toContainText('Rolled back: verification failed and the action was undone');
   await expect(proof).toContainText('irrigation.start');
-  await expect(proof).toContainText('relay-auto-verify');
+  await expect(proof).toContainText('revati-auto-verify');
   await expect(proof).toContainText('irrigation.stop');
   await expect(proof).toContainText('rolled back');
 });
@@ -373,7 +373,7 @@ test('settings: create a webhook, send a test, and see the signed delivery', asy
     });
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  const url = `http://127.0.0.1:${srv.address().port}/relay`;
+  const url = `http://127.0.0.1:${srv.address().port}/revati`;
   try {
     await signIn(page);
     await goTo(page, 'Settings');

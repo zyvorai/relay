@@ -49,7 +49,7 @@ function dirtyCount(form, editable) {
   return n;
 }
 
-// Read-only view of what the relay is actually running with (secrets are never
+// Read-only view of what the revati is actually running with (secrets are never
 // requested). Loaded on first open so Settings stays fast for everyone else.
 function EnvPanel() {
   const { C, api, setError, showToast } = useApp();
@@ -77,8 +77,8 @@ function EnvPanel() {
     showToast?.(ok ? 'Environment copied' : 'Copy is not available in this browser', ok ? 'green' : 'amber');
   };
   const download = () => {
-    const ok = downloadText('relay.env', text || '');
-    showToast?.(ok ? 'Downloaded relay.env' : 'Download is only available in the browser', ok ? 'green' : 'amber');
+    const ok = downloadText('revati.env', text || '');
+    showToast?.(ok ? 'Downloaded revati.env' : 'Download is only available in the browser', ok ? 'green' : 'amber');
   };
 
   return (
@@ -249,7 +249,7 @@ function ApiKeysPanel() {
   );
 }
 
-// Outbound webhooks: Relay posts a signed message to your URL when something happens to an event.
+// Outbound webhooks: Revati posts a signed message to your URL when something happens to an event.
 // The signing secret is shown once, on creation and on rotation.
 function WebhooksPanel() {
   const { C, api, setError, showToast, confirm } = useApp();
@@ -344,7 +344,7 @@ function WebhooksPanel() {
     <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
       <PanelLabel>Webhooks</PanelLabel>
       <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[3] }}>
-        Relay sends a signed JSON message to your URL when something happens to an event. Delivery is at least once with retries; verify the signature with the <Text style={{ fontFamily: FONT.mono }}>webhook-signature</Text> header.
+        Revati sends a signed JSON message to your URL when something happens to an event. Delivery is at least once with retries; verify the signature with the <Text style={{ fontFamily: FONT.mono }}>webhook-signature</Text> header.
       </Text>
 
       {secret ? (
@@ -361,7 +361,7 @@ function WebhooksPanel() {
 
       <Field label="NAME" value={name} onChangeText={setName} placeholder="e.g. ops-bridge" />
       <View style={{ height: S[2] }} />
-      <Field label="URL" value={url} onChangeText={setUrl} placeholder="https://ops.example.com/relay" autoCapitalize="none" />
+      <Field label="URL" value={url} onChangeText={setUrl} placeholder="https://ops.example.com/revati" autoCapitalize="none" />
       <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1, marginTop: S[3], marginBottom: S[2] }}>TELL ME ABOUT</Text>
       {groupTopics(topics.filter((t) => t !== 'webhook.test')).map((g) => (
         <View key={g.group} style={{ marginBottom: S[2] }}>
@@ -505,7 +505,7 @@ export function SettingsScreen() {
       setForm(cleared);
       setTargetsText(targetsToText(e.action_targets));
       const needRestart = (res.restart_required || []).length;
-      showToast(needRestart ? 'Saved — restart Relay for storage/TLS/workers/demo mode' : 'Settings saved and applied', needRestart ? 'amber' : 'green');
+      showToast(needRestart ? 'Saved — restart Revati for storage/TLS/workers/demo mode' : 'Settings saved and applied', needRestart ? 'amber' : 'green');
       refresh?.();
     } catch (err) {
       setError(err.message || String(err));
@@ -697,7 +697,7 @@ export function SettingsScreen() {
           mono
         />
         <Field
-          label="Relay-edge base URL (for Categories → Apply seed/config)"
+          label="Revati-edge base URL (for Categories → Apply seed/config)"
           value={form.relay_edge_base_url || ''}
           onChangeText={(v) => set('relay_edge_base_url', v)}
           placeholder="http://relay-edge-host:18086"

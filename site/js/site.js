@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var core = window.RelayCore;
+  var core = window.RevatiCore;
   var doc = document.documentElement;
   var media = window.matchMedia('(prefers-color-scheme: dark)');
   var btn = document.getElementById('theme-btn');

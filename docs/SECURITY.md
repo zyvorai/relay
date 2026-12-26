@@ -2,7 +2,7 @@
 
 ## Auth model
 
-Relay issues its own lightweight JWT (HMAC-SHA256, `backend/internal/auth/auth.go`) — no external IdP is required, though OIDC can be layered on for real production identity (see [MULTI_TENANCY.md](MULTI_TENANCY.md#roles) for the role model: `viewer`/`operator`/`admin`/`super_admin`). Every issued token carries a unique `jti` claim (12 random bytes, hex-encoded) alongside `sub`/`tenant`/`role`/`exp`.
+Revati issues its own lightweight JWT (HMAC-SHA256, `backend/internal/auth/auth.go`) — no external IdP is required, though OIDC can be layered on for real production identity (see [MULTI_TENANCY.md](MULTI_TENANCY.md#roles) for the role model: `viewer`/`operator`/`admin`/`super_admin`). Every issued token carries a unique `jti` claim (12 random bytes, hex-encoded) alongside `sub`/`tenant`/`role`/`exp`.
 
 ## Token revocation
 
@@ -33,11 +33,11 @@ Machine clients (sensor gateways, Alertmanager, scripts) should use an API key i
 
 | Route | Key | Default limit | Configurable |
 |---|---|---|---|
-| `POST /v1/auth/login` | client IP (`X-Forwarded-For` first hop, else `RemoteAddr`) | 10/min | `RELAY_LOGIN_RATE_LIMIT` |
-| `POST /v1/events` | tenant | 300/min | `RELAY_EVENT_RATE_LIMIT` |
+| `POST /v1/auth/login` | client IP (`X-Forwarded-For` first hop, else `RemoteAddr`) | 10/min | `REVATI_LOGIN_RATE_LIMIT` |
+| `POST /v1/events` | tenant | 300/min | `REVATI_EVENT_RATE_LIMIT` |
 | `GET /v1/events/export` | tenant | 6/min | not configurable — a full export is heavy |
 | `PUT /v1/tenants/{id}` | actor (superadmin username) | 20/min | not configurable — superadmin-only, low-risk actor pool |
 
-A limited request gets `429 {"error": "rate limit exceeded, try again shortly"}`. `clientIP`'s `X-Forwarded-For` trust is an abuse-prevention heuristic, not an identity boundary — Relay is typically deployed behind a trusted reverse proxy/ingress; without one, a client can spoof the header (it just defeats its own rate limit, not another client's).
+A limited request gets `429 {"error": "rate limit exceeded, try again shortly"}`. `clientIP`'s `X-Forwarded-For` trust is an abuse-prevention heuristic, not an identity boundary — Revati is typically deployed behind a trusted reverse proxy/ingress; without one, a client can spoof the header (it just defeats its own rate limit, not another client's).
 
 Other routes (e.g. category apply/purge, Settings PUT) aren't rate-limited yet — extend by wrapping the handler with `rateLimited(handler, limiter, keyFunc)` following the same pattern in `httpapi/server.go`.

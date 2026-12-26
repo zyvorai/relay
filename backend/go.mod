@@ -1,4 +1,4 @@
-module github.com/zyvorai/relay/backend
+module github.com/zyvorai/zyvor-revati/backend
 
 go 1.27.0
 

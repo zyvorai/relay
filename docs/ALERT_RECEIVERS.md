@@ -1,6 +1,6 @@
 # Alertmanager and Grafana receivers
 
-Relay accepts Prometheus Alertmanager and Grafana webhooks directly. No adapter process is needed
+Revati accepts Prometheus Alertmanager and Grafana webhooks directly. No adapter process is needed
 (`examples/alertmanager-webhook` still works but is no longer required).
 
 ## Alertmanager
@@ -10,19 +10,19 @@ Relay accepts Prometheus Alertmanager and Grafana webhooks directly. No adapter 
 
 ```yaml
 receivers:
-  - name: relay
+  - name: revati
     webhook_configs:
-      - url: https://relay.example.com/v1/ingest/alertmanager
+      - url: https://revati.example.com/v1/ingest/alertmanager
         send_resolved: true
         http_config:
-          authorization: {type: Bearer, credentials_file: /etc/alertmanager/relay-key}
+          authorization: {type: Bearer, credentials_file: /etc/alertmanager/revati-key}
 route:
-  receiver: relay
+  receiver: revati
 ```
 
 ## Grafana
 
-Contact points → New → Webhook. URL `https://relay.example.com/v1/ingest/grafana`, HTTP method POST,
+Contact points → New → Webhook. URL `https://revati.example.com/v1/ingest/grafana`, HTTP method POST,
 Authorization header scheme `Bearer`, credentials = the API key. Grafana unified alerting only; the
 legacy single-alert format is not supported.
 

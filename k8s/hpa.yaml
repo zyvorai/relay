@@ -1,10 +1,10 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: relay
-  namespace: zyvor-relay
+  name: revati
+  namespace: zyvor-revati
 spec:
-  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: relay}
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: revati}
   minReplicas: 3
   maxReplicas: 12
   behavior:

@@ -8,7 +8,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // compensationKey is the Idempotency-Key sent to the Action Gateway for the rollback
@@ -169,7 +169,7 @@ func (s *Service) autoVerifyExhausted(ctx context.Context, j domain.Job, cause e
 		return
 	}
 	_ = s.Store.CreateVerification(ctx, domain.Verification{
-		ID: domain.NewID("ver"), TenantID: e.TenantID, EventID: e.ID, ActionID: actionID, Verifier: "relay-auto-verify",
+		ID: domain.NewID("ver"), TenantID: e.TenantID, EventID: e.ID, ActionID: actionID, Verifier: "revati-auto-verify",
 		State: "failed", ObservedAt: s.Now(), Evidence: map[string]any{"error": cause.Error(), "attempts": j.Attempts},
 	})
 	s.audit(ctx, e.TenantID, e.ID, "verification", "failed", "system", "Automatic verification did not succeed", map[string]any{"error": cause.Error()})

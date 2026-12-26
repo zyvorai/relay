@@ -1,8 +1,8 @@
-apiVersion: relay.zyvor.dev/v1alpha1
+apiVersion: revati.zyvor.dev/v1alpha1
 kind: ReliabilityPolicy
 metadata:
   name: fasal-critical-farm-action
-  namespace: zyvor-relay
+  namespace: zyvor-revati
 spec:
   match:
     eventTypes:
@@ -25,7 +25,7 @@ spec:
   action:
     approvalRequired: true
     # decisionBackend: native  # default
-    # decisionBackend: forge   # requires RELAY_FORGE_BASE_URL
+    # decisionBackend: forge   # requires REVATI_FORGE_BASE_URL
     idempotencyRequired: true
     verification:
       required: true
@@ -36,11 +36,11 @@ spec:
   deadLetter:
     enabled: true
 ---
-apiVersion: relay.zyvor.dev/v1alpha1
+apiVersion: revati.zyvor.dev/v1alpha1
 kind: ReliabilityPolicy
 metadata:
   name: fasal-advisory
-  namespace: zyvor-relay
+  namespace: zyvor-revati
 spec:
   match:
     eventTypes:

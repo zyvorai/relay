@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 func (e *keyEnv) raw(path, token string) (int, http.Header, string) {
@@ -83,7 +83,7 @@ func TestExportNDJSONIsTenantScopedNewestFirst(t *testing.T) {
 	if !strings.HasPrefix(h.Get("Content-Type"), "application/x-ndjson") || h.Get("X-Export-Count") != "3" {
 		t.Fatalf("headers: %v", h)
 	}
-	if cd := h.Get("Content-Disposition"); !strings.HasPrefix(cd, `attachment; filename="relay-events-t1-`) || !strings.HasSuffix(cd, `.ndjson"`) {
+	if cd := h.Get("Content-Disposition"); !strings.HasPrefix(cd, `attachment; filename="revati-events-t1-`) || !strings.HasSuffix(cd, `.ndjson"`) {
 		t.Fatalf("content-disposition = %q", cd)
 	}
 	if h.Get("Cache-Control") != "no-store" {

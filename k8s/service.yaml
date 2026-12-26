@@ -1,9 +1,9 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: relay
-  namespace: zyvor-relay
+  name: revati
+  namespace: zyvor-revati
 spec:
-  selector: {app: relay}
+  selector: {app: revati}
   ports:
     - {name: http, port: 80, targetPort: http}

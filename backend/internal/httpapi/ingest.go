@@ -7,11 +7,11 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/zyvorai/relay/backend/internal/auth"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/ingest"
-	"github.com/zyvorai/relay/backend/internal/service"
-	"github.com/zyvorai/relay/backend/internal/trace"
+	"github.com/zyvorai/zyvor-revati/backend/internal/auth"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/ingest"
+	"github.com/zyvorai/zyvor-revati/backend/internal/service"
+	"github.com/zyvorai/zyvor-revati/backend/internal/trace"
 )
 
 // ingestAlerts is the native receiver for Prometheus Alertmanager and Grafana webhooks.
@@ -87,7 +87,7 @@ func stampTrace(w http.ResponseWriter, r *http.Request, e *domain.Event) {
 
 // sanitizeIncoming clears what only the server may decide on an event that arrives from a client:
 // its id, its state, the policy it matched and any Forge decision link. Without this a caller
-// could post an event already "verified", which would be proof Relay never gathered.
+// could post an event already "verified", which would be proof Revati never gathered.
 func sanitizeIncoming(e *domain.Event) {
 	e.ID, e.State, e.PolicyID, e.ForgeDecisionRecordID = "", "", "", ""
 	delete(e.Tags, domain.TagForgeDecisionRecordID)
@@ -100,7 +100,7 @@ func sanitizeIncoming(e *domain.Event) {
 
 // markOrigin records that an event was proposed by an agent. The tag is set here, from the
 // authenticated role, never from the request body (sanitizeIncoming removed any the client sent),
-// and it stays on the event, including copies made by a restart. Relay never auto-approves an
+// and it stays on the event, including copies made by a restart. Revati never auto-approves an
 // event with this tag.
 func markOrigin(r *http.Request, e *domain.Event) {
 	c := claims(r)

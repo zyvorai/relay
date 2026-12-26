@@ -1,17 +1,17 @@
 # Outbound webhooks
 
-Relay can POST a signed JSON message to your systems whenever something happens to an event: it was
+Revati can POST a signed JSON message to your systems whenever something happens to an event: it was
 accepted, notified, acknowledged, escalated, an action ran, a verification passed or failed.
 
 Manage endpoints with `/v1/webhooks` (admin, signed in as a user; an API key cannot create or edit
 webhooks, so a leaked key cannot redirect your event stream).
 
 ```sh
-curl -X POST $RELAY/v1/webhooks -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"name":"ops-bridge","url":"https://ops.example.com/relay","events":["verification.*","event.failed"]}'
+curl -X POST $REVATI/v1/webhooks -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"ops-bridge","url":"https://ops.example.com/revati","events":["verification.*","event.failed"]}'
 # → 201 {"id":"wh_…","secret":"whsec_…", …}   the secret is shown once
-curl -X POST $RELAY/v1/webhooks/wh_…/test -H "Authorization: Bearer $TOKEN"     # sends webhook.test
-curl $RELAY/v1/webhooks/wh_…/deliveries -H "Authorization: Bearer $TOKEN"        # status, attempts, response
+curl -X POST $REVATI/v1/webhooks/wh_…/test -H "Authorization: Bearer $TOKEN"     # sends webhook.test
+curl $REVATI/v1/webhooks/wh_…/deliveries -H "Authorization: Bearer $TOKEN"        # status, attempts, response
 ```
 
 ## Topics
@@ -42,7 +42,7 @@ curl $RELAY/v1/webhooks/wh_…/deliveries -H "Authorization: Bearer $TOKEN"     
 ## Verifying the signature
 
 Signing follows the [Standard Webhooks](https://www.standardwebhooks.com) specification, so any of its
-libraries verifies Relay's messages. Three headers:
+libraries verifies Revati's messages. Three headers:
 
 - `webhook-id`: the message id, **the same on every retry**. Use it to dedupe.
 - `webhook-timestamp`: Unix seconds. Reject anything more than five minutes from your clock.
@@ -72,5 +72,5 @@ The three laws apply to events and actions. A webhook is announced from the audi
 the instant between the audit write and queueing the delivery loses that one notification, never the
 event. If you need every transition with no gap, read `/v1/events/export` or the event timeline.
 
-The signing secret is stored in the database as given, because Relay has to compute the HMAC on every
+The signing secret is stored in the database as given, because Revati has to compute the HMAC on every
 delivery. Protect database backups accordingly. It is never returned after creation or rotation.

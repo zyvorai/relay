@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/insights"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/insights"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 const insightsMaxEvents = 3000

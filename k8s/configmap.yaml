@@ -1,22 +1,22 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: relay-config
-  namespace: zyvor-relay
+  name: revati-config
+  namespace: zyvor-revati
 data:
-  RELAY_DEMO: "true"
-  RELAY_DEMO_USER: "demo"
-  RELAY_DEMO_PASSWORD: "demo"
-  RELAY_STORAGE: "postgres"
-  RELAY_ADDR: ":8080"
-  RELAY_TENANT: "fasal-edge"
-  RELAY_WORKER_INTERVAL: "750ms"
-  RELAY_NOTIFY_WORKERS: "4"
-  RELAY_ESCALATE_WORKERS: "2"
-  RELAY_ACTION_WORKERS: "2"
-  RELAY_OUTBOX_WORKERS: "1"
-  RELAY_JOB_BATCH_SIZE: "20"
+  REVATI_DEMO: "true"
+  REVATI_DEMO_USER: "demo"
+  REVATI_DEMO_PASSWORD: "demo"
+  REVATI_STORAGE: "postgres"
+  REVATI_ADDR: ":8080"
+  REVATI_TENANT: "fasal-edge"
+  REVATI_WORKER_INTERVAL: "750ms"
+  REVATI_NOTIFY_WORKERS: "4"
+  REVATI_ESCALATE_WORKERS: "2"
+  REVATI_ACTION_WORKERS: "2"
+  REVATI_OUTBOX_WORKERS: "1"
+  REVATI_JOB_BATCH_SIZE: "20"
   GCP_PROJECT_ID: ""
   FIREBASE_PROJECT_ID: ""
   GCP_PUBSUB_TOPIC: ""
-  RELAY_ACTION_TARGETS: "farm-controller=http://action-gateway.zyvor-relay.svc:8090/v1/actions"
+  REVATI_ACTION_TARGETS: "farm-controller=http://action-gateway.zyvor-revati.svc:8090/v1/actions"

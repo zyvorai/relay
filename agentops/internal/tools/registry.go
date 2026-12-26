@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zyvorai/relay/agentops/internal/llm"
-	"github.com/zyvorai/relay/agentops/internal/policy"
-	"github.com/zyvorai/relay/agentops/internal/state"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/llm"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/policy"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/state"
 )
 
 type Handler func(context.Context, json.RawMessage) (interface{}, error)

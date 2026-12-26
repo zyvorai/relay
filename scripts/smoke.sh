@@ -4,15 +4,15 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
 source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
-BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
-USER=${RELAY_DEMO_USER:-demo}
-PASS=${RELAY_DEMO_PASSWORD:-demo}
+BASE=${BASE:-http://127.0.0.1:${REVATI_PORT}}
+USER=${REVATI_DEMO_USER:-demo}
+PASS=${REVATI_DEMO_PASSWORD:-demo}
 
 echo "[1/6] health"
 curl -fsS "$BASE/healthz" >/dev/null
 
 echo "[2/6] login"
-relay_auth_setup
+revati_auth_setup
 
 echo "[3/6] simulate critical event"
 SIM=$(curl -fsS -X POST "$BASE/v1/simulate/irrigation-critical" "${AUTH[@]}")

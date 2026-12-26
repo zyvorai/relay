@@ -11,9 +11,9 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/catalog"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/catalog"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 var tenantIDPattern = regexp.MustCompile(`^[a-z0-9-]{2,40}$`)

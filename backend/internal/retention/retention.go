@@ -2,9 +2,9 @@
 // SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 
 // Package retention deletes old, finished events so the store does not grow
-// without bound. It is off unless RELAY_EVENT_RETENTION_DAYS is set.
+// without bound. It is off unless REVATI_EVENT_RETENTION_DAYS is set.
 //
-// Two rules keep it consistent with Relay's laws:
+// Two rules keep it consistent with Revati's laws:
 //   - only events in a terminal state (verified, failed, escalated, compensated) are ever
 //     deleted; anything still in flight is kept however old it is, so an
 //     accepted event is never lost mid-loop;
@@ -18,8 +18,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 // MinDays is the shortest allowed retention window. Shorter windows would let

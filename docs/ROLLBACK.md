@@ -1,6 +1,6 @@
 # Automatic rollback (compensation)
 
-Relay never calls an action successful until the outcome is verified. **Rollback** adds the other half: when an executed action *fails* verification, Relay can undo it automatically instead of leaving a half-applied physical change for someone to find.
+Revati never calls an action successful until the outcome is verified. **Rollback** adds the other half: when an executed action *fails* verification, Revati can undo it automatically instead of leaving a half-applied physical change for someone to find.
 
 ```text
 accept → notify → ack → act → verify ──ok──────────────→ verified
@@ -15,7 +15,7 @@ A verification **fails** when:
 - an operator records a failed verification (Actions → *Record failure*, or `POST /v1/actions/{id}/verify` with `{"state":"failed"}`), or
 - automatic verification (the HTTP probe) uses up all its attempts without confirming the outcome. This is now recorded as a failed verification with the error as evidence, instead of leaving the event stuck in `verifying`.
 
-Then, if a rollback is defined, Relay queues it; the event moves to `compensating` and, once the gateway has executed it, to `compensated` (terminal).
+Then, if a rollback is defined, Revati queues it; the event moves to `compensating` and, once the gateway has executed it, to `compensated` (terminal).
 
 ## Defining the rollback
 

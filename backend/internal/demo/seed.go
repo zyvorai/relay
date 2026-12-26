@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/service"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/service"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 // ScenarioNames is the simulate/{scenario} catalog for Fasal / farm PoVs.
@@ -113,11 +113,11 @@ var scenarioMeta = map[string]struct{ label, tag, description string }{
 	"crop-advisory":          {"Crop advisory", "ADVISORY", "Non-critical informational advisory notification."},
 	"weather-advisory":       {"Weather advisory", "ADVISORY", "Non-critical medium-severity advisory notification."},
 	"notification-failure":   {"FCM failure & retry", "PROVIDER FAILURE", "Force the initial FCM attempt to fail. The durable job is retried and can move to the DLQ if the provider never recovers."},
-	"verification-failure":   {"Action verification timeout", "PHYSICAL OUTCOME", "Execute the action but deliberately withhold verification. Relay refuses to mark the control loop successful."},
+	"verification-failure":   {"Action verification timeout", "PHYSICAL OUTCOME", "Execute the action but deliberately withhold verification. Revati refuses to mark the control loop successful."},
 }
 
 // SeedScenarios stores the built-in demo scenario catalog as editable
-// domain.Scenario rows (RELAY_DEMO=true only) — admins can edit or delete
+// domain.Scenario rows (REVATI_DEMO=true only) — admins can edit or delete
 // any of these afterward via PUT/DELETE /v1/scenarios/{id}.
 func SeedScenarios(ctx context.Context, st store.Store, tenant string, now time.Time) error {
 	for _, name := range ScenarioNames() {
@@ -145,7 +145,7 @@ func Scenario(name, tenant string) domain.Event {
 			"recommended_action": map[string]any{
 				"target": "farm-controller", "command": "irrigation.start",
 				"payload": map[string]any{"zone": "A4", "duration_minutes": 15},
-				// The inverse of the action: if its outcome cannot be verified, Relay runs this.
+				// The inverse of the action: if its outcome cannot be verified, Revati runs this.
 				"compensation": map[string]any{"command": "irrigation.stop", "payload": map[string]any{"zone": "A4"}},
 			},
 			"verification_delay_seconds": 3,

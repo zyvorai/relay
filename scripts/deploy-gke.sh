@@ -16,7 +16,7 @@ case "$cmd" in
       echo "GCP_PROJECT_ID is required for build-push" >&2
       exit 1
     fi
-    IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/zyvor/relay:${IMAGE_TAG}"
+    IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/zyvor/revati:${IMAGE_TAG}"
     gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
     docker build --build-arg BUILD_TAGS=postgres -t "$IMAGE" "$ROOT/backend"
     docker push "$IMAGE"

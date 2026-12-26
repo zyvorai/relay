@@ -6,7 +6,7 @@ package store
 import (
 	"context"
 	"errors"
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 	"time"
 )
 

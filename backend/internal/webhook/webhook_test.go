@@ -122,7 +122,7 @@ func TestValidatePatterns(t *testing.T) {
 }
 
 func TestValidateURL(t *testing.T) {
-	for _, ok := range []string{"https://hooks.example.com/relay", "http://10.0.0.5:9000/x", "http://localhost:8080/h"} {
+	for _, ok := range []string{"https://hooks.example.com/revati", "http://10.0.0.5:9000/x", "http://localhost:8080/h"} {
 		if err := ValidateURL(ok); err != nil {
 			t.Errorf("%s: %v", ok, err)
 		}

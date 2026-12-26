@@ -6,9 +6,9 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
 source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
-BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
-USER=${RELAY_DEMO_USER:-demo}
-PASS=${RELAY_DEMO_PASSWORD:-demo}
+BASE=${BASE:-http://127.0.0.1:${REVATI_PORT}}
+USER=${REVATI_DEMO_USER:-demo}
+PASS=${REVATI_DEMO_PASSWORD:-demo}
 SKIPPED=0
 FAILED=0
 
@@ -19,7 +19,7 @@ fail_soft() { echo "  ❌ $1" >&2; FAILED=$((FAILED + 1)); }
 echo "== Fasal scenario matrix @ $BASE =="
 
 curl -fsS "$BASE/healthz" >/dev/null
-relay_auth_setup
+revati_auth_setup
 
 echo "[policies]"
 curl -fsS "$BASE/v1/policies" "${AUTH[@]}" | python3 -c '

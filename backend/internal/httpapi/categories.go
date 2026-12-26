@@ -17,7 +17,7 @@ var applyCategoryClient = &http.Client{Timeout: 5 * time.Second}
 
 // applyCategory upserts the category's Policy, merges its action target into
 // TenantSettings, and — when the category names a relay-edge family and the
-// tenant has a RelayEdgeBaseURL configured — best-effort seeds/enables that
+// tenant has a RevatiEdgeBaseURL configured — best-effort seeds/enables that
 // family. Each of the three steps is independently attempted and reported,
 // so a relay-edge outage never blocks the Policy/action-target steps.
 func (s *Server) applyCategory(w http.ResponseWriter, r *http.Request) {
@@ -45,7 +45,7 @@ func (s *Server) applyCategory(w http.ResponseWriter, r *http.Request) {
 		result["policy"] = "ok"
 	}
 
-	relayEdgeBase := ""
+	revatiEdgeBase := ""
 	if cat.ActionTargetKey == "" {
 		result["action_target"] = "skipped: no action target on this category"
 	} else if s.Settings == nil {
@@ -55,7 +55,7 @@ func (s *Server) applyCategory(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			result["action_target"] = "error: " + err.Error()
 		} else {
-			relayEdgeBase = cur.Editable.RelayEdgeBaseURL
+			revatiEdgeBase = cur.Editable.RevatiEdgeBaseURL
 			targets := map[string]string{}
 			for k, v := range cur.Editable.ActionTargets {
 				targets[k] = v
@@ -73,12 +73,12 @@ func (s *Server) applyCategory(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if cat.RelayEdgeFamily == "" {
+	if cat.RevatiEdgeFamily == "" {
 		result["relay_edge"] = "skipped: not applicable"
-	} else if relayEdgeBase == "" {
+	} else if revatiEdgeBase == "" {
 		result["relay_edge"] = "skipped: no relay-edge base url configured"
 	} else {
-		result["relay_edge"] = configureRelayEdgeFamily(r.Context(), relayEdgeBase, cat.RelayEdgeFamily, true)
+		result["relay_edge"] = configureRevatiEdgeFamily(r.Context(), revatiEdgeBase, cat.RevatiEdgeFamily, true)
 	}
 
 	s.logAdminAudit(r, "category.apply", t, cat.ID, result)
@@ -125,25 +125,25 @@ func (s *Server) purgeCategory(w http.ResponseWriter, r *http.Request) {
 		result["events_deleted"] = n
 	}
 
-	if cat.RelayEdgeFamily == "" {
+	if cat.RevatiEdgeFamily == "" {
 		result["relay_edge"] = "skipped: not applicable"
 	} else if s.Settings == nil {
 		result["relay_edge"] = "skipped: settings unavailable"
-	} else if cur, err := s.Settings.Get(r.Context(), t); err != nil || cur.Editable.RelayEdgeBaseURL == "" {
+	} else if cur, err := s.Settings.Get(r.Context(), t); err != nil || cur.Editable.RevatiEdgeBaseURL == "" {
 		result["relay_edge"] = "skipped: no relay-edge base url configured"
 	} else {
-		result["relay_edge"] = configureRelayEdgeFamily(r.Context(), cur.Editable.RelayEdgeBaseURL, cat.RelayEdgeFamily, false)
+		result["relay_edge"] = configureRevatiEdgeFamily(r.Context(), cur.Editable.RevatiEdgeBaseURL, cat.RevatiEdgeFamily, false)
 	}
 
 	s.logAdminAudit(r, "category.purge", t, cat.ID, result)
 	jsonOut(w, 200, result)
 }
 
-// configureRelayEdgeFamily best-effort calls a relay-edge instance's /seed
+// configureRevatiEdgeFamily best-effort calls a relay-edge instance's /seed
 // (if present — only firewater has one today, a 404 there means "not
 // applicable" rather than failure; skipped when disabling) then /config to
 // enable or disable publishing.
-func configureRelayEdgeFamily(ctx context.Context, base, family string, publish bool) string {
+func configureRevatiEdgeFamily(ctx context.Context, base, family string, publish bool) string {
 	base = strings.TrimRight(base, "/")
 
 	if publish {

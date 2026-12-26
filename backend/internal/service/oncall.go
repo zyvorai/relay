@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/oncall"
-	"github.com/zyvorai/relay/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/oncall"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
 )
 
 // ErrOnCallInvalid wraps a validation failure whose message is safe to show to the caller.

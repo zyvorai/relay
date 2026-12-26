@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/bus"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/forge"
-	"github.com/zyvorai/relay/backend/internal/notify"
-	"github.com/zyvorai/relay/backend/internal/store/memory"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/bus"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/forge"
+	"github.com/zyvorai/zyvor-revati/backend/internal/notify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store/memory"
 )
 
 func runDue(t *testing.T, ctx context.Context, s *Service, st *memory.Store, now time.Time) {
@@ -115,7 +115,7 @@ func TestEscalationReachesEscalated(t *testing.T) {
 		ID: "p1", TenantID: "t1", Name: "crit", EventTypes: []string{"irrigation.required"}, Severities: []string{"critical"},
 		InitialChannels: []string{"fcm"}, AckRequired: true, AckTimeoutSeconds: 1,
 		Escalations: []domain.EscalationStep{{AfterSeconds: 1, Channel: "sms", Template: "esc"}},
-		Enabled: true, CreatedAt: now, UpdatedAt: now,
+		Enabled:     true, CreatedAt: now, UpdatedAt: now,
 	}
 	_ = st.PutPolicy(ctx, p)
 	out, _, err := s.AcceptEvent(ctx, domain.Event{TenantID: "t1", Type: "irrigation.required", Severity: "critical", IdempotencyKey: "esc1", Data: map[string]any{}})
@@ -325,7 +325,7 @@ func TestForgeDecisionApprovedThenAct(t *testing.T) {
 		t.Fatalf("must not act before freeze, got %d", len(exec.Seen))
 	}
 	// Idempotent create key
-	key := "relay/t1/" + out.ID + "/approve"
+	key := "revati/t1/" + out.ID + "/approve"
 	if len(mock.Creates) != 1 || mock.Creates[0].ClientRequestID != key {
 		t.Fatalf("create request %+v", mock.Creates)
 	}

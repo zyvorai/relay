@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
-# Chaos / reliability evidence E1–E7 against a live Relay (lab).
-# Usage: RELAY_TLS_INSECURE=1 BASE=https://<lab-host>:18080 ./scripts/chaos-evidence.sh
-# Optional: RELAY_SSH=user@host RELAY_SSH_UNIT=relay  for E1 process kill
+# Chaos / reliability evidence E1–E7 against a live Revati (lab).
+# Usage: REVATI_TLS_INSECURE=1 BASE=https://<lab-host>:18080 ./scripts/chaos-evidence.sh
+# Optional: REVATI_SSH=user@host REVATI_SSH_UNIT=revati  for E1 process kill
 # Writes markdown rows to stdout; keep them as your evidence record.
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
 source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
-BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
-USER=${RELAY_DEMO_USER:-demo}
-PASS=${RELAY_DEMO_PASSWORD:-demo}
+BASE=${BASE:-http://127.0.0.1:${REVATI_PORT}}
+USER=${REVATI_DEMO_USER:-demo}
+PASS=${REVATI_DEMO_PASSWORD:-demo}
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TS=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 COMMIT=$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -23,7 +23,7 @@ echo "== chaos evidence @ $BASE commit=$COMMIT utc=$TS =="
 
 curl -fsS "$BASE/healthz" >/dev/null
 curl -fsS "$BASE/readyz" >/dev/null
-relay_auth_setup
+revati_auth_setup
 
 wait_state() {
   local eid=$1 want=$2 secs=${3:-25} st=""
@@ -115,11 +115,11 @@ fi
 # --- E1 Process kill mid-notify (optional SSH) ---
 echo "[E1] process kill mid-notify"
 C1=""
-if [[ -n "${RELAY_SSH:-}" ]]; then
+if [[ -n "${REVATI_SSH:-}" ]]; then
   SIM=$(curl -fsS -X POST "$BASE/v1/simulate/irrigation-critical" "${AUTH[@]}")
   E1=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
   C1=$(corr_of "$E1")
-  ssh -o BatchMode=yes -o ConnectTimeout=8 "$RELAY_SSH" "pkill -f '[b]in/relay' || pkill -f '[.]/relay' || true" || true
+  ssh -o BatchMode=yes -o ConnectTimeout=8 "$REVATI_SSH" "pkill -f '[b]in/revati' || pkill -f '[.]/revati' || true" || true
   sleep 3
   # Expect operator to have supervisord/systemd restart — check health returns
   for _ in $(seq 1 30); do
@@ -130,7 +130,7 @@ if [[ -n "${RELAY_SSH:-}" ]]; then
     ST=$(wait_state "$E1" "awaiting_ack,notifying,escalated,verified,action_pending,action_executed,failed" 30 || true)
     pass E1 "$C1" "process restarted; event reachable state=$ST"
   else
-    fail E1 "$C1" "relay did not recover after kill — restart manually"
+    fail E1 "$C1" "revati did not recover after kill — restart manually"
   fi
 else
   # Soft evidence: notification-failure creates retry path without requiring SSH
@@ -141,7 +141,7 @@ else
   ST=$(curl -fsS "$BASE/v1/events/$E1" "${AUTH[@]}" | python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["state"])')
   case "$ST" in
     notifying|awaiting_ack|escalated|failed)
-      pass E1 "$C1" "notify retry path (no SSH kill) state=$ST — set RELAY_SSH for hard kill"
+      pass E1 "$C1" "notify retry path (no SSH kill) state=$ST — set REVATI_SSH for hard kill"
       ;;
     *) fail E1 "$C1" "state=$ST" ;;
   esac

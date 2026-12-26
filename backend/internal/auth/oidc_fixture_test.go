@@ -45,8 +45,8 @@ func TestOIDCFixtureJWKS(t *testing.T) {
 	issuer = srv.URL
 
 	oidc := NewOIDC(OIDCConfig{
-		Issuer: issuer, ClientID: "relay-pilot", RoleClaim: "groups",
-		AdminGroups: []string{"relay-admins"}, HTTP: srv.Client(),
+		Issuer: issuer, ClientID: "revati-pilot", RoleClaim: "groups",
+		AdminGroups: []string{"revati-admins"}, HTTP: srv.Client(),
 	})
 	cfg := oidc.Config()
 	if cfg["enabled"] != true || cfg["issuer"] != issuer {
@@ -55,8 +55,8 @@ func TestOIDCFixtureJWKS(t *testing.T) {
 
 	now := time.Now().Unix()
 	payload := map[string]any{
-		"iss": issuer, "aud": "relay-pilot", "sub": "user-1", "email": "op@farm.example",
-		"groups": []string{"relay-admins"}, "exp": float64(now + 3600), "iat": float64(now),
+		"iss": issuer, "aud": "revati-pilot", "sub": "user-1", "email": "op@farm.example",
+		"groups": []string{"revati-admins"}, "exp": float64(now + 3600), "iat": float64(now),
 	}
 	tok, err := signRS256(key, kid, payload)
 	if err != nil {
@@ -66,7 +66,7 @@ func TestOIDCFixtureJWKS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if sub != "user-1" || email != "op@farm.example" || len(groups) != 1 || groups[0] != "relay-admins" {
+	if sub != "user-1" || email != "op@farm.example" || len(groups) != 1 || groups[0] != "revati-admins" {
 		t.Fatalf("sub=%s email=%s groups=%v", sub, email, groups)
 	}
 

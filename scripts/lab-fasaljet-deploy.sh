@@ -40,6 +40,6 @@ echo
 REMOTE
 
 echo "OK: fasaljet-adapter http://${HOST}:18091"
-echo "Point Relay:"
-echo "  RELAY_ACTION_TARGETS=farm-controller=http://127.0.0.1:18091/v1/actions"
-echo "  RELAY_VERIFY_PROBE_URL=http://127.0.0.1:18091/v1/telemetry/A4"
+echo "Point Revati:"
+echo "  REVATI_ACTION_TARGETS=farm-controller=http://127.0.0.1:18091/v1/actions"
+echo "  REVATI_VERIFY_PROBE_URL=http://127.0.0.1:18091/v1/telemetry/A4"

@@ -20,13 +20,13 @@ jobs:
       postgres:
         image: docker.io/library/postgres:16
         env:
-          POSTGRES_USER: relay
-          POSTGRES_PASSWORD: relay
-          POSTGRES_DB: relay
+          POSTGRES_USER: revati
+          POSTGRES_PASSWORD: revati
+          POSTGRES_DB: revati
         ports:
           - 5432/tcp
         options: >-
-          --health-cmd "pg_isready -U relay -d relay"
+          --health-cmd "pg_isready -U revati -d revati"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -40,9 +40,9 @@ jobs:
           PG_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: |
           # psql comes from the postgres image (so the runner needs no client).
-          docker run --rm --network host -e PGPASSWORD=relay \
+          docker run --rm --network host -e PGPASSWORD=revati \
             -v "$PWD/backend/migrations:/migrations:ro" docker.io/library/postgres:16 \
-            sh -ec 'for f in /migrations/0*.sql; do echo "applying $f"; psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$0" -U relay -d relay -f "$f"; done' "$PG_PORT"
+            sh -ec 'for f in /migrations/0*.sql; do echo "applying $f"; psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -p "$0" -U revati -d revati -f "$f"; done' "$PG_PORT"
       - name: Go vet and test (memory)
         working-directory: backend
         run: |
@@ -51,12 +51,12 @@ jobs:
       - name: Go test (postgres)
         working-directory: backend
         env:
-          TEST_DATABASE_URL: postgres://relay:relay@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/relay?sslmode=disable
+          TEST_DATABASE_URL: postgres://revati:revati@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/revati?sslmode=disable
         run: go test -tags postgres ./...
       - name: Build postgres binary
         working-directory: backend
         run: |
-          go build -tags postgres -o relay ./cmd/relay
+          go build -tags postgres -o revati ./cmd/revati
           go build -o action-gateway ./cmd/action-gateway
 
   frontend:
@@ -90,12 +90,12 @@ jobs:
         run: |
           chmod +x scripts/*.sh
           # Subshell: a bare `cd backend` would leave later ./scripts/* paths pointing at backend/.
-          (cd backend && go build -o "$RUNNER_TEMP/relay" ./cmd/relay)
-          RELAY_TENANT=fasal-edge RELAY_DEMO=true RELAY_DEMO_USER=demo RELAY_DEMO_PASSWORD=demo \
-            RELAY_JWT_SECRET=ci RELAY_STORAGE=memory RELAY_ADDR=":$E2E_PORT" \
-            RELAY_ACTION_TARGETS='farm-controller=mock://farm-controller' \
-            "$RUNNER_TEMP/relay" > "$RUNNER_TEMP/relay.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/relay.pid"
+          (cd backend && go build -o "$RUNNER_TEMP/revati" ./cmd/revati)
+          REVATI_TENANT=fasal-edge REVATI_DEMO=true REVATI_DEMO_USER=demo REVATI_DEMO_PASSWORD=demo \
+            REVATI_JWT_SECRET=ci REVATI_STORAGE=memory REVATI_ADDR=":$E2E_PORT" \
+            REVATI_ACTION_TARGETS='farm-controller=mock://farm-controller' \
+            "$RUNNER_TEMP/revati" > "$RUNNER_TEMP/revati.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/revati.pid"
           for i in $(seq 1 30); do curl -sf "http://127.0.0.1:$E2E_PORT/healthz" && break; sleep 0.5; done
           export BASE="http://127.0.0.1:$E2E_PORT"
           ./scripts/smoke.sh
@@ -103,9 +103,9 @@ jobs:
           ./scripts/ux-api-matrix.sh
           # Edge spool with the real binaries: outage, agent restart, exactly-once delivery.
           ./scripts/edge-spool-test.sh
-          # Go, TypeScript and Python SDKs against a real relay, incl. a server-signed webhook.
+          # Go, TypeScript and Python SDKs against a real revati, incl. a server-signed webhook.
           ./scripts/sdk-test.sh
-          # An agent-role key drives relay-mcp: nothing runs until a person approves.
+          # An agent-role key drives revati-mcp: nothing runs until a person approves.
           ./scripts/mcp-test.sh
           # On-call routing: schedules, covers, escalation to the current person, and the no-one-on-shift fallback.
           ./scripts/oncall-test.sh
@@ -113,15 +113,15 @@ jobs:
           ./scripts/suppress-test.sh
           # Reply to acknowledge: signed links (GET never acts) and signed SMS replies; acknowledge only.
           ./scripts/replyack-test.sh
-      - name: Stop relay
+      - name: Stop revati
         if: always()
         run: |
-          [ -f "$RUNNER_TEMP/relay.pid" ] && kill "$(cat "$RUNNER_TEMP/relay.pid")" 2>/dev/null || true
-          [ -f "$RUNNER_TEMP/relay.log" ] && tail -n 30 "$RUNNER_TEMP/relay.log" || true
+          [ -f "$RUNNER_TEMP/revati.pid" ] && kill "$(cat "$RUNNER_TEMP/revati.pid")" 2>/dev/null || true
+          [ -f "$RUNNER_TEMP/revati.log" ] && tail -n 30 "$RUNNER_TEMP/revati.log" || true
 
   sdk:
     # The TypeScript and Python clients are plain files with no build step; their unit tests run
-    # here, and scripts/sdk-test.sh (in e2e-api) drives all three SDKs against a real relay.
+    # here, and scripts/sdk-test.sh (in e2e-api) drives all three SDKs against a real revati.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -134,7 +134,7 @@ jobs:
         run: cd sdk/python && python3 -I -m unittest discover -s tests -v
 
   e2e-ui:
-    # Drives the real console in Chrome against an in-memory relay. Chrome comes
+    # Drives the real console in Chrome against an in-memory revati. Chrome comes
     # from CHROME_PATH in the runner's environment (no browser download).
     runs-on: ubuntu-latest
     env:

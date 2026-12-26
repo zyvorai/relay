@@ -26,7 +26,7 @@ Control-loop integrity — metrics, attention strip, recent events, provider sna
 7. **Empty / fail:** No events → run Simulator; API unreachable → re-login / check base URL.
 8. **Success:** Metrics move after Accept; attention matches Events/DLQ.
 
-Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Relay → pubsub → edge (see website Relay stack onboarding).
+Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Revati → pubsub → edge (see website Revati stack onboarding).
 
 ## Related pages
 

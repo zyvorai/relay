@@ -10,10 +10,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/zyvorai/relay/agentops/internal/llm"
-	"github.com/zyvorai/relay/agentops/internal/skills"
-	"github.com/zyvorai/relay/agentops/internal/state"
-	"github.com/zyvorai/relay/agentops/internal/tools"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/llm"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/skills"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/state"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/tools"
 )
 
 type Engine struct {

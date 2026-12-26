@@ -10,7 +10,7 @@
 // Tenants-only, list renders both tenants, Edit round-trips a field
 // without clobbering others, Purge's confirm dialog works end to end.
 //
-//   RELAY_SUPERADMIN_USER=root RELAY_SUPERADMIN_PASSWORD=... \
+//   REVATI_SUPERADMIN_USER=root REVATI_SUPERADMIN_PASSWORD=... \
 //   BASE=https://<lab-host>:8443 node scripts/chrome-tenants-test.mjs
 //
 // CHECK_TENANTS (default "demo,sensors") — comma-separated tenant ids that
@@ -27,8 +27,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const puppeteer = require(path.join(__dirname, '.chrome-ui-deps/node_modules/puppeteer-core'));
 const BASE = (process.env.BASE || 'https://127.0.0.1:8080').replace(/\/$/, '');
-const SA_USER = process.env.RELAY_SUPERADMIN_USER;
-const SA_PASSWORD = process.env.RELAY_SUPERADMIN_PASSWORD;
+const SA_USER = process.env.REVATI_SUPERADMIN_USER;
+const SA_PASSWORD = process.env.REVATI_SUPERADMIN_PASSWORD;
 // Tenant names are deployment-specific (not hardcoded) — pass the ones
 // actually registered on the target. EDIT_TENANT is the one whose card
 // gets Edit + Purge exercised; it must have a non-empty template_id (the
@@ -45,7 +45,7 @@ const CHROME =
       : '');
 
 if (!SA_USER || !SA_PASSWORD) {
-  console.error('Set RELAY_SUPERADMIN_USER and RELAY_SUPERADMIN_PASSWORD');
+  console.error('Set REVATI_SUPERADMIN_USER and REVATI_SUPERADMIN_PASSWORD');
   process.exit(2);
 }
 if (!CHROME || !fs.existsSync(CHROME)) {
@@ -165,7 +165,7 @@ async function setInputByLabel(page, labelRe, value) {
   await page.goto(BASE + '/', { waitUntil: 'networkidle2' });
   await page.evaluate(
     (tok, user, apiURL) => {
-      localStorage.setItem('relay_session_v1', JSON.stringify({ token: tok, user, apiURL }));
+      localStorage.setItem('revati_session_v1', JSON.stringify({ token: tok, user, apiURL }));
     },
     loginBody.token,
     loginBody.user,

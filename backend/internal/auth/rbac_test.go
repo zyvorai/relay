@@ -6,15 +6,15 @@ package auth
 import "testing"
 
 func TestRoleFromGroups(t *testing.T) {
-	admin := RoleFromGroups([]string{"relay-admins", "staff"}, []string{"relay-admins"}, []string{"relay-operators"})
+	admin := RoleFromGroups([]string{"revati-admins", "staff"}, []string{"revati-admins"}, []string{"revati-operators"})
 	if admin != RoleAdmin {
 		t.Fatalf("want admin got %s", admin)
 	}
-	op := RoleFromGroups([]string{"relay-operators"}, []string{"relay-admins"}, []string{"relay-operators"})
+	op := RoleFromGroups([]string{"revati-operators"}, []string{"revati-admins"}, []string{"revati-operators"})
 	if op != RoleOperator {
 		t.Fatalf("want operator got %s", op)
 	}
-	viewer := RoleFromGroups([]string{"everyone"}, []string{"relay-admins"}, []string{"relay-operators"})
+	viewer := RoleFromGroups([]string{"everyone"}, []string{"revati-admins"}, []string{"revati-operators"})
 	if viewer != RoleViewer {
 		t.Fatalf("want viewer got %s", viewer)
 	}

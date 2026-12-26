@@ -2,30 +2,30 @@
 # Copyright 2026 Zyvor AI Labs
 # SPDX-License-Identifier: LicenseRef-Zyvor-Production-2.0
 #
-# Live proof of reply-to-acknowledge with the real relay binary. Tokens and Twilio signatures are
+# Live proof of reply-to-acknowledge with the real revati binary. Tokens and Twilio signatures are
 # produced here in Python from the documented algorithms, not by Go code, so this also shows the
 # formats are implementable by someone else.
 #
-#   scripts/replyack-test.sh         # REPLYACK_RELAY_PORT (default 18797)
+#   scripts/replyack-test.sh         # REPLYACK_REVATI_PORT (default 18797)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PORT="${REPLYACK_RELAY_PORT:-18797}"
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/relay-replyack-test.XXXXXX")"
-RELAY_PID=""
-cleanup() { [[ -n "$RELAY_PID" ]] && kill "$RELAY_PID" 2>/dev/null || true; wait 2>/dev/null || true; rm -rf "$WORK"; }
+PORT="${REPLYACK_REVATI_PORT:-18797}"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/revati-replyack-test.XXXXXX")"
+REVATI_PID=""
+cleanup() { [[ -n "$REVATI_PID" ]] && kill "$REVATI_PID" 2>/dev/null || true; wait 2>/dev/null || true; rm -rf "$WORK"; }
 trap cleanup EXIT
-fail() { echo "FAIL: $*" >&2; tail -n 20 "$WORK/relay.log" >&2 || true; exit 1; }
+fail() { echo "FAIL: $*" >&2; tail -n 20 "$WORK/revati.log" >&2 || true; exit 1; }
 
-if (ss -ltn 2>/dev/null || netstat -an 2>/dev/null) | grep -qE "[:.]${PORT}[[:space:]].*LISTEN"; then echo "port $PORT is in use; set REPLYACK_RELAY_PORT" >&2; exit 1; fi
+if (ss -ltn 2>/dev/null || netstat -an 2>/dev/null) | grep -qE "[:.]${PORT}[[:space:]].*LISTEN"; then echo "port $PORT is in use; set REPLYACK_REVATI_PORT" >&2; exit 1; fi
 
-echo "== build and start relay =="
-(cd "$ROOT/backend" && go build -o "$WORK/relay" ./cmd/relay)
+echo "== build and start revati =="
+(cd "$ROOT/backend" && go build -o "$WORK/revati" ./cmd/revati)
 export BASE="http://127.0.0.1:$PORT" SECRET="replyack-live-secret-0123456789" SMS_TOKEN="twilio-live-token"
-RELAY_TENANT=demo RELAY_DEMO=true RELAY_DEMO_USER=demo RELAY_DEMO_PASSWORD=demo RELAY_JWT_SECRET="$SECRET" RELAY_STORAGE=memory \
-  RELAY_PUBLIC_BASE_URL="$BASE" RELAY_SMS_AUTH_TOKEN="$SMS_TOKEN" RELAY_ADDR="127.0.0.1:$PORT" "$WORK/relay" >"$WORK/relay.log" 2>&1 &
-RELAY_PID=$!
+REVATI_TENANT=demo REVATI_DEMO=true REVATI_DEMO_USER=demo REVATI_DEMO_PASSWORD=demo REVATI_JWT_SECRET="$SECRET" REVATI_STORAGE=memory \
+  REVATI_PUBLIC_BASE_URL="$BASE" REVATI_SMS_AUTH_TOKEN="$SMS_TOKEN" REVATI_ADDR="127.0.0.1:$PORT" "$WORK/revati" >"$WORK/revati.log" 2>&1 &
+REVATI_PID=$!
 for _ in $(seq 1 60); do curl -sf "$BASE/healthz" >/dev/null && break; sleep 0.25; done
-curl -sf "$BASE/healthz" >/dev/null || fail "relay did not start"
+curl -sf "$BASE/healthz" >/dev/null || fail "revati did not start"
 
 python3 -I - <<'PY' || fail "reply-to-ack scenario"
 import base64, hashlib, hmac, json, os, time, urllib.parse, urllib.request, urllib.error
@@ -56,7 +56,7 @@ tok = j("POST", "/v1/auth/login", None, {"username": "demo", "password": "demo"}
 # --- an independent implementation of the link format ---------------------------------------------
 def b64(x): return base64.urlsafe_b64encode(x).rstrip(b"=").decode()
 def link_token(event, who="", ttl=3600, key=secret):
-    k = hmac.new(key, b"relay/reply-link/v1", hashlib.sha256).digest()
+    k = hmac.new(key, b"revati/reply-link/v1", hashlib.sha256).digest()
     claims = {"t": "demo", "e": event, "x": int(time.time()) + ttl}
     if who:
         claims["w"] = who

@@ -56,11 +56,11 @@ jobs:
         run: ./scripts/release-build.sh "$VERSION"
       - name: Smoke-test the linux/amd64 binaries
         run: |
-          got=$(dist-release/image/relay --version)
-          [ "$got" = "$VERSION" ] || { echo "::error::relay reports '$got', expected '$VERSION'"; exit 1; }
+          got=$(dist-release/image/revati --version)
+          [ "$got" = "$VERSION" ] || { echo "::error::revati reports '$got', expected '$VERSION'"; exit 1; }
           got=$(dist-release/image/action-gateway --version)
           [ "$got" = "$VERSION" ] || { echo "::error::action-gateway reports '$got', expected '$VERSION'"; exit 1; }
-          for bin in relay-agent relayctl relay-mcp; do
+          for bin in revati-agent revatictl revati-mcp; do
             got=$(dist-release/image/$bin --version)
             [ "$got" = "$VERSION" ] || { echo "::error::$bin reports '$got', expected '$VERSION'"; exit 1; }
           done
@@ -68,7 +68,7 @@ jobs:
         run: |
           # Image names must be lowercase.
           repo="ghcr.io/$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
-          docker build -f backend/Dockerfile.prebuilt         -t "$repo/relay:$VERSION"          dist-release/image
+          docker build -f backend/Dockerfile.prebuilt         -t "$repo/revati:$VERSION"          dist-release/image
           docker build -f backend/Dockerfile.gateway.prebuilt -t "$repo/action-gateway:$VERSION" dist-release/image
           echo "REPO=$repo" >> "$GITHUB_ENV"
       - name: Push images
@@ -77,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for img in relay action-gateway; do
+          for img in revati action-gateway; do
             docker push "$REPO/$img:$VERSION"
             # Only stable tags move :latest.
             if [[ "$VERSION" != *-* ]]; then

@@ -3,13 +3,13 @@
 
 // Package agent is the edge spool: a small local service that accepts events from devices
 // and PLCs, writes each one durably to disk before answering, and forwards it to the central
-// Relay with the same idempotency key whenever the link allows.
+// Revati with the same idempotency key whenever the link allows.
 //
 // Why duplicates cannot happen by construction: every event leaves the agent carrying an
 // idempotency key (the sender's, or one the agent mints and stores with the event), and
-// Relay returns the original event for a key it has already accepted. So retrying after a
+// Revati returns the original event for a key it has already accepted. So retrying after a
 // lost response, a crash, or a long outage can repeat a request but never create a second
-// event. The agent only drops an entry after Relay answered 2xx.
+// event. The agent only drops an entry after Revati answered 2xx.
 package agent
 
 import (
@@ -32,18 +32,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/spool"
+	"github.com/zyvorai/zyvor-revati/backend/internal/spool"
 )
 
 const (
-	maxBodyBytes = 2 << 20 // same cap as Relay's POST /v1/events
-	userAgent    = "zyvor-relay-agent"
+	maxBodyBytes = 2 << 20 // same cap as Revati's POST /v1/events
+	userAgent    = "zyvor-revati-agent"
 )
 
 // Config is the agent's settings.
 type Config struct {
-	Upstream      string // central Relay base URL, e.g. https://relay.example
-	APIKey        string // service-account key (zrk_...) for the central Relay
+	Upstream      string // central Revati base URL, e.g. https://revati.example
+	APIKey        string // service-account key (zrk_...) for the central Revati
 	LocalToken    string // optional bearer token local senders must present
 	Workers       int    // concurrent forwards (default 4); ordering across events is not guaranteed
 	MaxAge        time.Duration
@@ -104,11 +104,11 @@ func newKey() string {
 }
 
 // Handler is the local HTTP surface. It deliberately exposes only event intake and status,
-// so it cannot be used as a general proxy to the central Relay with the agent's credentials.
+// so it cannot be used as a general proxy to the central Revati with the agent's credentials.
 func (a *Agent) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, 200, map[string]any{"status": "ok", "product": "zyvor-relay-agent"})
+		writeJSON(w, 200, map[string]any{"status": "ok", "product": "zyvor-revati-agent"})
 	})
 	mux.Handle("POST /v1/events", a.local(http.HandlerFunc(a.postEvent)))
 	mux.Handle("GET /v1/spool", a.local(http.HandlerFunc(a.status)))
@@ -237,15 +237,15 @@ func (a *Agent) metrics(w http.ResponseWriter, _ *http.Request) {
 		return 0
 	}
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
-	fmt.Fprintf(w, "# TYPE relay_agent_spool_pending gauge\nrelay_agent_spool_pending %d\n", s.Pending)
-	fmt.Fprintf(w, "# TYPE relay_agent_spool_bytes gauge\nrelay_agent_spool_bytes %d\n", s.Bytes)
-	fmt.Fprintf(w, "# TYPE relay_agent_spool_oldest_age_seconds gauge\nrelay_agent_spool_oldest_age_seconds %.0f\n", s.OldestAgeSeconds)
-	fmt.Fprintf(w, "# TYPE relay_agent_spool_rejected gauge\nrelay_agent_spool_rejected %d\n", s.Rejected)
-	fmt.Fprintf(w, "# TYPE relay_agent_spool_expired gauge\nrelay_agent_spool_expired %d\n", s.Expired)
-	fmt.Fprintf(w, "# TYPE relay_agent_forwarded_total counter\nrelay_agent_forwarded_total %d\n", s.Forwarded)
-	fmt.Fprintf(w, "# TYPE relay_agent_forward_failures_total counter\nrelay_agent_forward_failures_total %d\n", s.Failures)
-	fmt.Fprintf(w, "# TYPE relay_agent_upstream_up gauge\nrelay_agent_upstream_up %d\n", b2i(s.UpstreamReachable))
-	fmt.Fprintf(w, "# TYPE relay_agent_auth_blocked gauge\nrelay_agent_auth_blocked %d\n", b2i(s.AuthBlocked))
+	fmt.Fprintf(w, "# TYPE revati_agent_spool_pending gauge\nrevati_agent_spool_pending %d\n", s.Pending)
+	fmt.Fprintf(w, "# TYPE revati_agent_spool_bytes gauge\nrevati_agent_spool_bytes %d\n", s.Bytes)
+	fmt.Fprintf(w, "# TYPE revati_agent_spool_oldest_age_seconds gauge\nrevati_agent_spool_oldest_age_seconds %.0f\n", s.OldestAgeSeconds)
+	fmt.Fprintf(w, "# TYPE revati_agent_spool_rejected gauge\nrevati_agent_spool_rejected %d\n", s.Rejected)
+	fmt.Fprintf(w, "# TYPE revati_agent_spool_expired gauge\nrevati_agent_spool_expired %d\n", s.Expired)
+	fmt.Fprintf(w, "# TYPE revati_agent_forwarded_total counter\nrevati_agent_forwarded_total %d\n", s.Forwarded)
+	fmt.Fprintf(w, "# TYPE revati_agent_forward_failures_total counter\nrevati_agent_forward_failures_total %d\n", s.Failures)
+	fmt.Fprintf(w, "# TYPE revati_agent_upstream_up gauge\nrevati_agent_upstream_up %d\n", b2i(s.UpstreamReachable))
+	fmt.Fprintf(w, "# TYPE revati_agent_auth_blocked gauge\nrevati_agent_auth_blocked %d\n", b2i(s.AuthBlocked))
 }
 
 // Run forwards queued events until ctx is cancelled.
@@ -345,7 +345,7 @@ func (a *Agent) forward(ctx context.Context, e spool.Entry) {
 	resp.Body.Close()
 
 	switch code := resp.StatusCode; {
-	case code/100 == 2: // 202 accepted or 200 duplicate: either way Relay has the event
+	case code/100 == 2: // 202 accepted or 200 duplicate: either way Revati has the event
 		if err := a.sp.Done(e.ID); err != nil {
 			a.log.Error("could not remove a delivered event from the spool; it will be sent again and deduplicated", "id", e.ID, "error", err)
 		}
@@ -355,12 +355,12 @@ func (a *Agent) forward(ctx context.Context, e spool.Entry) {
 		a.failStreak, a.gateUntil, a.authBlocked, a.lastError = 0, time.Time{}, false, ""
 		a.mu.Unlock()
 	case code == 400 || code == 413 || code == 422:
-		// The central Relay refused this event for what is in it; retrying cannot help.
+		// The central Revati refused this event for what is in it; retrying cannot help.
 		reason := fmt.Sprintf("upstream %d: %s", code, strings.TrimSpace(string(snippet)))
 		if err := a.sp.Reject(e.ID, reason); err != nil {
 			a.log.Error("could not set a rejected event aside", "id", e.ID, "error", err)
 		}
-		a.log.Warn("event rejected by the central relay and set aside in rejected/", "idempotency_key", e.IdempotencyKey, "reason", reason)
+		a.log.Warn("event rejected by the central revati and set aside in rejected/", "idempotency_key", e.IdempotencyKey, "reason", reason)
 	case code == 401 || code == 403 || code == 404:
 		// Our credentials or address are wrong. The events are fine: keep them and wait for a fix.
 		a.mu.Lock()

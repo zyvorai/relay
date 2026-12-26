@@ -8,16 +8,16 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/zyvorai/relay/backend/internal/forge"
+	"github.com/zyvorai/zyvor-revati/backend/internal/forge"
 )
 
 func TestMockCreateIdempotent(t *testing.T) {
 	m := forge.NewMock()
-	a, err := m.Create(context.Background(), forge.CreateRequest{Summary: "s", ClientRequestID: "relay/t/e/approve"})
+	a, err := m.Create(context.Background(), forge.CreateRequest{Summary: "s", ClientRequestID: "revati/t/e/approve"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := m.Create(context.Background(), forge.CreateRequest{Summary: "s2", ClientRequestID: "relay/t/e/approve"})
+	b, err := m.Create(context.Background(), forge.CreateRequest{Summary: "s2", ClientRequestID: "revati/t/e/approve"})
 	if err != nil {
 		t.Fatal(err)
 	}

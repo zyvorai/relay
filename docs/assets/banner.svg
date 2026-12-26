@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Zyvor Relay: never lose an accepted event. Accept, notify, acknowledge, act, verify." font-family="-apple-system,'SF Pro Display','Segoe UI','Helvetica Neue',Arial,sans-serif" text-anchor="middle">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="Zyvor Revati: never lose an accepted event. Accept, notify, acknowledge, act, verify." font-family="-apple-system,'SF Pro Display','Segoe UI','Helvetica Neue',Arial,sans-serif" text-anchor="middle">
 <style>
 .bg{fill:#f5f5f7}.fg{fill:#1d1d1f}.mut{fill:#6e6e73}.ln{stroke:#d2d2d7;stroke-width:3}.d{fill:#d2d2d7;animation:p 7.5s infinite;transform-box:fill-box;transform-origin:center}
 .d2{animation-delay:1.5s}.d3{animation-delay:3s}.d4{animation-delay:4.5s}.d5{animation-delay:6s}
@@ -8,7 +8,7 @@
 </style>
 <defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="330" x2="870" y1="0" y2="0"><stop offset="0" stop-color="#0a84ff"/><stop offset=".55" stop-color="#8e5bea"/><stop offset="1" stop-color="#e2487a"/></linearGradient></defs>
 <rect class="bg" width="1200" height="320" rx="28"/>
-<text class="fg" x="600" y="80" font-size="30" font-weight="600">Zyvor Relay</text>
+<text class="fg" x="600" y="80" font-size="30" font-weight="600">Zyvor Revati</text>
 <text x="600" y="152" font-size="56" font-weight="700" letter-spacing="-1.5"><tspan class="fg">Never lose </tspan><tspan fill="url(#g)">an accepted event.</tspan></text>
 <path class="ln" d="M240 228H960"/>
 <g><circle class="d" cx="240" cy="228" r="10"/><circle class="d d2" cx="420" cy="228" r="10"/><circle class="d d3" cx="600" cy="228" r="10"/><circle class="d d4" cx="780" cy="228" r="10"/><circle class="d d5" cx="960" cy="228" r="10"/></g>

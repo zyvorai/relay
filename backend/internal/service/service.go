@@ -15,14 +15,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/action"
-	"github.com/zyvorai/relay/backend/internal/bus"
-	"github.com/zyvorai/relay/backend/internal/domain"
-	"github.com/zyvorai/relay/backend/internal/forge"
-	"github.com/zyvorai/relay/backend/internal/metrics"
-	"github.com/zyvorai/relay/backend/internal/notify"
-	"github.com/zyvorai/relay/backend/internal/store"
-	"github.com/zyvorai/relay/backend/internal/suppress"
+	"github.com/zyvorai/zyvor-revati/backend/internal/action"
+	"github.com/zyvorai/zyvor-revati/backend/internal/bus"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/forge"
+	"github.com/zyvorai/zyvor-revati/backend/internal/metrics"
+	"github.com/zyvorai/zyvor-revati/backend/internal/notify"
+	"github.com/zyvorai/zyvor-revati/backend/internal/store"
+	"github.com/zyvorai/zyvor-revati/backend/internal/suppress"
 )
 
 type Broadcaster struct {
@@ -270,25 +270,25 @@ func (s *Service) Ack(ctx context.Context, tenant, eventID, actor, decision, not
 func (s *Service) openForgeDecision(ctx context.Context, e domain.Event, actor string) error {
 	decisions := s.DecisionsFor(e.TenantID)
 	if decisions == nil {
-		return errors.New("policy decision_backend=forge but RELAY_FORGE_BASE_URL is not configured")
+		return errors.New("policy decision_backend=forge but REVATI_FORGE_BASE_URL is not configured")
 	}
 	raw := mapMap(e.Data, "recommended_action")
-	recText := fmt.Sprintf("Relay recommends %s on %s", mapString(raw, "command", "action.execute"), mapString(raw, "target", "farm-controller"))
+	recText := fmt.Sprintf("Revati recommends %s on %s", mapString(raw, "command", "action.execute"), mapString(raw, "target", "farm-controller"))
 	if v, ok := raw["command"].(string); ok && v != "" {
 		recText = fmt.Sprintf("Execute %s via Action Gateway target %s", v, mapString(raw, "target", "farm-controller"))
 	}
 	evidence := []map[string]any{
-		{"kind": "relay_event", "event_id": e.ID, "type": e.Type, "severity": e.Severity, "correlation_id": e.CorrelationID},
+		{"kind": "revati_event", "event_id": e.ID, "type": e.Type, "severity": e.Severity, "correlation_id": e.CorrelationID},
 		{"kind": "recommended_action", "action": raw},
 	}
-	clientKey := fmt.Sprintf("relay/%s/%s/approve", e.TenantID, e.ID)
+	clientKey := fmt.Sprintf("revati/%s/%s/approve", e.TenantID, e.ID)
 	rec, err := decisions.Create(ctx, forge.CreateRequest{
-		Agent:              "zyvor-relay",
+		Agent:              "zyvor-revati",
 		Origin:             "ApprovalGated",
-		Summary:            fmt.Sprintf("Relay approval for %s (%s)", e.Type, e.ID),
+		Summary:            fmt.Sprintf("Revati approval for %s (%s)", e.Type, e.ID),
 		RecommendationText: recText,
 		Evidence:           evidence,
-		ActionType:         "relay.act",
+		ActionType:         "revati.act",
 		ClientRequestID:    clientKey,
 	})
 	if err != nil {
@@ -305,7 +305,7 @@ func (s *Service) openForgeDecision(ctx context.Context, e domain.Event, actor s
 	j := domain.Job{
 		ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "poll_forge_decision",
 		RunAt: s.Now().Add(2 * time.Second), Max: 60, Status: "pending",
-		Payload: map[string]any{"forge_decision_record_id": rec.ID},
+		Payload:   map[string]any{"forge_decision_record_id": rec.ID},
 		CreatedAt: s.Now(), UpdatedAt: s.Now(),
 	}
 	return s.Store.ScheduleJob(ctx, j)
@@ -726,7 +726,7 @@ func (s *Service) processPollForgeDecision(ctx context.Context, j domain.Job) er
 		nj := domain.Job{
 			ID: domain.NewID("job"), TenantID: e.TenantID, EventID: e.ID, Kind: "poll_forge_decision",
 			RunAt: s.Now().Add(2 * time.Second), Max: 60, Status: "pending",
-			Payload: map[string]any{"forge_decision_record_id": rec.ID},
+			Payload:   map[string]any{"forge_decision_record_id": rec.ID},
 			CreatedAt: s.Now(), UpdatedAt: s.Now(),
 		}
 		return s.Store.ScheduleJob(ctx, nj)
@@ -752,14 +752,14 @@ func (s *Service) RunWorker(ctx context.Context, interval time.Duration) {
 
 // WorkerPools configures concurrent multi-queue workers.
 type WorkerPools struct {
-	Interval       time.Duration
-	NotifyWorkers  int
+	Interval        time.Duration
+	NotifyWorkers   int
 	EscalateWorkers int
-	ActionWorkers  int
-	WebhookWorkers int
-	OutboxWorkers  int
-	BatchSize      int
-	Lease          time.Duration
+	ActionWorkers   int
+	WebhookWorkers  int
+	OutboxWorkers   int
+	BatchSize       int
+	Lease           time.Duration
 }
 
 func DefaultWorkerPools(interval time.Duration) WorkerPools {

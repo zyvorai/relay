@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Zyvor Relay API
+  title: Zyvor Revati API
   version: 1.1.0
   description: |
     Reliability control plane API for durable events, notifications, acknowledgements,
@@ -38,7 +38,7 @@ components:
         violations: {type: array, items: {type: string, examples: ['data.zone: required property is missing']}}
     Compensation:
       description: |
-        Rollback Relay runs automatically when an executed action fails verification (an operator records
+        Rollback Revati runs automatically when an executed action fails verification (an operator records
         a failed verification, or automatic verification runs out of attempts). It goes through the same
         Action Gateway with the Idempotency-Key comp/<forward action id>, so it can never run twice.
       type: object
@@ -324,7 +324,7 @@ paths:
         '503': {description: At least one alert could not be stored; retry}
   /v1/contacts:
     get:
-      summary: List contacts (people Relay can notify). Viewers and agents see addresses masked; admins see them
+      summary: List contacts (people Revati can notify). Viewers and agents see addresses masked; admins see them
       responses: {'200': {description: 'items[]'}}
   /v1/contacts/{id}:
     put:
@@ -435,7 +435,7 @@ paths:
       description: |
         The token (`t`, in the query or a form field) is an HMAC-signed claim of tenant, event, recipient and
         expiry (24 h). It can only acknowledge: it cannot approve or reject an action. Enabled only when
-        `RELAY_JWT_SECRET` is set to a non-default value of at least 16 characters. Answers a form post with
+        `REVATI_JWT_SECRET` is set to a non-default value of at least 16 characters. Answers a form post with
         an HTML page and anything else (for example an ntfy action button) with JSON.
       parameters: [{in: query, name: t, required: false, schema: {type: string}}]
       security: []
@@ -444,8 +444,8 @@ paths:
     post:
       summary: Inbound SMS reply (Twilio-style form post) that acknowledges a page
       description: |
-        Off unless `RELAY_SMS_AUTH_TOKEN` is set. The request must carry a valid `X-Twilio-Signature` over the
-        public URL (`RELAY_PUBLIC_BASE_URL` plus path and query) and the form fields; the tenant is the signed
+        Off unless `REVATI_SMS_AUTH_TOKEN` is set. The request must carry a valid `X-Twilio-Signature` over the
+        public URL (`REVATI_PUBLIC_BASE_URL` plus path and query) and the form fields; the tenant is the signed
         `?tenant=` query. The sender's number must belong to a contact who was paged for the event. Reply
         `ACK`, or `ACK <code>` when more than one page is open. Only acknowledges. Answers with TwiML.
       parameters: [{in: query, name: tenant, required: false, schema: {type: string}}]
@@ -475,7 +475,7 @@ paths:
     post:
       summary: Create an outbound webhook (admin, signed in as a user). The signing secret is returned once
       description: |
-        Relay POSTs a JSON message to `url` for each subscribed topic, signed per the Standard Webhooks
+        Revati POSTs a JSON message to `url` for each subscribed topic, signed per the Standard Webhooks
         specification (headers `webhook-id`, `webhook-timestamp`, `webhook-signature`). `events` takes
         topics, `*`, or globs such as `verification.*`. Failed deliveries are retried with backoff up to 8
         attempts, then dead-lettered. Link-local addresses (cloud metadata) are refused; redirects are not followed.
@@ -565,7 +565,7 @@ paths:
     post:
       summary: Preview what approving this event's action would do, without doing it. Operators and admins; rate limited per tenant
       description: |
-        Returns the action Relay would run, what the action gateway says it would touch (asked through the
+        Returns the action Revati would run, what the action gateway says it would touch (asked through the
         gateway's POST <target>/dry-run endpoint when it has one; otherwise a message says it cannot be
         previewed), whether a rollback is defined, how the outcome will be verified, who must approve, and
         warnings. Nothing is created or executed; the request is recorded in the event's audit trail.

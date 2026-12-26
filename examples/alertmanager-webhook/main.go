@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-// Alertmanager webhook → Relay Accept adapter.
+// Alertmanager webhook → Revati Accept adapter.
 // Spec: https://prometheus.io/docs/alerting/latest/configuration/#webhook_config
 
 type amPayload struct {
@@ -37,7 +37,7 @@ type amAlert struct {
 	GeneratorURL string            `json:"generatorURL"`
 }
 
-type relayEvent struct {
+type revatiEvent struct {
 	Type           string         `json:"type"`
 	Source         string         `json:"source"`
 	Severity       string         `json:"severity"`
@@ -45,7 +45,7 @@ type relayEvent struct {
 	Data           map[string]any `json:"data"`
 }
 
-func mapAlert(a amAlert, groupStatus string) relayEvent {
+func mapAlert(a amAlert, groupStatus string) revatiEvent {
 	name := a.Labels["alertname"]
 	if name == "" {
 		name = "unknown"
@@ -83,13 +83,13 @@ func mapAlert(a amAlert, groupStatus string) relayEvent {
 	if !a.StartsAt.IsZero() {
 		idem += "/" + strconv.FormatInt(a.StartsAt.Unix(), 10)
 	}
-	return relayEvent{
+	return revatiEvent{
 		Type:           "alert." + name,
 		Source:         "alertmanager",
 		Severity:       sev,
 		IdempotencyKey: idem,
 		Data: map[string]any{
-			"recipient":        env("RELAY_DEFAULT_RECIPIENT", "demo-device-token"),
+			"recipient":        env("REVATI_DEFAULT_RECIPIENT", "demo-device-token"),
 			"body":             summary,
 			"alert_status":     status,
 			"labels":           a.Labels,
@@ -100,7 +100,7 @@ func mapAlert(a amAlert, groupStatus string) relayEvent {
 	}
 }
 
-func postEvent(client *http.Client, base, token string, ev relayEvent) error {
+func postEvent(client *http.Client, base, token string, ev revatiEvent) error {
 	b, _ := json.Marshal(ev)
 	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(base, "/")+"/v1/events", bytes.NewReader(b))
 	if err != nil {
@@ -117,7 +117,7 @@ func postEvent(client *http.Client, base, token string, ev relayEvent) error {
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("relay %s: %s", resp.Status, string(raw))
+		return fmt.Errorf("revati %s: %s", resp.Status, string(raw))
 	}
 	return nil
 }
@@ -132,8 +132,8 @@ func handleWebhook(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "bad json", http.StatusBadRequest)
 		return
 	}
-	base := env("RELAY_BASE_URL", "http://127.0.0.1:8080")
-	token := os.Getenv("RELAY_TOKEN")
+	base := env("REVATI_BASE_URL", "http://127.0.0.1:8080")
+	token := os.Getenv("REVATI_TOKEN")
 	client := &http.Client{Timeout: 15 * time.Second}
 	accepted := 0
 	for _, a := range payload.Alerts {
@@ -156,7 +156,7 @@ func main() {
 		_ = json.NewEncoder(w).Encode(map[string]string{"status": "ok", "product": "alertmanager-webhook"})
 	})
 	mux.HandleFunc("POST /webhook", handleWebhook)
-	log.Printf("alertmanager-webhook listening on %s → %s", addr, env("RELAY_BASE_URL", "http://127.0.0.1:8080"))
+	log.Printf("alertmanager-webhook listening on %s → %s", addr, env("REVATI_BASE_URL", "http://127.0.0.1:8080"))
 	log.Fatal(http.ListenAndServe(addr, mux))
 }
 

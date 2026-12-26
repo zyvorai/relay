@@ -13,8 +13,8 @@ import {
   LoginRemember,
 } from '../components/PremiumLoginShell';
 
-const REMEMBER_USER_KEY = 'relay-login-remember-username';
-const REMEMBER_FLAG_KEY = 'relay-login-remember-me';
+const REMEMBER_USER_KEY = 'revati-login-remember-username';
+const REMEMBER_FLAG_KEY = 'revati-login-remember-me';
 
 const PILLS = [
   { label: 'Zyvor', tone: 'orange' },
@@ -26,7 +26,7 @@ const PILLS = [
 function formatLoginError(message) {
   const lower = String(message || '').toLowerCase();
   if (lower.includes('network') || lower.includes('fetch') || lower.includes('failed to fetch')) {
-    return 'Cannot reach the Relay API. Check that the service is running.';
+    return 'Cannot reach the Revati API. Check that the service is running.';
   }
   return message;
 }
@@ -58,7 +58,7 @@ export function LoginScreen() {
   }, []);
 
   useEffect(() => {
-    document.title = 'Sign in · Relay';
+    document.title = 'Sign in · Revati';
     document.documentElement.style.colorScheme = 'light';
     const remembered = localStorage.getItem(REMEMBER_FLAG_KEY) === 'true';
     const saved = localStorage.getItem(REMEMBER_USER_KEY);
@@ -69,7 +69,7 @@ export function LoginScreen() {
     }
     document.querySelector('.login-store-scroll')?.scrollTo({ top: 0 });
     return () => {
-      document.title = 'Relay';
+      document.title = 'Revati';
     };
   }, []);
 
@@ -144,14 +144,14 @@ export function LoginScreen() {
   );
 
   const chapterNote = loginDest.host
-    ? `Zyvor Relay · ${loginDest.host}${loginDest.port ? ` · :${loginDest.port}` : ''}`
-    : 'Zyvor Relay · sign in to continue';
+    ? `Zyvor Revati · ${loginDest.host}${loginDest.port ? ` · :${loginDest.port}` : ''}`
+    : 'Zyvor Revati · sign in to continue';
 
   const panelSubtitle =
     step === 'password' ? (
       <>Enter the password for <span className="login-apple-host">{username.trim()}</span></>
     ) : (
-      'Sign in to Zyvor Relay'
+      'Sign in to Zyvor Revati'
     );
 
   const panelHint =
@@ -170,11 +170,11 @@ export function LoginScreen() {
         >
           <span className="login-brand-lockup">
             <ZyvorLockup size={36} wordmarkColor="#1d1d1f" />
-            <span className="login-brand-product">Relay</span>
+            <span className="login-brand-product">Revati</span>
           </span>
         </a>
       }
-      productName="Zyvor Relay"
+      productName="Zyvor Revati"
       productWordmark=""
       heroTitle="Reliability you can prove."
       heroSubheadline="Every event tracked from acceptance through verification — durable, idempotent, verified."

@@ -8,14 +8,14 @@ import React from 'react';
 
 export function PremiumLoginShell({
   logo,
-  productName = 'Zyvor Relay',
+  productName = 'Zyvor Revati',
   productWordmark,
   productSubtitle,
   heroTitle = 'Reliability you can prove.',
   heroSubheadline,
   heroCta,
   accent = 'orange',
-  chapterNote = 'Zyvor Relay · sign in to continue',
+  chapterNote = 'Zyvor Revati · sign in to continue',
   pills,
   panelTitle,
   panelSubtitle = 'Sign in',
@@ -35,7 +35,7 @@ export function PremiumLoginShell({
   const wordmark =
     productWordmark !== undefined
       ? String(productWordmark).trim()
-      : String(productName || 'Zyvor Relay').trim();
+      : String(productName || 'Zyvor Revati').trim();
   const pageClass = [
     'login-page',
     'login-store-page',

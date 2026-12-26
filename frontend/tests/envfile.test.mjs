@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { parseEnv } from '../src/utils/envfile.mjs';
 
 test('parses KEY=value lines in order', () => {
-  assert.deepEqual(parseEnv('RELAY_DEMO=true\nRELAY_STORAGE=memory\n'), [
-    { key: 'RELAY_DEMO', value: 'true' },
-    { key: 'RELAY_STORAGE', value: 'memory' },
+  assert.deepEqual(parseEnv('REVATI_DEMO=true\nREVATI_STORAGE=memory\n'), [
+    { key: 'REVATI_DEMO', value: 'true' },
+    { key: 'REVATI_STORAGE', value: 'memory' },
   ]);
 });
 
@@ -19,8 +19,8 @@ test('skips blanks and comments, tolerates CRLF', () => {
 });
 
 test('only the first = splits, so URLs with query strings survive', () => {
-  assert.deepEqual(parseEnv('RELAY_PUBLIC_BASE_URL=https://x.example/?a=b&c=d'), [
-    { key: 'RELAY_PUBLIC_BASE_URL', value: 'https://x.example/?a=b&c=d' },
+  assert.deepEqual(parseEnv('REVATI_PUBLIC_BASE_URL=https://x.example/?a=b&c=d'), [
+    { key: 'REVATI_PUBLIC_BASE_URL', value: 'https://x.example/?a=b&c=d' },
   ]);
 });
 

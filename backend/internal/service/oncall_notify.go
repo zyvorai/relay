@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // notifyKey is the idempotency key of one notification attempt. It is the original format when

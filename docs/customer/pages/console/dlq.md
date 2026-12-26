@@ -23,7 +23,7 @@ Dead-lettered jobs past max attempts — replay or resolve before the loop recov
 4. **Empty / fail:** DLQ empty is healthy; replay fails → fix action target / policy then retry.
 5. **Success:** Job leaves DLQ; related event progresses or is closed deliberately.
 
-Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Relay → pubsub → edge (see website Relay stack onboarding).
+Console is embedded at `https://<host>:<port>/` (same process as the API). Prefer `<host>` — never publish lab IPs. Full stack day-0: Revati → pubsub → edge (see website Revati stack onboarding).
 
 ## Related pages
 

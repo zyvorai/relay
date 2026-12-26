@@ -55,7 +55,7 @@ site, but not at other sites. The rule is directional, and it lifts when the cau
 
 - Suppression hides a page, so a too-broad silence or rule hides real problems. Preview first, keep
   silences short, and look at **Suppressed** in the Events filter.
-- If Relay cannot read the silence or rule list, it pages. It never suppresses on a read failure.
+- If Revati cannot read the silence or rule list, it pages. It never suppresses on a read failure.
 - A group leader that is later muted by a silence the members do not match leaves its folded repeats
   unpaged. The window for this is milliseconds (leader and repeats are decided together), but it exists.
 - Events are matched to policies by exact type, so grouping and silences apply to the types your policies

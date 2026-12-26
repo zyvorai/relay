@@ -5,7 +5,7 @@
 # Run production config gate + print remaining customer-deploy checklist.
 # Config can be completed remotely via admin Settings (docs/CUSTOMER_HANDOFF.md).
 # Usage:
-#   ./scripts/customer-ready.sh --env-file /etc/zyvor-relay/customer.env
+#   ./scripts/customer-ready.sh --env-file /etc/zyvor-revati/customer.env
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENV_FILE=""
@@ -22,9 +22,9 @@ done
 
 echo "== 1/2 Production config gate =="
 if [[ -n "$ENV_FILE" ]]; then
-  RELAY_PROFILE=prod "$ROOT/scripts/check-prod-config.sh" --env-file "$ENV_FILE"
+  REVATI_PROFILE=prod "$ROOT/scripts/check-prod-config.sh" --env-file "$ENV_FILE"
 else
-  RELAY_PROFILE=prod "$ROOT/scripts/check-prod-config.sh"
+  REVATI_PROFILE=prod "$ROOT/scripts/check-prod-config.sh"
 fi
 
 echo
@@ -32,8 +32,8 @@ echo "== 2/2 Remaining customer-owned gates (remote via Settings + their IdP/cer
 cat <<'EOF'
 Repo engineering is complete for self-serve config (docs/CUSTOMER_HANDOFF.md).
 
-P0 — customer / partner performs (no Zyvor site visit required for Relay knobs):
-  [ ] Settings: RELAY_DEMO=false + strong JWT
+P0 — customer / partner performs (no Zyvor site visit required for Revati knobs):
+  [ ] Settings: REVATI_DEMO=false + strong JWT
   [ ] Settings: OIDC issuer/client/redirect/groups — SSO works for admin+operator
   [ ] Trusted TLS (Settings paths + restart, or ingress)
   [ ] Settings: live Action Gateway / FasalJet (no mock://) + verify probe
@@ -44,8 +44,8 @@ P1:
   [ ] Prometheus rules + chaos evidence E1–E7 + Postgres/Atlas backup drill
 
 Export Settings → env for the gate:
-  TOKEN=… BASE=https://… ./scripts/export-settings-env.sh -o /tmp/relay.env --secrets
-  ./scripts/check-prod-config.sh --env-file /tmp/relay.env
+  TOKEN=… BASE=https://… ./scripts/export-settings-env.sh -o /tmp/revati.env --secrets
+  ./scripts/check-prod-config.sh --env-file /tmp/revati.env
 
 Full checklist: docs/CUSTOMER_DEPLOY.md · handoff: docs/CUSTOMER_HANDOFF.md
 EOF

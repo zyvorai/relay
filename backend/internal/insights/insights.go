@@ -11,7 +11,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/zyvorai/relay/backend/internal/domain"
+	"github.com/zyvorai/zyvor-revati/backend/internal/domain"
 )
 
 // Dist summarises a set of durations in seconds. N is how many samples it is based on; with

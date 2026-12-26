@@ -4,7 +4,7 @@
 set -euo pipefail
 source "$(cd "$(dirname "$0")" && pwd)/lib/ports.sh"
 source "$(cd "$(dirname "$0")" && pwd)/lib/auth.sh"
-BASE=${BASE:-http://127.0.0.1:${RELAY_PORT}}
+BASE=${BASE:-http://127.0.0.1:${REVATI_PORT}}
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "== reliability matrix =="
@@ -16,9 +16,9 @@ echo "[readyz] readiness includes store"
 curl -fsS "$BASE/readyz" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["status"] in ("ready","ok"), d'
 
 echo "[idempotency x100]"
-USER=${RELAY_DEMO_USER:-demo}
-PASS=${RELAY_DEMO_PASSWORD:-demo}
-relay_auth_setup
+USER=${REVATI_DEMO_USER:-demo}
+PASS=${REVATI_DEMO_PASSWORD:-demo}
+revati_auth_setup
 KEY="matrix-idem-$(date +%s)"
 BODY="{\"type\":\"crop.advisory\",\"source\":\"matrix\",\"severity\":\"info\",\"idempotency_key\":\"$KEY\",\"data\":{\"recipient\":\"demo-device-token\"}}"
 FIRST=$(curl -fsS -X POST "$BASE/v1/events" "${AUTH[@]}" -H 'content-type: application/json' -d "$BODY")
@@ -82,7 +82,7 @@ SIM=$(curl -fsS -X POST "$BASE/v1/simulate/verification-failure" "${AUTH[@]}")
 RB_EVENT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["event"]["id"])' <<<"$SIM")
 wait_state "$RB_EVENT" "awaiting_ack,notifying,accepted,escalated" 15 >/dev/null || true
 curl -fsS -X POST "$BASE/v1/events/$RB_EVENT/ack" "${AUTH[@]}" -H 'content-type: application/json' -d '{"decision":"approve","note":"rollback matrix"}' >/dev/null
-# Verification never succeeds (the scenario withholds it); after its attempts run out Relay must roll back.
+# Verification never succeeds (the scenario withholds it); after its attempts run out Revati must roll back.
 if ! RB_STATE=$(wait_state "$RB_EVENT" "compensated" 90); then
   echo "expected compensated after failed verification, got $RB_STATE" >&2; exit 1
 fi
@@ -134,7 +134,7 @@ curl -fsS "$BASE/v1/events/$DL_EVENT" "${AUTH[@]}" | python3 -c '
 import json,sys
 d=json.load(sys.stdin)
 vs=d["verifications"]
-assert len(vs)==1 and vs[0]["state"]=="failed" and vs[0]["verifier"]=="relay-deadline", vs
+assert len(vs)==1 and vs[0]["state"]=="failed" and vs[0]["verifier"]=="revati-deadline", vs
 assert vs[0]["evidence"]["state_at_deadline"]=="action_executed", ("the action should have run before the deadline fired", vs[0]["evidence"])
 print("deadline verdict recorded:", vs[0]["evidence"])
 '

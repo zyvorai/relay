@@ -10,7 +10,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/zyvorai/relay/agentops/internal/agent"
+	"github.com/zyvorai/zyvor-revati/agentops/internal/agent"
 )
 
 type Job struct {

@@ -40,7 +40,7 @@ func startBufGateway(t *testing.T, gw *Gateway) *grpc.ClientConn {
 }
 
 func TestStreamingPullDeliversAndAcks(t *testing.T) {
-	gw := newGateway(&relayClient{})
+	gw := newGateway(&revatiClient{})
 	topic := topicName("fasal-onprem", "farm-actions")
 	sub := subscriptionName("fasal-onprem", "farm-actions-sub")
 	gw.registerTopic(topic)
@@ -92,7 +92,7 @@ func TestStreamingPullDeliversAndAcks(t *testing.T) {
 }
 
 func TestStreamingPullRequiresSubscriptionOnFirstMessage(t *testing.T) {
-	gw := newGateway(&relayClient{})
+	gw := newGateway(&revatiClient{})
 	conn := startBufGateway(t, gw)
 	client := pubsubpb.NewSubscriberClient(conn)
 
