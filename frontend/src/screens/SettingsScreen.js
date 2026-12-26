@@ -514,8 +514,11 @@ export function SettingsScreen() {
     }
   };
 
+  const pad = width > 1000 ? S[6] : S[4] + 2;
+  // The save bar sits below the scroll area, not over it, so it never covers a field.
   return (
-    <ScrollView contentContainerStyle={{ padding: width > 1000 ? S[6] : S[4] + 2, paddingBottom: 120 }}>
+    <View style={{ flex: 1, minHeight: 0 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: pad }}>
       <PageHeader
         eyebrow="Configuration"
         title="Settings"
@@ -739,19 +742,21 @@ export function SettingsScreen() {
         />
       </Card>
 
-      <SaveBar unsaved={unsaved} saving={saving} onSave={save} />
     </ScrollView>
+      <SaveBar unsaved={unsaved} saving={saving} onSave={save} pad={pad} />
+    </View>
   );
 }
 
-function SaveBar({ unsaved, saving, onSave }) {
+function SaveBar({ unsaved, saving, onSave, pad }) {
   const { C } = useApp();
   return (
     <View
       style={{
-        position: 'sticky',
-        bottom: S[4],
-        alignSelf: 'flex-start',
+        borderTopWidth: 1,
+        borderTopColor: C.line,
+        paddingHorizontal: pad,
+        paddingVertical: S[3],
         flexDirection: 'row',
         alignItems: 'center',
         gap: S[3],
