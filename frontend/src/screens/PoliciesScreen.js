@@ -5,11 +5,12 @@ import { parseGroupBy } from '../utils/silences.mjs';
 import { formatEscalations, formatTargets, parseEscalations, parseTargets } from '../utils/oncall.mjs';
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S, gridCols, staggerIn, CALM_COLUMN } from '../theme';
+import { FONT, S, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Button, Card, Empty, Field, Toggle, tagColor } from '../components/UI';
-import { PageHeader, PanelLabel } from '../components/PageHeader';
-import { PolicyStoreCard } from '../components/StoreCard';
+import { Button, Card, Empty, Field, Toggle } from '../components/UI';
+import { Panel } from '../components/Calm';
+import { Section } from '../components/Section';
+import { PageHeader } from '../components/PageHeader';
 import { parseSchemaText, schemaToText } from '../utils/policyschema.mjs';
 import { buildCompensation, compensationFields } from '../utils/compensation.mjs';
 import { describeDeadline, parseDeadlineSeconds } from '../utils/verification.mjs';
@@ -19,7 +20,6 @@ import { Choice } from '../components/Choice';
 export function PoliciesScreen() {
   const { width } = useWindowDimensions();
   const { C, policies, putPolicy, isAdmin, loading } = useApp();
-  const cols = gridCols(width);
   const [editing, setEditing] = useState(null);
 
   return (
@@ -47,77 +47,49 @@ export function PoliciesScreen() {
       ) : null}
 
       {policies.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
+        <Panel style={{ paddingVertical: S[2] }}>
           {policies.map((p, i) => (
-            <View key={p.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
-              <PolicyStoreCard policy={p} style={staggerIn(i)}>
-                <PanelLabel>Match</PanelLabel>
-                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                  {[...(p.event_types || []), ...(p.severities || [])].map((x) => {
-                    const t = tagColor(C, x);
-                    return (
-                      <View key={x} style={[chip(C), { borderColor: t.fg + '55', backgroundColor: t.bg }]}>
-                        <Text style={[chipText(C), { color: t.fg }]}>{x}</Text>
-                      </View>
-                    );
-                  })}
-                  {tierOf(p) !== 'none' ? (
-                    <View key="approval" style={chip(C)}>
-                      <Text style={chipText(C)}>approval: {tierOf(p)}</Text>
+            <Section
+              key={p.id}
+              first={i === 0}
+              title={p.name || p.id}
+              sub={summary(p)}
+              right={<Text style={{ color: p.enabled ? C.muted : C.red, fontSize: 15 }}>{p.enabled ? 'On' : 'Off'}</Text>}
+            >
+              {p.description ? <Text style={{ color: C.muted, fontSize: 15, lineHeight: 22 }}>{p.description}</Text> : null}
+              <Label>Matches</Label>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {[
+                  ...(p.event_types || []),
+                  ...(p.severities || []),
+                  tierOf(p) !== 'none' ? `approval: ${tierOf(p)}` : null,
+                  p.verify_deadline_seconds ? `verify within ${describeDeadline(p.verify_deadline_seconds)}` : null,
+                  p.compensation ? `rollback: ${p.compensation.command}` : null,
+                  p.payload_schema ? 'payload schema' : null,
+                ]
+                  .filter(Boolean)
+                  .map((x) => (
+                    <View key={x} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: C.surface1 }}>
+                      <Text style={{ color: C.muted, fontSize: 12 }}>{x}</Text>
                     </View>
-                  ) : null}
-                  {p.verify_deadline_seconds ? (
-                    <View key="deadline" style={chip(C)}>
-                      <Text style={chipText(C)}>verify within {describeDeadline(p.verify_deadline_seconds)}</Text>
-                    </View>
-                  ) : null}
-                  {p.compensation ? (
-                    <View key="rollback" style={chip(C)}>
-                      <Text style={chipText(C)}>rollback: {p.compensation.command}</Text>
-                    </View>
-                  ) : null}
-                  {p.payload_schema ? (
-                    <View key="payload-schema" style={chip(C)}>
-                      <Text style={chipText(C)}>payload schema</Text>
-                    </View>
-                  ) : null}
+                  ))}
+              </View>
+              <Label>What happens</Label>
+              <Step title={`Notify by ${(p.initial_channels || []).join(' and ') || 'no channel'}`} body={p.initial_targets?.length ? `To ${formatTargets(p.initial_targets)}` : null} />
+              <Step title={p.ack_required ? `Wait ${p.ack_timeout_seconds}s for someone to answer` : 'No answer needed'} />
+              {(p.escalations || []).map((e, n) => (
+                <Step key={n} title={`Then ${e.channel} after ${e.after_seconds}s`} body={e.targets?.length ? `To ${formatTargets(e.targets)}` : null} />
+              ))}
+              <Step title={p.require_approval ? 'Ask for approval' : 'Carry on without approval'} body={p.verify_action ? 'The outcome must be verified' : 'Notification only'} />
+              {isAdmin ? (
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+                  <Button title="Edit" kind="secondary" compact onPress={() => setEditing(p)} />
+                  <Button title={p.enabled ? 'Disable' : 'Enable'} kind="secondary" compact disabled={loading} onPress={() => putPolicy({ ...p, enabled: !p.enabled })} />
                 </View>
-                <PanelLabel>Delivery contract</PanelLabel>
-                <Step n="01" title={(p.initial_channels || []).join(' + ') || 'none'} body={`Initial notification${p.initial_targets?.length ? ' to ' + formatTargets(p.initial_targets) : ''}`} />
-                <Step
-                  n="02"
-                  title={p.ack_required ? `ACK within ${p.ack_timeout_seconds}s` : 'No ACK required'}
-                  body="Human reliability boundary"
-                />
-                {(p.escalations || []).map((e, i) => (
-                  <Step
-                    key={i}
-                    n={String(i + 3).padStart(2, '0')}
-                    title={`${String(e.channel).toUpperCase()} escalation`}
-                    body={`after ${e.after_seconds}s${e.targets?.length ? ' to ' + formatTargets(e.targets) : ''}`}
-                  />
-                ))}
-                <Step
-                  n="→"
-                  title={p.require_approval ? 'Approval required' : 'Automatic workflow'}
-                  body={p.verify_action ? 'Action must be verified' : 'Notification-only policy'}
-                />
-                {isAdmin ? (
-                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-                    <Button title="Edit" kind="secondary" compact onPress={() => setEditing(p)} />
-                    <Button
-                      title={p.enabled ? 'Disable' : 'Enable'}
-                      kind="secondary"
-                      compact
-                      disabled={loading}
-                      onPress={() => putPolicy({ ...p, enabled: !p.enabled })}
-                    />
-                  </View>
-                ) : null}
-              </PolicyStoreCard>
-            </View>
+              ) : null}
+            </Section>
           ))}
-        </View>
+        </Panel>
       ) : (
         <Empty icon="shield" title="No policies loaded" body="Policies appear after sign-in when the Revati API is reachable." />
       )}
@@ -288,19 +260,7 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
         mono
       />
       {targetError ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 8 }}>{targetError}</Text> : null}
-      <Field
-        label="FOLD REPEATS (optional: group by, e.g. type, tag.site)"
-        value={groupBy}
-        onChangeText={setGroupBy}
-        placeholder="type, tag.site"
-        mono
-      />
-      <Field label="GROUPING WINDOW (seconds, blank = 300)" value={groupWindow} onChangeText={setGroupWindow} placeholder="300" mono />
-      {groupError ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 8 }}>{groupError}</Text> : null}
-      <Field label="DECISION BACKEND (native|forge)" value={decisionBackend} onChangeText={setDecisionBackend} mono />
-      <Field label="VERIFICATION TTL (seconds)" value={verifyTTL} onChangeText={setVerifyTTL} mono />
-      <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} mono />
-      <Text style={{ color: C.muted2, fontSize: 9, fontWeight: '900', letterSpacing: 1, marginTop: 16, marginBottom: 8 }}>APPROVAL BEFORE ACTING</Text>
+      <Text style={{ color: C.muted, fontSize: 11, fontWeight: '600', marginTop: 16, marginBottom: 8 }}>APPROVAL BEFORE ACTING</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel="Approval tier" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {APPROVAL_TIERS.map((t) => (
           <Choice
@@ -323,6 +283,25 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
         </Text>
       ) : null}
       <Toggle label="Verify action outcome" value={verifyAction} onValueChange={setVerifyAction} />
+      <Toggle label="Enabled" value={enabled} onValueChange={setEnabled} />
+      <View style={{ marginTop: 12 }}>
+      <Section
+        title="Advanced"
+        sub="Grouping, limits, payload schema and rollback"
+        forceOpen={!!(groupError || deadlineError || schemaError || rbError)}
+      >
+      <Field
+        label="FOLD REPEATS (optional: group by, e.g. type, tag.site)"
+        value={groupBy}
+        onChangeText={setGroupBy}
+        placeholder="type, tag.site"
+        mono
+      />
+      <Field label="GROUPING WINDOW (seconds, blank = 300)" value={groupWindow} onChangeText={setGroupWindow} placeholder="300" mono />
+      {groupError ? <Text accessibilityRole="alert" style={{ color: C.red, fontSize: 12, marginTop: 8 }}>{groupError}</Text> : null}
+      <Field label="DECISION BACKEND (native|forge)" value={decisionBackend} onChangeText={setDecisionBackend} mono />
+      <Field label="VERIFICATION TTL (seconds)" value={verifyTTL} onChangeText={setVerifyTTL} mono />
+      <Field label="MAX ATTEMPTS" value={maxAttempts} onChangeText={setMaxAttempts} mono />
       <Field
         label="VERIFICATION DEADLINE (seconds after the action runs; blank = none — unverified past it counts as failed)"
         value={deadline}
@@ -362,7 +341,8 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
           {rbError}
         </Text>
       ) : null}
-      <Toggle label="Enabled" value={enabled} onValueChange={setEnabled} />
+      </Section>
+      </View>
       <View style={{ marginTop: 16 }}>
         <Button title="Save policy" disabled={loading || !name.trim() || !parseCsv(eventTypes).length} onPress={save} />
       </View>
@@ -370,38 +350,31 @@ export function PolicyForm({ policy, putPolicy, loading, onSaved }) {
   );
 }
 
-const chip = (C) => ({
-  paddingHorizontal: 9,
-  paddingVertical: 6,
-  borderRadius: 8,
-  backgroundColor: C.surface1,
-  borderWidth: 1,
-  borderColor: C.line,
-});
-const chipText = (C) => ({ color: C.muted, fontSize: 10, fontWeight: '700', fontFamily: FONT.mono });
+/** The one-line version of a policy, shown on its closed row. */
+function summary(p) {
+  const steps = p.escalations?.length || 0;
+  return [
+    (p.initial_channels || []).join(' + '),
+    p.ack_required ? `answer within ${p.ack_timeout_seconds}s` : 'no answer needed',
+    steps ? `${steps} escalation${steps === 1 ? '' : 's'}` : null,
+    p.require_approval ? 'needs approval' : null,
+    p.verify_action ? 'outcome verified' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
-function Step({ n, title, body }) {
+function Label({ children }) {
+  const { C } = useApp();
+  return <Text style={{ color: C.text, fontSize: 13, fontWeight: '600', marginTop: S[4], marginBottom: S[2] }}>{children}</Text>;
+}
+
+function Step({ title, body }) {
   const { C } = useApp();
   return (
-    <View style={{ flexDirection: 'row', gap: 10, paddingVertical: 8 }}>
-      <View
-        style={{
-          width: 28,
-          height: 28,
-          borderRadius: 8,
-          backgroundColor: C.accentTint,
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderWidth: 1,
-          borderColor: C.accent + '33',
-        }}
-      >
-        <Text style={{ color: C.accent, fontSize: 9, fontWeight: '900', fontFamily: FONT.mono }}>{n}</Text>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: C.text, fontSize: 12, fontWeight: '700' }}>{title}</Text>
-        <Text style={{ color: C.muted, fontSize: 10, marginTop: 2 }}>{body}</Text>
-      </View>
+    <View style={{ paddingVertical: 5 }}>
+      <Text style={{ color: C.text, fontSize: 15 }}>{title}</Text>
+      {body ? <Text style={{ color: C.muted, fontSize: 13, marginTop: 1 }}>{body}</Text> : null}
     </View>
   );
 }

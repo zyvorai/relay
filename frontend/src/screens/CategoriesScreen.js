@@ -3,10 +3,12 @@
 
 import React, { useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
-import { FONT, S, gridCols, staggerIn, CALM_COLUMN } from '../theme';
+import { FONT, S, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Badge, Button, Card, Empty, Field, Toggle } from '../components/UI';
-import { PageHeader, PanelLabel } from '../components/PageHeader';
+import { Button, Card, Empty, Field, Toggle } from '../components/UI';
+import { Panel } from '../components/Calm';
+import { Section } from '../components/Section';
+import { PageHeader } from '../components/PageHeader';
 
 function csv(list) {
   return (list || []).join(', ');
@@ -25,7 +27,6 @@ function parseCsv(s) {
 export function CategoriesScreen() {
   const { width } = useWindowDimensions();
   const { C, categories, putCategory, deleteCategory, applyCategory, purgeCategory, isAdmin, loading, setScreen, confirm, showToast } = useApp();
-  const cols = gridCols(width);
   const [creating, setCreating] = useState(false);
 
   const onApply = async (cat) => {
@@ -71,41 +72,32 @@ export function CategoriesScreen() {
       ) : null}
 
       {categories.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -7 }}>
-          {categories.map((cat, i) => (
-            <View key={cat.id} style={{ width: `${100 / cols}%`, padding: 7 }}>
-              <Card style={staggerIn(i)}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: C.text, fontSize: 18, fontWeight: '700', fontFamily: FONT.display }}>{cat.name}</Text>
-                    <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 6 }}>{cat.description}</Text>
-                  </View>
-                  <Badge state={cat.builtin ? 'info' : 'notifying'} label={cat.builtin ? 'BUILT-IN' : 'CUSTOM'} />
-                </View>
-
-                <PanelLabel>Wiring</PanelLabel>
-                <Text style={{ color: C.muted, fontSize: 11, fontFamily: FONT.mono, lineHeight: 17 }}>
-                  policy: {cat.policy_template?.event_types?.length || 0} event type(s){'\n'}
-                  action target: {cat.action_target_key || '—'}{'\n'}
-                  relay-edge family: {cat.relay_edge_family || 'n/a'}
+        <Panel style={{ paddingVertical: S[2] }}>
+          {categories.map((cat, i) => {
+            const types = cat.policy_template?.event_types?.length || 0;
+            return (
+              <Section
+                key={cat.id}
+                first={i === 0}
+                title={cat.name}
+                sub={cat.description}
+                right={<Button title="Apply" kind="secondary" compact disabled={!isAdmin || loading} onPress={() => onApply(cat)} />}
+              >
+                <Text style={{ color: C.muted, fontSize: 13, lineHeight: 21 }}>
+                  {cat.builtin ? 'Built in' : 'Your own'} · {types} event type{types === 1 ? '' : 's'} · actions go to {cat.action_target_key || 'no target'}
+                  {cat.relay_edge_family ? ` · simulator family ${cat.relay_edge_family}` : ''}
                 </Text>
-
-                <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
-                  <Button title="Apply" compact disabled={!isAdmin || loading} onPress={() => onApply(cat)} />
-                  {isAdmin ? (
+                {isAdmin ? (
+                  <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                     <Button title="Edit policy" kind="secondary" compact onPress={() => setScreen('policies')} />
-                  ) : null}
-                  {isAdmin ? (
                     <Button title="Purge data" kind="secondary" compact disabled={loading} onPress={() => onPurge(cat)} />
-                  ) : null}
-                  {isAdmin && !cat.builtin ? (
-                    <Button title="Delete" kind="danger" compact disabled={loading} onPress={() => deleteCategory(cat.id)} />
-                  ) : null}
-                </View>
-              </Card>
-            </View>
-          ))}
-        </View>
+                    {!cat.builtin ? <Button title="Delete" kind="danger" compact disabled={loading} onPress={() => deleteCategory(cat.id)} /> : null}
+                  </View>
+                ) : null}
+              </Section>
+            );
+          })}
+        </Panel>
       ) : (
         <Empty icon="layers" title="No categories yet" body="Categories appear after sign-in when the Revati API is reachable." />
       )}

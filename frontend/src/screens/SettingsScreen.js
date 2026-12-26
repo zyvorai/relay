@@ -5,7 +5,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { FONT, S, CALM_COLUMN } from '../theme';
 import { useApp } from '../state/AppContext';
-import { Button, Card, Empty, Field, Toggle } from '../components/UI';
+import { Button, Empty, Field, Toggle } from '../components/UI';
+import { Panel } from '../components/Calm';
+import { Section } from '../components/Section';
 import { PageHeader, PanelLabel } from '../components/PageHeader';
 import { Choice } from '../components/Choice';
 import { copyText, downloadText } from '../utils/download';
@@ -82,11 +84,7 @@ function EnvPanel() {
   };
 
   return (
-    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-      <PanelLabel>Effective environment</PanelLabel>
-      <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[3] }}>
-        Read-only export of the running configuration. Secrets are never included.
-      </Text>
+    <Section title="Effective environment" sub="Read-only export of the running configuration. Secrets are never included.">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: S[2] + 2 }}>
         <Button title={busy ? 'Loading…' : open ? 'Hide environment' : 'Show environment'} kind="secondary" compact disabled={busy} onPress={toggle} />
         {open && rows.length ? (
@@ -110,7 +108,7 @@ function EnvPanel() {
           <Text style={{ color: C.muted, fontSize: 12, marginTop: S[3] }}>Nothing is set.</Text>
         )
       ) : null}
-    </Card>
+    </Section>
   );
 }
 
@@ -177,10 +175,9 @@ function ApiKeysPanel() {
   const now = Date.now();
   const roleHelp = KEY_ROLES.find((r) => r.id === role)?.help;
   return (
-    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-      <PanelLabel>API keys</PanelLabel>
-      <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[3] }}>
-        Long-lived credentials for sensor gateways and scripts. Send as <Text style={{ fontFamily: FONT.mono }}>Authorization: Bearer zrk_…</Text>. A key can only do what its role allows and cannot manage other keys.
+    <Section title="API keys" sub="Long-lived credentials for sensor gateways and scripts.">
+      <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19, marginBottom: S[3] }}>
+        Send as <Text style={{ fontFamily: FONT.mono }}>Authorization: Bearer zrk_…</Text>. A key can only do what its role allows and cannot manage other keys.
       </Text>
 
       {created ? (
@@ -245,7 +242,7 @@ function ApiKeysPanel() {
           </>
         )}
       </View>
-    </Card>
+    </Section>
   );
 }
 
@@ -341,10 +338,9 @@ function WebhooksPanel() {
   };
 
   return (
-    <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-      <PanelLabel>Webhooks</PanelLabel>
-      <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, marginBottom: S[3] }}>
-        Revati sends a signed JSON message to your URL when something happens to an event. Delivery is at least once with retries; verify the signature with the <Text style={{ fontFamily: FONT.mono }}>webhook-signature</Text> header.
+    <Section title="Webhooks" sub="Signed messages to your own URL when something happens to an event.">
+      <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19, marginBottom: S[3] }}>
+        Delivery is at least once with retries. Verify the signature with the <Text style={{ fontFamily: FONT.mono }}>webhook-signature</Text> header.
       </Text>
 
       {secret ? (
@@ -425,7 +421,7 @@ function WebhooksPanel() {
           ))
         )}
       </View>
-    </Card>
+    </Section>
   );
 }
 
@@ -525,19 +521,18 @@ export function SettingsScreen() {
         sub="Tenant configuration — most changes apply live; storage, TLS, and listen addr need a restart after save."
       />
 
-      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-        <PanelLabel>Status</PanelLabel>
-        <Text style={{ color: C.muted, fontSize: 12, lineHeight: 18, fontFamily: FONT.mono }}>
-          source={data?.source || '—'} · process_demo={String(boot.process_demo)} · process_storage={String(boot.process_storage)} ·
-          oidc_live={String(boot.oidc_live)}
+      <Panel style={{ paddingVertical: S[2] }}>
+      <Section first title="Status" sub={`Configuration from ${data?.source || '—'}`}>
+        <Text style={{ color: C.muted, fontSize: 13, lineHeight: 19 }}>
+          Demo process: {boot.process_demo ? 'yes' : 'no'} · Storage: {String(boot.process_storage || '—')} · Single sign-on live: {boot.oidc_live ? 'yes' : 'no'}
         </Text>
-        <Text style={{ color: C.muted, fontSize: 12, marginTop: S[2], lineHeight: 18 }}>{boot.note}</Text>
+        {boot.note ? <Text style={{ color: C.muted, fontSize: 13, marginTop: S[2], lineHeight: 19 }}>{boot.note}</Text> : null}
         {(data?.restart_required || []).length ? (
-          <Text style={{ color: C.amber, fontSize: 11, marginTop: S[2], fontFamily: FONT.mono }}>
-            restart_required: {(data.restart_required || []).join(', ')}
+          <Text style={{ color: C.muted, fontSize: 13, marginTop: S[2], lineHeight: 19 }}>
+            These take effect only after a restart: {(data.restart_required || []).join(', ')}
           </Text>
         ) : null}
-      </Card>
+      </Section>
 
       <EnvPanel />
 
@@ -545,8 +540,7 @@ export function SettingsScreen() {
 
       <WebhooksPanel />
 
-      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-        <PanelLabel>Identity & access</PanelLabel>
+      <Section title="Identity & access" sub="Demo sign-in, session signing and single sign-on.">
         <Toggle label="Demo mode (mock notify providers — restart to rebuild providers)" value={!!form.demo} onValueChange={(v) => set('demo', v)} />
         <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 200 }}>
@@ -617,10 +611,9 @@ export function SettingsScreen() {
             <Field label="OIDC operator groups (CSV)" value={form.oidc_operator_groups || ''} onChangeText={(v) => set('oidc_operator_groups', v)} mono />
           </View>
         </View>
-      </Card>
+      </Section>
 
-      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-        <PanelLabel>Process / storage (restart after change)</PanelLabel>
+      <Section title="Process and storage" sub="Listen address, database and TLS. Restart after a change.">
         <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 200 }}>
             <Field label="Listen addr" value={form.addr || ''} onChangeText={(v) => set('addr', v)} placeholder=":8443" mono />
@@ -653,10 +646,9 @@ export function SettingsScreen() {
           </View>
         </View>
         <Field label="Pub/Sub topic" value={form.pubsub_topic || ''} onChangeText={(v) => set('pubsub_topic', v)} mono />
-      </Card>
+      </Section>
 
-      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-        <PanelLabel>Worker pools (restart after change)</PanelLabel>
+      <Section title="Worker pools" sub="How much work runs at once. Restart after a change.">
         <View style={{ flexDirection: width > 640 ? 'row' : 'column', gap: S[4], flexWrap: 'wrap' }}>
           <View style={{ flex: 1, minWidth: 200 }}>
             <Field label="Notify workers" value={String(form.notify_workers ?? '')} onChangeText={(v) => set('notify_workers', v)} mono />
@@ -681,10 +673,9 @@ export function SettingsScreen() {
             <Field label="Worker interval" value={form.worker_interval || ''} onChangeText={(v) => set('worker_interval', v)} placeholder="750ms" mono />
           </View>
         </View>
-      </Card>
+      </Section>
 
-      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-        <PanelLabel>Act · Verify (live)</PanelLabel>
+      <Section title="Actions and verification" sub="Where actions are sent and how outcomes are checked.">
         <Field
           label="Action targets (name=url)"
           value={targetsText}
@@ -706,10 +697,9 @@ export function SettingsScreen() {
           placeholder="http://relay-edge-host:18086"
           mono
         />
-      </Card>
+      </Section>
 
-      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-        <PanelLabel>Notify (live when not using mock providers)</PanelLabel>
+      <Section title="Notification providers" sub="Email, SMS, chat and push. Used when demo mode is off.">
         <Field label="SMTP addr" value={form.smtp_addr || ''} onChangeText={(v) => set('smtp_addr', v)} mono />
         <Field label="SMTP from" value={form.smtp_from || ''} onChangeText={(v) => set('smtp_from', v)} />
         <Field label="SMTP user" value={form.smtp_user || ''} onChangeText={(v) => set('smtp_user', v)} />
@@ -727,10 +717,9 @@ export function SettingsScreen() {
         <Field label="Teams webhook URL" value={form.teams_webhook_url || ''} onChangeText={(v) => set('teams_webhook_url', v)} mono />
         <Field label="Ntfy base URL" value={form.ntfy_url || ''} onChangeText={(v) => set('ntfy_url', v)} mono />
         <Field label="Firebase project ID" value={form.firebase_project_id || ''} onChangeText={(v) => set('firebase_project_id', v)} mono />
-      </Card>
+      </Section>
 
-      <Card elevated style={{ marginBottom: S[4], padding: S[4] + 2 }}>
-        <PanelLabel>Forge (live)</PanelLabel>
+      <Section title="Forge" sub="Optional decision backend.">
         <Field label="Forge base URL" value={form.forge_base_url || ''} onChangeText={(v) => set('forge_base_url', v)} mono />
         <Field
           label="Forge API key"
@@ -740,7 +729,8 @@ export function SettingsScreen() {
           secure
           mono
         />
-      </Card>
+      </Section>
+      </Panel>
 
     </ScrollView>
       <SaveBar unsaved={unsaved} saving={saving} onSave={save} pad={pad} />
